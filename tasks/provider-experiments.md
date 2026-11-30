@@ -1,16 +1,11 @@
-# Intraday provider comparison
+# Private yfinance pilot
 
-Use yfinance as the live fetcher for the private intraday pilot. Use Alpaca SIP
-as the delayed consolidated reference for comparing the same completed bars.
+Use yfinance as the sole live fetcher for this phase. The [probe](../scripts/probe_yfinance.py)
+records closing prices, missing symbols, and when the result was received.
 
-| Probe | Evidence to collect |
-| --- | --- |
-| `codex/test/alpaca-feed` | Historical SIP bars requested in batches. Record actual calls, eligible symbols, and age of completed bars. |
-| `scripts/probe_yfinance.py` | Request one completed Yahoo Finance minute for each symbol. Record closes, missing symbols, and when the result was received. |
-
-Run during comparable U.S. market hours, starting with the same small symbol
-set before scaling to the fixed 500-stock manifest. Compare coverage, actual
-market data age, upstream request counts, errors, fees, and display rights.
+Run during regular U.S. market hours, starting with the fixed 15-symbol sample
+before scaling to the 500-stock manifest. Record coverage, actual market data
+age, upstream request counts where observable, errors, and display rights.
 Keep missing prices explicit. Run provider checks privately and keep keys and
 real market payloads outside Git. Use fixture checks in the existing CI suites.
 
@@ -29,11 +24,10 @@ Pass `--bar-end` with a timezone-aware ISO timestamp to repeat a specific
 minute, within yfinance's available intraday history. A response with no valid
 closes exits with status 1. Missing symbols stay in the `missing` array.
 
-To compare with SIP, match symbols and exact minute boundaries, then compare
-closes and missing rows. To measure arrival delay, poll for the same bar and
-keep its first successful `observed_at` for each symbol. This timestamp measures
-when the probe received the result. It includes the time to fetch the symbol
-list. One library call can make multiple upstream requests.
+To measure arrival delay, poll for the same bar and keep its first successful
+`observed_at` for each symbol. This timestamp includes the time to fetch the
+symbol list. One library call can make multiple upstream requests. Record
+price accuracy against an independent feed as unverified for this phase.
 
 ## Deployment
 

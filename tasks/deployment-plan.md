@@ -19,9 +19,8 @@ Conventional Commits. The user reviews and merges each PR.
 
 ## Data and cost
 
-- Both public URLs serve the bundled `synthetic-sample` data. Keep the Alpaca,
-  Tradier, and Yahoo experiments private until the provider decision and display
-  rights are verified. Bring the winning probe changes forward in their own PR.
+- Both public URLs serve the bundled `synthetic-sample` data. Keep the yfinance
+  pilot private while access and display rights are being verified.
 - Render Free sleeps when idle. Measure the first request after sleep as well as
   a warm request through Vercel. Confirm Free and Hobby in the dashboards and
   keep within included usage. Render can suspend service or builds at limits

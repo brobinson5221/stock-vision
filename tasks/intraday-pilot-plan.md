@@ -28,22 +28,21 @@ and [static site guide](https://github.com/xang1234/stock-screener/blob/main/doc
    bundles can seed history and reference data. They cannot satisfy a missing
    or stale intraday bar. Keep price, reference, and fundamental refreshes on
    separate clocks, with missing market cap and P/E left null initially.
-4. Verify the upstream sources independently. yfinance documents sub-day
-   intervals. Check what the referenced project actually uses, and what any
-   authorized test feed returns, before choosing the feed. Yahoo requires
-   express prior permission for automated collection. Check Finviz access and
-   data-use terms separately before automating its use. If access is unavailable,
-   run the offline replay and record what remains unverified.
+4. Use yfinance as the sole live feed in this phase. Verify completed
+   one-minute bars, coverage, and arrival delay. Yahoo requires express prior
+   permission for automated collection. If access is unavailable, run the
+   offline replay and record what remains unverified. Follow the
+   [private yfinance runbook](provider-experiments.md).
 
 See [yfinance interval documentation](https://ranaroussi.github.io/yfinance/reference/api/yfinance.download.html)
 and [Yahoo's U.S. terms](https://legal.yahoo.com/us/en/yahoo/terms/otos/index.html).
 
 ## Trial and success criteria
 
-Use a fixed list of 500 U.S. stocks and a five-minute refresh interval during
-one regular session once an authorized intraday source is available. Start
-with a small symbol probe. Record the bar interval, feed delay, completed bar
-end, coverage, actual upstream requests including retries, 429s, and refresh
+Start with the fixed 15-symbol yfinance probe once Yahoo access is authorized.
+If it passes, use a fixed list of 500 U.S. stocks and a five-minute refresh
+interval during one regular session. Record the completed bar end, first receipt
+time, coverage, request counts where observable, retries, 429s, and refresh
 duration. Use the exchange calendar and keep missing-symbol rules fixed.
 
 Proposed thresholds are 95% coverage in 95% of scheduled cycles, each refresh
