@@ -36,6 +36,7 @@ class IntradaySnapshots:
         self._source_name = source_name
         self._max_age = max_age
         self._clock = clock
+        # shortcut: snapshots are process-local, use shared storage before adding workers.
         self._snapshot: StockDataset | None = None
         self._snapshot_lock = Lock()
         self._refresh_lock = Lock()
