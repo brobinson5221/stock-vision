@@ -37,6 +37,15 @@ jobs:
         timeout-minutes: 2
         run: uv run --no-project --python 3.15 python scripts/smoke_container.py
 
+      - name: Collect Lighthouse baseline
+        continue-on-error: true
+        timeout-minutes: 4
+        uses: treosh/lighthouse-ci-action@3e7e23fb74242897f95c0ba9cabad3d0227b9b18 # 12.6.2
+        with:
+          urls: http://127.0.0.1:8000/
+          runs: 3
+          uploadArtifacts: true
+
       - name: Collect container logs on failure
         if: ${{ failure() }}
         timeout-minutes: 1
