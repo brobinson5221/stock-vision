@@ -191,6 +191,7 @@ def run_group(path: Path, rows: list[dict], mode: str, args: argparse.Namespace)
                     "provenance": "synthetic-sample",
                     "source_name": None,
                     "as_of": None,
+                    "stale": None,
                     "sectors": sorted({row["sector"] for row in rows}),
                     "currency": "USD",
                 }
