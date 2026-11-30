@@ -47,9 +47,9 @@ tests. Run pytest, frontend lint/build, and Chromium before committing.
 
 ## Task 4 — Probe and measure the live session
 
-- [ ] Confirm bar coverage, real request counts, and delay on a small set
-  using an authorized source. Keep any unavailable upstream path explicitly
-  unverified.
+- [ ] Confirm one-minute bar coverage and arrival delay on the 15-symbol sample
+  using authorized yfinance access. Record upstream request counts where
+  observable. Record independent price accuracy as unverified for this phase.
 - [ ] Run the 500-stock trial if the probe passes. Report freshness, coverage,
   refresh duration, request volume, and missing-symbol causes.
 - [ ] Commit reproducible commands and findings without credentials or payloads.
