@@ -1,9 +1,13 @@
 # ruff: noqa: INP001, S101, PLR2004 -- HTTP contract assertions in pytest.
+from datetime import UTC, datetime, timedelta
+from unittest.mock import Mock
+
 import pytest
 from fastapi.testclient import TestClient
 
 from stock_vision.main import app, create_app
 from stock_vision.stocks.schemas import Stock, StockDataset
+from stock_vision.stocks.snapshots import IntradaySnapshots, PriceBars
 from stock_vision.stocks.source import load_sample_stocks
 
 
@@ -52,12 +56,43 @@ def test_health_and_default_sample():
     assert data["provenance"] == "synthetic-sample"
     assert data["source_name"] == "Synthetic sample data"
     assert data["as_of"] is None
+    assert data["stale"] is None
     assert data["sectors"] == ["Energy", "Healthcare", "Industrials", "Technology"]
     assert data["currency"] == "USD"
     assert data["limit"] == 50
     assert data["offset"] == 0
     assert data["total"] == 6
     assert any(stock["pe_ratio"] is None for stock in data["items"])
+
+
+def test_stock_api_reads_published_snapshot_without_calling_the_provider():
+    end = datetime(2026, 11, 30, 14, 31, tzinfo=UTC)
+    clock = Mock(return_value=end)
+    sample = load_sample_stocks()
+    source = IntradaySnapshots(
+        sample,
+        provenance="synthetic-intraday",
+        source_name="Offline intraday replay",
+        max_age=timedelta(minutes=5),
+        clock=clock,
+    )
+    closes = {stock.symbol: stock.price + 1 for stock in sample.items}
+    fetch = Mock(return_value=PriceBars("1m", end, closes))
+    assert source.refresh(end, fetch)
+    pilot = create_app()
+    pilot.dependency_overrides[load_sample_stocks] = source.read
+
+    with TestClient(pilot) as client:
+        current = client.get("/api/stocks?limit=1").json()
+        assert current["stale"] is False
+        clock.return_value += timedelta(minutes=6)
+        stale = client.get("/api/stocks?limit=1").json()
+
+    assert stale == current | {"stale": True}
+    assert stale["source_name"] == "Offline intraday replay"
+    assert stale["as_of"] == "2026-11-30T14:31:00Z"
+    assert stale["items"][0]["price"] == closes["DEMOA"]
+    fetch.assert_called_once_with(end)
 
 
 def test_multiple_pages_use_overridden_source(client, dataset):
