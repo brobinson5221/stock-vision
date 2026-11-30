@@ -279,6 +279,19 @@ uv run --locked cz check --rev-range origin/main..HEAD
    before the fix and passes after it. Extend CI only where coverage is missing.
 4. Rerun the applicable checks and inspect Actions for the latest PR commit.
 
+### Request a Codex patch
+
+To opt in, set the repository Actions secret `OPENAI_API_KEY`. In GitHub, open
+**Actions → Codex CI patch → Run workflow**, select `main`, and enter the numeric
+ID from the failed **Checks** run URL. Choose `pytest`, `frontend-lint`, or
+`frontend-build` to match the failing step. The workflow accepts pushes by the
+repository owner and checks out the exact tested commit. API use can incur charges.
+
+If the failure reproduces and the proposed change passes the rerun, download the
+`codex-ci-patch` artifact. Review the diff and run `git apply --check codex.patch`
+from the branch at the failed commit before applying it to the existing PR.
+Changes to workflows and dependencies are handled through ordinary review.
+
 ## Repository agent guidance
 
 [AGENTS.md](AGENTS.md) routes tasks to the checked-in skills and instructions in
