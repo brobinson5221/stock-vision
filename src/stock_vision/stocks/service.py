@@ -44,6 +44,7 @@ def browse_stocks(source: StockDataset, page: PageQuery) -> StockPage:
         provenance=source.provenance,
         source_name=source.source_name,
         as_of=source.as_of,
+        stale=source.stale,
         sectors=source.sector_options,
         currency=source.currency,
     )

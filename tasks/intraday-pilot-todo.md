@@ -30,20 +30,25 @@ coverage. Run pytest and Ruff before committing.
 ## Checkpoint after Tasks 1–2
 
 - [x] Record which parts of the reference behavior the replay reproduced.
-- [ ] Confirm the fixtures run in existing CI. Verify authorization and
-  entitlements before attempting a real provider probe.
+- [x] Confirm the fixtures run in existing CI. The user confirmed Yahoo access
+  for the private pilot. Live coverage and delay are tracked in Task 4.
 
 ## Task 3 — Test intraday freshness and publication
 
-- [ ] Replay a sequence of completed intraday bars and verify that a daily
+- [x] Replay a sequence of completed intraday bars and verify that a daily
   bundle does not make an intraday price fresh. Test missing and old bars,
   retry handling, and overlapping refreshes.
-- [ ] Verify that snapshot publication is atomic, failed refreshes preserve
+- [x] Verify that snapshot publication is atomic, failed refreshes preserve
   data, and multiple screener requests trigger zero provider calls.
-- [ ] Verify the source and timestamp in Chromium using an offline fixture.
+- [x] Verify the source, timestamp, and stale label in Chromium using an offline fixture.
 
 Depends on Task 2. Scope includes the refresh harness, source boundary, and
 tests. Run pytest, frontend lint/build, and Chromium before committing.
+
+The fixture publishes one complete minute for the whole symbol set. If any
+close is missing, the prior snapshot remains available and keeps its original
+timestamp. The API recalculates staleness on each read. The snapshot is stored
+in memory for the single-process pilot.
 
 ## Task 4 — Probe and measure the live session
 

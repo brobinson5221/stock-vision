@@ -30,6 +30,7 @@ test("browses real API pages and recovers from a failed reload", async ({ page }
   await expect(previous).toBeDisabled();
   await expect(page.getByText("Data source: Offline synthetic test universe.")).toBeVisible();
   await expect(page.locator("time")).toHaveAttribute("datetime", "2026-11-24T15:00:00Z");
+  await expect(page.getByText("Snapshot is stale.", { exact: false })).toBeVisible();
   await expect(page.getByRole("option", { name: "Utilities" })).toHaveCount(1);
 
   await next.click();

@@ -16,7 +16,7 @@ MAX_SECTOR_LENGTH = 100
 
 
 class Stock(BaseModel):
-    """Synthetic stock metrics; price and market capitalization are in USD."""
+    """Stock metrics with price and market capitalization in USD."""
 
     model_config = ConfigDict(
         frozen=True,
@@ -67,6 +67,7 @@ class StockDataset(BaseModel):
     provenance: SourceText = "synthetic-sample"
     source_name: SourceText | None = None
     as_of: AwareDatetime | None = None
+    stale: bool | None = None
     currency: Literal["USD"] = "USD"
     items: tuple[Stock, ...]
 

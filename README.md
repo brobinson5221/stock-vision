@@ -11,6 +11,11 @@ labeled in the table, and browser tests use a larger synthetic fixture to verify
 pagination. See the [implementation plan](tasks/plan.md) and
 [task checklist](tasks/todo.md).
 
+The [private intraday pilot](tasks/intraday-pilot-plan.md) uses offline fixtures
+to exercise snapshot publication and recovery. The screener shows the source,
+bar timestamp, and a stale label when a published snapshot has expired. See the
+[pilot runbook](tasks/provider-experiments.md) for the separate yfinance probe.
+
 ## Run with Docker
 
 With Docker running and localhost port 8000 free, build and run from the
