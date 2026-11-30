@@ -1,0 +1,34 @@
+name: Hosted Render smoke
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      RENDER_HOST: stock-vision-7m9z.onrender.com
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@18d369b23da25a81e9458561248e1aafff6a70fa # v10.3.1
+        with:
+          python-version: "3.15"
+
+      - name: Wait for Render to serve API health
+        shell: bash
+        run: |
+          timeout 90s bash -o pipefail -c '
+            until curl --fail --silent --max-time 10 "https://${RENDER_HOST}/api/health" \
+              | jq -e ".status == \"ok\"" > /dev/null 2>&1; do
+              sleep 2
+            done
+          '
+
+      - name: Smoke test the deployed API and frontend
+        run: uv run --no-project --python 3.15 python scripts/smoke_container.py --https-host "$RENDER_HOST"

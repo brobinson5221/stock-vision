@@ -1,14 +1,19 @@
-# ruff: noqa: INP001, S101 -- Standalone smoke assertions for a running container.
+# ruff: noqa: INP001, S101 -- Standalone smoke assertions for a running deployment.
 import argparse
 import json
 import re
 from contextlib import closing
 from http import HTTPStatus
-from http.client import HTTPConnection
+from http.client import HTTPConnection, HTTPSConnection
 
 
-def smoke(port: int) -> None:
-    with closing(HTTPConnection("127.0.0.1", port, timeout=5)) as connection:
+def smoke(port: int, *, https_host: str | None = None) -> None:
+    transport = (
+        HTTPSConnection(https_host, timeout=20)
+        if https_host
+        else HTTPConnection("127.0.0.1", port, timeout=5)
+    )
+    with closing(transport) as connection:
 
         def get(path: str, expected: HTTPStatus = HTTPStatus.OK) -> tuple[str, bytes]:
             connection.request("GET", path)
@@ -24,6 +29,7 @@ def smoke(port: int) -> None:
         content_type, stocks = get("/api/stocks?limit=1")
         page = json.loads(stocks)
         assert content_type == "application/json"
+        assert len(page["items"]) == 1
         assert page["items"][0]["symbol"] == "DEMOA"
         assert page["provenance"] == "synthetic-sample"
 
@@ -47,7 +53,10 @@ def smoke(port: int) -> None:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Verify a running Stock Vision container.")
-    parser.add_argument("--port", type=int, default=8000, help="Published localhost port")
-    smoke(parser.parse_args().port)
-    print("Stock Vision container smoke checks passed.")
+    parser = argparse.ArgumentParser(description="Verify a running Stock Vision deployment.")
+    target = parser.add_mutually_exclusive_group()
+    target.add_argument("--port", type=int, default=8000, help="Published localhost port")
+    target.add_argument("--https-host", help="Hosted HTTPS domain, without a scheme or path")
+    args = parser.parse_args()
+    smoke(args.port, https_host=args.https_host)
+    print("Stock Vision smoke checks passed.")
