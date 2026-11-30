@@ -36,10 +36,10 @@ Conventional Commits. The user reviews and merges each PR.
 
 Use existing GitHub Checks and Docker smoke for source changes. Record the
 Render deploy commit, Vercel preview commit, and hosted smoke evidence on the
-PR. A Vercel build alone does not exercise the rewrite. Start with a manual
-hosted smoke check, since the existing smoke script targets localhost. If a
-failure exposes a coverage gap, add a focused regression check and record the
-failure and passing rerun. Keep live provider calls out of shared CI.
+PR. Use the on-demand Hosted Render smoke workflow for the public demo and
+exercise the rewrite in the protected Vercel preview. If a failure exposes a
+coverage gap, add a focused regression check and record the failure and passing
+rerun. Keep live provider calls out of shared CI.
 
 If Render fails, inspect its deploy and runtime logs and verify the health
 route directly. Redeploy the last known-good commit if the deployment regresses.
