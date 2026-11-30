@@ -1,0 +1,168 @@
+name: Codex CI patch
+
+on:
+  workflow_dispatch:
+    inputs:
+      run-id:
+        description: ID of a failed Checks run triggered by an owner push
+        required: true
+        type: string
+      check:
+        description: Failed check to reproduce
+        required: true
+        type: choice
+        options:
+          - pytest
+          - frontend-lint
+          - frontend-build
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  propose:
+    if: github.ref == 'refs/heads/main' && github.triggering_actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Verify failed run and check
+        id: target
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run-id }}
+          CHECK: ${{ inputs.check }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          if [[ ! "$RUN_ID" =~ ^[1-9][0-9]*$ ]]; then
+            echo "Enter the numeric ID from the Checks run URL." >&2
+            exit 1
+          fi
+          case "$CHECK" in
+            pytest)
+              job=lint
+              step='Run tests'
+              command='uv run --locked pytest tests --junitxml=dist/pytest-results.xml'
+              ;;
+            frontend-lint)
+              job=frontend
+              step='Check lint'
+              command='npm --prefix frontend run lint'
+              ;;
+            frontend-build)
+              job=frontend
+              step='Check types and build'
+              command='npm --prefix frontend run build'
+              ;;
+            *) exit 1 ;;
+          esac
+
+          workflow_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/checks.yml" --jq .id)
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID")
+          if ! sha=$(jq -er --arg repo "$GITHUB_REPOSITORY" --arg owner "$OWNER" \
+            --argjson workflow_id "$workflow_id" '
+              select(.workflow_id == $workflow_id and .event == "push" and
+                     .status == "completed" and .conclusion == "failure" and
+                     .head_repository.full_name == $repo and .actor.login == $owner and
+                     .triggering_actor.login == $owner)
+              | .head_sha | strings | select(test("^[0-9a-f]{40}$"))
+            ' <<< "$run"); then
+            echo "Choose a failed Checks run from an owner push in this repository." >&2
+            exit 1
+          fi
+          attempt=$(jq -er '.run_attempt | numbers' <<< "$run")
+          if ! gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/attempts/$attempt/jobs?per_page=100" \
+            | jq -se --arg job "$job" --arg step "$step" '
+                any(.[].jobs[]; .name == $job and .conclusion == "failure" and
+                    any(.steps[]; .name == $step and .conclusion == "failure"))
+              ' >/dev/null; then
+            echo "The selected step did not fail in that run attempt." >&2
+            exit 1
+          fi
+          printf 'sha=%s\ncommand=%s\n' "$sha" "$command" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ steps.target.outputs.sha }}
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@18d369b23da25a81e9458561248e1aafff6a70fa # v10.3.1
+        if: inputs.check == 'pytest'
+        with:
+          python-version: "3.15"
+
+      - name: Install Python dependencies
+        if: inputs.check == 'pytest'
+        run: uv sync --locked
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: inputs.check != 'pytest'
+        with:
+          node-version: "24"
+
+      - name: Install frontend dependencies
+        if: inputs.check != 'pytest'
+        run: npm --prefix frontend ci
+
+      - name: Reproduce failure
+        env:
+          CHECK_COMMAND: ${{ steps.target.outputs.command }}
+        run: |
+          read -r -a command <<< "$CHECK_COMMAND"
+          status=0
+          "${command[@]}" || status=$?
+          if [[ "$status" != 1 ]]; then
+            echo "Expected a reproduced check failure (exit 1), got exit $status." >&2
+            exit 1
+          fi
+
+      - name: Propose a small patch
+        uses: openai/codex-action@306c6a196a99dcc6582530c396a19d2672d5e9ec # v1
+        with:
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          permission-profile: ":workspace"
+          safety-strategy: drop-sudo
+          prompt: |
+            Reproduce and fix this failed Stock Vision check: ${{ steps.target.outputs.command }}
+            Edit only src/stock_vision, tests, frontend/src, or frontend/tests.
+            Keep existing checks enabled and preserve their assertions.
+            If this needs workflow, dependency, or infrastructure changes, explain and stop.
+            Run the selected check again. Leave the changes uncommitted for human review.
+
+      - name: Verify patch and rerun check
+        env:
+          CHECK_COMMAND: ${{ steps.target.outputs.command }}
+          TARGET_SHA: ${{ steps.target.outputs.sha }}
+        run: |
+          if [[ "$(git rev-parse HEAD)" != "$TARGET_SHA" ]]; then
+            echo "The checked-out commit changed during patch generation." >&2
+            exit 1
+          fi
+          git add -A
+          if ! git diff --cached --quiet --no-renames HEAD -- . \
+            ':(exclude)src/stock_vision/**' ':(exclude)tests/**' \
+            ':(exclude)frontend/src/**' ':(exclude)frontend/tests/**'; then
+            echo "The patch changed files outside the allowed app and test paths." >&2
+            exit 1
+          fi
+          if git diff --cached --quiet HEAD; then
+            echo "Codex did not produce a patch. See its output for the diagnosis." >&2
+            exit 1
+          fi
+          git diff --cached --check HEAD
+          read -r -a command <<< "$CHECK_COMMAND"
+          "${command[@]}"
+          git diff --quiet
+          git diff --cached --binary HEAD > "$RUNNER_TEMP/codex.patch"
+
+      - name: Upload verified patch
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: codex-ci-patch
+          path: ${{ runner.temp }}/codex.patch
+          if-no-files-found: error
+          retention-days: 3
