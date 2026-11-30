@@ -15,6 +15,7 @@ export interface StockPage {
   provenance: string;
   source_name: string | null;
   as_of: string | null;
+  stale?: boolean | null;
   sectors: string[];
   currency: "USD";
 }
@@ -78,6 +79,7 @@ export async function fetchStocks(signal: AbortSignal, query: StockQuery): Promi
     typeof page.provenance !== "string" || !page.provenance.trim() || page.currency !== "USD" ||
     (page.source_name !== null && (typeof page.source_name !== "string" || !page.source_name.trim())) ||
     (page.as_of !== null && (typeof page.as_of !== "string" || !Number.isFinite(Date.parse(page.as_of)))) ||
+    (page.stale != null && typeof page.stale !== "boolean") ||
     !Array.isArray(page.sectors) || !page.sectors.every((sector) => typeof sector === "string" && sector.trim()) ||
     page.offset !== query.offset || page.limit !== query.limit
   ) throw new Error("Invalid stock response.");

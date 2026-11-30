@@ -17,7 +17,7 @@ export default function Screener() {
     limit: 50, offset: 0, q: "", sector: "", ranges: {}, sortBy: "symbol", sortDir: "asc",
   });
   const [state, setState] = useState<State>({ status: "loading" });
-  const [metadata, setMetadata] = useState<Pick<StockPage, "provenance" | "source_name" | "as_of" | "sectors">>();
+  const [metadata, setMetadata] = useState<Pick<StockPage, "provenance" | "source_name" | "as_of" | "stale" | "sectors">>();
   const { offset, limit, q, sector } = query;
   const displayedPage = state.status === "ready" || state.status === "loading" ? state.page : undefined;
   const resultRange = displayedPage?.items.length
@@ -38,8 +38,8 @@ export default function Screener() {
     fetchStocks(controller.signal, query).then(
       (page) => {
         if (!controller.signal.aborted) {
-          const { provenance, source_name, as_of, sectors } = page;
-          setMetadata({ provenance, source_name, as_of, sectors });
+          const { provenance, source_name, as_of, stale, sectors } = page;
+          setMetadata({ provenance, source_name, as_of, stale, sectors });
           setState({ status: "ready", page });
         }
       },
@@ -61,6 +61,7 @@ export default function Screener() {
           {metadata.as_of === null ? "Snapshot time unavailable." : (
             <>As of <time dateTime={metadata.as_of}>{snapshotTime.format(new Date(metadata.as_of))} UTC</time>.</>
           )}
+          {metadata.stale && " Snapshot is stale."}
         </p>
       )}
       <div className="stock-filters">
