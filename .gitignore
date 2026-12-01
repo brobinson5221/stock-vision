@@ -17,3 +17,8 @@ node_modules/
 # OS
 .DS_Store
 Thumbs.db
+
+# Local credentials and private provider output
+.env
+.env.*
+.stock-vision-private/
