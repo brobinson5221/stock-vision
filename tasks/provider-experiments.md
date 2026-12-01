@@ -28,6 +28,26 @@ four per second, including authentication and SDK retries. A rate-limit
 response stops the run. Save private results outside the checkout or under the ignored
 `.stock-vision-private/` directory. GitHub Actions uses offline fixtures.
 
+### Run one trading session
+
+Confirm the date and closing time against the [NYSE calendar](https://www.nyse.com/trade/hours-calendars).
+Start before the first sweep with the original 500-symbol UTF-8 file. Pass
+both session boundaries with the applicable Eastern offset.
+
+```powershell
+uv run --locked python scripts/public_session.py "C:/path/to/symbols500.txt" 2026-12-02T09:30:00-05:00 2026-12-02T16:00:00-05:00 > "C:/path/to/public-session.jsonl"
+```
+
+The runner starts five minutes after the open and ends before the close.
+Supply 1 p.m. as the close for an early-close session. Sweeps run serially,
+must start in their scheduled minute, and must finish before the next slot.
+Two consecutive HTTP 429 responses halt further calls and fail the session.
+
+The JSON Lines report records the manifest checksum, timing, exact-cutoff
+coverage, fresh and missing counts, oldest bar age, and final outcome totals.
+It excludes raw prices and credentials. Failed, missed, and halted sweeps
+count toward the 95% threshold. The collector CLI provides no request or retry counts.
+
 ## Earlier Yahoo experiment
 
 The [Yahoo probe](../scripts/probe_yfinance.py)

@@ -19,6 +19,10 @@ Run the sample API with `uv run --locked uvicorn stock_vision.main:app --reload`
 Health is `/api/health`; browsing is `/api/stocks`. Routes delegate ordering and
 pagination to `stocks/service.py`, using the injectable sample source.
 
+Run the [Public session pilot](tasks/provider-experiments.md#run-one-trading-session)
+locally with the fixed universe and exchange-confirmed session boundaries.
+Keep provider calls out of CI and report only aggregate results.
+
 Use Node.js 24 for frontend work. Run `npm --prefix frontend ci`, then follow
 the [two-terminal launch steps](README.md#run-the-sample-api). Validate with
 `npm --prefix frontend run lint` and `npm --prefix frontend run build`
@@ -64,6 +68,11 @@ Work on a `codex/<type>/<lowercase-kebab-description>` feature branch, preserve
 unrelated user edits, and submit changes through pull requests. Validate branch
 names with `uv run --locked python scripts/check_branch.py BRANCH`.
 Push, create PRs, and merge only within the user's authorization.
+
+When authorized to open a PR, submit it yourself and verify CI for the latest
+commit. Prefer a permitted direct submission tool over a form that requires
+the user to click Submit. If every permitted route requires user interaction,
+explain the exact step the user must take. Leave merging to the user.
 
 Use Conventional Commits for commit subjects and PR titles, such as
 `feat: add CSV import` or `docs: explain setup`. Always use the

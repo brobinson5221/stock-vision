@@ -1,0 +1,171 @@
+# ruff: noqa: INP001 -- Standalone private session runner.
+"""Measure the Public collector over one regular U.S. equity session."""
+
+import argparse
+import json
+import subprocess
+import sys
+from collections import Counter
+from datetime import UTC, datetime, time, timedelta
+from hashlib import sha256
+from pathlib import Path
+from time import sleep
+
+INTERVAL = timedelta(minutes=5)
+MINUTE = timedelta(minutes=1)
+UNIVERSE_SIZE = 500
+MIN_FRESH = 475
+MIN_PASS_PERCENT = 95
+THROTTLE_LIMIT = 2
+
+
+def now():
+    return datetime.now(UTC)
+
+
+def measure(payload, started, finished, opened):
+    cutoff = datetime.fromisoformat(payload["cutoff"])
+    ends = [
+        datetime.fromisoformat(bar["bar_start"]) + MINUTE
+        for bar in payload["bars"].values()
+        if bar is not None
+    ]
+    if len(payload["bars"]) != UNIVERSE_SIZE or cutoff != started.replace(second=0, microsecond=0):
+        return {"status": "invalid_response"}
+    ages = [
+        (finished - end).total_seconds() for end in ends if opened < end <= min(cutoff, finished)
+    ]
+    fresh = sum(age <= INTERVAL.total_seconds() for age in ages)
+    return {
+        "status": "passed"
+        if fresh >= MIN_FRESH and finished - started <= INTERVAL
+        else "low_coverage",
+        "cutoff": cutoff,
+        "exact": ends.count(cutoff),
+        "fresh": fresh,
+        "missing": UNIVERSE_SIZE - len(ages),
+        "oldest_bar_age_seconds": max(ages, default=None),
+    }
+
+
+def sweep(symbols, started, deadline, opened):
+    command = [sys.executable, str(Path(__file__).with_name("public_bars.py")), f"@{symbols}"]
+    try:
+        result = subprocess.run(  # noqa: S603 -- Fixed local script and validated manifest path.
+            command,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            timeout=max(0, (deadline - now()).total_seconds()),
+            check=False,
+        )
+    except subprocess.TimeoutExpired:
+        return {"status": "timeout"}
+    if result.stdout:
+        try:
+            return measure(json.loads(result.stdout), started, now(), opened)
+        except KeyError, TypeError, ValueError:
+            return {"status": "invalid_response"}
+    if result.stderr.strip() == "Public returned HTTP 429.":
+        return {"status": "throttled"}
+    return {"status": "collector_error"}
+
+
+def run_session(opened, closed, collect, emit, *, clock=now, wait=sleep):  # noqa: PLR0913 -- Inject time for offline scheduling tests.
+    scheduled = opened + INTERVAL
+    counts = Counter()
+    consecutive_throttles = 0
+    sustained_throttling = False
+    while scheduled < closed:
+        while (delay := (scheduled - clock()).total_seconds()) > 0:
+            wait(min(delay, 60))
+        started = clock()
+        if started >= scheduled + MINUTE:
+            report = {"status": "missed", "scheduled": scheduled}
+        elif sustained_throttling:
+            report = {"status": "halted", "scheduled": scheduled}
+        else:
+            report = collect(started, scheduled + INTERVAL)
+            finished = clock()
+            if finished > scheduled + INTERVAL and report["status"] == "passed":
+                report["status"] = "timeout"
+            report.update(
+                scheduled=scheduled,
+                started=started,
+                finished=finished,
+                elapsed_seconds=(finished - started).total_seconds(),
+            )
+            consecutive_throttles = (
+                consecutive_throttles + 1 if report["status"] == "throttled" else 0
+            )
+            sustained_throttling = consecutive_throttles >= THROTTLE_LIMIT
+        counts[report["status"]] += 1
+        emit(report)
+        scheduled += INTERVAL
+    total = counts.total()
+    passed = counts["passed"] * 100 >= MIN_PASS_PERCENT * total and not sustained_throttling
+    emit(
+        {
+            "scheduled_sweeps": total,
+            "outcomes": dict(counts),
+            "sustained_throttling": sustained_throttling,
+            "passed": passed,
+        },
+    )
+    return passed
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("symbols", type=Path, help="Local file with 500 unique ticker symbols")
+    parser.add_argument(
+        "open",
+        type=datetime.fromisoformat,
+        help="Exchange open, ISO 8601 with ET offset",
+    )
+    parser.add_argument(
+        "close",
+        type=datetime.fromisoformat,
+        help="Exchange close, ISO 8601 with ET offset",
+    )
+    args = parser.parse_args()
+    opened, closed = args.open, args.close
+    eastern_offsets = (timedelta(hours=-5), timedelta(hours=-4))
+    if (
+        opened.utcoffset() not in eastern_offsets
+        or opened.utcoffset() != closed.utcoffset()
+        or opened.date() != closed.date()
+        or opened.time() != time(9, 30)
+        or closed.time() not in (time(13), time(16))
+        or closed <= now()
+    ):
+        parser.error(
+            "Supply a current or future exchange session with confirmed Eastern trading hours.",
+        )
+    try:
+        manifest = args.symbols.read_bytes()
+        symbols = manifest.decode("utf-8").splitlines()
+    except OSError, UnicodeError:
+        parser.error("Could not read the UTF-8 symbol file.")
+    if (
+        len(symbols) != UNIVERSE_SIZE
+        or len({symbol.strip().upper() for symbol in symbols}) != UNIVERSE_SIZE
+    ):
+        parser.error("The symbol file must have exactly 500 unique tickers.")
+
+    def emit(report):
+        print(json.dumps(report, default=datetime.isoformat), flush=True)
+
+    emit({"open": opened, "close": closed, "universe_sha256": sha256(manifest).hexdigest()})
+    return int(
+        not run_session(
+            opened,
+            closed,
+            lambda started, deadline: sweep(args.symbols, started, deadline, opened),
+            emit,
+        ),
+    )
+
+
+if __name__ == "__main__":
+    sys.exit(main())
