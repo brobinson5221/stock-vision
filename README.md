@@ -15,7 +15,9 @@ The [private intraday pilot](tasks/intraday-pilot-plan.md) uses offline fixtures
 to exercise snapshot publication and recovery. The screener shows the source,
 bar timestamp, and a stale label when a published snapshot has expired. See the
 [pilot runbook](tasks/provider-experiments.md) to fetch real one-minute bars
-locally with the Public Python SDK.
+locally with the Public Python SDK and Windows Credential Manager. The
+[pilot checklist](tasks/intraday-pilot-todo.md) tracks the 500-stock SDK trial
+and full-session verification before private screener integration.
 
 ## Run with Docker
 
@@ -209,6 +211,8 @@ under `dist/e2e-results/`. CI uploads available traces as `browser-failure-trace
 Make focused Conventional Commits with working code and its tests together.
 Use `uv run cz commit` for prompts, or `git commit -m "ci: validate conventions"`.
 Separate independently reviewable tooling, feature, and documentation changes.
+Update both `AGENTS.md` and `README.md` in each commit. Use the staged diff
+to keep agent guidance and user-facing documentation current.
 
 Keep one PR open at a time. Finish its checks and review, then wait for the user
 to merge it before branching from updated `main` for the next PR. Use squash

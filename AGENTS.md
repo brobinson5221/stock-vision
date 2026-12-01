@@ -70,6 +70,10 @@ Use Conventional Commits for commit subjects and PR titles, such as
 `commit-message-storyteller` skill when available and base messages on the staged
 diff.
 
+Before every commit, review the staged diff and update both `AGENTS.md` and
+`README.md` in the same commit. Record the change in the relevant sections of
+each file so agent guidance and user instructions match the committed work.
+
 Every implementation plan must identify commit checkpoints and PR boundaries.
 Commit each independently verifiable slice when it passes its checks. Keep a
 fix and its regression test together, and give independent tests, tooling,
