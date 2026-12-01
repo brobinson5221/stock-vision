@@ -2,44 +2,35 @@
 """Fetch private, regular-session one-minute bars from Public."""
 
 import argparse
+import asyncio
 import json
 import os
 import re
 import sys
 import time
-from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
+from getpass import GetPassWarning, getpass
 from http import HTTPStatus
-from http.client import HTTPException, HTTPSConnection
 from math import isfinite
+from warnings import catch_warnings, simplefilter
+
+import httpx
+from public_api_sdk import (
+    APIError,
+    ApiKeyAuthConfig,
+    AsyncPublicApiClient,
+    BarAggregation,
+    BarPeriod,
+    TradingSessionToggle,
+)
 
 
-class PublicError(Exception):
-    pass
-
-
-def request(path, token):
-    connection = HTTPSConnection("api.public.com", timeout=10)
-    headers = {"Authorization": f"Bearer {token}"}
-    try:
-        connection.request("GET", path, headers=headers)
-        response = connection.getresponse()
-        if response.status != HTTPStatus.OK:
-            # Provider errors can contain request details. Only expose the status.
-            message = f"Public returned HTTP {response.status}."
-            raise PublicError(message)
-        return json.load(response)
-    finally:
-        connection.close()
-
-
-def completed_bar(payload, cutoff):
-    rows = (payload.get("regularMarket") or {}).get("bars") or []
+def completed_bar(rows, cutoff):
     for row in reversed(rows):
         try:
-            stamp = datetime.fromisoformat(row["timestamp"])
-            close = float(row["close"])
-        except (KeyError, TypeError, ValueError):
+            stamp = datetime.fromisoformat(row.timestamp)
+            close = float(row.close)
+        except (TypeError, ValueError):
             continue
         if stamp.tzinfo is None:
             continue
@@ -55,12 +46,57 @@ def completed_bar(payload, cutoff):
     return None
 
 
-def fetch(symbol, token, cutoff):
-    path = f"/userapigateway/historicdata/EQUITY/{symbol}/DAY/ONE_MINUTE"
-    return completed_bar(
-        request(path + "?tradingSessionToggle=REGULAR_HOURS", token),
-        cutoff,
+async def fetch(client, symbol, cutoff):
+    response = await client.get_bars(
+        symbol,
+        BarPeriod.DAY,
+        aggregation=BarAggregation.ONE_MINUTE,
+        trading_session_toggle=TradingSessionToggle.REGULAR_HOURS,
     )
+    return completed_bar(response.regular_market.bars, cutoff)
+
+
+async def stop_on_throttle(response):
+    if response.status_code == HTTPStatus.TOO_MANY_REQUESTS:
+        message = "Public rate limited the collector."
+        raise APIError(message, response.status_code)
+
+
+async def collect(secret, symbols, cutoff):
+    pace_lock = asyncio.Lock()
+    next_request = 0.0
+
+    async def pace_request(_request):
+        nonlocal next_request
+        # Count authentication and SDK retries against the same request budget.
+        async with pace_lock:
+            await asyncio.sleep(max(0, next_request - time.monotonic()))
+            next_request = time.monotonic() + 0.275
+
+    hooks = {"request": [pace_request], "response": [stop_on_throttle]}
+    async with (
+        httpx.AsyncClient(
+            timeout=10,
+            follow_redirects=False,
+            trust_env=False,
+            event_hooks=hooks,
+        ) as http,
+        AsyncPublicApiClient(
+            ApiKeyAuthConfig(secret, validity_minutes=60),
+            http_client=http,
+        ) as client,
+    ):
+        await client.auth_manager.refresh_token_if_needed()
+        bars = {}
+        for index in range(0, len(symbols), 4):
+            batch = symbols[index : index + 4]
+            jobs = (fetch(client, symbol, cutoff) for symbol in batch)
+            results = await asyncio.gather(*jobs, return_exceptions=True)
+            for symbol, result in zip(batch, results, strict=True):
+                if isinstance(result, BaseException):
+                    raise result
+                bars[symbol] = result
+        return bars
 
 
 def main():
@@ -71,24 +107,28 @@ def main():
     if any(not re.fullmatch(r"[A-Z0-9]+(?:[.-][A-Z0-9]+)?", s) for s in symbols):
         parser.error("Expected equity ticker symbols.")
     try:
-        token = os.getenv("PUBLIC_ACCESS_TOKEN")
-        if not token:
-            parser.error("Set PUBLIC_ACCESS_TOKEN in your local shell.")
+        secret = os.getenv("PUBLIC_SECRET_KEY")
+        if not secret:
+            with catch_warnings():
+                simplefilter("error", GetPassWarning)
+                secret = getpass("Public.com secret key: ")
+        if not secret:
+            parser.error("A Public.com secret key is required.")
         cutoff = datetime.now(UTC).replace(second=0, microsecond=0)
-        bars = {}
-        with ThreadPoolExecutor(max_workers=4) as pool:
-            for index in range(0, len(symbols), 4):
-                launch = time.monotonic()
-                batch = symbols[index : index + 4]
-                jobs = {s: pool.submit(fetch, s, token, cutoff) for s in batch}
-                bars.update((s, job.result()) for s, job in jobs.items())
-                if index + 4 < len(symbols):
-                    time.sleep(max(0, 1.1 - (time.monotonic() - launch)))
+        bars = asyncio.run(collect(secret, symbols, cutoff))
         print(json.dumps({"cutoff": cutoff.isoformat(), "bars": bars}, allow_nan=False))
-    except PublicError as error:
-        print(error, file=sys.stderr)
+    except APIError as error:
+        message = (
+            f"Public returned HTTP {error.status_code}."
+            if error.status_code
+            else "Public request failed."
+        )
+        print(message, file=sys.stderr)
         return 1
-    except (HTTPException, OSError, KeyError, ValueError):
+    except (EOFError, GetPassWarning):
+        print("Use an interactive terminal or supply PUBLIC_SECRET_KEY locally.", file=sys.stderr)
+        return 1
+    except (OSError, TypeError, ValueError):
         print("Public request failed or returned an invalid response.", file=sys.stderr)
         return 1
     return int(not any(bars.values()))

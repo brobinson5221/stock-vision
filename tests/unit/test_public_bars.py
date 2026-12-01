@@ -3,8 +3,10 @@ import ast
 from datetime import UTC, datetime
 from pathlib import Path
 from runpy import run_path
+from types import SimpleNamespace
 from unittest.mock import Mock
 
+import httpx
 import pytest
 
 collector_path = Path(__file__).resolve().parents[2] / "scripts/public_bars.py"
@@ -21,27 +23,62 @@ def test_completed_bar_accepts_zero_volume_and_excludes_open_minute():
         {"timestamp": "2026-12-01T14:53:00Z", "close": "12", "volume": 0},
         {"timestamp": "2026-12-01T14:54:00Z", "close": "13"},
     ]
-    result = module["completed_bar"]({"regularMarket": {"bars": rows}}, cutoff)
+    result = module["completed_bar"]([SimpleNamespace(**row) for row in rows], cutoff)
     assert result == {"bar_start": "2026-12-01T14:53:00+00:00", "close": 12}
 
 
-@pytest.mark.parametrize("status", [302, 401, 429])
-def test_private_command_reports_only_status_on_provider_failure(monkeypatch, capsys, status):
-    fake_value = "fixture-only"
-    connection = Mock()
-    response = connection.getresponse.return_value
-    response.status = status
-    response.reason = fake_value
-    connect = Mock(return_value=connection)
-    monkeypatch.setitem(module["request"].__globals__, "HTTPSConnection", connect)
-    monkeypatch.setenv("PUBLIC_ACCESS_TOKEN", fake_value)
-    monkeypatch.setattr("sys.argv", ["public_bars.py", "AAPL"])
-    assert module["main"]() == 1
+@pytest.mark.parametrize("status", [200, 302, 401, 429])
+def test_private_command_uses_sdk_without_exposing_credentials(monkeypatch, capsys, status):
+    cutoff = datetime(2026, 12, 1, 14, 54, tzinfo=UTC)
+    requests = []
+    fake_key = "fixture-only"
+    fake_token = "fixture-token"  # noqa: S105 -- Offline response fixture.
+    client_type = httpx.AsyncClient
+
+    def respond(request):
+        requests.append(request)
+        assert request.url.host == "api.public.com"
+        if request.method == "POST":
+            assert fake_key.encode() in request.content
+            return httpx.Response(200, json={"accessToken": fake_token})
+        assert request.headers["Authorization"] == f"Bearer {fake_token}"
+        assert request.url.path.endswith("/DAY/ONE_MINUTE")
+        assert request.url.params["tradingSessionToggle"] == "REGULAR_HOURS"
+        if status != 200:  # noqa: PLR2004 -- Parameterized HTTP fixture.
+            return httpx.Response(status, json={"message": fake_key})
+        bar = dict.fromkeys(("open", "high", "low", "close", "value"), "12")
+        bar.update(timestamp="2026-12-01T14:53:00Z", volume=0)
+        empty = {"expectedBars": 0, "bars": []}
+        return httpx.Response(
+            200,
+            json={
+                "symbol": "AAPL",
+                "period": "DAY",
+                "totalExpectedBars": 1,
+                "regularMarket": {"expectedBars": 1, "bars": [bar]},
+                "preMarket": empty,
+                "afterMarket": empty,
+            },
+        )
+
+    def mock_client(**kwargs: object):
+        return client_type(transport=httpx.MockTransport(respond), **kwargs)
+
+    monkeypatch.setattr(httpx, "AsyncClient", mock_client)
+    clock = Mock(wraps=datetime, now=lambda _: cutoff)
+    monkeypatch.setitem(module["main"].__globals__, "datetime", clock)
+    monkeypatch.setenv("PUBLIC_SECRET_KEY", fake_key)
+    symbols = ["AAPL", "MSFT"] if status == 200 else ["AAPL"]  # noqa: PLR2004 -- HTTP fixture.
+    monkeypatch.setattr("sys.argv", ["public_bars.py", *symbols])
+    exit_code = module["main"]()
     captured = capsys.readouterr()
-    assert not captured.out
-    assert captured.err.strip() == f"Public returned HTTP {status}."
-    connect.assert_called_once_with("api.public.com", timeout=10)
-    assert connection.request.call_args.kwargs["headers"] == {
-        "Authorization": "Bearer fixture-only",
-    }
-    response.read.assert_not_called()
+    assert [request.method for request in requests] == ["POST", *(["GET"] * len(symbols))]
+    assert fake_key not in captured.out + captured.err
+    assert fake_token not in captured.out + captured.err
+    if status == 200:  # noqa: PLR2004 -- Parameterized HTTP fixture.
+        assert exit_code == 0
+        assert '"close": 12.0' in captured.out
+    else:
+        assert exit_code == 1
+        assert not captured.out
+        assert captured.err.strip() == f"Public returned HTTP {status}."
