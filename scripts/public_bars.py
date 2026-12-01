@@ -39,7 +39,7 @@ def completed_bar(payload, cutoff):
         try:
             stamp = datetime.fromisoformat(row["timestamp"])
             close = float(row["close"])
-        except KeyError, TypeError, ValueError:
+        except (KeyError, TypeError, ValueError):
             continue
         if stamp.tzinfo is None:
             continue
@@ -88,7 +88,7 @@ def main():
     except PublicError as error:
         print(error, file=sys.stderr)
         return 1
-    except HTTPException, OSError, KeyError, ValueError:
+    except (HTTPException, OSError, KeyError, ValueError):
         print("Public request failed or returned an invalid response.", file=sys.stderr)
         return 1
     return int(not any(bars.values()))

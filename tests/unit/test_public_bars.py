@@ -1,4 +1,5 @@
 # ruff: noqa: INP001, S101 -- Pytest module.
+import ast
 from datetime import UTC, datetime
 from pathlib import Path
 from runpy import run_path
@@ -6,7 +7,12 @@ from unittest.mock import Mock
 
 import pytest
 
-module = run_path(str(Path(__file__).resolve().parents[2] / "scripts/public_bars.py"))
+collector_path = Path(__file__).resolve().parents[2] / "scripts/public_bars.py"
+module = run_path(str(collector_path))
+
+
+def test_standalone_collector_parses_with_python_313_grammar():
+    ast.parse(collector_path.read_text(encoding="utf-8"), feature_version=(3, 13))
 
 
 def test_completed_bar_accepts_zero_volume_and_excludes_open_minute():
