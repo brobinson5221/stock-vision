@@ -99,6 +99,14 @@ async def collect(secret, symbols, cutoff):
         return bars
 
 
+def stored_secret():
+    if sys.platform != "win32":
+        return None
+    from keyring.backends.Windows import WinVaultKeyring  # noqa: PLC0415 -- Windows-only dependency.
+
+    return WinVaultKeyring().get_password("stock-vision.public.com", "public-api")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, fromfile_prefix_chars="@")
     parser.add_argument("symbols", nargs="+", help="Tickers or @file with one ticker per line")
@@ -107,8 +115,10 @@ def main():
     if any(not re.fullmatch(r"[A-Z0-9]+(?:[.-][A-Z0-9]+)?", s) for s in symbols):
         parser.error("Expected equity ticker symbols.")
     try:
-        secret = os.getenv("PUBLIC_SECRET_KEY")
+        secret = os.getenv("PUBLIC_SECRET_KEY") or stored_secret()
         if not secret:
+            if sys.platform == "win32":
+                parser.error("Save your key in Windows Credential Manager using the setup guide.")
             with catch_warnings():
                 simplefilter("error", GetPassWarning)
                 secret = getpass("Public.com secret key: ")

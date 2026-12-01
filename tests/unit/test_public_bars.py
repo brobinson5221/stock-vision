@@ -67,7 +67,16 @@ def test_private_command_uses_sdk_without_exposing_credentials(monkeypatch, caps
     monkeypatch.setattr(httpx, "AsyncClient", mock_client)
     clock = Mock(wraps=datetime, now=lambda _: cutoff)
     monkeypatch.setitem(module["main"].__globals__, "datetime", clock)
-    monkeypatch.setenv("PUBLIC_SECRET_KEY", fake_key)
+    if status == 200:  # noqa: PLR2004 -- Parameterized HTTP fixture.
+        monkeypatch.delenv("PUBLIC_SECRET_KEY", raising=False)
+        monkeypatch.setitem(module["main"].__globals__, "stored_secret", lambda: fake_key)
+        monkeypatch.setitem(
+            module["main"].__globals__,
+            "getpass",
+            Mock(side_effect=AssertionError("Unexpected credential prompt")),
+        )
+    else:
+        monkeypatch.setenv("PUBLIC_SECRET_KEY", fake_key)
     symbols = ["AAPL", "MSFT"] if status == 200 else ["AAPL"]  # noqa: PLR2004 -- HTTP fixture.
     monkeypatch.setattr("sys.argv", ["public_bars.py", *symbols])
     exit_code = module["main"]()

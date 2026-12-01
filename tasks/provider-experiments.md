@@ -2,17 +2,24 @@
 
 ## Fetch personal market data with Public
 
-Run the collector locally during regular U.S. market hours.
+On Windows, save your Public.com secret key once in Windows Credential Manager.
+Run this from the repository root and paste the key into the hidden prompt.
+
+```powershell
+uv run --locked keyring -b keyring.backends.Windows.WinVaultKeyring set stock-vision.public.com public-api
+```
+
+Run the collector locally during regular U.S. market hours. It loads the saved
+credential under the same Windows account and starts without a prompt.
 
 ```sh
 uv run --locked python scripts/public_bars.py AAPL MSFT
 ```
 
-Paste your Public.com secret key into the hidden prompt. The
-[official Python SDK](https://public.com/api/docs/sdks-and-tools) exchanges it
-for an access token and keeps the token in memory. Keep the key in your
-password manager. For an unattended run, inject `PUBLIC_SECRET_KEY` into the
-local process from your password manager.
+The [official Python SDK](https://public.com/api/docs/sdks-and-tools) requests
+an access token automatically and keeps it in memory. A `PUBLIC_SECRET_KEY`
+provided by your password manager takes precedence over the Windows entry.
+On other operating systems, the collector can also prompt for the key.
 
 For a larger universe, pass `"@C:/path/to/symbols.txt"` with one symbol per
 line. Each run prints a JSON snapshot with a cutoff and per-symbol timestamps.
