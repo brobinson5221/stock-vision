@@ -2,30 +2,30 @@
 
 ## Fetch personal market data with Public
 
-Run the collector locally during regular U.S. market hours. It reads
-`PUBLIC_ACCESS_TOKEN` from the current shell. Keep the long-lived secret key
-in your password manager. Exchange it for a temporary token using the
-[Public authentication guide](https://public.com/api/docs/quickstart).
-For PowerShell 7, this prompt keeps the key value out of command history.
+On Windows, save your Public.com secret key once in Windows Credential Manager.
+Run this from the repository root and paste the key into the hidden prompt.
 
 ```powershell
-$publicKey = Read-Host 'Public secret key' -MaskInput
-try {
-    $env:PUBLIC_ACCESS_TOKEN = (Invoke-RestMethod -Method Post -ErrorAction Stop `
-        -Uri 'https://api.public.com/userapiauthservice/personal/access-tokens' `
-        -ContentType 'application/json' `
-        -Body (@{ secret = $publicKey; validityInMinutes = 60 } | ConvertTo-Json)).accessToken
-} finally {
-    Remove-Variable publicKey
-}
-uv run --locked python scripts/public_bars.py AAPL MSFT
-Remove-Item Env:PUBLIC_ACCESS_TOKEN
+uv run --locked keyring -b keyring.backends.Windows.WinVaultKeyring set stock-vision.public.com public-api
 ```
+
+Run the collector locally during regular U.S. market hours. It loads the saved
+credential under the same Windows account and starts without a prompt.
+
+```sh
+uv run --locked python scripts/public_bars.py AAPL MSFT
+```
+
+The [official Python SDK](https://public.com/api/docs/sdks-and-tools) requests
+an access token automatically and keeps it in memory. A `PUBLIC_SECRET_KEY`
+provided by your password manager takes precedence over the Windows entry.
+On other operating systems, the collector can also prompt for the key.
 
 For a larger universe, pass `"@C:/path/to/symbols.txt"` with one symbol per
 line. Each run prints a JSON snapshot with a cutoff and per-symbol timestamps.
-A missing completed bar is represented by `null`. A provider error stops the
-run. Save private results outside the checkout or under the ignored
+A missing completed bar is represented by `null`. Requests are paced below
+four per second, including authentication and SDK retries. A rate-limit
+response stops the run. Save private results outside the checkout or under the ignored
 `.stock-vision-private/` directory. GitHub Actions uses offline fixtures.
 
 ## Earlier Yahoo experiment
