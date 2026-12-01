@@ -2,30 +2,23 @@
 
 ## Fetch personal market data with Public
 
-Run the collector locally during regular U.S. market hours. It reads
-`PUBLIC_ACCESS_TOKEN` from the current shell. Keep the long-lived secret key
-in your password manager. Exchange it for a temporary token using the
-[Public authentication guide](https://public.com/api/docs/quickstart).
-For PowerShell 7, this prompt keeps the key value out of command history.
+Run the collector locally during regular U.S. market hours.
 
-```powershell
-$publicKey = Read-Host 'Public secret key' -MaskInput
-try {
-    $env:PUBLIC_ACCESS_TOKEN = (Invoke-RestMethod -Method Post -ErrorAction Stop `
-        -Uri 'https://api.public.com/userapiauthservice/personal/access-tokens' `
-        -ContentType 'application/json' `
-        -Body (@{ secret = $publicKey; validityInMinutes = 60 } | ConvertTo-Json)).accessToken
-} finally {
-    Remove-Variable publicKey
-}
+```sh
 uv run --locked python scripts/public_bars.py AAPL MSFT
-Remove-Item Env:PUBLIC_ACCESS_TOKEN
 ```
+
+Paste your Public.com secret key into the hidden prompt. The
+[official Python SDK](https://public.com/api/docs/sdks-and-tools) exchanges it
+for an access token and keeps the token in memory. Keep the key in your
+password manager. For an unattended run, inject `PUBLIC_SECRET_KEY` into the
+local process from your password manager.
 
 For a larger universe, pass `"@C:/path/to/symbols.txt"` with one symbol per
 line. Each run prints a JSON snapshot with a cutoff and per-symbol timestamps.
-A missing completed bar is represented by `null`. A provider error stops the
-run. Save private results outside the checkout or under the ignored
+A missing completed bar is represented by `null`. Requests are paced below
+four per second, including authentication and SDK retries. A rate-limit
+response stops the run. Save private results outside the checkout or under the ignored
 `.stock-vision-private/` directory. GitHub Actions uses offline fixtures.
 
 ## Earlier Yahoo experiment
