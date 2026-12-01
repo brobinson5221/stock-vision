@@ -30,8 +30,8 @@ coverage. Run pytest and Ruff before committing.
 ## Checkpoint after Tasks 1–2
 
 - [x] Record which parts of the reference behavior the replay reproduced.
-- [x] Confirm the fixtures run in existing CI. The user confirmed Yahoo access
-  for the private pilot. Live coverage and delay are tracked in Task 4.
+- [x] Confirm the fixtures run in existing CI. Live coverage and delay are
+  tracked in Task 4.
 
 ## Task 3 — Test intraday freshness and publication
 
@@ -50,21 +50,37 @@ close is missing, the prior snapshot remains available and keeps its original
 timestamp. The API recalculates staleness on each read. The snapshot is stored
 in memory for the single-process pilot.
 
-## Task 4 — Probe and measure the live session
+## Task 4 — Verify Public through a live trading session
 
-- [ ] Confirm one-minute bar coverage and arrival delay on the 15-symbol sample
-  using authorized yfinance access. Record upstream request counts where
-  observable. Record independent price accuracy as unverified for this phase.
-- [ ] Run the 500-stock trial if the probe passes. Report freshness, coverage,
-  refresh duration, request volume, and missing-symbol causes.
-- [ ] Commit reproducible commands and findings without credentials or payloads.
+- [x] Compare the pre-SDK live probe against the 500-stock target. Public
+  returned 499 exact-minute bars in 137.56 seconds with zero HTTP 429 responses.
+- [x] Verify the SDK collector can authenticate without prompting and retrieve
+  completed bars using the saved Windows credential. AAPL and MSFT both passed.
+- [ ] Run the SDK collector on the same 500 symbols. Report exact-cutoff
+  coverage, freshness at completion, elapsed time, and provider failures.
+- [ ] Add the local session runner with an offline check for cadence, overlap,
+  failed sweeps, and report totals. Commit the runner and its checks together.
+- [ ] Run one regular session at five-minute intervals. Compare the aggregate
+  results against the [pilot thresholds](intraday-pilot-plan.md#trial-and-success-criteria).
+  Commit the aggregate evidence and reproduction instructions separately.
 
-Depends on Task 3 and provider access. Scope is pilot notes and results.
-No time-based CI gate.
+Depends on Task 3 and the merged SDK collector. Keep live calls out of CI.
+Record independent price accuracy as unverified until there is a comparison feed.
 
-## PR checkpoint
+## Task 5 — Show verified snapshots in the private screener
 
-- [ ] After the plan merges, branch from refreshed origin/main.
-- [ ] Run the full pytest and Chromium suites, benchmark smoke, and Docker smoke.
-- [ ] Use pr to write the description and create-pr to open one implementation
-  PR and verify its latest CI. Leave squash merge to the user.
+- [ ] After Task 4 passes and its PR merges, branch from refreshed
+  `origin/main`. Commit the snapshot source and API contract with fixture tests
+  for missing rows, retained snapshots, and zero upstream calls on reads.
+- [ ] Commit the UI source, timestamp, and stale-state display with its browser
+  checks. Run pytest, frontend lint/build, Chromium, and runtime smoke checks.
+- [ ] Keep the public demo on sample data and verify that live snapshots are
+  served only through the private setup.
+
+## PR checkpoints
+
+- [ ] Publish the revised plan and per-commit documentation rule as one docs PR.
+- [ ] Publish Task 4 after the plan PR merges. Publish Task 5 after Task 4
+  passes and merges.
+- [ ] Use `pr` for each PR body and `create-pr` to open the PR and verify its
+  latest checks. Leave squash merge to the user.
