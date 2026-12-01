@@ -3,6 +3,12 @@ default_install_hook_types: [pre-commit, commit-msg]
 repos:
   - repo: local
     hooks:
+      - id: private-files
+        name: Keep local credentials and private output out of commits
+        entry: Private local file staged
+        language: fail
+        files: '(^|/)(\.env($|\.)|\.stock-vision-private/)'
+        stages: [pre-commit]
       - id: ruff-check
         name: Ruff lint
         entry: uv run --locked ruff check --fix

@@ -36,6 +36,9 @@ exclude = [
     "LICENSE"
 ]
 
+[tool.ruff.per-file-target-version]
+"scripts/public_bars.py" = "py313"
+
 [tool.ruff.lint]
 select = ["ALL"]
 ignore = [
