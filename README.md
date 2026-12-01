@@ -14,7 +14,8 @@ pagination. See the [implementation plan](tasks/plan.md) and
 The [private intraday pilot](tasks/intraday-pilot-plan.md) uses offline fixtures
 to exercise snapshot publication and recovery. The screener shows the source,
 bar timestamp, and a stale label when a published snapshot has expired. See the
-[pilot runbook](tasks/provider-experiments.md) for the separate yfinance probe.
+[pilot runbook](tasks/provider-experiments.md) to fetch real one-minute bars
+locally with Public using a temporary access token.
 
 ## Run with Docker
 
