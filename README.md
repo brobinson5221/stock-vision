@@ -21,6 +21,7 @@ and full-session verification before private screener integration. The
 [local session runner](tasks/provider-experiments.md#run-one-trading-session)
 records aggregate results every five minutes against a fixed cutoff for each
 sweep, even when the collector starts in the following minute.
+Use `--single-sweep` to verify one live sweep with the same aggregate metrics.
 The [cloud collector plan](tasks/intraday-pilot-plan.md) tracks the transition
 to a separate $0 Hostless job and private snapshot access.
 The [collector image smoke check](tasks/provider-experiments.md#verify-the-linux-collector)
