@@ -79,6 +79,16 @@ See [Hostless cron jobs](https://docs.hostless.cloud/app/cronjobs) and
 Hostless limits cron executions to 30 minutes. Confirm a background worker
 can run continuously at $0 before attempting a full-session pilot.
 
+For a standalone worker smoke test, use the same Dockerfile and resource
+limits with one replica. Set this command directly in Hostless.
+
+```sh
+/app/.venv/bin/python /app/scripts/smoke_public_collector.py --stay-alive
+```
+
+The worker waits for shutdown after printing a passing result. Inspect its
+logs and billing usage, then pause it.
+
 ## Earlier Yahoo experiment
 
 The [Yahoo probe](../scripts/probe_yfinance.py)

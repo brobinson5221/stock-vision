@@ -25,6 +25,7 @@ The [cloud collector plan](tasks/intraday-pilot-plan.md) tracks the transition
 to a separate $0 Hostless job and private snapshot access.
 The [collector image smoke check](tasks/provider-experiments.md#verify-the-linux-collector)
 runs without a Public credential and reports aggregate synthetic results.
+Use its `--stay-alive` option to keep a Hostless smoke worker running after it passes.
 
 ## Run with Docker
 
