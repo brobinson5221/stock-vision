@@ -46,21 +46,20 @@ Ctrl+C in the Docker terminal to stop and remove the container.
 
 ## Review a hosted preview
 
-The [Render demo](https://stock-vision-7m9z.onrender.com/) serves the frontend and
+The [Hostless demo](https://stock-vision.hostless.app/) serves the frontend and
 FastAPI from the root Docker image. Vercel builds the `frontend` directory with
 the Vite preset, Node.js 24, `npm ci`, and `npm run build`, then serves `dist`.
-The preview forwards `/api/*` to Render using `frontend/vercel.json`.
+The preview forwards `/api/*` to Hostless using `frontend/vercel.json`.
 
 Open the Vercel preview for the PR commit you want to review. Confirm the stock
 table loads, try a search or a sector filter, and check `/api/health` for
-`{"status":"ok"}`. Render Free can take longer to respond after an idle period.
-If the table fails to load, use **Retry** after Render wakes up.
+`{"status":"ok"}`.
 
 If the preview still fails, compare its `/api/health` response with
-[Render API health](https://stock-vision-7m9z.onrender.com/api/health). If both
-fail, check the Render deploy and runtime logs. If only Vercel fails, check the
-preview build and rewrite. The Render demo URL can serve the app while a preview
-issue is investigated. See the [rollout checklist](tasks/deployment-todo.md).
+[Hostless API health](https://stock-vision.hostless.app/api/health). If both
+fail, check the Hostless deploy and runtime logs. If only Vercel fails, check the
+preview build and rewrite. Use the Hostless demo URL while investigating a
+preview issue.
 
 ## Set up locally
 
@@ -258,10 +257,15 @@ against the local container. Download `lighthouse-results` for the three
 Lighthouse reports. Scores are advisory while we establish a baseline.
 If the container checks fail, look for the `docker-smoke-logs` artifact.
 
-After a Render deploy, go to **Actions → Hosted Render smoke → Run workflow**
-to check the public demo over HTTPS. The workflow allows up to 90 seconds for
-the API to wake up and then runs the same smoke assertions. Verify protected
-Vercel previews with the [hosted preview steps](#review-a-hosted-preview).
+After a Hostless deploy, run the smoke checks over HTTPS:
+
+```sh
+uv run --locked python scripts/smoke_container.py --https-host stock-vision.hostless.app
+```
+
+Verify protected Vercel previews with the
+[hosted preview steps](#review-a-hosted-preview). The **Hosted Render smoke**
+workflow remains available for the legacy Render deployment.
 
 To check the local commit range after fetching `origin/main`:
 

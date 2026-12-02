@@ -35,6 +35,10 @@ processes for local verification. Preserve cancellation and stale-result guards.
 After building, run `npm --prefix frontend run test:e2e` with Chromium installed
 and ports 8000 and 4173 free. See [frontend verification](README.md#verify-the-frontend).
 
+Vercel previews proxy `/api` to the Hostless sample app. Follow the
+[hosted preview checks](README.md#review-a-hosted-preview) after changing the
+rewrite or deployed sample API.
+
 ## Setup and dependencies
 
 Run commands from the repository root. Use uv and follow the Python version in
