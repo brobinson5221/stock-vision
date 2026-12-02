@@ -110,6 +110,11 @@ def stored_secret():
 def main():
     parser = argparse.ArgumentParser(description=__doc__, fromfile_prefix_chars="@")
     parser.add_argument("symbols", nargs="+", help="Tickers or @file with one ticker per line")
+    parser.add_argument(
+        "--cutoff",
+        type=datetime.fromisoformat,
+        help="Completed bar cutoff as an ISO 8601 minute with a UTC offset",
+    )
     args = parser.parse_args()
     symbols = list(dict.fromkeys(s.strip().upper() for s in args.symbols))
     if any(not re.fullmatch(r"[A-Z0-9]+(?:[.-][A-Z0-9]+)?", s) for s in symbols):
@@ -124,7 +129,16 @@ def main():
                 secret = getpass("Public.com secret key: ")
         if not secret:
             parser.error("A Public.com secret key is required.")
-        cutoff = datetime.now(UTC).replace(second=0, microsecond=0)
+        current_minute = datetime.now(UTC).replace(second=0, microsecond=0)
+        cutoff = args.cutoff or current_minute
+        if (
+            cutoff.utcoffset() is None
+            or cutoff.second
+            or cutoff.microsecond
+            or cutoff > current_minute
+        ):
+            parser.error("The cutoff must be a completed minute with a UTC offset.")
+        cutoff = cutoff.astimezone(UTC)
         bars = asyncio.run(collect(secret, symbols, cutoff))
         print(json.dumps({"cutoff": cutoff.isoformat(), "bars": bars}, allow_nan=False))
     except APIError as error:

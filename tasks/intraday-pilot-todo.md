@@ -56,9 +56,9 @@ in memory for the single-process pilot.
   returned 499 exact-minute bars in 137.56 seconds with zero HTTP 429 responses.
 - [x] Verify the SDK collector can authenticate without prompting and retrieve
   completed bars using the saved Windows credential. AAPL and MSFT both passed.
-- [ ] Run the SDK collector on the same 500 symbols. Report exact-cutoff
+- [x] Run the SDK collector on the same 500 symbols. Report exact-cutoff
   coverage, freshness at completion, elapsed time, and provider failures.
-- [ ] Add the local session runner with an offline check for cadence, overlap,
+- [x] Add the local session runner with an offline check for cadence, overlap,
   failed sweeps, and report totals. Commit the runner and its checks together.
 - [ ] Run one regular session at five-minute intervals. Compare the aggregate
   results against the [pilot thresholds](intraday-pilot-plan.md#trial-and-success-criteria).
@@ -66,6 +66,13 @@ in memory for the single-process pilot.
 
 Depends on Task 3 and the merged SDK collector. Keep live calls out of CI.
 Record independent price accuracy as unverified until there is a comparison feed.
+
+On December 1, 2026, the SDK sweep had 499 exact-cutoff and 499 fresh bars out
+of 500 at the 1:32 p.m. ET cutoff. It took 163.88 seconds and completed without
+a reported provider error. The prior probe selected the first 500 distinct
+eligible U.S. equity tickers in the November 27 IJR holdings file. The original
+manifest SHA-256 was
+`fffd1cd0e36ad642ee575788933490ab98b015fe960d4578c67390e9a5cb47f4`.
 
 ## Task 5 — Show verified snapshots in the private screener
 
