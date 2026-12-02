@@ -1,7 +1,9 @@
-# xang1234 refresh pipeline and intraday trial
+# Hostless collector and private intraday screener plan
 
-Reproduce the refresh decisions in xang1234/stock-screener, then test whether
-the same approach can keep Stock Vision current during a U.S. trading session.
+Run the Public collector on Hostless so Stock Vision can refresh during U.S.
+trading hours with the Windows computer off. Keep the hosted sample demo and
+Vercel previews available throughout the rollout. The collector must fit the
+card-free allowance and serve a single viewer's growing stock universe.
 
 ## What the reference does
 
@@ -28,10 +30,9 @@ and [static site guide](https://github.com/xang1234/stock-screener/blob/main/doc
    bundles can seed history and reference data. They cannot satisfy a missing
    or stale intraday bar. Keep price, reference, and fundamental refreshes on
    separate clocks, with missing market cap and P/E left null initially.
-4. Use the official Public Python SDK for the private live pilot. Fetch
-   completed regular-session one-minute bars and collect every five minutes.
-   Keep the Public secret in Windows Credential Manager and let the SDK
-   handle access tokens in memory. Follow the [Public runbook](provider-experiments.md).
+4. Use the official Public Python SDK for completed regular-session one-minute
+   bars. The [local Public runbook](provider-experiments.md) remains the baseline
+   for comparing a cloud run against the same fixed universe.
 
 ## Evidence so far
 
@@ -41,24 +42,40 @@ All 500 requests returned HTTP 200, and the sweep took 137.56 seconds. The
 merged SDK collector subsequently fetched completed bars for AAPL and MSFT
 using the saved Windows credential without prompting.
 
-The 500-symbol result used the pre-SDK probe. SDK throughput, bar age at
-publication, independently verified prices, and full-session reliability
-remain unverified.
+The SDK later returned 499 fresh exact-cutoff bars out of 500 in 163.88
+seconds. Two more local sweeps passed on the five-minute cadence. An expanded
+local sweep returned 601 fresh exact-cutoff bars out of 604 in 200.28 seconds.
+These tests establish a local baseline. The full-session and cloud results,
+and independent price accuracy, are still pending.
+
+The Hostless screener and Vercel production API passed hosted sample checks
+after [PR #37](https://github.com/brobinson5221/stock-vision/pull/37). The
+Hostless account dashboard showed no card and a shared allowance of 0.5 vCPU,
+1 GiB RAM, and 512 MiB storage. The sample app uses 0.2 vCPU and 256 MB RAM.
 
 ## Trial and success criteria
 
-1. Run the SDK collector once against the same fixed 500-symbol small-cap
-   universe. Record the list source, selection rule, and checksum so it can
-   be reproduced. Keep the list and provider payloads local.
-2. If the sweep meets the coverage and time thresholds, repeat on a
-   five-minute cadence through one regular U.S. trading session. Use the
-   exchange calendar for holidays and early closes. Record scheduled and
-   actual start times, completion time, coverage, bar age, errors, request
-   counts where observable, retries, and HTTP 429 responses.
-3. After the session passes, serve the last validated snapshot through the
-   private Stock Vision API with source, timestamps, and freshness metadata.
-   Keep refreshes outside request handlers so screener queries make zero
-   provider calls.
+1. Package a standalone Linux job with the locked SDK and the existing
+   collector and session runner. Start at 0.1 vCPU and 256 MB RAM with one
+   job instance. Together with the demo, this would reserve 0.3 of 0.5 vCPU
+   and about half the memory allowance. Check the estimated cost and actual
+   account-wide allocation before creating it, then run a hosted synthetic
+   trial with no Public credential.
+2. Confirm the personal-use setup against Public's terms and place an
+   authorized credential in the Hostless job's secret store. Prefer a
+   market-data-only credential if Public offers one for the account.
+   Keep the manifest private and record its source, selection rule, and
+   checksum. Run one 500-symbol sweep from Hostless. Record only aggregate
+   timing, coverage, and failures.
+3. Run the existing serial session runner once before the first slot, after
+   confirming the exact calendar boundaries. Prove that the Hostless job can
+   stay active for the entire session. Count each five-minute slot once and
+   record scheduled and actual start times, completion, freshness, errors,
+   retries or request counts where observable, and HTTP 429 responses.
+4. Once the trial passes, schedule one job per trading session. Resolve the
+   market open and close in Eastern time, including daylight saving time,
+   holidays, and early closes. Keep a single active job, skip closed days,
+   and count missed slots. Support manual pause and a one-session retry.
 
 Count a symbol as fresh when its completed bar ends within five minutes of
 the time the sweep finishes. Report exact-cutoff coverage separately. Keep
@@ -68,16 +85,53 @@ and completion within five minutes. The session passes when at least 95%
 of scheduled sweeps pass and there is no sustained throttling. Count failed
 and missed sweeps in the denominator.
 
-The fixture’s publication rule currently requires a close for every symbol.
-Before wiring up live snapshots, define how unavailable rows appear and test
-that a failed refresh preserves the last validated snapshot and its original
-timestamps. Reuse the existing offline fixtures in CI. Keep live requests
-local to the private pilot. The public deployment serves the synthetic demo.
+## Private screener
+
+After the cloud session passes, verify a durable store and an authenticated
+app can fit alongside the collector and public demo at $0. Start by pricing
+private PostgreSQL in the dashboard and checking minimum allocations.
+Benchmark any proposed smaller demo or private app size before relying on
+it. If those resources cannot fit, keep the collector in aggregate-only mode
+and revisit the deployment design before enabling private prices.
+
+Publish the last validated snapshot atomically after a passing sweep. Preserve
+each price's actual bar timestamp. Show missing or stale prices explicitly,
+and retain the previous snapshot and its timestamps after a failed sweep.
+Reuse the existing screener metadata and keep API reads independent of Public.
+Verify that an unauthenticated request and the public Hostless and Vercel
+deployments cannot retrieve private snapshots. Keep provider credentials and
+raw payloads out of Git, shared CI, and build or public logs.
+
+## Growth and maintenance
+
+- **More symbols.** Replay offline coverage and benchmark the 604-symbol
+  universe on Hostless before making the count configurable for regular use.
+  Preserve the 95% coverage target and five-minute deadline. At the current
+  275 ms request spacing, 1,000 symbols use about 275 seconds before response
+  and retry overhead. Measure before increasing the universe again.
+- **Price choice.** A local batch quote test returned 604 results in 10.68
+  seconds. Of those, 599 had a fresh bid and ask and 557 had a fresh last
+  trade. Quote timestamps and completed bar closes have different meanings.
+  Consider batch quotes only if bid and ask suit the screener's use case.
+- **Verification.** Check a sample of prices against an independent feed with
+  the same bar interval and session before relying on the displayed values.
+  Record the source and coverage of that comparison.
+- **Maintenance.** Recheck the previously reported `cross-spawn` npm advisory
+  and scope any dependency fix to its own PR. Retire the old Render demo and
+  smoke workflow only after checking direct links and older preview
+  dependencies, with user approval for the infrastructure change.
+
+## References
+
+- [Hostless cron jobs](https://docs.hostless.cloud/app/cronjobs)
+- [Hostless free limits](https://docs.hostless.cloud/plans/limits)
+- [Hostless private networking](https://docs.hostless.cloud/platform/private-networking)
+- [Public Individual API terms](https://public.com/disclosures/individual-api-program)
+- [NYSE calendar and hours](https://www.nyse.com/trade/hours-calendars)
 
 ## Commit and PR boundaries
 
-Use one PR for the plan update, then one PR for the local session runner and
-aggregate results. Start private API and UI integration in a separate PR
-after the measured session passes. Branch from updated `origin/main` after
-each merge. See the [implementation checklist](intraday-pilot-todo.md) for
-commit checkpoints and verification.
+Submit the plan for review first. Follow the
+[implementation checklist](intraday-pilot-todo.md) for the next PRs and
+verification. Branch from updated `origin/main` after each merge. Keep
+one open PR and leave merging to the user.
