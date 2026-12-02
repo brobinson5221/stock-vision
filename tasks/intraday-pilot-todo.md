@@ -79,15 +79,21 @@ locked collector dependency group. Reuse the existing scripts and test suite.
 - [x] Build the Linux image and verify it starts as a non-root user under the
   proposed 0.1 vCPU and 256 MB cap. Run the collector and session tests with
   network access disabled.
-- [ ] Review the Hostless job configuration for one instance, a $0 estimate,
-  and no payment method. Run a hosted synthetic trial and inspect its
-  timestamps, exit status, runtime logs, and account usage.
-- [ ] Commit packaging and offline checks together. Record the hosted
+- [x] Review the Hostless worker configuration for one instance, a $0 estimate,
+  and no payment method. Verify the hosted synthetic result, runtime logs,
+  and account usage.
+- [x] Commit packaging and offline checks together. Record the hosted
   synthetic result in the same PR. Keep Public calls out of shared CI.
 
 On December 2, 2026, all 18 collector and session tests passed in the Linux
 test image with networking disabled at 0.1 vCPU and 256 MB. The runtime smoke
 ran as UID 10001 and reported 499 fresh synthetic bars and one missing bar.
+
+The standalone Hostless worker ran `1fcb986` at 12:42 p.m. ET with the same
+resource limits. Its log reported `passed: true`, UID 10001, 499 fresh exact-cutoff
+bars, and one missing bar. The worker was paused after verification. Billing
+showed $0.00 with no dated charges posted. The earlier cron trial produced no
+run record. Full-session uptime and live coverage remain Task 6 checks.
 
 ## Task 6 — Verify the live Hostless pilot
 
