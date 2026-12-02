@@ -13,13 +13,16 @@ requires = ["uv_build>=0.13.1,<0.14"]
 build-backend = "uv_build"
 
 [dependency-groups]
-dev = [
-    "commitizen>=4.19.3",
+collector = [
     "httpx>=0.28",
-    "httpx2>=2.16.2",
     "keyring>=25.7 ; sys_platform == 'win32'",
-    "pre-commit>=4.7.0",
     "publicdotcom-py==0.2.1",
+]
+dev = [
+    { include-group = "collector" },
+    "commitizen>=4.19.3",
+    "httpx2>=2.16.2",
+    "pre-commit>=4.7.0",
     "pytest>=9.2.0",
     "ruff>=0.17.4",
 ]

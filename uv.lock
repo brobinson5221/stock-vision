@@ -713,6 +713,11 @@ dependencies = [
 ]
 
 [package.dev-dependencies]
+collector = [
+    { name = "httpx" },
+    { name = "keyring", marker = "sys_platform == 'win32'" },
+    { name = "publicdotcom-py" },
+]
 dev = [
     { name = "commitizen" },
     { name = "httpx" },
@@ -732,6 +737,11 @@ requires-dist = [
 ]
 
 [package.metadata.requires-dev]
+collector = [
+    { name = "httpx", specifier = ">=0.28" },
+    { name = "keyring", marker = "sys_platform == 'win32'", specifier = ">=25.7" },
+    { name = "publicdotcom-py", specifier = "==0.2.1" },
+]
 dev = [
     { name = "commitizen", specifier = ">=4.19.3" },
     { name = "httpx", specifier = ">=0.28" },

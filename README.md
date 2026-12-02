@@ -23,6 +23,11 @@ records aggregate results every five minutes against a fixed cutoff for each
 sweep, even when the collector starts in the following minute.
 The [cloud collector plan](tasks/intraday-pilot-plan.md) tracks the transition
 to a separate $0 Hostless job and private snapshot access.
+The [collector image smoke check](tasks/provider-experiments.md#verify-the-linux-collector)
+runs without a Public credential and reports aggregate synthetic results.
+Use its `--stay-alive` option to keep a Hostless smoke worker running after it passes.
+The [hosted smoke result](tasks/intraday-pilot-todo.md#task-5--run-the-collector-image-on-hostless)
+records the standalone worker verification.
 
 ## Run with Docker
 

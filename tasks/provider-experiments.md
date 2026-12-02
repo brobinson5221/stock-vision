@@ -51,6 +51,44 @@ coverage, fresh and missing counts, oldest bar age, and final outcome totals.
 It excludes raw prices and credentials. Failed, missed, and halted sweeps
 count toward the 95% threshold. The collector CLI provides no request or retry counts.
 
+## Verify the Linux collector
+
+Run both targets from the repository root with Docker in Linux container mode.
+
+```sh
+docker build -f Dockerfile.collector --target test -t stock-vision-collector:test .
+docker run --rm --network none --cpus 0.1 --memory 256m stock-vision-collector:test
+docker build -f Dockerfile.collector -t stock-vision-collector:local .
+docker run --rm --network none --cpus 0.1 --memory 256m stock-vision-collector:local
+```
+
+The runtime image defaults to the synthetic smoke command. A passing run
+exits zero and prints a JSON object with `synthetic` and `passed` set to `true`,
+a nonzero `uid`, 499 fresh bars, and one missing bar.
+
+For the Hostless synthetic trial, select a standalone cron job built with
+Docker, `Dockerfile.collector`, and the repository root as working directory
+and build context. Use `/app/.venv/bin/python /app/scripts/smoke_public_collector.py`
+as the job command and leave the environment and storage empty. Confirm the
+account has no payment method and the estimate is $0 with one instance at
+0.1 vCPU and 256 MB. Run it manually, record the execution timestamps, exit
+status, result and account usage, and leave its schedule paused.
+See [Hostless cron jobs](https://docs.hostless.cloud/app/cronjobs) and
+[the shared allowance](https://docs.hostless.cloud/plans/limits).
+
+Hostless limits cron executions to 30 minutes. Confirm a background worker
+can run continuously at $0 before attempting a full-session pilot.
+
+For a standalone worker smoke test, use the same Dockerfile and resource
+limits with one replica. Set this command directly in Hostless.
+
+```sh
+/app/.venv/bin/python /app/scripts/smoke_public_collector.py --stay-alive
+```
+
+The worker waits for shutdown after printing a passing result. Inspect its
+logs and billing usage, then pause it.
+
 ## Earlier Yahoo experiment
 
 The [Yahoo probe](../scripts/probe_yfinance.py)

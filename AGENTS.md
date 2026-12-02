@@ -24,6 +24,13 @@ locally with the fixed universe and exchange-confirmed session boundaries.
 Keep provider calls out of CI and report only aggregate results.
 Pass each sweep's cutoff to the collector so a late process start uses the
 same completed bar minute as the runner.
+Use `Dockerfile.collector` for the Hostless pilot. Run the collector image and
+test target with networking disabled using the
+[Linux collector runbook](tasks/provider-experiments.md#verify-the-linux-collector).
+For the synthetic Hostless worker, invoke the smoke script directly with
+`--stay-alive` to avoid shell quoting in the worker command.
+See the [hosted worker result](tasks/intraday-pilot-todo.md#task-5--run-the-collector-image-on-hostless)
+before proceeding to the live pilot.
 Follow the [cloud collector plan](tasks/intraday-pilot-plan.md) and its
 checklist for Hostless work. Verify the card-free resource allowance before
 creating job or storage resources.
