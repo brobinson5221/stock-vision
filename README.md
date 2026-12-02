@@ -22,6 +22,8 @@ and full-session verification before private screener integration. The
 records aggregate results every five minutes against a fixed cutoff for each
 sweep, even when the collector starts in the following minute.
 Use `--single-sweep` to verify one live sweep with the same aggregate metrics.
+See the [Windows pilot result](tasks/intraday-pilot-todo.md#task-6--verify-the-live-hostless-pilot)
+for the measured 500-symbol baseline.
 The [cloud collector plan](tasks/intraday-pilot-plan.md) tracks the transition
 to a separate $0 Hostless job and private snapshot access.
 The [collector image smoke check](tasks/provider-experiments.md#verify-the-linux-collector)

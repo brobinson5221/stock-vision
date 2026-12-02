@@ -26,6 +26,8 @@ Pass each sweep's cutoff to the collector so a late process start uses the
 same completed bar minute as the runner.
 Use `--single-sweep` on the session runner to verify one live sweep with
 aggregate-only output before starting a full session.
+Compare the first hosted sweep against the
+[Windows pilot result](tasks/intraday-pilot-todo.md#task-6--verify-the-live-hostless-pilot).
 Use `Dockerfile.collector` for the Hostless pilot. Run the collector image and
 test target with networking disabled using the
 [Linux collector runbook](tasks/provider-experiments.md#verify-the-linux-collector).
