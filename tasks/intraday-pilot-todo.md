@@ -1,4 +1,4 @@
-# xang1234 refresh and intraday checklist
+# Hostless collector and private intraday screener checklist
 
 Use commit-message-storyteller on each staged diff. Commit the focused change
 and its checks together before moving to the next task.
@@ -50,7 +50,7 @@ close is missing, the prior snapshot remains available and keeps its original
 timestamp. The API recalculates staleness on each read. The snapshot is stored
 in memory for the single-process pilot.
 
-## Task 4 — Verify Public through a live trading session
+## Task 4 — Verify the local Public runner
 
 - [x] Compare the pre-SDK live probe against the 500-stock target. Public
   returned 499 exact-minute bars in 137.56 seconds with zero HTTP 429 responses.
@@ -60,9 +60,6 @@ in memory for the single-process pilot.
   coverage, freshness at completion, elapsed time, and provider failures.
 - [x] Add the local session runner with an offline check for cadence, overlap,
   failed sweeps, and report totals. Commit the runner and its checks together.
-- [ ] Run one regular session at five-minute intervals. Compare the aggregate
-  results against the [pilot thresholds](intraday-pilot-plan.md#trial-and-success-criteria).
-  Commit the aggregate evidence and reproduction instructions separately.
 
 Depends on Task 3 and the merged SDK collector. Keep live calls out of CI.
 Record independent price accuracy as unverified until there is a comparison feed.
@@ -74,20 +71,83 @@ eligible U.S. equity tickers in the November 27 IJR holdings file. The original
 manifest SHA-256 was
 `fffd1cd0e36ad642ee575788933490ab98b015fe960d4578c67390e9a5cb47f4`.
 
-## Task 5 — Show verified snapshots in the private screener
+## Task 5 — Run the collector image on Hostless
 
-- [ ] After Task 4 passes and its PR merges, branch from refreshed
-  `origin/main`. Commit the snapshot source and API contract with fixture tests
-  for missing rows, retained snapshots, and zero upstream calls on reads.
-- [ ] Commit the UI source, timestamp, and stale-state display with its browser
-  checks. Run pytest, frontend lint/build, Chromium, and runtime smoke checks.
-- [ ] Keep the public demo on sample data and verify that live snapshots are
-  served only through the private setup.
+Depends on Task 4 and the merged plan. Use a separate collector image and a
+locked collector dependency group. Reuse the existing scripts and test suite.
+
+- [ ] Build the Linux image and verify it starts as a non-root user under the
+  proposed 0.1 vCPU and 256 MB cap. Run the collector and session tests with
+  network access disabled.
+- [ ] Review the Hostless job configuration for one instance, a $0 estimate,
+  and no payment method. Run a hosted synthetic trial and inspect its
+  timestamps, exit status, runtime logs, and account usage.
+- [ ] Commit packaging and offline checks together. Record the hosted
+  synthetic result in the same PR. Keep Public calls out of shared CI.
+
+## Task 6 — Verify the live Hostless pilot
+
+Depends on Task 5 and authorized use of a Public credential in the job.
+Reuse the fixed 500-symbol manifest and the local session runner.
+
+- [ ] Load the credential and manifest through private runtime settings.
+  Verify the checksum and run a single live sweep. Require at least 475 fresh
+  bars within five minutes. Preserve only aggregates for review.
+- [ ] Run one full regular session from Hostless. Require at least 74 of 77
+  scheduled sweeps to pass with no sustained throttling. Investigate undercoverage,
+  missed slots, timeouts, and provider failures before enabling recurrence.
+  Use hosted logs to confirm the job kept running after the local browser or
+  computer disconnected.
+- [ ] Record deploy revision, settings, evidence, and any provider
+  verification gaps in a focused documentation commit and PR.
+
+## Task 7 — Enable recurring collection
+
+Depends on passing Task 6. Add a market-session launcher or calendar-aware
+schedule around the existing runner.
+
+- [ ] Verify that normal sessions, holidays, early closes, and Eastern
+  daylight saving changes produce the correct job window. Closed days make
+  zero provider calls. Scheduling and retries allow only one active sweep.
+- [ ] Verify a scheduled cloud run starts before the first slot and finishes
+  with an aggregate report. Document where to see failures, how to pause the
+  schedule, and how to retry without overlap.
+- [ ] Commit calendar logic with offline checks. Record the scheduled run
+  and $0 account usage before considering private publication.
+
+## Task 8 — Publish validated snapshots privately
+
+Depends on Task 7 and a verified $0 storage and app layout. Keep the public
+Hostless and Vercel paths on the sample dataset.
+
+- [ ] Verify authenticated access and private storage with synthetic data.
+  Test that anonymous requests and public deployments cannot retrieve
+  private prices. Commit the access boundary and its checks together.
+- [ ] Test that a passing sweep publishes atomically and a failed sweep
+  preserves the last valid snapshot across process restarts. Verify that
+  screener requests make zero provider calls. Commit the storage and source
+  changes with their fixture tests.
+- [ ] Verify price timestamps, unavailable rows, and stale states in Chromium.
+  Run pytest, frontend lint/build, Chromium, and runtime smoke checks. Compare
+  a sample of completed bars with an independent feed and record gaps.
+
+## Task 9 — Benchmark a larger stock universe
+
+Depends on a passing baseline. Use a separate trial so the regular schedule
+keeps its verified configuration.
+
+- [ ] Run a cloud trial with the 604-symbol list before changing the scheduled
+  universe. Require at least 95% fresh coverage within five minutes and confirm
+  $0 usage. Record the maximum observed runtime and failed or missing symbols
+  as aggregates.
+- [ ] If the larger test passes, make universe size configurable and verify
+  the coverage calculation for both sizes. If the deadline fails, evaluate
+  a slower cadence or a different data source before changing price semantics.
 
 ## PR checkpoints
 
-- [ ] Publish the revised plan and per-commit documentation rule as one docs PR.
-- [ ] Publish Task 4 after the plan PR merges. Publish Task 5 after Task 4
-  passes and merges.
-- [ ] Use `pr` for each PR body and `create-pr` to open the PR and verify its
-  latest checks. Leave squash merge to the user.
+- [ ] Open the plan PR first. Publish Tasks 5–8 in order, with one open PR
+  at a time and fresh `origin/main` after each merge. Split Task 8 into API and
+  UI PRs if needed. Publish growth changes after the baseline is established.
+- [ ] Use `pr` for each body and `create-pr` for submission and CI
+  verification. Leave squash merging to the user.

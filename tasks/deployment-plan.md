@@ -1,5 +1,9 @@
 # Stock Vision deployment plan
 
+This document records the original Render rollout. Vercel now forwards API
+requests to Hostless. See the [current hosted preview runbook](../README.md#review-a-hosted-preview)
+and the [Hostless collector plan](intraday-pilot-plan.md) for subsequent work.
+
 Use Render Free for the public sample demo and FastAPI. Use Vercel Hobby for
 GitHub PR previews of the Vite frontend. The existing root Docker image serves
 both the API and the built frontend, so the Render URL also works as a complete
