@@ -49,7 +49,14 @@ def measure(payload, started, finished, opened):
 
 
 def sweep(symbols, started, deadline, opened):
-    command = [sys.executable, str(Path(__file__).with_name("public_bars.py")), f"@{symbols}"]
+    cutoff = started.replace(second=0, microsecond=0)
+    command = [
+        sys.executable,
+        str(Path(__file__).with_name("public_bars.py")),
+        f"@{symbols}",
+        "--cutoff",
+        cutoff.isoformat(),
+    ]
     try:
         result = subprocess.run(  # noqa: S603 -- Fixed local script and validated manifest path.
             command,

@@ -19,7 +19,8 @@ locally with the Public Python SDK and Windows Credential Manager. The
 [pilot checklist](tasks/intraday-pilot-todo.md) tracks the 500-stock SDK trial
 and full-session verification before private screener integration. The
 [local session runner](tasks/provider-experiments.md#run-one-trading-session)
-records aggregate results every five minutes.
+records aggregate results every five minutes against a fixed cutoff for each
+sweep, even when the collector starts in the following minute.
 
 ## Run with Docker
 

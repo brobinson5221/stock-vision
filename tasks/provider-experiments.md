@@ -28,6 +28,9 @@ four per second, including authentication and SDK retries. A rate-limit
 response stops the run. Save private results outside the checkout or under the ignored
 `.stock-vision-private/` directory. GitHub Actions uses offline fixtures.
 
+Pass `--cutoff` with an ISO 8601 minute and UTC offset to use a specific
+completed bar cutoff. The session runner sets this to the sweep's start minute.
+
 ### Run one trading session
 
 Confirm the date and closing time against the [NYSE calendar](https://www.nyse.com/trade/hours-calendars).

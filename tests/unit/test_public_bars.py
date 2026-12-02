@@ -27,6 +27,25 @@ def test_completed_bar_accepts_zero_volume_and_excludes_open_minute():
     assert result == {"bar_start": "2026-12-01T14:53:00+00:00", "close": 12}
 
 
+@pytest.mark.parametrize(
+    "cutoff",
+    ["2026-12-01T14:54:00", "2026-12-01T14:54:01Z", "2026-12-01T14:55:00Z"],
+)
+def test_explicit_cutoff_rejects_naive_partial_and_future_minutes(monkeypatch, capsys, cutoff):
+    clock = Mock(wraps=datetime, now=lambda _: datetime(2026, 12, 1, 14, 54, tzinfo=UTC))
+    collect = Mock(side_effect=AssertionError("Invalid cutoff reached the provider"))
+    namespace = module["main"].__globals__
+    monkeypatch.setitem(namespace, "datetime", clock)
+    monkeypatch.setitem(namespace, "collect", collect)
+    monkeypatch.setenv("PUBLIC_SECRET_KEY", "fixture-only")
+    monkeypatch.setattr("sys.argv", ["public_bars.py", "AAPL", "--cutoff", cutoff])
+
+    with pytest.raises(SystemExit, match="2"):
+        module["main"]()
+
+    assert "completed minute with a UTC offset" in capsys.readouterr().err
+
+
 @pytest.mark.parametrize("status", [200, 302, 401, 429])
 def test_private_command_uses_sdk_without_exposing_credentials(monkeypatch, capsys, status):
     cutoff = datetime(2026, 12, 1, 14, 54, tzinfo=UTC)

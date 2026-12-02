@@ -87,6 +87,49 @@ def test_sweep_distinguishes_exact_fresh_stale_and_missing_bars():
     )
 
 
+def test_sweep_uses_its_original_cutoff_when_collector_starts_next_minute(
+    monkeypatch,
+    capsys,
+    tmp_path,
+):
+    cutoff = OPEN + INTERVAL
+    started = cutoff + timedelta(seconds=59)
+    child_started = cutoff + timedelta(minutes=1)
+    finished = child_started + timedelta(minutes=2)
+    manifest = tmp_path / "symbols.txt"
+    symbols = [f"ROW{i}" for i in range(500)]
+    manifest.write_text("\n".join(symbols), encoding="ascii")
+    collector = run_path(str(Path(__file__).resolve().parents[2] / "scripts/public_bars.py"))
+    collector_globals = collector["main"].__globals__
+
+    async def collect(_secret, requested, bar_end):
+        bar_start = bar_end - timedelta(minutes=1)
+        return {symbol: {"bar_start": bar_start.isoformat(), "close": 12} for symbol in requested}
+
+    def run(command, **_kwargs: object):
+        monkeypatch.setattr("sys.argv", command[1:])
+        result = collector["main"]()
+        captured = capsys.readouterr()
+        return SimpleNamespace(stdout=captured.out, stderr=captured.err, returncode=result)
+
+    monkeypatch.setenv("PUBLIC_SECRET_KEY", "fixture-only")
+    monkeypatch.setitem(
+        collector_globals,
+        "datetime",
+        SimpleNamespace(now=lambda _: child_started, fromisoformat=datetime.fromisoformat),
+    )
+    monkeypatch.setitem(collector_globals, "collect", collect)
+    runner_globals = module["sweep"].__globals__
+    monkeypatch.setattr(runner_globals["subprocess"], "run", run)
+    monkeypatch.setitem(runner_globals, "now", lambda: finished)
+
+    report = module["sweep"](manifest, started, cutoff + INTERVAL, OPEN)
+
+    assert report["status"] == "passed"
+    assert report["cutoff"] == cutoff
+    assert report["exact"] == report["fresh"] == len(symbols)
+
+
 @pytest.mark.parametrize(
     ("stderr", "expected"),
     [

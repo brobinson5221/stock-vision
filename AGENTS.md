@@ -22,6 +22,8 @@ pagination to `stocks/service.py`, using the injectable sample source.
 Run the [Public session pilot](tasks/provider-experiments.md#run-one-trading-session)
 locally with the fixed universe and exchange-confirmed session boundaries.
 Keep provider calls out of CI and report only aggregate results.
+Pass each sweep's cutoff to the collector so a late process start uses the
+same completed bar minute as the runner.
 
 Use Node.js 24 for frontend work. Run `npm --prefix frontend ci`, then follow
 the [two-terminal launch steps](README.md#run-the-sample-api). Validate with
