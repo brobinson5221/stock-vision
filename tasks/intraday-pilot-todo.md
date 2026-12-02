@@ -76,7 +76,7 @@ manifest SHA-256 was
 Depends on Task 4 and the merged plan. Use a separate collector image and a
 locked collector dependency group. Reuse the existing scripts and test suite.
 
-- [ ] Build the Linux image and verify it starts as a non-root user under the
+- [x] Build the Linux image and verify it starts as a non-root user under the
   proposed 0.1 vCPU and 256 MB cap. Run the collector and session tests with
   network access disabled.
 - [ ] Review the Hostless job configuration for one instance, a $0 estimate,
@@ -84,6 +84,10 @@ locked collector dependency group. Reuse the existing scripts and test suite.
   timestamps, exit status, runtime logs, and account usage.
 - [ ] Commit packaging and offline checks together. Record the hosted
   synthetic result in the same PR. Keep Public calls out of shared CI.
+
+On December 2, 2026, all 18 collector and session tests passed in the Linux
+test image with networking disabled at 0.1 vCPU and 256 MB. The runtime smoke
+ran as UID 10001 and reported 499 fresh synthetic bars and one missing bar.
 
 ## Task 6 — Verify the live Hostless pilot
 
@@ -93,7 +97,9 @@ Reuse the fixed 500-symbol manifest and the local session runner.
 - [ ] Load the credential and manifest through private runtime settings.
   Verify the checksum and run a single live sweep. Require at least 475 fresh
   bars within five minutes. Preserve only aggregates for review.
-- [ ] Run one full regular session from Hostless. Require at least 74 of 77
+- [ ] Verify a card-free worker can run beyond the
+  [30-minute cron limit](https://docs.hostless.cloud/app/cronjobs).
+  Run one full regular session from Hostless. Require at least 74 of 77
   scheduled sweeps to pass with no sustained throttling. Investigate undercoverage,
   missed slots, timeouts, and provider failures before enabling recurrence.
   Use hosted logs to confirm the job kept running after the local browser or
