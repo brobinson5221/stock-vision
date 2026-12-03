@@ -108,13 +108,11 @@ bar was 196.26 seconds old at completion. This establishes a Windows baseline
 for the hosted sweep. The Public credential is configured in the worker's
 private settings. Live execution on Hostless remains pending.
 
-- [ ] Commit the fixed-universe loader and its offline tests together. Use
-  synthetic holdings to test selection order, ticker normalization, and
-  duplicates. Test that missing or modified input stops before the first
-  Public request and that a valid input reaches the existing runner.
-- [ ] Generate the list from the archived holdings and provision it once in
-  the worker's private settings. Run a validation-only startup to confirm
-  the deployed worker can load and verify all 500 symbols without Public calls.
+- [x] Implement the fixed-universe loader with offline tests for selection
+  order, ticker normalization, duplicates, and altered or missing input.
+  Verify that an accepted list reaches the existing runner.
+- [ ] Follow the [hosted validation runbook](provider-experiments.md#validate-the-hosted-pilot-universe)
+  to provision the archived list and verify all 500 symbols without Public calls.
 - [ ] Start one `--single-sweep` run during the regular session. Require at
   least 475 fresh bars within five minutes and compare coverage and duration
   with Windows. Verify one sweep ran, pause the worker, and confirm $0 usage.

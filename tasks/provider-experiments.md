@@ -56,6 +56,35 @@ Start after the first completed bar with at least five minutes remaining in
 the supplied session. The report contains the manifest checksum, timing, and
 aggregate result. A sweep passes with at least 475 fresh bars in five minutes.
 
+## Validate the hosted pilot universe
+
+From the repository root on Windows, generate the one-line private setting
+from the archived November 27 IJR CSV. Copy the output directly to the
+clipboard on success.
+
+```powershell
+$pilotSymbols = uv run --locked python scripts/public_session.py --prepare-ijr "C:/private/IJR_holdings.csv"
+if ($LASTEXITCODE -eq 0) { $pilotSymbols | Set-Clipboard }
+```
+
+Paste the value into the worker's private `STOCK_VISION_PILOT_SYMBOLS`
+environment variable. Deploy the collector revision containing the loader
+and use this startup command for validation during or outside market hours.
+
+```sh
+/app/.venv/bin/python /app/scripts/public_session.py --validate-universe
+```
+
+Look for one JSON result with `source_date` equal to `2026-11-27`,
+`symbol_count` equal to `500`, and `passed` equal to `true`. This mode exits
+without using a Public credential or calling Public. Pause the worker after
+checking the result.
+
+For the later live trial, pass `@pilot` in place of the local ticker file
+with `--single-sweep` and the confirmed session boundaries. The runner
+checks the private list again before calling Public and uses one temporary
+manifest for the run.
+
 ## Verify the Linux collector
 
 Run both targets from the repository root with Docker in Linux container mode.
