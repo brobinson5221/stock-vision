@@ -53,6 +53,29 @@ after [PR #37](https://github.com/brobinson5221/stock-vision/pull/37). The
 Hostless account dashboard showed no card and a shared allowance of 0.5 vCPU,
 1 GiB RAM, and 512 MiB storage. The sample app uses 0.2 vCPU and 256 MB RAM.
 
+## Automatic pilot universe
+
+Pin the November 27, 2026 iShares IJR holdings for the Windows and Hostless
+comparison. The published latest-holdings CSV returned December 2 holdings
+when queried for November 27. Use the archived November 27 CSV to generate
+the list once and provision it through private Hostless runtime settings.
+Each worker run loads that list automatically. [iShares IJR fund page](https://www.ishares.com/us/products/239774/ishares-core-sp-small-cap-etf)
+
+Select U.S. equity rows in CSV order. Trim ticker whitespace, accept
+uppercase alphanumerics with at most one internal space, period, or hyphen
+between segments, and normalize spaces and periods to hyphens. Keep the first
+occurrence of each normalized symbol and take the first 500. Serialize as
+UTF-8 with CRLF line endings and a final newline to reproduce the Windows
+manifest. The archived CSV reproduced all 500 entries and the recorded
+[Windows manifest SHA-256](intraday-pilot-todo.md#task-4--verify-the-local-public-runner).
+
+Pass the verified list to the existing session runner and reuse it for each
+sweep in that run. If the list is missing or its count or checksum differs,
+stop before contacting Public. Log the source date, count, verification
+result, and aggregate sweep results. Keep the symbol list and credential
+out of Git, CI, and logs. Evaluate automatic holdings refresh after the fixed
+universe passes the hosted session.
+
 ## Trial and success criteria
 
 1. Package a standalone Linux job with the locked SDK and the existing
@@ -64,9 +87,8 @@ Hostless account dashboard showed no card and a shared allowance of 0.5 vCPU,
 2. Confirm the personal-use setup against Public's terms and place an
    authorized credential in the Hostless job's secret store. Prefer a
    market-data-only credential if Public offers one for the account.
-   Keep the manifest private and record its source, selection rule, and
-   checksum. Run one 500-symbol sweep from Hostless. Record only aggregate
-   timing, coverage, and failures.
+   Verify automatic manifest loading on Hostless before running one live
+   500-symbol sweep. Record only aggregate timing, coverage, and failures.
 3. Run the existing serial session runner once before the first slot, after
    confirming the exact calendar boundaries. Prove that the Hostless job can
    stay active for the entire session. Count each five-minute slot once and

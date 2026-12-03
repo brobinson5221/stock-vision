@@ -26,6 +26,9 @@ See the [Windows pilot result](tasks/intraday-pilot-todo.md#task-6--verify-the-l
 for the measured 500-symbol baseline.
 The [cloud collector plan](tasks/intraday-pilot-plan.md) tracks the transition
 to a separate $0 Hostless job and private snapshot access.
+The [automatic universe plan](tasks/intraday-pilot-plan.md#automatic-pilot-universe)
+uses a one-time import of the archived IJR holdings so the worker can verify
+and load the same 500 symbols on each run.
 The [collector image smoke check](tasks/provider-experiments.md#verify-the-linux-collector)
 runs without a Public credential and reports aggregate synthetic results.
 Use its `--stay-alive` option to keep a Hostless smoke worker running after it passes.
