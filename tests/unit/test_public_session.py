@@ -227,20 +227,34 @@ def test_sweep_distinguishes_exact_fresh_stale_and_missing_bars():
 
 
 @pytest.mark.parametrize("status", ["passed", "throttled"])
-def test_single_sweep_reports_only_aggregate_results(monkeypatch, capsys, tmp_path, status):
-    started = OPEN + 2 * INTERVAL
+@pytest.mark.parametrize(
+    "timing",
+    [(OPEN + 2 * INTERVAL, 0), (OPEN + 2 * INTERVAL, 9), (OPEN + timedelta(minutes=1), 60)],
+)
+def test_single_sweep_waits_for_a_fresh_cutoff(
+    monkeypatch,
+    capsys,
+    tmp_path,
+    status,
+    timing,
+):
+    cutoff, wait_seconds = timing
+    started = cutoff + timedelta(milliseconds=375) if wait_seconds else cutoff
+    launched = cutoff - timedelta(seconds=wait_seconds)
     finished = started + timedelta(minutes=3)
     manifest = tmp_path / "symbols500.txt"
     manifest.write_text("\n".join(f"ROW{i}" for i in range(500)), encoding="utf-8")
     namespace = module["main"].__globals__
-    times = iter([started, started, finished])
+    times = iter([launched, launched, *([started] if wait_seconds else []), finished])
     calls = []
+    waits = []
 
     def collect(symbols, sweep_start, deadline, opened):
         calls.append((symbols, sweep_start, deadline, opened))
         return {"status": status}
 
     monkeypatch.setitem(namespace, "now", lambda: next(times))
+    monkeypatch.setitem(namespace, "sleep", waits.append)
     monkeypatch.setitem(namespace, "sweep", collect)
     monkeypatch.setattr(
         "sys.argv",
@@ -254,7 +268,8 @@ def test_single_sweep_reports_only_aggregate_results(monkeypatch, capsys, tmp_pa
     )
 
     assert module["main"]() == int(status != "passed")
-    assert calls == [(manifest, started, started + INTERVAL, OPEN)]
+    assert waits == ([wait_seconds] if wait_seconds else [])
+    assert calls == [(manifest, started, cutoff + INTERVAL, OPEN)]
     header, report = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
     assert header["universe_sha256"] == sha256(manifest.read_bytes()).hexdigest()
     assert report == {
@@ -262,6 +277,51 @@ def test_single_sweep_reports_only_aggregate_results(monkeypatch, capsys, tmp_pa
         "started": started.isoformat(),
         "finished": finished.isoformat(),
         "elapsed_seconds": 180,
+    }
+
+
+def test_single_sweep_requires_five_minutes_after_next_cutoff(monkeypatch, capsys, tmp_path):
+    closed = OPEN + timedelta(hours=6, minutes=30)
+    launched = closed - INTERVAL + timedelta(seconds=1)
+    namespace = module["main"].__globals__
+    monkeypatch.setitem(namespace, "now", lambda: launched)
+    monkeypatch.setitem(namespace, "sleep", lambda _: pytest.fail("Wait after rejecting the run"))
+    monkeypatch.setitem(namespace, "sweep", lambda *_: pytest.fail("Public call near close"))
+
+    result = module["run_pilot"](tmp_path / "symbols.txt", b"", OPEN, closed, single_sweep=True)
+
+    assert result != 0
+    assert "five minutes" in capsys.readouterr().err
+
+
+def test_single_sweep_skips_a_cutoff_if_the_worker_wakes_a_minute_late(
+    monkeypatch,
+    capsys,
+    tmp_path,
+):
+    cutoff = OPEN + INTERVAL
+    times = iter([cutoff - timedelta(seconds=1), cutoff + timedelta(minutes=1)])
+    namespace = module["main"].__globals__
+    monkeypatch.setitem(namespace, "now", lambda: next(times))
+    monkeypatch.setitem(namespace, "sleep", lambda _: None)
+    monkeypatch.setitem(
+        namespace,
+        "sweep",
+        lambda *_: pytest.fail("Public call after missed cutoff"),
+    )
+
+    result = module["run_pilot"](
+        tmp_path / "symbols.txt",
+        b"",
+        OPEN,
+        OPEN + 2 * INTERVAL,
+        single_sweep=True,
+    )
+
+    assert result == 1
+    assert json.loads(capsys.readouterr().out.splitlines()[-1]) == {
+        "status": "missed",
+        "cutoff": cutoff.isoformat(),
     }
 
 

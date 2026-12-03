@@ -51,10 +51,11 @@ coverage, fresh and missing counts, oldest bar age, and final outcome totals.
 It excludes raw prices and credentials. Failed, missed, and halted sweeps
 count toward the 95% threshold. The collector CLI provides no request or retry counts.
 
-Add `--single-sweep` before the symbol file to run one sweep immediately.
-Start after the first completed bar with at least five minutes remaining in
-the supplied session. The report contains the manifest checksum, timing, and
-aggregate result. A sweep passes with at least 475 fresh bars in five minutes.
+Add `--single-sweep` before the symbol file to run one sweep. Launch during
+the supplied session. The runner waits up to 60 seconds for a completed
+minute and requires five minutes between that cutoff and the session close.
+The report contains the manifest checksum, timing, and aggregate result.
+A sweep passes with at least 475 fresh bars by the five-minute cutoff deadline.
 
 ## Validate the hosted pilot universe
 
@@ -85,8 +86,9 @@ the result as an exit status in a local command.
 For the live Hostless trial, use `--single-sweep --stay-alive @pilot`
 followed by the confirmed session open and close. The runner checks the
 private list again before calling Public and uses one temporary manifest.
-It stays running after emitting the aggregate result. Pause the worker
-after reading that result and before starting another deployment.
+Resume the worker during the session and let the runner wait for the bar
+cutoff. It stays running after emitting the aggregate result. Pause the
+worker after reading that result and before starting another deployment.
 
 ## Verify the Linux collector
 

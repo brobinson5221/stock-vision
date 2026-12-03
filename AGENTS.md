@@ -25,7 +25,8 @@ Keep provider calls out of CI and report only aggregate results.
 Pass each sweep's cutoff to the collector so a late process start uses the
 same completed bar minute as the runner.
 Use `--single-sweep` on the session runner to verify one live sweep with
-aggregate-only output before starting a full session.
+aggregate-only output before starting a full session. Let the runner wait
+for a completed minute and measure the deadline from that bar cutoff.
 Compare the first hosted sweep against the
 [Windows pilot result](tasks/intraday-pilot-todo.md#task-6--verify-the-live-hostless-pilot).
 Follow the [hosted universe runbook](tasks/provider-experiments.md#validate-the-hosted-pilot-universe).
