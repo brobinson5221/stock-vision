@@ -124,6 +124,11 @@ def run_session(opened, closed, collect, emit, *, clock=now, wait=sleep):  # noq
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--single-sweep",
+        action="store_true",
+        help="Run one aggregate-only sweep now during the supplied session",
+    )
     parser.add_argument("symbols", type=Path, help="Local file with 500 unique ticker symbols")
     parser.add_argument(
         "open",
@@ -164,6 +169,26 @@ def main():
         print(json.dumps(report, default=datetime.isoformat), flush=True)
 
     emit({"open": opened, "close": closed, "universe_sha256": sha256(manifest).hexdigest()})
+    if args.single_sweep:
+        started = now()
+        deadline = started + INTERVAL
+        if started < opened + MINUTE or deadline > closed:
+            parser.error(
+                "Start after the first completed bar and at least five minutes before close.",
+            )
+        report = sweep(args.symbols, started, deadline, opened)
+        finished = now()
+        if finished > deadline and report["status"] == "passed":
+            report["status"] = "timeout"
+        emit(
+            {
+                **report,
+                "started": started,
+                "finished": finished,
+                "elapsed_seconds": (finished - started).total_seconds(),
+            },
+        )
+        return int(report["status"] != "passed")
     return int(
         not run_session(
             opened,

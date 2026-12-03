@@ -100,6 +100,14 @@ run record. Full-session uptime and live coverage remain Task 6 checks.
 Depends on Task 5 and authorized use of a Public credential in the job.
 Reuse the fixed 500-symbol manifest and the local session runner.
 
+On December 2, 2026, a Windows `--single-sweep` run used the original
+manifest and the Public credential saved in Windows Credential Manager.
+At the 2:20 p.m. ET cutoff it returned 499 fresh exact-cutoff bars, one
+missing bar, and a passing result in 165.52 seconds. The oldest returned
+bar was 196.26 seconds old at completion. This establishes a Windows baseline
+for the hosted sweep. Public credential placement and live execution on
+Hostless remain pending.
+
 - [ ] Load the credential and manifest through private runtime settings.
   Verify the checksum and run a single live sweep. Require at least 475 fresh
   bars within five minutes. Preserve only aggregates for review.

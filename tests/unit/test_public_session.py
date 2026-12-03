@@ -1,5 +1,7 @@
 # ruff: noqa: INP001, S101 -- Offline scheduling fixtures.
+import json
 from datetime import UTC, datetime, timedelta
+from hashlib import sha256
 from pathlib import Path
 from runpy import run_path
 from subprocess import TimeoutExpired
@@ -85,6 +87,45 @@ def test_sweep_distinguishes_exact_fresh_stale_and_missing_bars():
         module["measure"](payload, started, finished + timedelta(seconds=1), OPEN)["status"]
         == "low_coverage"
     )
+
+
+@pytest.mark.parametrize("status", ["passed", "throttled"])
+def test_single_sweep_reports_only_aggregate_results(monkeypatch, capsys, tmp_path, status):
+    started = OPEN + 2 * INTERVAL
+    finished = started + timedelta(minutes=3)
+    manifest = tmp_path / "symbols500.txt"
+    manifest.write_text("\n".join(f"ROW{i}" for i in range(500)), encoding="utf-8")
+    namespace = module["main"].__globals__
+    times = iter([started, started, finished])
+    calls = []
+
+    def collect(symbols, sweep_start, deadline, opened):
+        calls.append((symbols, sweep_start, deadline, opened))
+        return {"status": status}
+
+    monkeypatch.setitem(namespace, "now", lambda: next(times))
+    monkeypatch.setitem(namespace, "sweep", collect)
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "public_session.py",
+            "--single-sweep",
+            str(manifest),
+            "2026-12-02T09:30:00-05:00",
+            "2026-12-02T16:00:00-05:00",
+        ],
+    )
+
+    assert module["main"]() == int(status != "passed")
+    assert calls == [(manifest, started, started + INTERVAL, OPEN)]
+    header, report = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert header["universe_sha256"] == sha256(manifest.read_bytes()).hexdigest()
+    assert report == {
+        "status": status,
+        "started": started.isoformat(),
+        "finished": finished.isoformat(),
+        "elapsed_seconds": 180,
+    }
 
 
 def test_sweep_uses_its_original_cutoff_when_collector_starts_next_minute(

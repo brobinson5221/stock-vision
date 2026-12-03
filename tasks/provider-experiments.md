@@ -51,6 +51,11 @@ coverage, fresh and missing counts, oldest bar age, and final outcome totals.
 It excludes raw prices and credentials. Failed, missed, and halted sweeps
 count toward the 95% threshold. The collector CLI provides no request or retry counts.
 
+Add `--single-sweep` before the symbol file to run one sweep immediately.
+Start after the first completed bar with at least five minutes remaining in
+the supplied session. The report contains the manifest checksum, timing, and
+aggregate result. A sweep passes with at least 475 fresh bars in five minutes.
+
 ## Verify the Linux collector
 
 Run both targets from the repository root with Docker in Linux container mode.
