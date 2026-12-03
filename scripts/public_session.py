@@ -2,13 +2,17 @@
 """Measure the Public collector over one regular U.S. equity session."""
 
 import argparse
+import csv
 import json
+import re
 import subprocess
 import sys
 from collections import Counter
 from datetime import UTC, datetime, time, timedelta
 from hashlib import sha256
+from os import getenv
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from time import sleep
 
 INTERVAL = timedelta(minutes=5)
@@ -17,10 +21,75 @@ UNIVERSE_SIZE = 500
 MIN_FRESH = 475
 MIN_PASS_PERCENT = 95
 THROTTLE_LIMIT = 2
+PILOT_ENV = "STOCK_VISION_PILOT_SYMBOLS"
+PILOT_SOURCE_DATE = "2026-11-27"
+PILOT_SHA256 = "fffd1cd0e36ad642ee575788933490ab98b015fe960d4578c67390e9a5cb47f4"
+IJR_TICKER = re.compile(r"[A-Z0-9]+(?:[ .-][A-Z0-9]+)?")
 
 
 def now():
     return datetime.now(UTC)
+
+
+def emit(report):
+    print(json.dumps(report, default=datetime.isoformat), flush=True)
+
+
+def pilot_manifest(symbols):
+    # Match the archived Windows manifest even when running in Linux.
+    return ("\r\n".join(symbols) + "\r\n").encode()
+
+
+def ijr_symbols(holdings):
+    with holdings.open(encoding="utf-8-sig", newline="") as file:
+        rows = csv.reader(file, strict=True)
+        as_of = None
+        for row in rows:
+            if row[:1] == ["Fund Holdings as of"]:
+                as_of = row[1:]
+            if row and row[0] == "Ticker":
+                header = row
+                break
+        else:
+            return []
+        if as_of != ["Nov 27, 2026"] or not {"Ticker", "Asset Class", "Location"} <= set(header):
+            return []
+        ticker = header.index("Ticker")
+        asset_class = header.index("Asset Class")
+        location = header.index("Location")
+        candidates = (
+            re.sub(r"[ .]", "-", row[ticker].strip())
+            for row in rows
+            if len(row) == len(header)
+            and row[asset_class] == "Equity"
+            and row[location] == "United States"
+            and IJR_TICKER.fullmatch(row[ticker].strip())
+        )
+        return list(dict.fromkeys(candidates))[:UNIVERSE_SIZE]
+
+
+def prepare_ijr(holdings):
+    try:
+        symbols = ijr_symbols(holdings)
+    except OSError, UnicodeError, csv.Error:
+        symbols = []
+    if len(symbols) != UNIVERSE_SIZE or sha256(pilot_manifest(symbols)).hexdigest() != PILOT_SHA256:
+        sys.stderr.write("The IJR holdings did not reproduce the pinned pilot manifest.\n")
+        return 1
+    print(",".join(symbols))
+    return 0
+
+
+def load_pilot_manifest():
+    value = getenv(PILOT_ENV)
+    symbols = value.split(",") if value else []
+    manifest = pilot_manifest(symbols)
+    passed = (
+        len(symbols) == len(set(symbols)) == UNIVERSE_SIZE
+        and sha256(manifest).hexdigest() == PILOT_SHA256
+    )
+    emit({"source_date": PILOT_SOURCE_DATE, "symbol_count": len(symbols), "passed": passed})
+    return manifest if passed else None
 
 
 def measure(payload, started, finished, opened):
@@ -124,23 +193,48 @@ def run_session(opened, closed, collect, emit, *, clock=now, wait=sleep):  # noq
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
         "--single-sweep",
         action="store_true",
         help="Run one aggregate-only sweep now during the supplied session",
     )
-    parser.add_argument("symbols", type=Path, help="Local file with 500 unique ticker symbols")
+    mode.add_argument(
+        "--prepare-ijr",
+        type=Path,
+        help="Convert the archived IJR CSV for private setup",
+    )
+    mode.add_argument(
+        "--validate-universe",
+        action="store_true",
+        help="Verify the pilot list offline",
+    )
+    parser.add_argument(
+        "symbols",
+        nargs="?",
+        help="Local ticker file or @pilot for the hosted list",
+    )
     parser.add_argument(
         "open",
+        nargs="?",
         type=datetime.fromisoformat,
         help="Exchange open, ISO 8601 with ET offset",
     )
     parser.add_argument(
         "close",
+        nargs="?",
         type=datetime.fromisoformat,
         help="Exchange close, ISO 8601 with ET offset",
     )
     args = parser.parse_args()
+    if args.prepare_ijr or args.validate_universe:
+        if args.symbols is not None:
+            parser.error("Offline commands do not take a symbol file or session dates.")
+        if args.prepare_ijr:
+            return prepare_ijr(args.prepare_ijr)
+        return int(load_pilot_manifest() is None)
+    if None in (args.symbols, args.open, args.close):
+        parser.error("Supply a symbol file or @pilot, the session open, and the session close.")
     opened, closed = args.open, args.close
     eastern_offsets = (timedelta(hours=-5), timedelta(hours=-4))
     if (
@@ -154,8 +248,18 @@ def main():
         parser.error(
             "Supply a current or future exchange session with confirmed Eastern trading hours.",
         )
+    if args.symbols == "@pilot":
+        manifest = load_pilot_manifest()
+        if manifest is None:
+            return 1
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "symbols.txt"
+            path.write_bytes(manifest)
+            return run_pilot(path, manifest, opened, closed, single_sweep=args.single_sweep)
+
+    path = Path(args.symbols)
     try:
-        manifest = args.symbols.read_bytes()
+        manifest = path.read_bytes()
         symbols = manifest.decode("utf-8").splitlines()
     except OSError, UnicodeError:
         parser.error("Could not read the UTF-8 symbol file.")
@@ -165,18 +269,20 @@ def main():
     ):
         parser.error("The symbol file must have exactly 500 unique tickers.")
 
-    def emit(report):
-        print(json.dumps(report, default=datetime.isoformat), flush=True)
+    return run_pilot(path, manifest, opened, closed, single_sweep=args.single_sweep)
 
+
+def run_pilot(path, manifest, opened, closed, *, single_sweep):
     emit({"open": opened, "close": closed, "universe_sha256": sha256(manifest).hexdigest()})
-    if args.single_sweep:
+    if single_sweep:
         started = now()
         deadline = started + INTERVAL
         if started < opened + MINUTE or deadline > closed:
-            parser.error(
-                "Start after the first completed bar and at least five minutes before close.",
+            sys.stderr.write(
+                "Start after the first completed bar and at least five minutes before close.\n",
             )
-        report = sweep(args.symbols, started, deadline, opened)
+            return 2
+        report = sweep(path, started, deadline, opened)
         finished = now()
         if finished > deadline and report["status"] == "passed":
             report["status"] = "timeout"
@@ -193,7 +299,7 @@ def main():
         not run_session(
             opened,
             closed,
-            lambda started, deadline: sweep(args.symbols, started, deadline, opened),
+            lambda started, deadline: sweep(path, started, deadline, opened),
             emit,
         ),
     )

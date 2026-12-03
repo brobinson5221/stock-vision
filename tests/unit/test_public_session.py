@@ -12,6 +12,102 @@ import pytest
 module = run_path(str(Path(__file__).resolve().parents[2] / "scripts/public_session.py"))
 OPEN = datetime(2026, 12, 2, 14, 30, tzinfo=UTC)
 INTERVAL = timedelta(minutes=5)
+PILOT_ENV = "STOCK_VISION_PILOT_SYMBOLS"
+
+
+@pytest.fixture
+def pilot_symbols(monkeypatch):
+    symbols = ["SHARE-A", *(f"FIXTURE{i}" for i in range(499))]
+    manifest = ("\r\n".join(symbols) + "\r\n").encode()
+    monkeypatch.setitem(module["main"].__globals__, "PILOT_SHA256", sha256(manifest).hexdigest())
+    return symbols, manifest
+
+
+@pytest.mark.parametrize("as_of", ["Nov 27, 2026", "Dec 02, 2026"])
+def test_prepare_ijr_checks_snapshot_date_and_symbol_order(
+    monkeypatch,
+    capsys,
+    tmp_path,
+    pilot_symbols,
+    as_of,
+):
+    symbols, _ = pilot_symbols
+    holdings = tmp_path / "holdings.csv"
+    holdings.write_text(
+        f'iShares IJR\nFund Holdings as of,"{as_of}"\n\nTicker,Asset Class,Location\n'
+        "FUTURES,Futures,United States\nFOREIGN,Equity,Canada\nBAD//X,Equity,United States\n"
+        '" SHARE.A ",Equity,United States\nSHARE A,Equity,United States\n'
+        + "".join(f"FIXTURE{i},Equity,United States\n" for i in range(500)),
+        encoding="utf-8-sig",
+    )
+    monkeypatch.setattr("sys.argv", ["public_session.py", "--prepare-ijr", str(holdings)])
+
+    pinned_date = as_of == "Nov 27, 2026"
+    assert module["main"]() == int(not pinned_date)
+    assert capsys.readouterr().out.strip() == (",".join(symbols) if pinned_date else "")
+
+
+@pytest.mark.parametrize("change", [None, "missing", "short", "duplicate", "changed"])
+def test_validate_universe_exits_before_any_market_request(
+    monkeypatch,
+    capsys,
+    pilot_symbols,
+    change,
+):
+    symbols, _ = pilot_symbols
+    monkeypatch.delenv(PILOT_ENV, raising=False)
+    monkeypatch.delenv("PUBLIC_SECRET_KEY", raising=False)
+    if change != "missing":
+        variants = {
+            "short": symbols[:-1],
+            "duplicate": [*symbols[:-1], symbols[0]],
+            "changed": [*symbols[:-1], "CHANGED"],
+        }
+        monkeypatch.setenv(PILOT_ENV, ",".join(variants.get(change, symbols)))
+    monkeypatch.setattr("sys.argv", ["public_session.py", "--validate-universe"])
+    monkeypatch.setitem(module["main"].__globals__, "sweep", lambda *_: pytest.fail("Public call"))
+
+    result = module["main"]()
+    captured = capsys.readouterr()
+    report = json.loads(captured.out)
+    assert result == int(change is not None)
+    assert report["passed"] is (change is None)
+    assert report["source_date"] == "2026-11-27"
+    assert report["symbol_count"] == {"missing": 0, "short": 499}.get(change, 500)
+    assert "FIXTURE" not in captured.out + captured.err
+
+
+@pytest.mark.parametrize("valid", [True, False])
+def test_hosted_sweep_requires_verified_manifest(monkeypatch, capsys, pilot_symbols, valid):
+    symbols, manifest = pilot_symbols
+    monkeypatch.setenv(PILOT_ENV, ",".join(symbols if valid else symbols[::-1]))
+    namespace = module["main"].__globals__
+    started = OPEN + 2 * INTERVAL
+    monkeypatch.setitem(namespace, "now", lambda: started)
+    calls = []
+
+    def collect(path, sweep_start, deadline, opened):
+        assert path.read_bytes() == manifest
+        assert (sweep_start, deadline, opened) == (started, started + INTERVAL, OPEN)
+        calls.append(path)
+        return {"status": "passed"}
+
+    monkeypatch.setitem(namespace, "sweep", collect)
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "public_session.py",
+            "--single-sweep",
+            "@pilot",
+            "2026-12-02T09:30:00-05:00",
+            "2026-12-02T16:00:00-05:00",
+        ],
+    )
+
+    assert module["main"]() == int(not valid)
+    assert len(calls) == int(valid)
+    assert all(not path.exists() for path in calls)
+    assert "FIXTURE" not in capsys.readouterr().out
 
 
 @pytest.mark.parametrize(
