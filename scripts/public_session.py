@@ -5,6 +5,7 @@ import argparse
 import csv
 import json
 import re
+import signal
 import subprocess
 import sys
 from collections import Counter
@@ -13,6 +14,7 @@ from hashlib import sha256
 from os import getenv
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import Event
 from time import sleep
 
 INTERVAL = timedelta(minutes=5)
@@ -90,6 +92,11 @@ def load_pilot_manifest():
     )
     emit({"source_date": PILOT_SOURCE_DATE, "symbol_count": len(symbols), "passed": passed})
     return manifest if passed else None
+
+
+def wait_for_shutdown(status):
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(status))
+    Event().wait()
 
 
 def measure(payload, started, finished, opened):
@@ -191,7 +198,7 @@ def run_session(opened, closed, collect, emit, *, clock=now, wait=sleep):  # noq
     return passed
 
 
-def main():
+def parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument(
@@ -208,6 +215,11 @@ def main():
         "--validate-universe",
         action="store_true",
         help="Verify the pilot list offline",
+    )
+    parser.add_argument(
+        "--stay-alive",
+        action="store_true",
+        help="Keep the offline validator running until stopped",
     )
     parser.add_argument(
         "symbols",
@@ -227,12 +239,22 @@ def main():
         help="Exchange close, ISO 8601 with ET offset",
     )
     args = parser.parse_args()
-    if args.prepare_ijr or args.validate_universe:
-        if args.symbols is not None:
-            parser.error("Offline commands do not take a symbol file or session dates.")
-        if args.prepare_ijr:
-            return prepare_ijr(args.prepare_ijr)
-        return int(load_pilot_manifest() is None)
+    if args.stay_alive and not args.validate_universe:
+        parser.error("--stay-alive requires --validate-universe.")
+    if (args.prepare_ijr or args.validate_universe) and args.symbols is not None:
+        parser.error("Offline commands do not take a symbol file or session dates.")
+    return parser, args
+
+
+def main():
+    parser, args = parse_args()
+    if args.prepare_ijr:
+        return prepare_ijr(args.prepare_ijr)
+    if args.validate_universe:
+        status = int(load_pilot_manifest() is None)
+        if args.stay_alive:
+            wait_for_shutdown(status)
+        return status
     if None in (args.symbols, args.open, args.close):
         parser.error("Supply a symbol file or @pilot, the session open, and the session close.")
     opened, closed = args.open, args.close

@@ -72,13 +72,15 @@ environment variable. Deploy the collector revision containing the loader
 and use this startup command for validation during or outside market hours.
 
 ```sh
-/app/.venv/bin/python /app/scripts/public_session.py --validate-universe
+/app/.venv/bin/python /app/scripts/public_session.py --validate-universe --stay-alive
 ```
 
 Look for one JSON result with `source_date` equal to `2026-11-27`,
-`symbol_count` equal to `500`, and `passed` equal to `true`. This mode exits
-without using a Public credential or calling Public. Pause the worker after
-checking the result.
+`symbol_count` equal to `500`, and `passed` equal to `true`. The validator
+makes zero Public calls. With `--stay-alive`, it reports the result once,
+then waits for the worker to be paused, including after a failed check.
+Pause the worker after checking the result. Omit `--stay-alive` to return
+the result as an exit status in a local command.
 
 For the later live trial, pass `@pilot` in place of the local ticker file
 with `--single-sweep` and the confirmed session boundaries. The runner
