@@ -29,8 +29,9 @@ aggregate-only output before starting a full session.
 Compare the first hosted sweep against the
 [Windows pilot result](tasks/intraday-pilot-todo.md#task-6--verify-the-live-hostless-pilot).
 Follow the [hosted universe runbook](tasks/provider-experiments.md#validate-the-hosted-pilot-universe).
-Use `--validate-universe` before the hosted live trial. Pass `@pilot` as the
-symbol input for hosted sweeps so each run checks the pinned Windows checksum.
+Use `--validate-universe --stay-alive` before the hosted live trial and pause
+the worker after reading its result. Pass `@pilot` as the symbol input for
+hosted sweeps so each run checks the pinned Windows checksum.
 Use `Dockerfile.collector` for the Hostless pilot. Run the collector image and
 test target with networking disabled using the
 [Linux collector runbook](tasks/provider-experiments.md#verify-the-linux-collector).

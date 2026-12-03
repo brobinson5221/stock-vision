@@ -48,11 +48,13 @@ def test_prepare_ijr_checks_snapshot_date_and_symbol_order(
 
 
 @pytest.mark.parametrize("change", [None, "missing", "short", "duplicate", "changed"])
+@pytest.mark.parametrize("stay_alive", [False, True])
 def test_validate_universe_exits_before_any_market_request(
     monkeypatch,
     capsys,
     pilot_symbols,
     change,
+    stay_alive,
 ):
     symbols, _ = pilot_symbols
     monkeypatch.delenv(PILOT_ENV, raising=False)
@@ -64,11 +66,26 @@ def test_validate_universe_exits_before_any_market_request(
             "changed": [*symbols[:-1], "CHANGED"],
         }
         monkeypatch.setenv(PILOT_ENV, ",".join(variants.get(change, symbols)))
-    monkeypatch.setattr("sys.argv", ["public_session.py", "--validate-universe"])
-    monkeypatch.setitem(module["main"].__globals__, "sweep", lambda *_: pytest.fail("Public call"))
+    argv = ["public_session.py", "--validate-universe"]
+    if stay_alive:
+        argv.append("--stay-alive")
+    monkeypatch.setattr("sys.argv", argv)
+    namespace = module["main"].__globals__
+    monkeypatch.setitem(namespace, "sweep", lambda *_: pytest.fail("Public call"))
+    output_at_shutdown = []
+    monkeypatch.setitem(
+        namespace,
+        "wait_for_shutdown",
+        lambda status: output_at_shutdown.append((status, capsys.readouterr())),
+    )
 
     result = module["main"]()
-    captured = capsys.readouterr()
+    assert len(output_at_shutdown) == int(stay_alive)
+    if stay_alive:
+        shutdown_status, captured = output_at_shutdown[0]
+        assert shutdown_status == result
+    else:
+        captured = capsys.readouterr()
     report = json.loads(captured.out)
     assert result == int(change is not None)
     assert report["passed"] is (change is None)
