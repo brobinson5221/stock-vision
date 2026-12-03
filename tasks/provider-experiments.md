@@ -82,10 +82,11 @@ then waits for the worker to be paused, including after a failed check.
 Pause the worker after checking the result. Omit `--stay-alive` to return
 the result as an exit status in a local command.
 
-For the later live trial, pass `@pilot` in place of the local ticker file
-with `--single-sweep` and the confirmed session boundaries. The runner
-checks the private list again before calling Public and uses one temporary
-manifest for the run.
+For the live Hostless trial, use `--single-sweep --stay-alive @pilot`
+followed by the confirmed session open and close. The runner checks the
+private list again before calling Public and uses one temporary manifest.
+It stays running after emitting the aggregate result. Pause the worker
+after reading that result and before starting another deployment.
 
 ## Verify the Linux collector
 

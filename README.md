@@ -29,6 +29,8 @@ to a separate $0 Hostless job and private snapshot access.
 The [hosted universe runbook](tasks/provider-experiments.md#validate-the-hosted-pilot-universe)
 shows how to import the archived IJR holdings once and run the offline
 validation worker with `--validate-universe --stay-alive` before any Public calls.
+For one hosted live sweep, use `--single-sweep --stay-alive` and pause the
+worker after the aggregate report.
 The [collector image smoke check](tasks/provider-experiments.md#verify-the-linux-collector)
 runs without a Public credential and reports aggregate synthetic results.
 Use its `--stay-alive` option to keep a Hostless smoke worker running after it passes.

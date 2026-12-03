@@ -95,13 +95,21 @@ def test_validate_universe_exits_before_any_market_request(
 
 
 @pytest.mark.parametrize("valid", [True, False])
-def test_hosted_sweep_requires_verified_manifest(monkeypatch, capsys, pilot_symbols, valid):
+@pytest.mark.parametrize("stay_alive", [False, True])
+def test_hosted_sweep_requires_verified_manifest(
+    monkeypatch,
+    capsys,
+    pilot_symbols,
+    valid,
+    stay_alive,
+):
     symbols, manifest = pilot_symbols
     monkeypatch.setenv(PILOT_ENV, ",".join(symbols if valid else symbols[::-1]))
     namespace = module["main"].__globals__
     started = OPEN + 2 * INTERVAL
     monkeypatch.setitem(namespace, "now", lambda: started)
     calls = []
+    shutdown_reports = []
 
     def collect(path, sweep_start, deadline, opened):
         assert path.read_bytes() == manifest
@@ -110,11 +118,17 @@ def test_hosted_sweep_requires_verified_manifest(monkeypatch, capsys, pilot_symb
         return {"status": "passed"}
 
     monkeypatch.setitem(namespace, "sweep", collect)
+    monkeypatch.setitem(
+        namespace,
+        "wait_for_shutdown",
+        lambda status: shutdown_reports.append((status, capsys.readouterr().out)),
+    )
     monkeypatch.setattr(
         "sys.argv",
         [
             "public_session.py",
             "--single-sweep",
+            *(["--stay-alive"] if stay_alive else []),
             "@pilot",
             "2026-12-02T09:30:00-05:00",
             "2026-12-02T16:00:00-05:00",
@@ -124,7 +138,17 @@ def test_hosted_sweep_requires_verified_manifest(monkeypatch, capsys, pilot_symb
     assert module["main"]() == int(not valid)
     assert len(calls) == int(valid)
     assert all(not path.exists() for path in calls)
-    assert "FIXTURE" not in capsys.readouterr().out
+    assert len(shutdown_reports) == int(stay_alive)
+    if stay_alive:
+        status, logs = shutdown_reports[0]
+        assert status == int(not valid)
+    else:
+        logs = capsys.readouterr().out
+    reports = [json.loads(line) for line in logs.splitlines()]
+    assert [report["status"] for report in reports if "status" in report] == (
+        ["passed"] if valid else []
+    )
+    assert "FIXTURE" not in logs
 
 
 @pytest.mark.parametrize(
