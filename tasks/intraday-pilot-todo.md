@@ -105,12 +105,20 @@ manifest and the Public credential saved in Windows Credential Manager.
 At the 2:20 p.m. ET cutoff it returned 499 fresh exact-cutoff bars, one
 missing bar, and a passing result in 165.52 seconds. The oldest returned
 bar was 196.26 seconds old at completion. This establishes a Windows baseline
-for the hosted sweep. Public credential placement and live execution on
-Hostless remain pending.
+for the hosted sweep. The Public credential is configured in the worker's
+private settings. Live execution on Hostless remains pending.
 
-- [ ] Load the credential and manifest through private runtime settings.
-  Verify the checksum and run a single live sweep. Require at least 475 fresh
-  bars within five minutes. Preserve only aggregates for review.
+- [ ] Commit the fixed-universe loader and its offline tests together. Use
+  synthetic holdings to test selection order, ticker normalization, and
+  duplicates. Test that missing or modified input stops before the first
+  Public request and that a valid input reaches the existing runner.
+- [ ] Generate the list from the archived holdings and provision it once in
+  the worker's private settings. Run a validation-only startup to confirm
+  the deployed worker can load and verify all 500 symbols without Public calls.
+- [ ] Start one `--single-sweep` run during the regular session. Require at
+  least 475 fresh bars within five minutes and compare coverage and duration
+  with Windows. Verify one sweep ran, pause the worker, and confirm $0 usage.
+  Preserve only aggregates for review.
 - [ ] Verify a card-free worker can run beyond the
   [30-minute cron limit](https://docs.hostless.cloud/app/cronjobs).
   Run one full regular session from Hostless. Require at least 74 of 77
@@ -169,5 +177,8 @@ keeps its verified configuration.
 - [ ] Open the plan PR first. Publish Tasks 5–8 in order, with one open PR
   at a time and fresh `origin/main` after each merge. Split Task 8 into API and
   UI PRs if needed. Publish growth changes after the baseline is established.
+- [ ] After the automatic universe plan merges, submit the loader and offline
+  tests in one PR. Use the merged revision for the hosted trial and submit
+  the measured results in a follow-up documentation PR.
 - [ ] Use `pr` for each body and `create-pr` for submission and CI
   verification. Leave squash merging to the user.
