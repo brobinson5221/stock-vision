@@ -219,7 +219,7 @@ def parse_args():
     parser.add_argument(
         "--stay-alive",
         action="store_true",
-        help="Keep the offline validator running until stopped",
+        help="Wait for shutdown after validation or a single sweep",
     )
     parser.add_argument(
         "symbols",
@@ -239,8 +239,8 @@ def parse_args():
         help="Exchange close, ISO 8601 with ET offset",
     )
     args = parser.parse_args()
-    if args.stay_alive and not args.validate_universe:
-        parser.error("--stay-alive requires --validate-universe.")
+    if args.stay_alive and not (args.validate_universe or args.single_sweep):
+        parser.error("--stay-alive requires --validate-universe or --single-sweep.")
     if (args.prepare_ijr or args.validate_universe) and args.symbols is not None:
         parser.error("Offline commands do not take a symbol file or session dates.")
     return parser, args
@@ -250,11 +250,15 @@ def main():
     parser, args = parse_args()
     if args.prepare_ijr:
         return prepare_ijr(args.prepare_ijr)
-    if args.validate_universe:
-        status = int(load_pilot_manifest() is None)
-        if args.stay_alive:
-            wait_for_shutdown(status)
-        return status
+    status = (
+        int(load_pilot_manifest() is None) if args.validate_universe else run_live(parser, args)
+    )
+    if args.stay_alive:
+        wait_for_shutdown(status)
+    return status
+
+
+def run_live(parser, args):
     if None in (args.symbols, args.open, args.close):
         parser.error("Supply a symbol file or @pilot, the session open, and the session close.")
     opened, closed = args.open, args.close
