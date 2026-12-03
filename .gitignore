@@ -22,3 +22,7 @@ Thumbs.db
 .env
 .env.*
 .stock-vision-private/
+
+# Impeccable local hook state
+/.impeccable/config.local.json
+/.impeccable/hook.cache.json

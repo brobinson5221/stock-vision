@@ -96,6 +96,11 @@ and commit-message hooks.
 
 ## Development loop
 
+For frontend design work, [PRODUCT.md](PRODUCT.md) describes the screener's
+purpose, data limits, and open product decisions. Impeccable defaults to a
+code-first workflow. Its optional Live mode targets the local frontend entry
+point. Codex hook registration and trust are local setup steps.
+
 Start a branch from updated `main` using `codex/<type>/<description>`, for example
 `codex/feat/sample-screener`. Descriptions use lowercase letters and digits
 separated by single hyphens. Allowed types are `feat`, `fix`, `docs`, `style`,
