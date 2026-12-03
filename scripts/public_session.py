@@ -204,7 +204,7 @@ def parse_args():
     mode.add_argument(
         "--single-sweep",
         action="store_true",
-        help="Run one aggregate-only sweep now during the supplied session",
+        help="Run one aggregate-only sweep at a completed minute during the supplied session",
     )
     mode.add_argument(
         "--prepare-ijr",
@@ -302,12 +302,22 @@ def run_pilot(path, manifest, opened, closed, *, single_sweep):
     emit({"open": opened, "close": closed, "universe_sha256": sha256(manifest).hexdigest()})
     if single_sweep:
         started = now()
-        deadline = started + INTERVAL
-        if started < opened + MINUTE or deadline > closed:
+        cutoff = started.replace(second=0, microsecond=0)
+        if cutoff < started:
+            cutoff += MINUTE
+        cutoff = max(cutoff, opened + MINUTE)
+        deadline = cutoff + INTERVAL
+        if started < opened or deadline > closed:
             sys.stderr.write(
-                "Start after the first completed bar and at least five minutes before close.\n",
+                "Start during the session with five minutes remaining after the sweep cutoff.\n",
             )
             return 2
+        while started < cutoff:
+            sleep((cutoff - started).total_seconds())
+            started = now()
+        if started >= cutoff + MINUTE:
+            emit({"status": "missed", "cutoff": cutoff})
+            return 1
         report = sweep(path, started, deadline, opened)
         finished = now()
         if finished > deadline and report["status"] == "passed":
