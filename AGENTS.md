@@ -161,6 +161,10 @@ use official documentation and disclose the fallback.
 
 ## Repository-local guidance
 
+For Impeccable frontend work, use [PRODUCT.md](PRODUCT.md) as the product brief
+and follow the shared code-first setting. Keep hook registration, consent, and
+scan caches local to the developer's environment.
+
 Use the linked project copies for matching work unless the user specifies another
 source. Read only applicable instruction files and skill entrypoints, then any
 supporting references that task needs. Do not load the entire toolkit for every
