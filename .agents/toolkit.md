@@ -7,6 +7,33 @@ walkthroughs passed. Fresh-session automatic discovery/selection is unverified;
 no new Codex session was started for this task. Application code is unchanged.
 This inventory is not an independent security audit of all reference documents.
 
+## Archify packages
+
+The `archify` and `archify-pr` directories under `skills/` are copies of the
+same installed Archify release. The core's release manifest records version
+3.3.4. Each package includes its Apache-2.0 license, and the core keeps its
+third-party notices and licenses. Keep both copies together when refreshing
+them. The PR wrapper resolves its sibling core, and both use the project's
+Node.js runtime. Upstream source is [tt-a1i/archify](https://github.com/tt-a1i/archify).
+Ruff skips the vendored Archify directory so its Python sources keep their
+upstream formatting.
+
+From the repository root, verify the local core with
+`node .agents/skills/archify/bin/archify.mjs doctor` and the companion with
+`node .agents/skills/archify-pr/bin/archify-pr.mjs doctor`.
+
+## Browser, dependency, and refactoring skills
+
+These copies come from the user-installed Codex skills. Bundled source notices
+and licenses were retained.
+
+| Skill | Provenance and local notes |
+| --- | --- |
+| `playwright` | Adapted from Microsoft Playwright CLI. Includes the Apache-2.0 license and notice. Project instructions point to the bundled Bash wrapper and give a PowerShell alternative. The wrapper uses npm to resolve `@playwright/cli` and may download it. |
+| `dependabot` | Awesome Copilot adaptation with the upstream revision and MIT license recorded in the package. |
+| `refactor-plan` | Awesome Copilot adaptation with the upstream revision and MIT license recorded in the package. |
+| `repair-moved-file-references` | Original skill created for this project's maintainer in November 2026 and first installed as a global Codex skill. The project copy is distributed under the [repository's MIT license](../LICENSE). The copied `SKILL.md` has SHA-256 `d4403772bde922b2ab9ca9819a9d49f810aed678a74a752849c4797508394ca3`. |
+
 ## Existing packages: preserve
 
 All four live under `skills/` relative to this file. No replacements are planned.
@@ -139,8 +166,8 @@ or this instruction inventory, and refresh it if the selected source changes.
 | T3b | code-review-generic, markdown, github-actions-ci-cd-best-practices, codexer, html-css-style-color-guide | 5 |
 | T3c | playwright-typescript, containerization-docker-best-practices, instructions, prompt | 4 |
 
-No source skill package contains executable helper scripts. Examples and CLI
-commands in the guidance still require content review and normal authorization.
+The original T2 and T3 packages did not add executable helper scripts. Examples
+and CLI commands still require content review and normal authorization.
 Optional custom agent definitions and unrelated plugin skills stay out of scope.
 
 ## External tools and later verification

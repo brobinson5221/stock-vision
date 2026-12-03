@@ -30,7 +30,9 @@ dev = [
 [tool.ruff]
 line-length = 100
 include = ["*.py"]
+force-exclude = true
 exclude = [
+    ".agents/skills/archify",
     ".venv",
     "__pycache__",
     ".ruff_cache",

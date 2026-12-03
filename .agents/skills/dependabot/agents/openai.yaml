@@ -1,0 +1,4 @@
+interface:
+  display_name: "Dependabot"
+  short_description: "Configure and review GitHub dependency updates"
+  default_prompt: "Use $dependabot for the task described below."
