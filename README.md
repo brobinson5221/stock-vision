@@ -101,6 +101,10 @@ purpose, data limits, and open product decisions. Impeccable defaults to a
 code-first workflow. Its optional Live mode targets the local frontend entry
 point. Codex hook registration and trust are local setup steps.
 
+The [agent toolkit](.agents/toolkit.md) includes project copies of Archify and
+Archify PR, plus skills for interactive browser debugging, Dependabot, refactor
+planning, and repairing references after file moves.
+
 Start a branch from updated `main` using `codex/<type>/<description>`, for example
 `codex/feat/sample-screener`. Descriptions use lowercase letters and digits
 separated by single hyphens. Allowed types are `feat`, `fix`, `docs`, `style`,

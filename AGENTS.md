@@ -76,6 +76,9 @@ together when dependencies change.
 
 ## Validation
 
+Keep the vendored Archify Python sources unchanged. Ruff excludes that package
+from project lint and formatting, including when pre-commit passes file paths.
+
 Follow the Ruff configuration in `pyproject.toml`. Before submitting changes:
 
 ```sh
@@ -190,6 +193,8 @@ authorization. Global copies are not required.
 | Task | Local skill entrypoint |
 | --- | --- |
 | Plan or revise multi-step work | [planning-and-task-breakdown](.agents/skills/planning-and-task-breakdown/SKILL.md) |
+| Plan a multi-file refactor before implementation | [refactor-plan](.agents/skills/refactor-plan/SKILL.md) |
+| Repair imports, paths, or links after a file move | [repair-moved-file-references](.agents/skills/repair-moved-file-references/SKILL.md) |
 | Name, validate, or create a branch | [conventional-branch](.agents/skills/conventional-branch/SKILL.md) |
 | Write a commit message | [commit-message-storyteller](.agents/skills/commit-message-storyteller/SKILL.md) |
 | Review code/configuration changes | [ponytail-review](.agents/skills/ponytail-review/SKILL.md) |
@@ -197,10 +202,21 @@ authorization. Global copies are not required.
 | Build or modify frontend UI | [frontend-ui-engineering](.agents/skills/frontend-ui-engineering/SKILL.md) |
 | Browser HTML/CSS/JavaScript behavior | [modern-web-guidance](.agents/skills/modern-web-guidance/SKILL.md); use bundled guides first |
 | React component implementation or review | [react-best-practices](.agents/skills/react-best-practices/SKILL.md); apply React/Vite-relevant rules |
+| Debug a browser flow interactively | [playwright](.agents/skills/playwright/SKILL.md); use the frontend verification guide for automated tests |
+| Configure or troubleshoot dependency updates in GitHub | [dependabot](.agents/skills/dependabot/SKILL.md) |
 | Create or refresh README | [create-readme](.agents/skills/create-readme/SKILL.md) |
+| Create a requested system or workflow diagram | [archify](.agents/skills/archify/SKILL.md) |
+| Visualize a requested branch diff or pull request | [archify-pr](.agents/skills/archify-pr/SKILL.md) |
 
 See [toolkit sources and verification](.agents/toolkit.md) for licenses, snapshots,
 prerequisites, and update procedure. If a required tool is unavailable, report it
 and use a documented fallback where possible; do not silently install tools or
 change global configuration. File/link checks do not prove automatic skill
 discovery or selection in a fresh session.
+
+## Optional diagrams
+
+Trace diagrams to the relevant source and distinguish the public synthetic
+screener from the private intraday pilot. Use aggregate pilot results in
+shareable diagrams. Publishing a diagram to a PR requires the user's
+authorization. See the [private intraday pilot plan](tasks/intraday-pilot-plan.md).
