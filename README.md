@@ -32,6 +32,8 @@ shows how to import the archived IJR holdings once and run the offline
 validation worker with `--validate-universe --stay-alive` before any Public calls.
 For one hosted live sweep, use `--single-sweep --stay-alive` and pause the
 worker after the aggregate report.
+For a full hosted session, use `--stay-alive` with the confirmed session hours
+and pause the worker after the final summary.
 The [collector image smoke check](tasks/provider-experiments.md#verify-the-linux-collector)
 runs without a Public credential and reports aggregate synthetic results.
 Use its `--stay-alive` option to keep a Hostless smoke worker running after it passes.

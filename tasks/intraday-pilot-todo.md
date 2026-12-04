@@ -106,7 +106,7 @@ At the 2:20 p.m. ET cutoff it returned 499 fresh exact-cutoff bars, one
 missing bar, and a passing result in 165.52 seconds. The oldest returned
 bar was 196.26 seconds old at completion. This establishes a Windows baseline
 for the hosted sweep. The Public credential is configured in the worker's
-private settings. Live execution on Hostless remains pending.
+private settings.
 
 - [x] Implement the fixed-universe loader with offline tests for selection
   order, ticker normalization, duplicates, and altered or missing input.
@@ -126,6 +126,12 @@ private settings. Live execution on Hostless remains pending.
   computer disconnected.
 - [ ] Record deploy revision, settings, evidence, and any provider
   verification gaps in a focused documentation commit and PR.
+
+The December 4, 2026 Hostless session passed 74 of 77 sweeps, with two
+timeouts, one low-coverage sweep, and no sustained throttling. The original
+summary appeared at 3:59:35 p.m. ET. Hostless restarted the worker after it
+exited and emitted separate summaries with all slots missed. The worker
+is paused. Final charges and live shutdown behavior still need verification.
 
 ## Task 7 — Enable recurring collection
 
