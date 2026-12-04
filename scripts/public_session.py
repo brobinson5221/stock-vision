@@ -219,7 +219,7 @@ def parse_args():
     parser.add_argument(
         "--stay-alive",
         action="store_true",
-        help="Wait for shutdown after validation or a single sweep",
+        help="Wait for shutdown after validation or collection",
     )
     parser.add_argument(
         "symbols",
@@ -239,8 +239,8 @@ def parse_args():
         help="Exchange close, ISO 8601 with ET offset",
     )
     args = parser.parse_args()
-    if args.stay_alive and not (args.validate_universe or args.single_sweep):
-        parser.error("--stay-alive requires --validate-universe or --single-sweep.")
+    if args.stay_alive and args.prepare_ijr:
+        parser.error("--stay-alive cannot be used with --prepare-ijr.")
     if (args.prepare_ijr or args.validate_universe) and args.symbols is not None:
         parser.error("Offline commands do not take a symbol file or session dates.")
     return parser, args

@@ -15,6 +15,43 @@ INTERVAL = timedelta(minutes=5)
 PILOT_ENV = "STOCK_VISION_PILOT_SYMBOLS"
 
 
+@pytest.mark.parametrize("stay_alive", [False, True])
+def test_full_session_reports_once_before_shutdown(monkeypatch, capsys, tmp_path, stay_alive):
+    manifest = tmp_path / "symbols.txt"
+    manifest.write_text("\n".join(f"ROW{i}" for i in range(500)), encoding="ascii")
+    namespace = module["main"].__globals__
+    monkeypatch.setitem(namespace, "now", lambda: OPEN)
+    report = {"scheduled_sweeps": 77, "outcomes": {"passed": 77}, "passed": True}
+
+    def run_session(_open, _close, _collect, emit):
+        emit(report)
+        return True
+
+    waits = []
+    monkeypatch.setitem(namespace, "run_session", run_session)
+    monkeypatch.setitem(
+        namespace,
+        "wait_for_shutdown",
+        lambda status: waits.append((status, capsys.readouterr().out)),
+    )
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "public_session.py",
+            *(["--stay-alive"] if stay_alive else []),
+            str(manifest),
+            "2026-12-02T09:30:00-05:00",
+            "2026-12-02T16:00:00-05:00",
+        ],
+    )
+
+    assert module["main"]() == 0
+    assert [status for status, _ in waits] == ([0] if stay_alive else [])
+    output = waits[0][1] if stay_alive else capsys.readouterr().out
+    _, summary = [json.loads(line) for line in output.splitlines()]
+    assert summary == report
+
+
 @pytest.fixture
 def pilot_symbols(monkeypatch):
     symbols = ["SHARE-A", *(f"FIXTURE{i}" for i in range(499))]

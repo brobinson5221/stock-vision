@@ -90,6 +90,10 @@ Resume the worker during the session and let the runner wait for the bar
 cutoff. It stays running after emitting the aggregate result. Pause the
 worker after reading that result and before starting another deployment.
 
+For a full hosted session, use `--stay-alive @pilot` followed by the confirmed
+session open and close. Start before the first scheduled sweep. The worker
+prints the final summary once, then waits to be paused.
+
 ## Verify the Linux collector
 
 Run both targets from the repository root with Docker in Linux container mode.

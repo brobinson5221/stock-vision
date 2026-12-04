@@ -35,6 +35,8 @@ the worker after reading its result. Pass `@pilot` as the symbol input for
 hosted sweeps so each run checks the pinned Windows checksum.
 For the hosted one-sweep trial, use `--single-sweep --stay-alive` and pause
 after the report so process exit does not trigger another sweep.
+Use `--stay-alive` for the full hosted session as well, and pause the worker
+after its final summary.
 Use `Dockerfile.collector` for the Hostless pilot. Run the collector image and
 test target with networking disabled using the
 [Linux collector runbook](tasks/provider-experiments.md#verify-the-linux-collector).
