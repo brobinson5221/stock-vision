@@ -1,11 +1,12 @@
 # ruff: noqa: INP001, S101 -- Offline scheduling fixtures.
 import json
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from hashlib import sha256
 from pathlib import Path
 from runpy import run_path
 from subprocess import TimeoutExpired
 from types import SimpleNamespace
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -13,6 +14,61 @@ module = run_path(str(Path(__file__).resolve().parents[2] / "scripts/public_sess
 OPEN = datetime(2026, 12, 2, 14, 30, tzinfo=UTC)
 INTERVAL = timedelta(minutes=5)
 PILOT_ENV = "STOCK_VISION_PILOT_SYMBOLS"
+
+
+@pytest.mark.parametrize(
+    ("day", "expected"),
+    [
+        ("2026-12-05", None),
+        ("2026-12-25", None),
+        ("2026-12-24", ("09:30:00-05:00", "13:00:00-05:00")),
+        ("2027-03-12", ("09:30:00-05:00", "16:00:00-05:00")),
+        ("2027-03-15", ("09:30:00-04:00", "16:00:00-04:00")),
+        ("2028-07-03", ("09:30:00-04:00", "13:00:00-04:00")),
+    ],
+)
+def test_market_calendar(day, expected):
+    session = module["market_session"](date.fromisoformat(day), ZoneInfo("America/New_York"))
+    assert (
+        tuple(boundary.isoformat().split("T")[1] for boundary in session) if session else None
+    ) == expected
+
+
+def test_recurring_worker_skips_late_restart_and_runs_next_session(
+    monkeypatch,
+    capsys,
+    pilot_symbols,
+):
+    symbols, manifest = pilot_symbols
+    monkeypatch.setenv(PILOT_ENV, ",".join(symbols))
+    monkeypatch.setattr("sys.argv", ["public_session.py", "--recurring", "@pilot"])
+    namespace = module["main"].__globals__
+    current = datetime.fromisoformat("2026-12-04T14:35:01+00:00")
+    days = iter(["2026-12-05", "2026-12-06", "2026-12-07", "2029-01-01"])
+    runs = []
+
+    def advance(_seconds):
+        nonlocal current
+        current = datetime.fromisoformat(f"{next(days)}T05:00:00+00:00")
+
+    def collect_session(path, actual, opened, closed, *, single_sweep):
+        assert path.read_bytes() == actual == manifest
+        assert not single_sweep
+        runs.append((opened.isoformat(), closed.isoformat()))
+
+    monkeypatch.setitem(namespace, "now", lambda: current)
+    monkeypatch.setitem(namespace, "sleep", advance)
+    monkeypatch.setitem(namespace, "run_pilot", collect_session)
+
+    assert module["main"]() == 1
+    assert runs == [("2026-12-07T09:30:00-05:00", "2026-12-07T16:00:00-05:00")]
+    reports = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert [report["status"] for report in reports[1:]] == [
+        "start_window_missed",
+        "market_closed",
+        "market_closed",
+        "calendar_unavailable",
+    ]
 
 
 @pytest.mark.parametrize("stay_alive", [False, True])
