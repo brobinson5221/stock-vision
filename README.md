@@ -34,6 +34,8 @@ For one hosted live sweep, use `--single-sweep --stay-alive` and pause the
 worker after the aggregate report.
 For a full hosted session, use `--stay-alive` with the confirmed session hours
 and pause the worker after the final summary.
+The [recurring worker runbook](tasks/provider-experiments.md#run-recurring-hostless-collection)
+describes the NYSE calendar and how to enable daily collection.
 The [collector image smoke check](tasks/provider-experiments.md#verify-the-linux-collector)
 runs without a Public credential and reports aggregate synthetic results.
 Use its `--stay-alive` option to keep a Hostless smoke worker running after it passes.

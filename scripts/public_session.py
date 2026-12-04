@@ -16,6 +16,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Event
 from time import sleep
+from zoneinfo import ZoneInfo
 
 INTERVAL = timedelta(minutes=5)
 MINUTE = timedelta(minutes=1)
@@ -23,6 +24,16 @@ UNIVERSE_SIZE = 500
 MIN_FRESH = 475
 MIN_PASS_PERCENT = 95
 THROTTLE_LIMIT = 2
+
+# https://www.nyse.com/trade/hours-calendars
+# shortcut: published regular calendar only, extend before the last listed year ends.
+NYSE_HOLIDAYS = {
+    2026: ["0101", "0119", "0216", "0403", "0525", "0619", "0703", "0907", "1126", "1225"],
+    2027: ["0101", "0118", "0215", "0326", "0531", "0618", "0705", "0906", "1125", "1224"],
+    2028: ["0117", "0221", "0414", "0529", "0619", "0704", "0904", "1123", "1225"],
+}
+NYSE_EARLY_CLOSES = {2026: {"1127", "1224"}, 2027: {"1126"}, 2028: {"0703", "1124"}}
+WEEKEND_START = 5
 PILOT_ENV = "STOCK_VISION_PILOT_SYMBOLS"
 PILOT_SOURCE_DATE = "2026-11-27"
 PILOT_SHA256 = "fffd1cd0e36ad642ee575788933490ab98b015fe960d4578c67390e9a5cb47f4"
@@ -198,9 +209,52 @@ def run_session(opened, closed, collect, emit, *, clock=now, wait=sleep):  # noq
     return passed
 
 
+def market_session(day, eastern):
+    month_day = day.strftime("%m%d")
+    if day.weekday() >= WEEKEND_START or month_day in NYSE_HOLIDAYS[day.year]:
+        return None
+    close_hour = 13 if month_day in NYSE_EARLY_CLOSES[day.year] else 16
+    return (
+        datetime.combine(day, time(9, 30), eastern),
+        datetime.combine(day, time(close_hour), eastern),
+    )
+
+
+def run_market_days(path, manifest):
+    eastern = ZoneInfo("America/New_York")
+    while True:
+        current = now()
+        day = current.astimezone(eastern).date()
+        if day.year not in NYSE_HOLIDAYS:
+            emit({"date": day.isoformat(), "status": "calendar_unavailable"})
+            return 1
+        session = market_session(day, eastern)
+        if session is None:
+            emit({"date": day.isoformat(), "status": "market_closed"})
+        elif current >= session[0] + INTERVAL:
+            emit({"date": day.isoformat(), "status": "start_window_missed"})
+        else:
+            run_pilot(path, manifest, *session, single_sweep=False)
+
+        next_day = datetime.combine(day + timedelta(days=1), time(), eastern).astimezone(UTC)
+        while (delay := (next_day - now()).total_seconds()) > 0:
+            sleep(min(delay, 60))
+
+
+def run_recurring():
+    manifest = load_pilot_manifest()
+    if manifest is None:
+        return 1
+    with TemporaryDirectory() as directory:
+        path = Path(directory) / "symbols.txt"
+        path.write_bytes(manifest)
+        return run_market_days(path, manifest)
+
+
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--recurring", action="store_true", help="Run each NYSE trading session")
     mode.add_argument(
         "--single-sweep",
         action="store_true",
@@ -243,6 +297,8 @@ def parse_args():
         parser.error("--stay-alive cannot be used with --prepare-ijr.")
     if (args.prepare_ijr or args.validate_universe) and args.symbols is not None:
         parser.error("Offline commands do not take a symbol file or session dates.")
+    if args.recurring and (args.symbols != "@pilot" or args.open or args.close):
+        parser.error("Recurring collection requires @pilot and no explicit session dates.")
     return parser, args
 
 
@@ -250,9 +306,12 @@ def main():
     parser, args = parse_args()
     if args.prepare_ijr:
         return prepare_ijr(args.prepare_ijr)
-    status = (
-        int(load_pilot_manifest() is None) if args.validate_universe else run_live(parser, args)
-    )
+    if args.recurring:
+        status = run_recurring()
+    elif args.validate_universe:
+        status = int(load_pilot_manifest() is None)
+    else:
+        status = run_live(parser, args)
     if args.stay_alive:
         wait_for_shutdown(status)
     return status

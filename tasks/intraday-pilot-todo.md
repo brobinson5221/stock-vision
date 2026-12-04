@@ -135,8 +135,8 @@ is paused. Final charges and live shutdown behavior still need verification.
 
 ## Task 7 — Enable recurring collection
 
-Depends on passing Task 6. Add a market-session launcher or calendar-aware
-schedule around the existing runner.
+Enable the [recurring worker](provider-experiments.md#run-recurring-hostless-collection)
+after verifying the hosted full-session shutdown behavior.
 
 - [ ] Verify that normal sessions, holidays, early closes, and Eastern
   daylight saving changes produce the correct job window. Closed days make

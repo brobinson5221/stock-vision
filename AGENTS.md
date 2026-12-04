@@ -37,6 +37,8 @@ For the hosted one-sweep trial, use `--single-sweep --stay-alive` and pause
 after the report so process exit does not trigger another sweep.
 Use `--stay-alive` for the full hosted session as well, and pause the worker
 after its final summary.
+For recurring collection, use one replica with `--recurring --stay-alive @pilot`.
+Keep the published NYSE dates current and pause for unscheduled closures.
 Use `Dockerfile.collector` for the Hostless pilot. Run the collector image and
 test target with networking disabled using the
 [Linux collector runbook](tasks/provider-experiments.md#verify-the-linux-collector).
