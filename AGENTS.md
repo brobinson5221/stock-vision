@@ -5,6 +5,8 @@
 Read `README.md`, `pyproject.toml`, and `.github/workflows/` before making changes.
 Discover source layout, run commands, and test commands from the current project.
 Keep this guidance updated as the project grows.
+Follow the [harness engineering checklist](tasks/todo.md#harness-engineering-checkpoints)
+for planned improvements to collector log verification, navigation, and CI.
 
 Stock Vision has an installable `src/stock_vision/` package and pytest tests,
 including standard-library unittest cases for its branch validator. A minimal

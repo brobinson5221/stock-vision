@@ -10,6 +10,8 @@ USD values. It has no live market feed. The API labels the data
 labeled in the table, and browser tests use a larger synthetic fixture to verify
 pagination. See the [implementation plan](tasks/plan.md) and
 [task checklist](tasks/todo.md).
+The [harness engineering plan](tasks/plan.md#harness-engineering-priorities)
+tracks collector log verification, repository navigation, and public data isolation.
 
 The [private intraday pilot](tasks/intraday-pilot-plan.md) uses offline fixtures
 to exercise snapshot publication and recovery. The screener shows the source,

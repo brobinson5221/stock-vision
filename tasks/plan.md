@@ -277,6 +277,29 @@ Retain test reports, browser traces/screenshots, and container logs on failure.
 Do not generate arbitrary workflows for every failure or build a self-modifying
 CI bot. Do not hide failures by removing checks or adding skip markers.
 
+## Harness engineering priorities
+
+Use the existing runbooks, tests, and workflows to make failures easier to
+diagnose and prevent. Start with the collector, where one passing session
+and two restart reports appeared in the same log stream.
+
+1. **Verify collector runs from their logs.** Add an offline check for the
+   aggregate worker log export. Given a trading date, report unique sweep
+   outcomes and flag duplicate session summaries. Verify it with synthetic
+   fixtures before using it to review recurring collection.
+2. **Make the repository easier to navigate.** Use `AGENTS.md` as the entry
+   point to the existing README, pilot checklist, and provider runbook. Keep
+   one authoritative home for each rule and show how to verify the public
+   sample app and private collector.
+3. **Enforce the public/private boundary.** Extend the existing integration
+   tests to prove public routes serve synthetic data and cannot expose
+   private results, even when a private fixture is available. Use the
+   existing CI job with synthetic fixtures and no live provider calls.
+
+Submit one focused PR per item, in order. Each PR includes its verification
+and any affected guidance. See the [task checklist](todo.md#harness-engineering-checkpoints)
+and the [OpenAI harness engineering article](https://openai.com/index/harness-engineering/).
+
 ## Risks and mitigations
 
 | Risk | Impact | Mitigation |
