@@ -23,6 +23,8 @@ The [subagent rollout plan](tasks/plan.md#stock-vision-subagent-rollout)
 starts with an offline collector review and defines when to trial other roles.
 The [collector reviewer evaluation](tasks/provider-experiments.md#evaluate-the-collector-reviewer)
 uses synthetic log summaries to check the reviewer in a fresh Codex session.
+The [review and verification plan](tasks/plan.md#review-and-verification-work)
+tracks the live collector review, PR template, labels, and deployment history.
 
 The [private intraday pilot](tasks/intraday-pilot-plan.md) uses offline fixtures
 to exercise snapshot publication and recovery. The screener shows the source,

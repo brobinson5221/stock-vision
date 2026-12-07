@@ -7,6 +7,8 @@ Keep [project priorities](tasks/plan.md) and the [task checklist](tasks/todo.md)
 current as work progresses.
 See the [planned subagent rollout](tasks/plan.md#stock-vision-subagent-rollout)
 for review scopes, the collector pilot, and its acceptance checks.
+The [review and verification plan](tasks/plan.md#review-and-verification-work)
+sets the order for the hosted evidence, PR template, labels, and routing work.
 For an explicit collector reviewer trial, use the [offline evaluation](tasks/provider-experiments.md#evaluate-the-collector-reviewer).
 
 ### Public sample app
@@ -76,10 +78,11 @@ unrelated user edits, and submit changes through pull requests. Validate branch
 names with `uv run --locked python scripts/check_branch.py BRANCH`.
 Push, create PRs, and merge only within the user's authorization.
 
-When authorized to open a PR, submit it yourself and verify CI for the latest
-commit. Prefer a permitted direct submission tool over a form that requires
-the user to click Submit. If every permitted route requires user interaction,
-explain the exact step the user must take. Leave merging to the user.
+When authorized to open a PR, submit it yourself, verify CI for the latest
+commit, and mark it ready for review before handoff once the checks pass and
+the change is ready. Prefer a permitted direct submission tool over a form
+that requires the user to click Submit. If every permitted route requires user
+interaction, explain the exact step the user must take. Leave merging to the user.
 
 Use Conventional Commits for commit subjects and PR titles, such as
 `feat: add CSV import` or `docs: explain setup`. Always use the
