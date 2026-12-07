@@ -719,6 +719,25 @@ The frontend CI job installs Chromium, runs the test, and uploads failure traces
 - [x] Reviewed the diff and verified source and Docker launches.
 - [x] [PR #15](https://github.com/brobinson5221/stock-vision/pull/15) passed its checks and merged.
 
+## Harness engineering checkpoints
+
+- [ ] **Collector log checker.** Read an aggregate export for one trading
+  date and count each scheduled slot once. Flag duplicate summaries and
+  distinguish an in-progress or incomplete run from a final result. Test
+  one fixture with 74 passing sweeps, two timeouts, and one low-coverage
+  sweep, followed by two restart summaries. Verify the check preserves the
+  passing result and surfaces the restarts. Submit the checker, fixtures,
+  and runbook update in one PR.
+- [ ] **Repository navigation.** Trace the public sample and private
+  collector from `AGENTS.md` to their entry points and verification commands.
+  Keep each rule in its owning document. Check the updated links and command
+  references. Submit the guidance changes in a separate documentation PR.
+- [ ] **Public/private integration check.** Use a distinct synthetic private
+  snapshot fixture. Assert that the default public API still returns only
+  the synthetic sample and cannot expose fixture-only symbols or values.
+  Verify the test catches a public app wired to the private fixture. Run
+  the check in the existing offline CI suite and submit it in a focused PR.
+
 ## Failure-driven work during every task
 
 - [ ] For observed failures, retain the logs and reproduce the cause.
