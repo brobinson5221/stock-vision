@@ -271,9 +271,9 @@ and authorization require separate evidence. See [PR #54](https://github.com/bro
 1. **Pilot the collector reviewer.** Adapt the relevant ideas from VoltAgent's
    SRE role into one project-scoped `stock-vision-collector-reviewer` under
    `.codex/agents/`. Use the parent chat's model defaults. Invoke
-   it explicitly for a collector or scheduling review. It reads the runbook,
-   scoped diff, and synthetic fixtures or aggregate exports. It uses the
-   existing offline checker and reports session status, timeouts, missed
+   it explicitly for a collector or scheduling review. The parent supplies
+   relevant runbook excerpts, the scoped diff, and results from the existing
+   offline checker. The reviewer reports session status, timeouts, missed
    sweeps, low coverage, stale data or throttling evidence, and restart
    summaries. The parent limits tool access and retains control of live
    provider calls, credentials, restarts, and deployments.
