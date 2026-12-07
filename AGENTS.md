@@ -3,75 +3,39 @@
 ## Project context
 
 Read `README.md`, `pyproject.toml`, and `.github/workflows/` before making changes.
-Discover source layout, run commands, and test commands from the current project.
-Keep this guidance updated as the project grows.
-Follow the [harness engineering checklist](tasks/todo.md#harness-engineering-checkpoints)
-for planned improvements to collector log verification, navigation, and CI.
-Use the [offline log checker](tasks/provider-experiments.md#check-an-exported-collector-log)
-to verify session outcomes and identify extra restart summaries.
+Keep [project priorities](tasks/plan.md) and the [task checklist](tasks/todo.md)
+current as work progresses.
 
-Stock Vision has an installable `src/stock_vision/` package and pytest tests,
-including standard-library unittest cases for its branch validator. A minimal
-React/TypeScript Vite frontend lives in `frontend/src/`, with a stock table and
-page controls. The Chromium browser test exercises the built frontend and real
-API routes. The [Docker image](README.md#run-with-docker) serves both on one
-origin. Follow `tasks/plan.md` and `tasks/todo.md`.
-Keep Python tests separate in `tests/`.
-Create modules only when their task introduces behavior.
+### Public sample app
 
-Run the sample API with `uv run --locked uvicorn stock_vision.main:app --reload`.
-Health is `/api/health`; browsing is `/api/stocks`. Routes delegate ordering and
-pagination to `stocks/service.py`, using the injectable sample source.
+Start with the [sample launch steps](README.md#run-the-sample-api) and
+[frontend verification](README.md#verify-the-frontend). The API entry point
+is `src/stock_vision/main.py`, and `frontend/src/App.tsx` composes the page.
+Use the [hosted preview checks](README.md#review-a-hosted-preview) after
+changing the Vercel proxy or deployed sample API.
 
-Run the [Public session pilot](tasks/provider-experiments.md#run-one-trading-session)
-locally with the fixed universe and exchange-confirmed session boundaries.
-Keep provider calls out of CI and report only aggregate results.
-Pass each sweep's cutoff to the collector so a late process start uses the
-same completed bar minute as the runner.
-Use `--single-sweep` on the session runner to verify one live sweep with
-aggregate-only output before starting a full session. Let the runner wait
-for a completed minute and measure the deadline from that bar cutoff.
-Compare the first hosted sweep against the
-[Windows pilot result](tasks/intraday-pilot-todo.md#task-6--verify-the-live-hostless-pilot).
-Follow the [hosted universe runbook](tasks/provider-experiments.md#validate-the-hosted-pilot-universe).
-Use `--validate-universe --stay-alive` before the hosted live trial and pause
-the worker after reading its result. Pass `@pilot` as the symbol input for
-hosted sweeps so each run checks the pinned Windows checksum.
-For the hosted one-sweep trial, use `--single-sweep --stay-alive` and pause
-after the report so process exit does not trigger another sweep.
-Use `--stay-alive` for the full hosted session as well, and pause the worker
-after its final summary.
-For recurring collection, use one replica with `--recurring --stay-alive @pilot`.
-Keep the published NYSE dates current and pause for unscheduled closures.
-Use `Dockerfile.collector` for the Hostless pilot. Run the collector image and
-test target with networking disabled using the
-[Linux collector runbook](tasks/provider-experiments.md#verify-the-linux-collector).
-For the synthetic Hostless worker, invoke the smoke script directly with
-`--stay-alive` to avoid shell quoting in the worker command.
-See the [hosted worker result](tasks/intraday-pilot-todo.md#task-5--run-the-collector-image-on-hostless)
-before proceeding to the live pilot.
-Follow the [cloud collector plan](tasks/intraday-pilot-plan.md) and its
-checklist for Hostless work. Verify the card-free resource allowance before
-creating job or storage resources.
+Routes delegate ordering and pagination to `stocks/service.py`, using the
+injectable sample source. Frontend API validation and request state live in
+`features/screener/`. Preserve cancellation and stale-result guards.
 
-Use Node.js 24 for frontend work. Run `npm --prefix frontend ci`, then follow
-the [two-terminal launch steps](README.md#run-the-sample-api). Validate with
-`npm --prefix frontend run lint` and `npm --prefix frontend run build`
-(TypeScript checking plus Vite production build). Keep npm's lockfile with
-dependency changes. `App.tsx` composes the page; `features/screener/` owns API
-validation and request state. Vite proxies `/api` to `127.0.0.1:8000`; run both
-processes for local verification. Preserve cancellation and stale-result guards.
-After building, run `npm --prefix frontend run test:e2e` with Chromium installed
-and ports 8000 and 4173 free. See [frontend verification](README.md#verify-the-frontend).
+### Private collector
 
-Vercel previews proxy `/api` to the Hostless sample app. Follow the
-[hosted preview checks](README.md#review-a-hosted-preview) after changing the
-rewrite or deployed sample API.
+The entry point is `scripts/public_session.py`. Use the
+[provider runbook](tasks/provider-experiments.md) for local sessions, hosted
+validation, recurring collection, and offline verification. Follow the
+[cloud plan](tasks/intraday-pilot-plan.md) and [pilot checklist](tasks/intraday-pilot-todo.md)
+for rollout decisions, acceptance criteria, and observed results.
+
+Keep provider calls out of CI and report only aggregates. Pass the runner's
+cutoff to the collector so both processes use the same completed bar minute.
+Verify the card-free resource allowance before creating hosted resources.
 
 ## Setup and dependencies
 
 Run commands from the repository root. Use uv and follow the Python version in
 `.python-version` and `project.requires-python`.
+Keep npm's lockfile with frontend dependency changes.
+Keep Python tests in `tests/`. Create modules when the task introduces behavior.
 
 ```sh
 uv sync --locked

@@ -728,7 +728,7 @@ The frontend CI job installs Chromium, runs the test, and uploads failure traces
   sweep, followed by two restart summaries. Verify the check preserves the
   passing result and surfaces the restarts. Submit the checker, fixtures,
   and runbook update in one PR.
-- [ ] **Repository navigation.** Trace the public sample and private
+- [x] **Repository navigation.** Trace the public sample and private
   collector from `AGENTS.md` to their entry points and verification commands.
   Keep each rule in its owning document. Check the updated links and command
   references. Submit the guidance changes in a separate documentation PR.
