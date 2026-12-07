@@ -746,14 +746,27 @@ The frontend CI job installs Chromium, runs the test, and uploads failure traces
   Codex CLI 0.173.0 discovered and invoked the role in a fresh read-only
   session. Its report matched both synthetic checker cases. The incomplete
   report left throttling unknown and both reports left freshness unverified.
-- [ ] Use the reviewer once on a collector PR. Compare its verified findings,
-  duplication, and omissions with the regular review.
+- [ ] Complete the hosted collector checks in Task 6. Verify the final
+  summary and threshold, the worker waiting without a restart, and the
+  post-run cost. Record the available disconnect evidence and any gaps.
+- [ ] Add the aggregate evidence template to the provider runbook in the
+  collector PR. Use it for one independent reviewer trial and compare
+  verified findings, duplication, and omissions with the regular review.
+- [ ] Submit the general PR template as a separate PR. Verify that the
+  new PR form uses it. Configure `area:collector`, `area:deployment`, and
+  `needs:hosted-verification` in repository settings and confirm filtering.
+  The template can go first while hosted evidence is pending.
 - [ ] If the pilot earns its place, submit the delegation table and evidence
-  handoff as a separate documentation PR. Check that the instructions lead
-  to the correct runbook and verification steps.
+  handoff as a separate documentation PR. Check links and commands in a
+  fresh checkout. Separately check skill and reviewer discovery, explicit
+  invocation, and routing on collector and unrelated changes.
+- [ ] Add the production deployment history with one verified entry for
+  service, deployed commit, hosted smoke result, and rollback target.
 - [ ] Trial market-data quality, accessibility, architecture, data engineering,
   and documentation reviews on their respective triggers. Track each
   independently and submit a dedicated role only after demonstrating repeat use.
+- [ ] When a collector failure exposes a coverage gap, add a synthetic
+  regression fixture and exercise it in existing offline CI with the fix.
 
 ## Failure-driven work during every task
 

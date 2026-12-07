@@ -268,9 +268,9 @@ already exercised a source trace and an independent offline test. That review
 established the sample API boundary in the test environment. Deployment routing
 and authorization require separate evidence. See [PR #54](https://github.com/brobinson5221/stock-vision/pull/54).
 
-1. **Pilot the collector reviewer.** Adapt the relevant ideas from VoltAgent's
-   SRE role into one project-scoped `stock-vision-collector-reviewer` under
-   `.codex/agents/`. Use the parent chat's model defaults. Invoke
+1. **Pilot the collector reviewer.** [PR #56](https://github.com/brobinson5221/stock-vision/pull/56)
+   added the project-scoped `stock-vision-collector-reviewer` under
+   `.codex/agents/` using the parent chat's model defaults. Invoke
    it explicitly for a collector or scheduling review. The parent supplies
    relevant runbook excerpts, the scoped diff, and results from the existing
    offline checker. The reviewer reports session status, timeouts, missed
@@ -286,7 +286,10 @@ and authorization require separate evidence. See [PR #54](https://github.com/bro
    collector PR, compare one independent review with the usual solo or QA
    review. Record unique verified findings, duplicated effort, and omissions.
 3. **Document delegation and handoff.** If the trial catches a missed issue
-   or saves review work, add the routing table below to `AGENTS.md`.
+   or saves review work, add the routing table below to `AGENTS.md`. Use the
+   changed paths and behavior to choose when Codex invokes the reviewer
+   during an active review. Opening or labeling a GitHub PR does not launch
+   an agent.
    Give each delegated review one scope. Ask for what was checked, findings,
    file or command evidence, and anything unverified. Identify offline,
    hosted, and authorization checks separately. The parent verifies findings
@@ -294,7 +297,7 @@ and authorization require separate evidence. See [PR #54](https://github.com/bro
 
 | Change | Delegated check |
 | --- | --- |
-| Collector or schedule | Judge the session result and explain missed slots and restart summaries. |
+| Collector, schedule, or session log checker | Invoke `stock-vision-collector-reviewer` by name. Judge the session result and explain missed slots and restart summaries. |
 | API or data source | Trace the public/private boundary with offline fixtures. |
 | Frontend | Exercise the affected browser flow, including keyboard use. |
 | Deployment | Verify the deployed revision and smoke result. List any checks still unverified. |
@@ -311,14 +314,58 @@ adds verified findings or reduces review effort.
 | Data engineering | On durable private snapshot work, verify retention, schema validation, atomic publication, and recovery under [pilot Task 8](intraday-pilot-todo.md#task-8--publish-validated-snapshots-privately). |
 | Documentation | On collector or deployment runbook changes, reconcile completed session evidence with pending billing and shutdown checks. Verify command examples and the aggregate record format used by recurring runs. |
 
-Use one PR for the collector role and its evaluation notes. Commit the role
-and evaluation instructions together once the offline trial passes. Record
-the live-workflow comparison on the next collector PR using aggregate evidence.
-Submit the routing and handoff guide as a separate docs commit and PR after
-the comparison. Give any later dedicated role its own scoped commit and PR.
 See the [rollout checklist](todo.md#subagent-rollout-checkpoints),
 [Codex subagent guide](https://learn.chatgpt.com/docs/agent-configuration/subagents?surface=app),
 and [VoltAgent catalog](https://github.com/VoltAgent/awesome-codex-subagents).
+
+### Review and verification work
+
+Keep one open PR at a time and start from updated `main` after each merge.
+Use one scoped commit for each independently verifiable change. Verify the
+latest PR checks, then mark the PR ready for review before handoff. The user
+merges it.
+
+1. **Review the hosted collector trial.** Use the pending
+   [Task 6 checks](intraday-pilot-todo.md#task-6--verify-the-live-hostless-pilot)
+   to confirm the final sweep result, shutdown behavior, and billing. The
+   full-session threshold is at least 74 of 77 sweeps passing with no sustained
+   throttling. Verify the worker emits one final summary and waits for pause
+   without restarting. Record the cost after the run and whether it continued
+   while the local browser or computer was disconnected, when evidenced.
+   In the next collector PR, add a reusable record to the existing provider
+   runbook with trading date, deployed revision, scheduled and observed
+   sweeps, outcomes, freshness, throttling, restart and shutdown evidence,
+   and billing. Mark unavailable fields pending. Compare the independent
+   reviewer with the regular review on the same evidence and record unique
+   findings, duplication, and omissions. Keep raw provider data outside Git.
+2. **Make reviews easier to start and find.** Add a short repository-wide
+   GitHub PR template covering the change, verification, and outstanding
+   hosted checks. Verify it appears in a new PR form. Use the labels
+   `area:collector` for collection, scheduling, and log checks, and
+   `area:deployment` for hosting, routing, and deployment changes. Apply
+   `needs:hosted-verification` when offline checks passed and hosted
+   verification remains, then clear it afterward. Keep labels for filtering and
+   status. Use Git tags for releases. The template gets its own commit and
+   PR. Configure and verify labels in repository settings. This PR can go
+   first while hosted evidence is pending.
+3. **Ship routing only if the comparison supports it.** Submit the
+   `AGENTS.md` routing table and evidence handoff together in a separate
+   docs PR. Validate links and commands in a fresh checkout. Verify skill
+   discovery and explicit reviewer invocation separately in a fresh Codex
+   session. Exercise a collector change and an unrelated change to check
+   that routing is scoped. Record any runtime check that could not be run.
+4. **Record production deployments.** Add a short history beside the
+   existing hosted runbook in its own docs PR, or with the next production
+   deployment PR if they are verified together. Each service entry records
+   the deployed commit, hosted smoke result, and last known-good rollback
+   target. Start with one verified entry and keep the public app and private
+   collector evidence distinct.
+5. **Use real failures to extend coverage.** When a collector schedule,
+   restart, or log-checker failure exposes a gap, capture aggregate evidence
+   and add a synthetic regression fixture to the existing offline tests.
+   Show that the test fails before the fix and passes after it. Commit the
+   fix and its test together and use existing CI. Give a later dedicated
+   reviewer its own scoped commit and PR after its existing-agent trial.
 
 ## CI and failure feedback
 
