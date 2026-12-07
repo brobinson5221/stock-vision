@@ -283,6 +283,9 @@ Use `--sizes`, `--clients`, `--requests`, and `--warmup` to narrow a run. See th
 
 ## GitHub verification
 
+Use the [PR template](.github/pull_request_template.md) to record what changed,
+which checks ran, and any hosted verification still pending.
+
 The [Checks workflow](.github/workflows/checks.yml) runs locked installation,
 Ruff, pytest, and a stock benchmark correctness smoke check on pushes and PRs.
 It also builds and installs a wheel outside the checkout to verify the API
