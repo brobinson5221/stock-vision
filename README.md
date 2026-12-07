@@ -10,6 +10,9 @@ USD values. It has no live market feed. The API labels the data
 labeled in the table, and browser tests use a larger synthetic fixture to verify
 pagination. See the [implementation plan](tasks/plan.md) and
 [task checklist](tasks/todo.md).
+
+For development, start with the [sample app launch steps](#run-the-sample-api)
+or the [private collector runbook](tasks/provider-experiments.md).
 The [harness engineering plan](tasks/plan.md#harness-engineering-priorities)
 tracks collector log verification, repository navigation, and public data isolation.
 Use the [collector log checker](tasks/provider-experiments.md#check-an-exported-collector-log)
