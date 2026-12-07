@@ -7,6 +7,7 @@ Keep [project priorities](tasks/plan.md) and the [task checklist](tasks/todo.md)
 current as work progresses.
 See the [planned subagent rollout](tasks/plan.md#stock-vision-subagent-rollout)
 for review scopes, the collector pilot, and its acceptance checks.
+For an explicit collector reviewer trial, use the [offline evaluation](tasks/provider-experiments.md#evaluate-the-collector-reviewer).
 
 ### Public sample app
 

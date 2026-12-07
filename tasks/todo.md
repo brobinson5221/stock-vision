@@ -740,9 +740,12 @@ The frontend CI job installs Chromium, runs the test, and uploads failure traces
 
 ## Subagent rollout checkpoints
 
-- [ ] Prepare one repository-scoped collector reviewer and document its
+- [x] Prepare one repository-scoped collector reviewer and document its
   offline evaluation. Confirm fresh-chat discovery, the expected synthetic
   outcomes, and the incomplete-session case before submitting the pilot PR.
+  Codex CLI 0.173.0 discovered and invoked the role in a fresh read-only
+  session. Its report matched both synthetic checker cases. The incomplete
+  report left throttling unknown and both reports left freshness unverified.
 - [ ] Use the reviewer once on a collector PR. Compare its verified findings,
   duplication, and omissions with the regular review.
 - [ ] If the pilot earns its place, submit the delegation table and evidence

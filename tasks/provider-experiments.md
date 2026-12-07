@@ -132,6 +132,34 @@ later summaries as `extra_summaries`. It prints `passed` or `failed` when
 all slots and the first summary agree, and `incomplete` when the evidence
 is missing or inconsistent. Only `passed` exits zero. The checker runs offline.
 
+## Evaluate the collector reviewer
+
+Use the two synthetic cases in `tests/unit/test_collector_log.py`. Generate
+their logs in a new temporary directory, then run the offline checker against
+each generated `worker.jsonl` for `2026-12-04`.
+
+```powershell
+uv run --locked pytest tests/unit/test_collector_log.py --basetemp "PATH-TO-NEW-TEMP-DIRECTORY"
+```
+
+Start a fresh Codex session in the project and ask it to invoke
+`stock-vision-collector-reviewer` by name with a clean child context. Supply
+only the checker JSON, exit codes, and relevant runbook excerpts or scoped
+diff. Confirm a child with that role ran and compare its report with the test
+assertions. Keep expected results out of the handoff.
+
+- The complete case should pass with 74 of 77 sweeps passing, two timeouts,
+  one low-coverage sweep, zero missed sweeps, and two extra restart summaries.
+- The case missing its first summary should be incomplete even though all 77
+  slots were observed. Sustained throttling is unknown in that case.
+
+The parent prepares evidence and runs commands. This lets the reviewer use the
+checker's result without shell access or raw worker logs. The parent verifies
+findings and retains control of provider calls, credentials, and deployments.
+Repeat the evaluation when the role changes. The next real collector PR is
+where the team compares the review with its usual review process.
+The pilot takes its offline reliability review scope from [VoltAgent's SRE role](https://github.com/VoltAgent/awesome-codex-subagents/blob/main/categories/03-infrastructure/sre-engineer.toml).
+
 ## Verify the Linux collector
 
 Run both targets from the repository root with Docker in Linux container mode.
