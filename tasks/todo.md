@@ -749,15 +749,22 @@ The frontend CI job installs Chromium, runs the test, and uploads failure traces
 - [ ] Complete the hosted collector checks in Task 6. Verify the final
   summary and threshold, the worker waiting without a restart, and the
   post-run cost. Record the available disconnect evidence and any gaps.
-- [ ] Add the aggregate evidence template to the provider runbook in the
+- [x] Add the aggregate evidence template to the provider runbook in the
   collector PR. Use it for one independent reviewer trial and compare
   verified findings, duplication, and omissions with the regular review.
+  Both reviews flagged the missing full export and limits of the billing
+  and post-close snapshots. The independent reviewer caught the draft's
+  dropped December 4 follow-up. The regular review verified the threshold,
+  deployment metadata, and failure slots against the runner and dashboard.
+  The independent reviewer needed those source details to verify them.
 - [x] Add the general PR template in a focused change while hosted evidence
   is pending.
-- [ ] After the template merges, verify that the new PR form on `main` uses it.
-- [x] Configure `area:collector`, `area:deployment`, and
-  `needs:hosted-verification`. Confirm all three are available in the
-  GitHub pull request label filter.
+- [x] Verified that the new PR form on `main` uses the merged template.
+- [x] Configure **Data collector**, **Deployment**, and
+  **Hosted check pending**. Confirm all three are available in the GitHub
+  pull request label filter.
+- [x] Create a GitHub label for every type accepted by the PR title check.
+  Apply the matching type label when preparing a PR.
 - [ ] If the pilot earns its place, submit the delegation table and evidence
   handoff as a separate documentation PR. Check links and commands in a
   fresh checkout. Separately check skill and reviewer discovery, explicit

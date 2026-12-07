@@ -130,8 +130,17 @@ private settings.
 The December 4, 2026 Hostless session passed 74 of 77 sweeps, with two
 timeouts, one low-coverage sweep, and no sustained throttling. The original
 summary appeared at 3:59:35 p.m. ET. Hostless restarted the worker after it
-exited and emitted separate summaries with all slots missed. The worker
-is paused. Final charges and live shutdown behavior still need verification.
+exited and emitted separate summaries with all slots missed. The worker was
+paused after that trial. Final charges for the December 4 trial remain
+unverified, and the successful wait-for-pause behavior after that deployment
+was never observed.
+
+The [December 7 hosted record](provider-experiments.md#record-hosted-collector-evidence)
+documents the owner's acceptance of 73 passing sweeps for that session,
+one final summary and a running worker after close, and USD 0.00 in reported
+post-close charges. The full export, continuous idle operation, confirmed
+computer disconnect, and later pause remain pending. Investigate the timeout
+and coverage causes before enabling recurrence.
 
 ## Task 7 — Enable recurring collection
 

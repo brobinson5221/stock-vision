@@ -132,6 +132,23 @@ later summaries as `extra_summaries`. It prints `passed` or `failed` when
 all slots and the first summary agree, and `incomplete` when the evidence
 is missing or inconsistent. Only `passed` exits zero. The checker runs offline.
 
+## Record hosted collector evidence
+
+Copy this table for each reviewed session. Use aggregate evidence from the
+worker overview, logs, and billing dashboard. Record the source for each
+observation and mark any missing verification pending. Keep the automated
+verdict and any manual acceptance decision in separate rows.
+
+| Field | December 7, 2026 full session |
+| --- | --- |
+| Worker and deployed revision | Hostless worker overview showed revision `60da974`, one instance at 0.1 vCPU and 256 MB, and an explicit session command with `--stay-alive @pilot`. |
+| Trading window and coverage | 9:30 a.m. to 4 p.m. ET. The worker summary accounted for all 77 scheduled sweeps with 73 passing, three timeouts, one low-coverage sweep, and zero reported missed sweeps. Independent count of unique slots from a full log export is pending. |
+| Automated verdict | Failed the threshold of at least 74 passing sweeps, based on the [runner's 95 percent rule](../scripts/public_session.py). The worker reported no sustained throttling. |
+| Manual decision | The owner accepted 73 passing sweeps for this trial. The 74-of-77 automated threshold remains in effect. |
+| Freshness and failures | The 9:35 a.m. ET sweep returned 474 fresh bars against a 475 minimum. Timeouts occurred at 10:10 a.m., 2:30 p.m., and 3:05 p.m. ET after about 300 seconds each. The last sweep returned 499 of 500 fresh bars. |
+| Restarts and shutdown | The 24-hour log search showed one summary at 3:59:35 p.m. ET, and the overview showed a running worker after close. Independent restart and idle-state verification, behavior during a confirmed computer disconnect, and the later pause are pending. |
+| Billing | At the post-close inspection, the dashboard showed USD 0.00 spent this cycle, no charges yet, and no card on file. Final invoiced charges remain unverified. |
+
 ## Evaluate the collector reviewer
 
 Use the two synthetic cases in `tests/unit/test_collector_log.py`. Generate

@@ -36,6 +36,8 @@ for rollout decisions, acceptance criteria, and observed results.
 Keep provider calls out of CI and report only aggregates. Pass the runner's
 cutoff to the collector so both processes use the same completed bar minute.
 Verify the card-free resource allowance before creating hosted resources.
+Use the [hosted evidence record](tasks/provider-experiments.md#record-hosted-collector-evidence)
+to document the automated verdict, any manual acceptance, and pending checks.
 
 ## Setup and dependencies
 
@@ -88,8 +90,11 @@ Use Conventional Commits for commit subjects and PR titles, such as
 `feat: add CSV import` or `docs: explain setup`. Always use the
 `commit-message-storyteller` skill when available and base messages on the staged
 diff.
+Apply the label that matches the PR title type, such as `docs` for `docs:`.
 Use the [PR template](.github/pull_request_template.md) for the summary,
 verification results, and any remaining hosted checks.
+Apply **Hosted check pending** when local checks passed and a check in the
+hosted environment remains open.
 
 Before every commit, review the staged diff and update both `AGENTS.md` and
 `README.md` in the same commit. Record the change in the relevant sections of
