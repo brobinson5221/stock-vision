@@ -132,6 +132,8 @@ are not prerequisites for this structure.
 Branches follow `codex/<type>/<short-kebab-description>`; commits and PR titles
 follow Conventional Commits. Allowed types: feat, fix, docs, style, refactor,
 perf, test, build, ci, chore, revert. Validate the whole PR commit range in CI.
+Use the matching Conventional Commits label for each PR title type. Add area
+and verification labels when they apply.
 
 Use the requested commit-message-storyteller skill against the staged diff for
 every commit. Keep feature code and its tests together. Commit independently

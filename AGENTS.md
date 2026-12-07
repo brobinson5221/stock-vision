@@ -90,6 +90,7 @@ Use Conventional Commits for commit subjects and PR titles, such as
 `feat: add CSV import` or `docs: explain setup`. Always use the
 `commit-message-storyteller` skill when available and base messages on the staged
 diff.
+Apply the label that matches the PR title type, such as `docs` for `docs:`.
 Use the [PR template](.github/pull_request_template.md) for the summary,
 verification results, and any remaining hosted checks.
 Apply **Hosted check pending** when local checks passed and a check in the

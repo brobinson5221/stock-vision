@@ -763,6 +763,8 @@ The frontend CI job installs Chromium, runs the test, and uploads failure traces
 - [x] Configure **Data collector**, **Deployment**, and
   **Hosted check pending**. Confirm all three are available in the GitHub
   pull request label filter.
+- [x] Create a GitHub label for every type accepted by the PR title check.
+  Apply the matching type label when preparing a PR.
 - [ ] If the pilot earns its place, submit the delegation table and evidence
   handoff as a separate documentation PR. Check links and commands in a
   fresh checkout. Separately check skill and reviewer discovery, explicit
