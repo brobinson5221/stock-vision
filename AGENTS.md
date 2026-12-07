@@ -133,6 +133,30 @@ environment. Keep noisy performance measurements advisory until a stable
 baseline and target exist. Record any verification blocker and follow the
 [failure workflow](README.md#troubleshoot-and-prevent-regressions).
 
+## Review routing
+
+During a Codex PR review, invoke `stock-vision-collector-reviewer` for a
+change to the collector, its schedule, or its session log checker. Examples
+include changes to `scripts/public_session.py`, `scripts/public_bars.py`,
+`scripts/check_collector_log.py`, or the runbook sections that govern them.
+Route by the diff and behavior. A GitHub label or a PR opening alone does not
+invoke the reviewer. For unrelated changes, use the regular review.
+
+| Review scope | Evidence to request |
+| --- | --- |
+| Collector, schedule, or session log checker | Have the collector reviewer assess session outcomes, missing slots, and restart summaries using offline evidence. |
+| Public API or data source | If delegating, trace the public/private boundary using offline fixtures. |
+| Frontend | If delegating, exercise the affected browser flow with keyboard input. |
+| Deployment | If delegating, verify the deployed revision and smoke result. Report pending hosted or authorization checks. |
+
+Give each reviewer one scope. Start the collector reviewer with a clean child
+context. Follow the
+[offline handoff](tasks/provider-experiments.md#hand-off-a-collector-review).
+Ask every reviewer what it checked, what it found, the supporting file or
+command, and what remains unverified. The parent verifies findings, keeps
+offline, hosted, and authorization evidence distinct, and owns the PR and its
+latest-commit checks.
+
 ## Current documentation
 
 Use Context7 MCP for library, framework, SDK, API, CLI, and cloud-service

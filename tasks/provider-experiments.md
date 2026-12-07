@@ -149,6 +149,22 @@ verdict and any manual acceptance decision in separate rows.
 | Restarts and shutdown | The 24-hour log search showed one summary at 3:59:35 p.m. ET, and the overview showed a running worker after close. Independent restart and idle-state verification, behavior during a confirmed computer disconnect, and the later pause are pending. |
 | Billing | At the post-close inspection, the dashboard showed USD 0.00 spent this cycle, no charges yet, and no card on file. Final invoiced charges remain unverified. |
 
+## Hand off a collector review
+
+1. Start with a clean child context. Provide the scoped diff, the relevant
+   runbook excerpt, and one review question. Run the offline checker when a
+   full log export is available.
+   Provide its aggregate JSON and exit code. If the export is unavailable,
+   name the source and timestamp of the aggregate evidence you observed and
+   say which checker results are unavailable.
+2. Ask the reviewer for checks performed, findings, evidence for each finding,
+   and gaps. Keep raw logs, symbol-level output, and credentials outside the
+   handoff. The parent runs commands and retains control of live provider
+   calls, restarts, and deployments.
+3. Verify each finding against the source yourself. In the PR, record what
+   the offline review verified and cite any separate hosted or authorization
+   evidence. Mark checks pending when you lack evidence.
+
 ## Evaluate the collector reviewer
 
 Use the two synthetic cases in `tests/unit/test_collector_log.py`. Generate
