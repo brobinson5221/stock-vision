@@ -261,6 +261,65 @@ Verify local skill discovery in a fresh Codex session where possible. Separately
 check that AGENTS.md routes matching tasks and leaves unrelated tasks unaffected;
 report any unavailable fresh-session check without claiming runtime discovery.
 
+### Stock Vision subagent rollout
+
+Use the existing agents as the baseline. The public/private isolation PR
+already exercised a source trace and an independent offline test. That review
+established the sample API boundary in the test environment. Deployment routing
+and authorization require separate evidence. See [PR #54](https://github.com/brobinson5221/stock-vision/pull/54).
+
+1. **Pilot the collector reviewer.** Adapt the relevant ideas from VoltAgent's
+   SRE role into one project-scoped `stock-vision-collector-reviewer` under
+   `.codex/agents/`. Use the parent chat's model defaults. Invoke
+   it explicitly for a collector or scheduling review. It reads the runbook,
+   scoped diff, and synthetic fixtures or aggregate exports. It uses the
+   existing offline checker and reports session status, timeouts, missed
+   sweeps, low coverage, stale data or throttling evidence, and restart
+   summaries. The parent limits tool access and retains control of live
+   provider calls, credentials, restarts, and deployments.
+2. **Evaluate before expanding.** Verify discovery and explicit invocation in a
+   fresh Codex chat. Use the [existing synthetic collector test](../tests/unit/test_collector_log.py)
+   as the answer key. Expect a passing session with 74 of 77 sweeps passing,
+   two timeouts, one low-coverage sweep, zero missed sweeps, and two extra
+   restart summaries. With the original summary removed, expect an incomplete
+   result. Repeat this exercise when the role changes. On the next real
+   collector PR, compare one independent review with the usual solo or QA
+   review. Record unique verified findings, duplicated effort, and omissions.
+3. **Document delegation and handoff.** If the trial catches a missed issue
+   or saves review work, add the routing table below to `AGENTS.md`.
+   Give each delegated review one scope. Ask for what was checked, findings,
+   file or command evidence, and anything unverified. Identify offline,
+   hosted, and authorization checks separately. The parent verifies findings
+   and owns the single PR and its latest-head checks.
+
+| Change | Delegated check |
+| --- | --- |
+| Collector or schedule | Judge the session result and explain missed slots and restart summaries. |
+| API or data source | Trace the public/private boundary with offline fixtures. |
+| Frontend | Exercise the affected browser flow, including keyboard use. |
+| Deployment | Verify the deployed revision and smoke result. List any checks still unverified. |
+
+Trial each additional review with an existing agent when its trigger comes up.
+Create a dedicated definition only if the same task recurs and specialization
+adds verified findings or reduces review effort.
+
+| Review | Trigger and acceptance evidence |
+| --- | --- |
+| Market data quality | On collector or snapshot changes, check a shared completed-bar timestamp, nulls for missing values, stale flags, and repeated missing symbols using synthetic fixtures or aggregates. |
+| Accessibility | On screener changes, use the existing Playwright role to check keyboard navigation, visible focus, filter labels, and announcements when the table updates. |
+| Architecture | When private storage or authentication changes, trace source separation and public/private routing. Verify hosted routing and authorization in their respective environments when available. |
+| Data engineering | On durable private snapshot work, verify retention, schema validation, atomic publication, and recovery under [pilot Task 8](intraday-pilot-todo.md#task-8--publish-validated-snapshots-privately). |
+| Documentation | On collector or deployment runbook changes, reconcile completed session evidence with pending billing and shutdown checks. Verify command examples and the aggregate record format used by recurring runs. |
+
+Use one PR for the collector role and its evaluation notes. Commit the role
+and evaluation instructions together once the offline trial passes. Record
+the live-workflow comparison on the next collector PR using aggregate evidence.
+Submit the routing and handoff guide as a separate docs commit and PR after
+the comparison. Give any later dedicated role its own scoped commit and PR.
+See the [rollout checklist](todo.md#subagent-rollout-checkpoints),
+[Codex subagent guide](https://learn.chatgpt.com/docs/agent-configuration/subagents?surface=app),
+and [VoltAgent catalog](https://github.com/VoltAgent/awesome-codex-subagents).
+
 ## CI and failure feedback
 
 Grow the existing workflows as each capability appears: conventions and hooks,

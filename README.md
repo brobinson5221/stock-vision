@@ -19,6 +19,8 @@ The [harness engineering plan](tasks/plan.md#harness-engineering-priorities)
 tracks collector log verification, repository navigation, and public data isolation.
 Use the [collector log checker](tasks/provider-experiments.md#check-an-exported-collector-log)
 to verify a full-session export offline.
+The [subagent rollout plan](tasks/plan.md#stock-vision-subagent-rollout)
+starts with an offline collector review and defines when to trial other roles.
 
 The [private intraday pilot](tasks/intraday-pilot-plan.md) uses offline fixtures
 to exercise snapshot publication and recovery. The screener shows the source,
