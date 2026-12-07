@@ -721,7 +721,7 @@ The frontend CI job installs Chromium, runs the test, and uploads failure traces
 
 ## Harness engineering checkpoints
 
-- [ ] **Collector log checker.** Read an aggregate export for one trading
+- [x] **Collector log checker.** Read an aggregate export for one trading
   date and count each scheduled slot once. Flag duplicate summaries and
   distinguish an in-progress or incomplete run from a final result. Test
   one fixture with 74 passing sweeps, two timeouts, and one low-coverage
