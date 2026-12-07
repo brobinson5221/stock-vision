@@ -738,6 +738,20 @@ The frontend CI job installs Chromium, runs the test, and uploads failure traces
   Verify the test catches a public app wired to the private fixture. Run
   the check in the existing offline CI suite and submit it in a focused PR.
 
+## Subagent rollout checkpoints
+
+- [ ] Prepare one repository-scoped collector reviewer and document its
+  offline evaluation. Confirm fresh-chat discovery, the expected synthetic
+  outcomes, and the incomplete-session case before submitting the pilot PR.
+- [ ] Use the reviewer once on a collector PR. Compare its verified findings,
+  duplication, and omissions with the regular review.
+- [ ] If the pilot earns its place, submit the delegation table and evidence
+  handoff as a separate documentation PR. Check that the instructions lead
+  to the correct runbook and verification steps.
+- [ ] Trial market-data quality, accessibility, architecture, data engineering,
+  and documentation reviews on their respective triggers. Track each
+  independently and submit a dedicated role only after demonstrating repeat use.
+
 ## Failure-driven work during every task
 
 - [ ] For observed failures, retain the logs and reproduce the cause.
