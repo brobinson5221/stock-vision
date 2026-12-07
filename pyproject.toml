@@ -17,6 +17,7 @@ collector = [
     "httpx>=0.28",
     "keyring>=25.7 ; sys_platform == 'win32'",
     "publicdotcom-py==0.2.1",
+    "tzdata>=2026.6",
 ]
 dev = [
     { include-group = "collector" },

@@ -94,6 +94,27 @@ For a full hosted session, use `--stay-alive @pilot` followed by the confirmed
 session open and close. Start before the first scheduled sweep. The worker
 prints the final summary once, then waits to be paused.
 
+## Run recurring Hostless collection
+
+After verifying the full-session shutdown behavior, deploy the collector with
+one worker replica and the existing private pilot settings. Use this command.
+
+```sh
+/app/.venv/bin/python /app/scripts/public_session.py --recurring --stay-alive @pilot
+```
+
+The worker waits for the first sweep at 9:35 a.m. Eastern time, follows the
+same five-minute schedule, and waits for the next trading day after the
+summary. It skips weekends and exchange holidays, and stops at 1 p.m. on
+published early-close days. A restart at or after the first sweep skips the
+rest of that session to avoid repeating collection. Pause collection from
+the worker dashboard when needed. Resume before the next eligible first sweep.
+
+The bundled [NYSE calendar](https://www.nyse.com/trade/hours-calendars)
+covers 2026 through 2028. Refresh it before 2029 or after a published
+schedule change. Pause the worker for an unscheduled market closure. The
+worker logs `calendar_unavailable` and makes no calls outside covered years.
+
 ## Verify the Linux collector
 
 Run both targets from the repository root with Docker in Linux container mode.
