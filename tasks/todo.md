@@ -752,10 +752,12 @@ The frontend CI job installs Chromium, runs the test, and uploads failure traces
 - [ ] Add the aggregate evidence template to the provider runbook in the
   collector PR. Use it for one independent reviewer trial and compare
   verified findings, duplication, and omissions with the regular review.
-- [ ] Submit the general PR template as a separate PR. Verify that the
-  new PR form uses it. Configure `area:collector`, `area:deployment`, and
-  `needs:hosted-verification` in repository settings and confirm filtering.
-  The template can go first while hosted evidence is pending.
+- [x] Add the general PR template in a focused change while hosted evidence
+  is pending.
+- [ ] After the template merges, verify that the new PR form on `main` uses it.
+- [x] Configure `area:collector`, `area:deployment`, and
+  `needs:hosted-verification`. Confirm all three are available in the
+  GitHub pull request label filter.
 - [ ] If the pilot earns its place, submit the delegation table and evidence
   handoff as a separate documentation PR. Check links and commands in a
   fresh checkout. Separately check skill and reviewer discovery, explicit

@@ -88,6 +88,8 @@ Use Conventional Commits for commit subjects and PR titles, such as
 `feat: add CSV import` or `docs: explain setup`. Always use the
 `commit-message-storyteller` skill when available and base messages on the staged
 diff.
+Use the [PR template](.github/pull_request_template.md) for the summary,
+verification results, and any remaining hosted checks.
 
 Before every commit, review the staged diff and update both `AGENTS.md` and
 `README.md` in the same commit. Record the change in the relevant sections of
