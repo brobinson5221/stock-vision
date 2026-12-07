@@ -732,7 +732,7 @@ The frontend CI job installs Chromium, runs the test, and uploads failure traces
   collector from `AGENTS.md` to their entry points and verification commands.
   Keep each rule in its owning document. Check the updated links and command
   references. Submit the guidance changes in a separate documentation PR.
-- [ ] **Public/private integration check.** Use a distinct synthetic private
+- [x] **Public/private integration check.** Use a distinct synthetic private
   snapshot fixture. Assert that the default public API still returns only
   the synthetic sample and cannot expose fixture-only symbols or values.
   Verify the test catches a public app wired to the private fixture. Run

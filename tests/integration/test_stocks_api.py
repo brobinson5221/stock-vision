@@ -95,6 +95,41 @@ def test_stock_api_reads_published_snapshot_without_calling_the_provider():
     fetch.assert_called_once_with(end)
 
 
+def test_public_routes_keep_private_snapshot_isolated():
+    end = datetime(2026, 11, 30, 14, 31, tzinfo=UTC)
+    sample = load_sample_stocks()
+    shared_stock = sample.items[0]
+    private_stock = shared_stock.model_copy(update={"symbol": "PRIVATE"})
+    source = IntradaySnapshots(
+        StockDataset(items=(shared_stock, private_stock)),
+        provenance="synthetic-intraday",
+        source_name="Private fixture",
+        max_age=timedelta(minutes=5),
+        clock=lambda: end,
+    )
+    private_price = 98765.43
+    bars = PriceBars("1m", end, {shared_stock.symbol: private_price, private_stock.symbol: 42.0})
+    assert source.refresh(end, lambda _: bars)
+    pilot = create_app()
+    pilot.dependency_overrides[load_sample_stocks] = source.read
+
+    with TestClient(pilot) as private_client, TestClient(app) as public_client:
+        private_page = private_client.get("/api/stocks")
+        public_page = public_client.get("/api/stocks")
+        public_search = public_client.get("/api/stocks", params={"q": private_stock.symbol})
+
+    assert private_page.status_code == public_page.status_code == public_search.status_code == 200
+    private_prices = {stock["symbol"]: stock["price"] for stock in private_page.json()["items"]}
+    assert private_prices == bars.closes
+    public_data = public_page.json()
+    assert public_data["provenance"] == "synthetic-sample"
+    assert public_data["as_of"] is None
+    assert {stock["symbol"]: stock for stock in public_data["items"]} == {
+        stock.symbol: stock.model_dump(mode="json") for stock in sample.items
+    }
+    assert public_search.json()["items"] == []
+
+
 def test_multiple_pages_use_overridden_source(client, dataset):
     original = dataset.items
     rows = []

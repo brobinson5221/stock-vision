@@ -10,6 +10,8 @@ USD values. It has no live market feed. The API labels the data
 labeled in the table, and browser tests use a larger synthetic fixture to verify
 pagination. See the [implementation plan](tasks/plan.md) and
 [task checklist](tasks/todo.md).
+The offline API suite verifies that the public API stays on the sample dataset
+even when a separate app instance has a private snapshot fixture.
 
 For development, start with the [sample app launch steps](#run-the-sample-api)
 or the [private collector runbook](tasks/provider-experiments.md).

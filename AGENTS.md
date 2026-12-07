@@ -17,6 +17,8 @@ changing the Vercel proxy or deployed sample API.
 Routes delegate ordering and pagination to `stocks/service.py`, using the
 injectable sample source. Frontend API validation and request state live in
 `features/screener/`. Preserve cancellation and stale-result guards.
+Preserve the sample data boundary. The offline API tests exercise it with
+a separate private snapshot fixture.
 
 ### Private collector
 
