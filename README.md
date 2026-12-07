@@ -12,6 +12,8 @@ pagination. See the [implementation plan](tasks/plan.md) and
 [task checklist](tasks/todo.md).
 The [harness engineering plan](tasks/plan.md#harness-engineering-priorities)
 tracks collector log verification, repository navigation, and public data isolation.
+Use the [collector log checker](tasks/provider-experiments.md#check-an-exported-collector-log)
+to verify a full-session export offline.
 
 The [private intraday pilot](tasks/intraday-pilot-plan.md) uses offline fixtures
 to exercise snapshot publication and recovery. The screener shows the source,

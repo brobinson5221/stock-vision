@@ -115,6 +115,23 @@ covers 2026 through 2028. Refresh it before 2029 or after a published
 schedule change. Pause the worker for an unscheduled market closure. The
 worker logs `calendar_unavailable` and makes no calls outside covered years.
 
+## Check an exported collector log
+
+Save the worker's aggregate JSON messages in chronological order as UTF-8
+JSON Lines, one object per line. Include the full-session opening record and
+all sweep and summary records, including any subsequent restarts for that
+date. Use an export of the full-session command, starting with its first
+opening record for the selected date. Keep the log file outside Git.
+
+```powershell
+uv run --locked python scripts/check_collector_log.py 2026-12-04 "C:/private/worker.jsonl"
+```
+
+The checker counts unique scheduled slots from the first attempt and reports
+later summaries as `extra_summaries`. It prints `passed` or `failed` when
+all slots and the first summary agree, and `incomplete` when the evidence
+is missing or inconsistent. Only `passed` exits zero. The checker runs offline.
+
 ## Verify the Linux collector
 
 Run both targets from the repository root with Docker in Linux container mode.

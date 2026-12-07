@@ -1,0 +1,55 @@
+# ruff: noqa: INP001, S101 -- Offline collector log fixtures.
+import json
+import subprocess
+import sys
+from datetime import datetime, timedelta
+from pathlib import Path
+
+import pytest
+
+CHECKER = Path(__file__).resolve().parents[2] / "scripts/check_collector_log.py"
+OPEN = datetime.fromisoformat("2026-12-04T09:30:00-05:00")
+CLOSE = OPEN.replace(hour=16, minute=0)
+
+
+@pytest.mark.parametrize("include_summary", [True, False])
+def test_checker_preserves_pilot_result_across_restarts(tmp_path, include_summary):
+    header = {"open": OPEN.isoformat(), "close": CLOSE.isoformat()}
+    source = tmp_path / "worker.jsonl"
+    statuses = ["passed"] * 74 + ["timeout", "timeout", "low_coverage"]
+    sweeps = [
+        {"scheduled": (OPEN + timedelta(minutes=5 * slot)).isoformat(), "status": status}
+        for slot, status in enumerate(statuses, 1)
+    ]
+    summary = {
+        "scheduled_sweeps": 77,
+        "outcomes": {"passed": 74, "timeout": 2, "low_coverage": 1},
+        "sustained_throttling": False,
+        "passed": True,
+    }
+    restart = {**summary, "outcomes": {"missed": 77}, "passed": False}
+    rows = [header, *sweeps, sweeps[-1]]
+    if include_summary:
+        rows.append(summary)
+    rows.extend([header, restart, header, restart])
+    rows.extend([{"open": "2026-12-07T09:30:00-05:00"}, restart])
+    source.write_text("\n".join(map(json.dumps, rows)), encoding="utf-8")
+
+    result = subprocess.run(  # noqa: S603 -- Local checker with a generated fixture.
+        [sys.executable, str(CHECKER), "2026-12-04", str(source)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.returncode == int(not include_summary)
+    report = json.loads(result.stdout)
+    assert report == {
+        "date": "2026-12-04",
+        "status": "passed" if include_summary else "incomplete",
+        "scheduled_sweeps": 77,
+        "observed_sweeps": 77,
+        "outcomes": summary["outcomes"],
+        "extra_summaries": 2,
+        "sustained_throttling": False if include_summary else None,
+    }
