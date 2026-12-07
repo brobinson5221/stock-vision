@@ -287,6 +287,7 @@ Use `--sizes`, `--clients`, `--requests`, and `--warmup` to narrow a run. See th
 
 Use the [PR template](.github/pull_request_template.md) to record what changed,
 which checks ran, and any hosted verification still pending.
+Filter PRs with **Data collector**, **Deployment**, or **Hosted check pending**.
 
 The [Checks workflow](.github/workflows/checks.yml) runs locked installation,
 Ruff, pytest, and a stock benchmark correctness smoke check on pushes and PRs.

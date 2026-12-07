@@ -92,6 +92,8 @@ Use Conventional Commits for commit subjects and PR titles, such as
 diff.
 Use the [PR template](.github/pull_request_template.md) for the summary,
 verification results, and any remaining hosted checks.
+Apply **Hosted check pending** when local checks passed and a check in the
+hosted environment remains open.
 
 Before every commit, review the staged diff and update both `AGENTS.md` and
 `README.md` in the same commit. Record the change in the relevant sections of

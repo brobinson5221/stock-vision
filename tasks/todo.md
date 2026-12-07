@@ -760,9 +760,9 @@ The frontend CI job installs Chromium, runs the test, and uploads failure traces
 - [x] Add the general PR template in a focused change while hosted evidence
   is pending.
 - [x] Verified that the new PR form on `main` uses the merged template.
-- [x] Configure `area:collector`, `area:deployment`, and
-  `needs:hosted-verification`. Confirm all three are available in the
-  GitHub pull request label filter.
+- [x] Configure **Data collector**, **Deployment**, and
+  **Hosted check pending**. Confirm all three are available in the GitHub
+  pull request label filter.
 - [ ] If the pilot earns its place, submit the delegation table and evidence
   handoff as a separate documentation PR. Check links and commands in a
   fresh checkout. Separately check skill and reviewer discovery, explicit

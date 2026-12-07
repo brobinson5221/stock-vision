@@ -341,9 +341,9 @@ merges it.
 2. **Make reviews easier to start and find.** Add a short repository-wide
    GitHub PR template covering the change, verification, and outstanding
    hosted checks. Verify it appears in a new PR form. Use the labels
-   `area:collector` for collection, scheduling, and log checks, and
-   `area:deployment` for hosting, routing, and deployment changes. Apply
-   `needs:hosted-verification` when offline checks passed and hosted
+   **Data collector** for collection, scheduling, and log checks, and
+   **Deployment** for hosting, routing, and deployment changes. Apply
+   **Hosted check pending** when offline checks passed and hosted
    verification remains, then clear it afterward. Keep labels for filtering and
    status. Use Git tags for releases. The template gets its own commit and
    PR. Configure and verify labels in repository settings. This PR can go
