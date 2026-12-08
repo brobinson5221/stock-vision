@@ -98,6 +98,22 @@ fail, check the Hostless deploy and runtime logs. If only Vercel fails, check th
 preview build and rewrite. Use the Hostless demo URL while investigating a
 preview issue.
 
+### Production deployment history
+
+Record the live revision, hosted smoke result, and previous successful
+deployment for each production change. Use the service dashboard to confirm
+the revision before running its smoke check.
+
+| Verified (ET) | Production service | Live revision | Hosted smoke | Rollback target |
+| --- | --- | --- | --- | --- |
+| 2026-12-07 | [Hostless public screener](https://stock-vision.hostless.app/) | [`2320a8b`](https://github.com/brobinson5221/stock-vision/commit/2320a8b75358c7d44f1595e1419ed0905740a99f), live in Hostless | HTTPS smoke passed for health, sample stock data, HTML, assets, and JSON errors. | [`fe9393e`](https://github.com/brobinson5221/stock-vision/commit/fe9393e6c239bfb62d0bfdddfe55420138feb8d4), previous successful Hostless deployment with the same public runtime source. |
+
+Find the rollback target on the app's **Deployments** tab and rerun the
+HTTPS smoke check after any rollback. [Hostless deployment guide](https://docs.hostless.cloud/app/deployments)
+
+Record private collector evidence in the
+[collector runbook](tasks/provider-experiments.md#record-hosted-collector-evidence).
+
 ## Set up locally
 
 Install Git, [uv](https://docs.astral.sh/uv/getting-started/installation/), and
