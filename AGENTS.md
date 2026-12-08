@@ -38,6 +38,8 @@ Verify the recurring Hostless baseline before switching the collector to a
 separately validated S&P 500 manifest for the private screener.
 Record any owner acceptance separately from the automated verdict and
 offline log reconciliation.
+Prepare the private S&P 500 trial file with `scripts/prepare_sp500.py`.
+Use the pinned date and checksum in the provider runbook.
 
 Keep provider calls out of CI and report only aggregates. Pass the runner's
 cutoff to the collector so both processes use the same completed bar minute.
