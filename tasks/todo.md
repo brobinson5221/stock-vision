@@ -774,9 +774,14 @@ The frontend CI job installs Chromium, runs the test, and uploads failure traces
   service, deployed commit, hosted smoke result, and rollback target. The
   public Hostless app passed HTTPS smoke checks on `2320a8b`, and its
   dashboard offered the previous successful deployment `fe9393e` for rollback.
-- [ ] Trial market-data quality, accessibility, architecture, data engineering,
-  and documentation reviews on their respective triggers. Track each
-  independently and submit a dedicated role only after demonstrating repeat use.
+- [x] Trial market-data quality on the December 7 collector evidence. The
+  independent review confirmed the shared cutoff, identified the limits of
+  the aggregate freshness and timing evidence, and found a missing-slot test gap.
+- [ ] Trial accessibility, architecture, data engineering, and documentation
+  reviews on their respective triggers. Track each independently and submit
+  a dedicated role only after demonstrating repeat use.
+- [x] Cover a missing sweep record with a synthetic checker test that retains
+  the worker summary. The checker already returns `incomplete` for that case.
 - [ ] When a collector failure exposes a coverage gap, add a synthetic
   regression fixture and exercise it in existing offline CI with the fix.
 

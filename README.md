@@ -19,6 +19,7 @@ The [harness engineering plan](tasks/plan.md#harness-engineering-priorities)
 tracks collector log verification, repository navigation, and public data isolation.
 Use the [collector log checker](tasks/provider-experiments.md#check-an-exported-collector-log)
 to verify a full-session export offline.
+Expect an `incomplete` result if a sweep record is missing from the export.
 Use the [hosted evidence record](tasks/provider-experiments.md#record-hosted-collector-evidence)
 to review a trial's result, worker behavior, and billing evidence.
 The [subagent rollout plan](tasks/plan.md#stock-vision-subagent-rollout)
