@@ -90,6 +90,9 @@ For the recurring collector and private S&P 500 screener milestones, see the
 serves the bundled sample data.
 The [collector runbook](tasks/provider-experiments.md#record-hosted-collector-evidence)
 records the first recurring session and its post-close billing.
+Use the [offline S&P 500 preparation steps](tasks/provider-experiments.md#prepare-the-sp-500-trial-manifest)
+to build the dated ticker list for a separate trial. Choose a new output file
+on a local filesystem that supports hard links.
 
 The [Hostless demo](https://stock-vision.hostless.app/) serves the frontend and
 FastAPI from the root Docker image. Vercel builds the `frontend` directory with

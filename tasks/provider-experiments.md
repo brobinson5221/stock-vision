@@ -115,6 +115,30 @@ covers 2026 through 2028. Refresh it before 2029 or after a published
 schedule change. Pause the worker for an unscheduled market closure. The
 worker logs `calendar_unavailable` and makes no calls outside covered years.
 
+## Prepare the S&P 500 trial manifest
+
+Use a saved copy of the [IVV holdings CSV](https://www.ishares.com/us/products/239726/ishares-core-s-p-500-etf/latest-holdings.csv)
+whose embedded date is December 7, 2026. The latest download may have moved
+to a different date. The verified equity set matched 503 ticker symbols in
+the [SPY holdings](https://www.ssga.com/us/en/individual/etfs/state-street-spdr-sp-500-etf-trust-spy)
+and the [published constituent table](https://en.wikipedia.org/wiki/List_of_S%26P_500_companies).
+The two fund files contained an additional DS Smith spin-off holding, and
+IVV carried Hologic after its index removal. Exclude those two equity rows
+for this pinned trial. See the [DS Smith filing](https://www.sec.gov/Archives/edgar/data/51434/000162828026075971/ip-20261122.htm)
+and the [Hologic index notice](https://press.spglobal.com/2026-04-06-Caseys-General-Stores-Set-to-Join-S-P-500-DigitalOcean-Holdings-to-Join-S-P-MidCap-400-Broadstone-Net-Lease-to-Join-S-P-SmallCap-600).
+
+```powershell
+uv run --locked python scripts/prepare_sp500.py "C:/private/IVV-2026-12-07.csv" "C:/private/SP500-2026-12-07.txt"
+```
+
+The command writes a new alphabetized CRLF manifest. It requires 503
+symbols and the pinned SHA-256
+`881b86cad7a1d67a7372c5203ae7fb937f3223b30db0f20f007a48e7750f68b7`.
+It keeps distinct share classes and converts spaces and periods in class
+tickers to hyphens. Keep the CSV and generated list outside Git. Verify
+provider support and use a 478-fresh-bar threshold in the separate hosted
+trial. The current IJR collector still expects its 500-symbol pilot manifest.
+
 ## Check an exported collector log
 
 Save the worker's aggregate JSON messages in chronological order as UTF-8

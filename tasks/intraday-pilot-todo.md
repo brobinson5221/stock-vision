@@ -174,14 +174,18 @@ The owner's acceptance of the recurring baseline allows offline manifest
 work to start. Verify the target in a separate trial before wiring S&P 500
 data into the private screener.
 
-- [ ] Record a dated constituent source, the normalized provider symbol count,
-  and manifest checksum. Check share classes, unsupported symbols, and
-  duplicates with offline fixtures. Commit the loader changes and checks
-  together in a focused PR.
+- [x] Cross-check the dated 503-symbol candidate and record its checksum in
+  the [manifest runbook](provider-experiments.md#prepare-the-sp-500-trial-manifest).
+  Prepare the pinned file offline and reject changed dates, duplicates,
+  unsupported ticker formats, and checksum mismatches in fixture checks.
+  The collector reviewer also identified malformed equity rows and partial
+  output on write failure. Reject those rows and publish only a complete file.
 - [ ] Run a separate hosted trial without overlapping the recurring worker.
   Verify at least 95% fresh coverage in five minutes per passing sweep, at
   least 95% passing session slots without sustained throttling, and USD 0.00
-  usage. Record aggregates in a follow-up documentation PR.
+  usage. Extend the trial runner to accept the pinned 503-symbol manifest
+  and verify provider support during the trial. Record aggregates in a
+  follow-up documentation PR.
 
 ## Task 8 — Publish validated snapshots privately
 
