@@ -6,7 +6,9 @@ import csv
 import re
 import sys
 from hashlib import sha256
+from os import link
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 SOURCE_DATE = "Dec 07, 2026"
 EXPECTED_COUNT = 503
@@ -33,8 +35,11 @@ def prepare_manifest(holdings):
         ticker_index, type_index = header.index("Ticker"), header.index("Type")
         symbols = []
         for row in rows:
-            if len(row) != len(header) or row[type_index] != "EQUITY":
+            if len(row) <= type_index or row[type_index] != "EQUITY":
                 continue
+            if len(row) != len(header):
+                message = "IVV holdings contain a malformed equity row."
+                raise ValueError(message)
             ticker = row[ticker_index].strip()
             if ticker in EXCLUDED_EQUITY:
                 continue
@@ -57,8 +62,11 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         manifest = prepare_manifest(args.holdings)
-        with args.output.open("xb") as output:
-            output.write(manifest)
+        with TemporaryDirectory(dir=args.output.parent) as directory:
+            staged = Path(directory) / "manifest.txt"
+            staged.write_bytes(manifest)
+            # Publish only a complete file while preserving any existing destination.
+            link(staged, args.output)
     except (OSError, ValueError, csv.Error) as error:
         print(error, file=sys.stderr)
         return 1

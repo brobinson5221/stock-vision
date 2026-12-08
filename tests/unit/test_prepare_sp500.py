@@ -34,6 +34,22 @@ def test_writes_canonical_manifest_without_overwriting(holdings, tmp_path, capsy
     assert output.read_bytes() == b"previous"
 
 
+def test_partial_write_does_not_publish(holdings, tmp_path, monkeypatch):
+    output = tmp_path / "manifest.txt"
+    write_bytes = Path.write_bytes
+
+    def fail_write(path, data):
+        write_bytes(path, data[:2])
+        message = "simulated write failure"
+        raise OSError(message)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "write_bytes", fail_write)
+        assert module["main"]([str(holdings), str(output)]) == 1
+    assert not output.exists()
+    assert module["main"]([str(holdings), str(output)]) == 0
+
+
 @pytest.mark.parametrize(
     "changes",
     [
@@ -41,6 +57,7 @@ def test_writes_canonical_manifest_without_overwriting(holdings, tmp_path, capsy
         ("ZZZ,EQUITY", "ABC.B,EQUITY"),
         ("ZZZ,EQUITY", "NEW,EQUITY"),
         ("ZZZ,EQUITY", "ZZZ/WS,EQUITY"),
+        ("ZZZ,EQUITY", "ZZZ,EQUITY\nNEW,EQUITY,extra"),
     ],
 )
 def test_rejects_unpinned_holdings_without_creating_output(holdings, tmp_path, changes):

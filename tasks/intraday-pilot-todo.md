@@ -178,6 +178,8 @@ data into the private screener.
   the [manifest runbook](provider-experiments.md#prepare-the-sp-500-trial-manifest).
   Prepare the pinned file offline and reject changed dates, duplicates,
   unsupported ticker formats, and checksum mismatches in fixture checks.
+  The collector reviewer also identified malformed equity rows and partial
+  output on write failure. Reject those rows and publish only a complete file.
 - [ ] Run a separate hosted trial without overlapping the recurring worker.
   Verify at least 95% fresh coverage in five minutes per passing sweep, at
   least 95% passing session slots without sustained throttling, and USD 0.00
