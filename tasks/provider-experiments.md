@@ -160,6 +160,16 @@ deadline. The visible passing sweeps took a median of about 264 seconds and
 up to 298 seconds. The aggregate logs cannot identify repeatedly missing
 symbols or show why any collection attempt ran long.
 
+| Field | December 8, 2026 first recurring session |
+| --- | --- |
+| Worker and deployed revision | Hostless worker `sv-smoke`, revision `25612c1`, running `--recurring --stay-alive @pilot`. The trading window was logged automatically at midnight ET. |
+| Worker summary | The 3:59:45 p.m. ET summary reported 77 scheduled sweeps, 73 passing, three timeouts, one low-coverage sweep, and no sustained throttling. The automated verdict was failed against the 74-of-77 threshold. |
+| Offline reconciliation | The dashboard showed 76 distinct sweep records, including 72 passing, three timeouts, and one low-coverage sweep. The 12:55 p.m. ET record was absent. The offline checker returned `incomplete` when run against the transcribed outcomes, with zero extra summaries. |
+| Manual decision | The owner accepted 73 of 77 for the recurring Hostless pilot. The automated threshold remains 74 of 77. |
+| Freshness and failures | The 9:35 a.m. ET sweep returned 473 fresh bars against a minimum of 475. Timeouts occurred at 9:45 a.m., 11:55 a.m., and noon ET. The 3:55 p.m. sweep returned 499 of 500 fresh bars. |
+| Post-close worker state | Hostless showed the worker running after close. The visible logs contained one opening and one summary. Continuous process uptime, a retry demonstration, and a confirmed computer disconnect remain unverified. |
+| Billing | After the close, Hostless showed USD 0.00 spent this cycle and a USD 0.00 forecast. The final invoice remains unverified. |
+
 ## Hand off a collector review
 
 1. Start with a clean child context. Provide the scoped diff, the relevant

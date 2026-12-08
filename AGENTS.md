@@ -36,6 +36,8 @@ validation, recurring collection, and offline verification. Follow the
 for rollout decisions, acceptance criteria, and observed results.
 Verify the recurring Hostless baseline before switching the collector to a
 separately validated S&P 500 manifest for the private screener.
+Record any owner acceptance separately from the automated verdict and
+offline log reconciliation.
 
 Keep provider calls out of CI and report only aggregates. Pass the runner's
 cutoff to the collector so both processes use the same completed bar minute.
