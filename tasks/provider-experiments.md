@@ -149,8 +149,8 @@ verdict and any manual acceptance decision in separate rows.
 | Automated verdict | Failed the threshold of at least 74 passing sweeps, based on the [runner's 95 percent rule](../scripts/public_session.py). The worker reported no sustained throttling. |
 | Manual decision | The owner accepted 73 passing sweeps for this trial. The 74-of-77 automated threshold remains in effect. |
 | Freshness and failures | The 9:35 a.m. ET sweep returned 474 fresh bars against a 475 minimum. Timeouts occurred at 10:10 a.m., 2:30 p.m., and 3:05 p.m. ET after about 300 seconds each. The last sweep returned 499 of 500 fresh bars. |
-| Restarts and shutdown | The 24-hour worker log view showed one opening record and one final summary at 3:59:35 p.m. ET, with no later log event visible at the evening check. The dashboard showed the worker still running. Continuous idle operation, behavior during a confirmed computer disconnect, and the later pause are pending. |
-| Billing | At the post-close inspection, the dashboard showed USD 0.00 spent this cycle, no charges yet, and no card on file. Final invoiced charges remain unverified. |
+| Restarts and shutdown | The 24-hour worker log view showed one opening record at 8:02:48 a.m. ET and one final summary at 3:59:35 p.m. ET, with no later log event visible. At the evening check, the dashboard showed one running instance on `60da974` using the fixed-session `--stay-alive` command. The 8 p.m. ET metric sample showed 0 vCPU and 15.625 MiB, consistent with idle operation at that point. The prior deployment's repeated-start-failure incident was last observed at 8:02:37 a.m. ET, before this run's opening record. Continuous process uptime, a confirmed computer disconnect, and a final pause remain unverified. |
+| Billing | The evening dashboard showed USD 0.00 spent this cycle, a USD 0.00 forecast, and no card on file. The final invoice remains unverified. |
 
 An independent market-data quality review confirmed that each of the 73
 visible completed sweeps used a cutoff matching its scheduled slot after
