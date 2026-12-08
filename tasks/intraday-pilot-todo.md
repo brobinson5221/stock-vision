@@ -138,9 +138,10 @@ was never observed.
 The [December 7 hosted record](provider-experiments.md#record-hosted-collector-evidence)
 documents the owner's acceptance of 73 passing sweeps for that session,
 one final summary and a running worker after close, and USD 0.00 in reported
-post-close charges. The full export, continuous idle operation, confirmed
-computer disconnect, and later pause remain pending. Investigate the timeout
-and coverage causes before enabling recurrence.
+post-close charges. The offline checker reported incomplete evidence for the
+76 sweep records visible in Hostless. The 2:25 p.m. ET record, continuous idle
+operation, confirmed computer disconnect, and later pause remain pending.
+The timeout and coverage causes remain open after the aggregate review.
 
 ## Task 7 — Enable recurring collection
 

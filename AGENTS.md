@@ -40,6 +40,8 @@ cutoff to the collector so both processes use the same completed bar minute.
 Verify the card-free resource allowance before creating hosted resources.
 Use the [hosted evidence record](tasks/provider-experiments.md#record-hosted-collector-evidence)
 to document the automated verdict, any manual acceptance, and pending checks.
+Record absent log entries as evidence gaps. Use `missed` for worker-reported
+missed sweep outcomes.
 
 ## Setup and dependencies
 

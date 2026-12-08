@@ -12,8 +12,22 @@ OPEN = datetime.fromisoformat("2026-12-04T09:30:00-05:00")
 CLOSE = OPEN.replace(hour=16, minute=0)
 
 
-@pytest.mark.parametrize("include_summary", [True, False])
-def test_checker_preserves_pilot_result_across_restarts(tmp_path, include_summary):
+@pytest.mark.parametrize(
+    ("missing_record", "expected_status", "observed_sweeps", "observed_passes"),
+    [
+        (None, "passed", 77, 74),
+        ("summary", "incomplete", 77, 74),
+        ("sweep", "incomplete", 76, 73),
+    ],
+    ids=["complete", "missing-summary", "missing-sweep"],
+)
+def test_checker_preserves_pilot_result_across_restarts(
+    tmp_path,
+    missing_record,
+    expected_status,
+    observed_sweeps,
+    observed_passes,
+):
     header = {"open": OPEN.isoformat(), "close": CLOSE.isoformat()}
     source = tmp_path / "worker.jsonl"
     statuses = ["passed"] * 74 + ["timeout", "timeout", "low_coverage"]
@@ -28,8 +42,10 @@ def test_checker_preserves_pilot_result_across_restarts(tmp_path, include_summar
         "passed": True,
     }
     restart = {**summary, "outcomes": {"missed": 77}, "passed": False}
+    if missing_record == "sweep":
+        sweeps.pop(58)
     rows = [header, *sweeps, sweeps[-1]]
-    if include_summary:
+    if missing_record != "summary":
         rows.append(summary)
     rows.extend([header, restart, header, restart])
     rows.extend([{"open": "2026-12-07T09:30:00-05:00"}, restart])
@@ -42,14 +58,14 @@ def test_checker_preserves_pilot_result_across_restarts(tmp_path, include_summar
         check=False,
     )
 
-    assert result.returncode == int(not include_summary)
+    assert result.returncode == int(expected_status != "passed")
     report = json.loads(result.stdout)
     assert report == {
         "date": "2026-12-04",
-        "status": "passed" if include_summary else "incomplete",
+        "status": expected_status,
         "scheduled_sweeps": 77,
-        "observed_sweeps": 77,
-        "outcomes": summary["outcomes"],
+        "observed_sweeps": observed_sweeps,
+        "outcomes": {**summary["outcomes"], "passed": observed_passes},
         "extra_summaries": 2,
-        "sustained_throttling": False if include_summary else None,
+        "sustained_throttling": False if expected_status == "passed" else None,
     }

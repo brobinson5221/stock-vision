@@ -131,6 +131,8 @@ The checker counts unique scheduled slots from the first attempt and reports
 later summaries as `extra_summaries`. It prints `passed` or `failed` when
 all slots and the first summary agree, and `incomplete` when the evidence
 is missing or inconsistent. Only `passed` exits zero. The checker runs offline.
+An absent slot entry is a gap in the log. Record a `missed` sweep only when
+the worker explicitly reports that outcome.
 
 ## Record hosted collector evidence
 
@@ -142,12 +144,21 @@ verdict and any manual acceptance decision in separate rows.
 | Field | December 7, 2026 full session |
 | --- | --- |
 | Worker and deployed revision | Hostless worker overview showed revision `60da974`, one instance at 0.1 vCPU and 256 MB, and an explicit session command with `--stay-alive @pilot`. |
-| Trading window and coverage | 9:30 a.m. to 4 p.m. ET. The worker summary accounted for all 77 scheduled sweeps with 73 passing, three timeouts, one low-coverage sweep, and zero reported missed sweeps. Independent count of unique slots from a full log export is pending. |
+| Trading window and reported coverage | 9:30 a.m. to 4 p.m. ET. The worker summary accounted for all 77 scheduled sweeps with 73 passing, three timeouts, one low-coverage sweep, and zero reported missed sweeps. |
+| Offline log reconciliation | The chronological Hostless log view showed 76 of 77 sweep records. The 2:25 p.m. ET record was absent. The checker returned `incomplete`, with 72 passing records, three timeouts, one low-coverage record, and zero extra summaries. Sustained throttling was unknown to the checker. Recovering the missing log entry remains pending. |
 | Automated verdict | Failed the threshold of at least 74 passing sweeps, based on the [runner's 95 percent rule](../scripts/public_session.py). The worker reported no sustained throttling. |
 | Manual decision | The owner accepted 73 passing sweeps for this trial. The 74-of-77 automated threshold remains in effect. |
 | Freshness and failures | The 9:35 a.m. ET sweep returned 474 fresh bars against a 475 minimum. Timeouts occurred at 10:10 a.m., 2:30 p.m., and 3:05 p.m. ET after about 300 seconds each. The last sweep returned 499 of 500 fresh bars. |
-| Restarts and shutdown | The 24-hour log search showed one summary at 3:59:35 p.m. ET, and the overview showed a running worker after close. Independent restart and idle-state verification, behavior during a confirmed computer disconnect, and the later pause are pending. |
+| Restarts and shutdown | The 24-hour worker log view showed one opening record and one final summary at 3:59:35 p.m. ET, with no later log event visible at the evening check. The dashboard showed the worker still running. Continuous idle operation, behavior during a confirmed computer disconnect, and the later pause are pending. |
 | Billing | At the post-close inspection, the dashboard showed USD 0.00 spent this cycle, no charges yet, and no card on file. Final invoiced charges remain unverified. |
+
+An independent market-data quality review confirmed that each of the 73
+visible completed sweeps used a cutoff matching its scheduled slot after
+time-zone normalization. The opening sweep had 474 exact and fresh bars and
+26 missing or excluded bars. All three timeouts were near the five-minute subprocess
+deadline. The visible passing sweeps took a median of about 264 seconds and
+up to 298 seconds. The aggregate logs cannot identify repeatedly missing
+symbols or show why any collection attempt ran long.
 
 ## Hand off a collector review
 
@@ -167,7 +178,7 @@ verdict and any manual acceptance decision in separate rows.
 
 ## Evaluate the collector reviewer
 
-Use the two synthetic cases in `tests/unit/test_collector_log.py`. Generate
+Use the synthetic cases in `tests/unit/test_collector_log.py`. Generate
 their logs in a new temporary directory, then run the offline checker against
 each generated `worker.jsonl` for `2026-12-04`.
 
@@ -185,6 +196,8 @@ assertions. Keep expected results out of the handoff.
   one low-coverage sweep, zero missed sweeps, and two extra restart summaries.
 - The case missing its first summary should be incomplete even though all 77
   slots were observed. Sustained throttling is unknown in that case.
+- The case missing a sweep record should be incomplete with 76 observed
+  slots, even when the original summary reports a passing session.
 
 The parent prepares evidence and runs commands. This lets the reviewer use the
 checker's result without shell access or raw worker logs. The parent verifies
