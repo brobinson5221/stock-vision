@@ -5,8 +5,8 @@
 Read `README.md`, `pyproject.toml`, and `.github/workflows/` before making changes.
 Keep [project priorities](tasks/plan.md) and the [task checklist](tasks/todo.md)
 current as work progresses.
-See the [planned subagent rollout](tasks/plan.md#stock-vision-subagent-rollout)
-for review scopes, the collector pilot, and its acceptance checks.
+See the [subagent rollout](tasks/plan.md#stock-vision-subagent-rollout) for
+review scopes, the collector pilot, and the offline evaluation.
 The [review and verification plan](tasks/plan.md#review-and-verification-work)
 sets the order for the hosted evidence, PR template, labels, and routing work.
 For an explicit collector reviewer trial, use the [offline evaluation](tasks/provider-experiments.md#evaluate-the-collector-reviewer).
@@ -148,27 +148,27 @@ baseline and target exist. Record any verification blocker and follow the
 
 ## Review routing
 
-During a Codex PR review, invoke `stock-vision-collector-reviewer` for a
-change to the collector, its schedule, or its session log checker. Examples
-include changes to `scripts/public_session.py`, `scripts/public_bars.py`,
-`scripts/check_collector_log.py`, or the runbook sections that govern them.
-Route by the diff and behavior. A GitHub label or a PR opening alone does not
-invoke the reviewer. For unrelated changes, use the regular review.
+During a Codex review, invoke the matching project reviewer by name. Choose
+by the changed behavior and the evidence needed. Use the collector reviewer
+for collector, scheduling, and log-checker changes. Add another reviewer
+only for a distinct verification question. Unrelated changes use regular
+review. Invocation happens during the Codex review.
 
-| Review scope | Evidence to request |
-| --- | --- |
-| Collector, schedule, or session log checker | Have the collector reviewer assess session outcomes, missing slots, and restart summaries using offline evidence. |
-| Public API or data source | If delegating, trace the public/private boundary using offline fixtures. |
-| Frontend | If delegating, exercise the affected browser flow with keyboard input. |
-| Deployment | If delegating, verify the deployed revision and smoke result. Report pending hosted or authorization checks. |
+| Changed behavior | Reviewer | Evidence to supply |
+| --- | --- | --- |
+| Collector scheduling, execution, or session logs | `stock-vision-collector-reviewer` | Scoped diff, runbook, and offline checker results for outcomes, gaps, and restart summaries. |
+| Ticker universes, bar freshness, or price completeness | `stock-vision-market-data-reviewer` | Dated source comparisons, aggregate coverage, or synthetic ticker and bar fixtures. |
+| Durable snapshot writes, retention, or recovery | `stock-vision-data-engineering-reviewer` | Scoped write and read paths, validation cases, and failure or restart test results. |
+| Public/private routing, source boundaries, or authentication | `stock-vision-architecture-reviewer` | App composition, route maps, and offline isolation or access tests. |
+| Screener keyboard, focus, labels, or announcements | `stock-vision-accessibility-reviewer` | Affected UI and keyboard results, screenshots, or accessibility-tree excerpts. |
+| Setup, deployment, or recovery runbooks | `stock-vision-documentation-reviewer` | Changed instructions, owning commands, and verification or hosted evidence. |
 
-Give each reviewer one scope. Start the collector reviewer with a clean child
-context. Follow the
+Start each specialist with a clean child context and one question. Follow the
 [offline handoff](tasks/provider-experiments.md#hand-off-a-collector-review).
-Ask every reviewer what it checked, what it found, the supporting file or
-command, and what remains unverified. The parent verifies findings, keeps
-offline, hosted, and authorization evidence distinct, and owns the PR and its
-latest-commit checks.
+The parent supplies redacted evidence, performs browser and command checks,
+verifies findings, and owns the PR and its latest-commit checks. Keep offline,
+hosted, and authorization evidence distinct. Ask each reviewer for findings,
+supporting evidence, and verification gaps.
 
 ## Current documentation
 

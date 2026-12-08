@@ -291,7 +291,7 @@ and authorization require separate evidence. See [PR #54](https://github.com/bro
    sweeps, low coverage, stale data or throttling evidence, and restart
    summaries. The parent limits tool access and retains control of live
    provider calls, credentials, restarts, and deployments.
-2. **Evaluate before expanding.** Verify discovery and explicit invocation in a
+2. **Evaluate the collector pilot.** Verify discovery and explicit invocation in a
    fresh Codex chat. Use the [existing synthetic collector test](../tests/unit/test_collector_log.py)
    as the answer key. Expect a passing session with 74 of 77 sweeps passing,
    two timeouts, one low-coverage sweep, zero missed sweeps, and two extra
@@ -299,34 +299,25 @@ and authorization require separate evidence. See [PR #54](https://github.com/bro
    result. Repeat this exercise when the role changes. On the next real
    collector PR, compare one independent review with the usual solo or QA
    review. Record unique verified findings, duplicated effort, and omissions.
-3. **Document delegation and handoff.** If the trial catches a missed issue
-   or saves review work, add the routing table below to `AGENTS.md`. Use the
-   changed paths and behavior to choose when Codex invokes the reviewer
-   during an active review. Opening or labeling a GitHub PR does not launch
-   an agent.
-   Give each delegated review one scope. Ask for what was checked, findings,
-   file or command evidence, and anything unverified. Identify offline,
-   hosted, and authorization checks separately. The parent verifies findings
-   and owns the single PR and its latest-head checks.
-
-| Change | Delegated check |
-| --- | --- |
-| Collector, schedule, or session log checker | Invoke `stock-vision-collector-reviewer` by name. Judge the session result and explain missed slots and restart summaries. |
-| API or data source | Trace the public/private boundary with offline fixtures. |
-| Frontend | Exercise the affected browser flow, including keyboard use. |
-| Deployment | Verify the deployed revision and smoke result. List any checks still unverified. |
-
-Trial each additional review with an existing agent when its trigger comes up.
-Create a dedicated definition only if the same task recurs and specialization
-adds verified findings or reduces review effort.
+3. **Add the five project reviewers now.** Commit the role definitions,
+   [routing](../AGENTS.md#review-routing), and offline validation notes
+   together in a dedicated PR. Use the roles on matching changes and track
+   whether each adds findings or reduces duplicate work. Use a separate PR
+   for later routing or prompt changes that follow from real reviews.
 
 | Review | Trigger and acceptance evidence |
 | --- | --- |
 | Market data quality | On collector or snapshot changes, check a shared completed-bar timestamp, nulls for missing values, stale flags, and repeated missing symbols using synthetic fixtures or aggregates. |
-| Accessibility | On screener changes, use the existing Playwright role to check keyboard navigation, visible focus, filter labels, and announcements when the table updates. |
+| Accessibility | On screener changes, have the parent exercise the flow in the browser and supply evidence for keyboard navigation, visible focus, filter labels, and announcements. |
 | Architecture | When private storage or authentication changes, trace source separation and public/private routing. Verify hosted routing and authorization in their respective environments when available. |
 | Data engineering | On durable private snapshot work, verify retention, schema validation, atomic publication, and recovery under [pilot Task 8](intraday-pilot-todo.md#task-8--publish-validated-snapshots-privately). |
 | Documentation | On collector or deployment runbook changes, reconcile completed session evidence with pending billing and shutdown checks. Verify command examples and the aggregate record format used by recurring runs. |
+
+Verify discovery and explicit invocation in a fresh read-only Codex session.
+Use synthetic cases with a wrong manifest count, a failed snapshot write,
+a public route wired to private data, a missing keyboard cue, and an
+unsupported documentation claim. Check that each role identifies its
+issue or names the missing evidence. Keep an unrelated review local.
 
 See the [rollout checklist](todo.md#subagent-rollout-checkpoints),
 [Codex subagent guide](https://learn.chatgpt.com/docs/agent-configuration/subagents?surface=app),
