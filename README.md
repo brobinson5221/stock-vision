@@ -85,6 +85,10 @@ Ctrl+C in the Docker terminal to stop and remove the container.
 
 ## Review a hosted preview
 
+For the recurring collector and private S&P 500 screener milestones, see the
+[intraday pilot checklist](tasks/intraday-pilot-todo.md). The public demo below
+serves the bundled sample data.
+
 The [Hostless demo](https://stock-vision.hostless.app/) serves the frontend and
 FastAPI from the root Docker image. Vercel builds the `frontend` directory with
 the Vite preset, Node.js 24, `npm ci`, and `npm run build`, then serves `dist`.

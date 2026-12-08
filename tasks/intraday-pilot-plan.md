@@ -109,6 +109,13 @@ and missed sweeps in the denominator.
 
 ## Private screener
 
+The personal screener target is the S&P 500. Use a dated constituent list
+and record its source, count, and checksum. Resolve provider ticker mapping
+and share classes in an offline check, then test collection on that manifest
+in a separate hosted trial. Use the verified symbol count to calculate the
+95% sweep threshold. The existing IJR manifest remains the recurring baseline
+while the S&P 500 trial runs without overlapping collector sweeps.
+
 After the cloud session passes, verify a durable store and an authenticated
 app can fit alongside the collector and public demo at $0. Start by pricing
 private PostgreSQL in the dashboard and checking minimum allocations.
@@ -153,7 +160,8 @@ raw payloads out of Git, shared CI, and build or public logs.
 
 ## Commit and PR boundaries
 
-Submit the plan for review first. Follow the
-[implementation checklist](intraday-pilot-todo.md) for the next PRs and
-verification. Branch from updated `origin/main` after each merge. Keep
-one open PR and leave merging to the user.
+Record the recurring-session results in an evidence PR. Follow with the
+S&P 500 manifest and offline checks in one commit and PR. Record the separate
+hosted trial in a documentation PR. Then deliver authenticated snapshot access
+and its tests in one PR, followed by the private screener UI and Chromium
+checks in another. Branch from updated `origin/main` after each merge.

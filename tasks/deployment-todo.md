@@ -1,5 +1,12 @@
 # Render and Vercel rollout checklist
 
+This checklist preserves the original rollout plan. The Render rewrite
+shipped in [PR #26](https://github.com/brobinson5221/stock-vision/pull/26),
+and [PR #37](https://github.com/brobinson5221/stock-vision/pull/37) switched
+the Vercel proxy to Hostless. The historical checkboxes below describe the
+old rollout. Use the [current hosted preview runbook](../README.md#review-a-hosted-preview)
+and its production deployment history for active verification.
+
 ## 1. Bring up the Render demo
 
 **Dependency and scope** — The existing Docker image is on `main`. This step

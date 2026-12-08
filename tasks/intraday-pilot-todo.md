@@ -155,15 +155,34 @@ after verifying the hosted full-session shutdown behavior.
   days, skipping late restarts, running sweeps serially, and emitting one
   final summary before waiting for shutdown.
 - [ ] Verify that the hosted schedule and retries allow only one active sweep.
-- [ ] Verify a scheduled cloud run starts before the first slot and finishes
-  with an aggregate report. Document where to see failures, how to pause the
-  schedule, and how to retry without overlap.
-- [ ] Commit calendar logic with offline checks. Record the scheduled run
-  and $0 account usage before considering private publication.
+- [x] Ship calendar logic and offline tests in
+  [PR #50](https://github.com/brobinson5221/stock-vision/pull/50).
+- [x] Verify a scheduled cloud run starts before the first slot. The
+  December 8 run started automatically on revision `25612c1`. Through the
+  11:35 a.m. ET sweep, 23 of 25 slots passed, with one low-coverage sweep and
+  one timeout. The morning billing view showed USD 0.00 spent this cycle.
+- [ ] Verify the final report against the exported sweep records, the
+  74-of-77 threshold, and any throttling. Record the post-close worker
+  state, billing, and any disconnect or log gaps in the provider runbook.
+
+### Task 7a — Validate the S&P 500 manifest
+
+Depends on the recurring baseline in Task 7. Verify the target separately
+before wiring S&P 500 data into the private screener.
+
+- [ ] Record a dated constituent source, the normalized provider symbol count,
+  and manifest checksum. Check share classes, unsupported symbols, and
+  duplicates with offline fixtures. Commit the loader changes and checks
+  together in a focused PR.
+- [ ] Run a separate hosted trial without overlapping the recurring worker.
+  Verify at least 95% fresh coverage in five minutes per passing sweep, at
+  least 95% passing session slots without sustained throttling, and USD 0.00
+  usage. Record aggregates in a follow-up documentation PR.
 
 ## Task 8 — Publish validated snapshots privately
 
-Depends on Task 7 and a verified $0 storage and app layout. Keep the public
+Start synthetic verification after Task 7. Publishing S&P 500 snapshots
+also depends on Task 7a and a verified $0 storage and app layout. Keep the public
 Hostless and Vercel paths on the sample dataset.
 
 - [ ] Verify authenticated access and private storage with synthetic data.
@@ -192,11 +211,8 @@ keeps its verified configuration.
 
 ## PR checkpoints
 
-- [ ] Open the plan PR first. Publish Tasks 5–8 in order, with one open PR
-  at a time and fresh `origin/main` after each merge. Split Task 8 into API and
-  UI PRs if needed. Publish growth changes after the baseline is established.
-- [ ] After the automatic universe plan merges, submit the loader and offline
-  tests in one PR. Use the merged revision for the hosted trial and submit
-  the measured results in a follow-up documentation PR.
-- [ ] Use `pr` for each body and `create-pr` for submission and CI
-  verification. Leave squash merging to the user.
+Keep one open PR and branch from fresh `origin/main` after each merge. Submit
+the recurring evidence first, followed by the S&P 500 manifest and hosted
+trial evidence, then the private API and UI PRs. Treat Task 9 as a later
+capacity trial. Use `pr` for each body and `create-pr` for submission and CI
+verification. Leave squash merging to the user.
