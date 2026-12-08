@@ -161,14 +161,18 @@ after verifying the hosted full-session shutdown behavior.
   December 8 run started automatically on revision `25612c1`. Through the
   11:35 a.m. ET sweep, 23 of 25 slots passed, with one low-coverage sweep and
   one timeout. The morning billing view showed USD 0.00 spent this cycle.
-- [ ] Verify the final report against the exported sweep records, the
-  74-of-77 threshold, and any throttling. Record the post-close worker
-  state, billing, and any disconnect or log gaps in the provider runbook.
+- [x] Record the worker's final report, the owner's acceptance of 73 of 77,
+  the post-close running state, and USD 0.00 spent. See the
+  [December 8 evidence](provider-experiments.md#record-hosted-collector-evidence).
+- [ ] Recover the 12:55 p.m. ET record if available and rerun offline
+  reconciliation. Keep the automated 74-of-77 verdict distinct from the
+  owner's acceptance. A confirmed computer disconnect remains unverified.
 
 ### Task 7a — Validate the S&P 500 manifest
 
-Depends on the recurring baseline in Task 7. Verify the target separately
-before wiring S&P 500 data into the private screener.
+The owner's acceptance of the recurring baseline allows offline manifest
+work to start. Verify the target in a separate trial before wiring S&P 500
+data into the private screener.
 
 - [ ] Record a dated constituent source, the normalized provider symbol count,
   and manifest checksum. Check share classes, unsupported symbols, and

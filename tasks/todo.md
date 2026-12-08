@@ -744,6 +744,10 @@ The [intraday pilot checklist](intraday-pilot-todo.md) owns the remaining
 collector and private S&P 500 screener milestones. Review-role trials below
 run when matching work comes up.
 
+The owner accepted the December 8 recurring result of 73 of 77. The
+[provider runbook](provider-experiments.md#record-hosted-collector-evidence)
+records the separate automated verdict and the missing log entry.
+
 - [x] Prepare one repository-scoped collector reviewer and document its
   offline evaluation. Confirm fresh-chat discovery, the expected synthetic
   outcomes, and the incomplete-session case before submitting the pilot PR.

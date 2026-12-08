@@ -88,6 +88,8 @@ Ctrl+C in the Docker terminal to stop and remove the container.
 For the recurring collector and private S&P 500 screener milestones, see the
 [intraday pilot checklist](tasks/intraday-pilot-todo.md). The public demo below
 serves the bundled sample data.
+The [collector runbook](tasks/provider-experiments.md#record-hosted-collector-evidence)
+records the first recurring session and its post-close billing.
 
 The [Hostless demo](https://stock-vision.hostless.app/) serves the frontend and
 FastAPI from the root Docker image. Vercel builds the `frontend` directory with
