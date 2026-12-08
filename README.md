@@ -348,6 +348,9 @@ uv run --locked cz check --rev-range origin/main..HEAD
 [AGENTS.md](AGENTS.md) routes tasks to the checked-in skills and instructions in
 `.agents/`; matching guidance can be read directly from those repository-relative
 links without personal global copies. Use only the files relevant to the task.
+See the [review routing](AGENTS.md#review-routing) and
+[collector handoff](tasks/provider-experiments.md#hand-off-a-collector-review)
+for when Codex invokes the offline collector reviewer during a PR review.
 
 The [toolkit inventory](.agents/toolkit.md) records source snapshots, licenses,
 adaptations, prerequisites, and verification limits. Updates are deliberate:

@@ -765,10 +765,11 @@ The frontend CI job installs Chromium, runs the test, and uploads failure traces
   pull request label filter.
 - [x] Create a GitHub label for every type accepted by the PR title check.
   Apply the matching type label when preparing a PR.
-- [ ] If the pilot earns its place, submit the delegation table and evidence
-  handoff as a separate documentation PR. Check links and commands in a
-  fresh checkout. Separately check skill and reviewer discovery, explicit
-  invocation, and routing on collector and unrelated changes.
+- [x] Add the delegation table and evidence handoff in a separate documentation
+  PR after the pilot caught the missing December 4 follow-up. In a fresh
+  checkout, verify links and the offline checker command. In separate fresh
+  Codex CLI checks, verify repository skill discovery and that a collector
+  review invokes the named role while an unrelated README review stays local.
 - [ ] Add the production deployment history with one verified entry for
   service, deployed commit, hosted smoke result, and rollback target.
 - [ ] Trial market-data quality, accessibility, architecture, data engineering,
