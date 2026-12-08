@@ -42,6 +42,8 @@ Use the [hosted evidence record](tasks/provider-experiments.md#record-hosted-col
 to document the automated verdict, any manual acceptance, and pending checks.
 Record absent log entries as evidence gaps. Use `missed` for worker-reported
 missed sweep outcomes.
+When checking shutdown, compare alert and deployment timestamps with the
+session window and record the post-close worker measurements.
 
 ## Setup and dependencies
 

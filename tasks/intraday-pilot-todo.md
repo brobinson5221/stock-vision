@@ -137,20 +137,24 @@ was never observed.
 
 The [December 7 hosted record](provider-experiments.md#record-hosted-collector-evidence)
 documents the owner's acceptance of 73 passing sweeps for that session,
-one final summary and a running worker after close, and USD 0.00 in reported
-post-close charges. The offline checker reported incomplete evidence for the
-76 sweep records visible in Hostless. The 2:25 p.m. ET record, continuous idle
-operation, confirmed computer disconnect, and later pause remain pending.
-The timeout and coverage causes remain open after the aggregate review.
+one final summary, a running worker after close, and USD 0.00 spent at the
+evening billing check. The offline checker reported incomplete evidence for the
+76 sweep records visible in Hostless. At 8 p.m. ET the worker's sampled CPU
+usage was zero, and the prior instability alert's last observation preceded
+the session's opening record. The 2:25 p.m. ET record, continuous process
+uptime, confirmed computer disconnect, and later pause remain pending. The
+timeout and coverage causes remain open after the aggregate review.
 
 ## Task 7 — Enable recurring collection
 
 Enable the [recurring worker](provider-experiments.md#run-recurring-hostless-collection)
 after verifying the hosted full-session shutdown behavior.
 
-- [ ] Verify that normal sessions, holidays, early closes, and Eastern
-  daylight saving changes produce the correct job window. Closed days make
-  zero provider calls. Scheduling and retries allow only one active sweep.
+- [x] Recheck offline scheduling for normal sessions, holidays, early closes,
+  and Eastern daylight saving changes. The fixtures cover skipping closed
+  days, skipping late restarts, running sweeps serially, and emitting one
+  final summary before waiting for shutdown.
+- [ ] Verify that the hosted schedule and retries allow only one active sweep.
 - [ ] Verify a scheduled cloud run starts before the first slot and finishes
   with an aggregate report. Document where to see failures, how to pause the
   schedule, and how to retry without overlap.
