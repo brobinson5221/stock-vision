@@ -139,6 +139,42 @@ tickers to hyphens. Keep the CSV and generated list outside Git. Verify
 provider support and use a 478-fresh-bar threshold in the separate hosted
 trial. The current IJR collector still expects its 500-symbol pilot manifest.
 
+## Run the separate S&P 500 trial
+
+After the recurring session finishes, confirm its final summary and verify
+the project is within the free allocation. Use one hosted worker instance.
+Load the prepared manifest into the private `STOCK_VISION_SP500_SYMBOLS`
+setting as a comma-separated line. On Windows, copy it directly without
+printing ticker values to the terminal.
+
+```powershell
+(Get-Content -LiteralPath "C:/private/SP500-2026-12-07.txt") -join ',' | Set-Clipboard
+```
+
+Deploy the collector and verify the private setting offline first.
+
+```sh
+/app/.venv/bin/python /app/scripts/public_session.py --validate-universe --stay-alive @sp500
+```
+
+Expect one report with source date `2026-12-07`, 503 symbols, and
+`passed: true`. Verify that this command is the only active worker process.
+Run a single sweep on a separate trading session or use the full-session
+command before 9:35 a.m. ET to measure all regular slots. Replace the example
+date and offset with a confirmed NYSE session.
+
+```sh
+/app/.venv/bin/python /app/scripts/public_session.py --stay-alive @sp500 2026-12-09T09:30:00-05:00 2026-12-09T16:00:00-05:00
+```
+
+Use `--single-sweep` for a rehearsal during the regular session. A full trial
+that starts or restarts at or after 9:35 a.m. ET skips collection. Keep
+`@sp500` in fixed-session mode and let the current run finish before
+changing commands. Restore `--recurring --stay-alive @pilot` after the trial
+and before the next regular session. Record only coverage, timing, timeouts,
+throttling, and post-close billing aggregates. Recheck index membership if
+the dated list will be used after a constituent change.
+
 ## Check an exported collector log
 
 Save the worker's aggregate JSON messages in chronological order as UTF-8

@@ -26,7 +26,7 @@ def main():
     bars = {f"ROW{i}": bar for i in range(UNIVERSE_SIZE - 1)}
     bars["MISSING"] = None
     payload = {"cutoff": cutoff.isoformat(), "bars": bars}
-    report = measure(payload, cutoff, cutoff, cutoff - INTERVAL)
+    report = measure(payload, cutoff, cutoff, cutoff - INTERVAL, set(bars))
     uid = os.getuid()
     passed = (
         uid != 0
