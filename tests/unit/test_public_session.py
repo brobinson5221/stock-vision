@@ -14,6 +14,7 @@ module = run_path(str(Path(__file__).resolve().parents[2] / "scripts/public_sess
 OPEN = datetime(2026, 12, 2, 14, 30, tzinfo=UTC)
 INTERVAL = timedelta(minutes=5)
 PILOT_ENV = "STOCK_VISION_PILOT_SYMBOLS"
+SP500_ENV = "STOCK_VISION_SP500_SYMBOLS"
 
 
 @pytest.mark.parametrize(
@@ -108,6 +109,17 @@ def test_full_session_reports_once_before_shutdown(monkeypatch, capsys, tmp_path
     assert summary == report
 
 
+@pytest.fixture(params=[("@pilot", PILOT_ENV, 500), ("@sp500", SP500_ENV, 503)])
+def hosted_symbols(monkeypatch, request, pilot_symbols):
+    selector, setting, size = request.param
+    if selector == "@pilot":
+        return selector, setting, *pilot_symbols
+    symbols = ["SHARE-A", *(f"FIXTURE{i}" for i in range(size - 1))]
+    manifest = ("\r\n".join(symbols) + "\r\n").encode()
+    monkeypatch.setitem(module["main"].__globals__, "SP500_SHA256", sha256(manifest).hexdigest())
+    return selector, setting, symbols, manifest
+
+
 @pytest.fixture
 def pilot_symbols(monkeypatch):
     symbols = ["SHARE-A", *(f"FIXTURE{i}" for i in range(499))]
@@ -145,12 +157,12 @@ def test_prepare_ijr_checks_snapshot_date_and_symbol_order(
 def test_validate_universe_exits_before_any_market_request(
     monkeypatch,
     capsys,
-    pilot_symbols,
+    hosted_symbols,
     change,
     stay_alive,
 ):
-    symbols, _ = pilot_symbols
-    monkeypatch.delenv(PILOT_ENV, raising=False)
+    selector, setting, symbols, _ = hosted_symbols
+    monkeypatch.delenv(setting, raising=False)
     monkeypatch.delenv("PUBLIC_SECRET_KEY", raising=False)
     if change != "missing":
         variants = {
@@ -158,8 +170,12 @@ def test_validate_universe_exits_before_any_market_request(
             "duplicate": [*symbols[:-1], symbols[0]],
             "changed": [*symbols[:-1], "CHANGED"],
         }
-        monkeypatch.setenv(PILOT_ENV, ",".join(variants.get(change, symbols)))
-    argv = ["public_session.py", "--validate-universe"]
+        monkeypatch.setenv(setting, ",".join(variants.get(change, symbols)))
+    argv = [
+        "public_session.py",
+        "--validate-universe",
+        *([selector] if selector != "@pilot" else []),
+    ]
     if stay_alive:
         argv.append("--stay-alive")
     monkeypatch.setattr("sys.argv", argv)
@@ -182,8 +198,9 @@ def test_validate_universe_exits_before_any_market_request(
     report = json.loads(captured.out)
     assert result == int(change is not None)
     assert report["passed"] is (change is None)
-    assert report["source_date"] == "2026-11-27"
-    assert report["symbol_count"] == {"missing": 0, "short": 499}.get(change, 500)
+    assert report["source_date"] == ("2026-11-27" if selector == "@pilot" else "2026-12-07")
+    expected_count = {"missing": 0, "short": len(symbols) - 1}.get(change, len(symbols))
+    assert report["symbol_count"] == expected_count
     assert "FIXTURE" not in captured.out + captured.err
 
 
@@ -192,21 +209,22 @@ def test_validate_universe_exits_before_any_market_request(
 def test_hosted_sweep_requires_verified_manifest(
     monkeypatch,
     capsys,
-    pilot_symbols,
+    hosted_symbols,
     valid,
     stay_alive,
 ):
-    symbols, manifest = pilot_symbols
-    monkeypatch.setenv(PILOT_ENV, ",".join(symbols if valid else symbols[::-1]))
+    selector, setting, symbols, manifest = hosted_symbols
+    monkeypatch.setenv(setting, ",".join(symbols if valid else symbols[::-1]))
     namespace = module["main"].__globals__
     started = OPEN + 2 * INTERVAL
     monkeypatch.setitem(namespace, "now", lambda: started)
     calls = []
     shutdown_reports = []
 
-    def collect(path, sweep_start, deadline, opened):
+    def collect(path, sweep_start, deadline, opened, expected_symbols):
         assert path.read_bytes() == manifest
         assert (sweep_start, deadline, opened) == (started, started + INTERVAL, OPEN)
+        assert expected_symbols == set(symbols)
         calls.append(path)
         return {"status": "passed"}
 
@@ -222,7 +240,7 @@ def test_hosted_sweep_requires_verified_manifest(
             "public_session.py",
             "--single-sweep",
             *(["--stay-alive"] if stay_alive else []),
-            "@pilot",
+            selector,
             "2026-12-02T09:30:00-05:00",
             "2026-12-02T16:00:00-05:00",
         ],
@@ -305,7 +323,7 @@ def test_sweep_distinguishes_exact_fresh_stale_and_missing_bars():
     bars.update(dict.fromkeys(map(str, range(len(starts), 500))))
     payload = {"cutoff": started.isoformat(), "bars": bars}
 
-    assert module["measure"](payload, started, finished, OPEN) == {
+    assert module["measure"](payload, started, finished, OPEN, set(bars)) == {
         "status": "passed",
         "cutoff": started,
         "exact": 474,
@@ -314,8 +332,90 @@ def test_sweep_distinguishes_exact_fresh_stale_and_missing_bars():
         "oldest_bar_age_seconds": 360,
     }
     assert (
-        module["measure"](payload, started, finished + timedelta(seconds=1), OPEN)["status"]
+        module["measure"](payload, started, finished + timedelta(seconds=1), OPEN, set(bars))[
+            "status"
+        ]
         == "low_coverage"
+    )
+
+
+@pytest.mark.parametrize(
+    ("reported_symbols", "fresh", "substitute", "expected"),
+    [
+        (503, 477, False, "low_coverage"),
+        (503, 478, False, "passed"),
+        (502, 478, False, "invalid_response"),
+        (503, 478, True, "invalid_response"),
+    ],
+)
+def test_sp500_sweep_checks_pinned_symbols_and_coverage(
+    reported_symbols,
+    fresh,
+    substitute,
+    expected,
+):
+    started = OPEN + INTERVAL
+    bar = {"bar_start": (started - timedelta(minutes=1)).isoformat()}
+    payload = {
+        "cutoff": started.isoformat(),
+        "bars": {
+            f"ROW{index}": bar if index < fresh else None for index in range(reported_symbols)
+        },
+    }
+    if substitute:
+        payload["bars"]["OTHER"] = payload["bars"].pop("ROW0")
+
+    expected_symbols = {f"ROW{index}" for index in range(503)}
+    report = module["measure"](
+        payload,
+        started,
+        started + timedelta(minutes=4),
+        OPEN,
+        expected_symbols,
+    )
+
+    assert report["status"] == expected
+    if expected != "invalid_response":
+        assert report["fresh"] == fresh
+        assert report["missing"] == 503 - fresh
+
+
+def test_sp500_cannot_run_recurring(monkeypatch, capsys):
+    monkeypatch.setattr("sys.argv", ["public_session.py", "--recurring", "@sp500"])
+    with pytest.raises(SystemExit, match="2"):
+        module["main"]()
+    assert "requires @pilot" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("late", [False, True])
+def test_sp500_full_trial_starts_before_first_slot(monkeypatch, capsys, late):
+    closed = OPEN + timedelta(hours=6, minutes=30)
+    start = OPEN + INTERVAL if late else OPEN
+    namespace = module["main"].__globals__
+    monkeypatch.setitem(namespace, "now", lambda: start)
+    calls = []
+
+    def load_manifest(selector):
+        assert not late
+        assert selector == "@sp500"
+        return b"FIXTURE\r\n"
+
+    def run_trial(path, manifest, opened, closed, *, single_sweep):
+        assert path.read_bytes() == manifest
+        assert not single_sweep
+        calls.append((opened, closed))
+        return 0
+
+    monkeypatch.setitem(namespace, "load_pilot_manifest", load_manifest)
+    monkeypatch.setitem(namespace, "run_pilot", run_trial)
+    monkeypatch.setattr(
+        "sys.argv",
+        ["public_session.py", "@sp500", "2026-12-02T09:30:00-05:00", "2026-12-02T16:00:00-05:00"],
+    )
+    assert module["main"]() == int(late)
+    assert calls == ([] if late else [(OPEN, closed)])
+    assert capsys.readouterr().out.strip() == (
+        '{"date": "2026-12-02", "status": "start_window_missed"}' if late else ""
     )
 
 
@@ -342,8 +442,8 @@ def test_single_sweep_waits_for_a_fresh_cutoff(
     calls = []
     waits = []
 
-    def collect(symbols, sweep_start, deadline, opened):
-        calls.append((symbols, sweep_start, deadline, opened))
+    def collect(symbols, sweep_start, deadline, opened, expected_symbols):
+        calls.append((symbols, sweep_start, deadline, opened, expected_symbols))
         return {"status": status}
 
     monkeypatch.setitem(namespace, "now", lambda: next(times))
@@ -362,7 +462,7 @@ def test_single_sweep_waits_for_a_fresh_cutoff(
 
     assert module["main"]() == int(status != "passed")
     assert waits == ([wait_seconds] if wait_seconds else [])
-    assert calls == [(manifest, started, cutoff + INTERVAL, OPEN)]
+    assert calls == [(manifest, started, cutoff + INTERVAL, OPEN, {f"ROW{i}" for i in range(500)})]
     header, report = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
     assert header["universe_sha256"] == sha256(manifest.read_bytes()).hexdigest()
     assert report == {
@@ -454,7 +554,7 @@ def test_sweep_uses_its_original_cutoff_when_collector_starts_next_minute(
     monkeypatch.setattr(runner_globals["subprocess"], "run", run)
     monkeypatch.setitem(runner_globals, "now", lambda: finished)
 
-    report = module["sweep"](manifest, started, cutoff + INTERVAL, OPEN)
+    report = module["sweep"](manifest, started, cutoff + INTERVAL, OPEN, set(symbols))
 
     assert report["status"] == "passed"
     assert report["cutoff"] == cutoff
@@ -481,6 +581,6 @@ def test_collector_failures_report_only_status(monkeypatch, stderr, expected):
     namespace = module["sweep"].__globals__
     monkeypatch.setattr(namespace["subprocess"], "run", run)
     monkeypatch.setitem(namespace, "now", lambda: OPEN)
-    assert module["sweep"](Path("symbols.txt"), OPEN, OPEN + INTERVAL, OPEN) == {
+    assert module["sweep"](Path("symbols.txt"), OPEN, OPEN + INTERVAL, OPEN, set()) == {
         "status": expected,
     }

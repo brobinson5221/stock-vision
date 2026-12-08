@@ -180,12 +180,17 @@ data into the private screener.
   unsupported ticker formats, and checksum mismatches in fixture checks.
   The collector reviewer also identified malformed equity rows and partial
   output on write failure. Reject those rows and publish only a complete file.
+- [x] Add fixed-session `@sp500` support with a separate pinned hosted
+  setting and offline validation. Check the 478-of-503 freshness cutoff,
+  reject recurring or late full-session use, and verify the existing IJR
+  path. See the [trial runbook](provider-experiments.md#run-the-separate-sp-500-trial).
+  The collector and market-data reviewers checked the start boundary and
+  response validation. Fix the runbook boundary and reject substituted tickers.
 - [ ] Run a separate hosted trial without overlapping the recurring worker.
   Verify at least 95% fresh coverage in five minutes per passing sweep, at
   least 95% passing session slots without sustained throttling, and USD 0.00
-  usage. Extend the trial runner to accept the pinned 503-symbol manifest
-  and verify provider support during the trial. Record aggregates in a
-  follow-up documentation PR.
+  usage. Verify provider support during the trial and record aggregates in
+  a follow-up documentation PR.
 
 ## Task 8 — Publish validated snapshots privately
 

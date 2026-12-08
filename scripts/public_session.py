@@ -21,7 +21,7 @@ from zoneinfo import ZoneInfo
 INTERVAL = timedelta(minutes=5)
 MINUTE = timedelta(minutes=1)
 UNIVERSE_SIZE = 500
-MIN_FRESH = 475
+MIN_FRESH_PERCENT = 95
 MIN_PASS_PERCENT = 95
 THROTTLE_LIMIT = 2
 
@@ -37,6 +37,11 @@ WEEKEND_START = 5
 PILOT_ENV = "STOCK_VISION_PILOT_SYMBOLS"
 PILOT_SOURCE_DATE = "2026-11-27"
 PILOT_SHA256 = "fffd1cd0e36ad642ee575788933490ab98b015fe960d4578c67390e9a5cb47f4"
+SP500_ENV = "STOCK_VISION_SP500_SYMBOLS"
+SP500_SOURCE_DATE = "2026-12-07"
+SP500_SIZE = 503
+SP500_SHA256 = "881b86cad7a1d67a7372c5203ae7fb937f3223b30db0f20f007a48e7750f68b7"
+HOSTED_UNIVERSES = ("@pilot", "@sp500")
 IJR_TICKER = re.compile(r"[A-Z0-9]+(?:[ .-][A-Z0-9]+)?")
 
 
@@ -93,15 +98,29 @@ def prepare_ijr(holdings):
     return 0
 
 
-def load_pilot_manifest():
-    value = getenv(PILOT_ENV)
+def load_pilot_manifest(selector="@pilot"):
+    if selector == "@sp500":
+        setting, source_date, expected_size, expected_hash = (
+            SP500_ENV,
+            SP500_SOURCE_DATE,
+            SP500_SIZE,
+            SP500_SHA256,
+        )
+    else:
+        setting, source_date, expected_size, expected_hash = (
+            PILOT_ENV,
+            PILOT_SOURCE_DATE,
+            UNIVERSE_SIZE,
+            PILOT_SHA256,
+        )
+    value = getenv(setting)
     symbols = value.split(",") if value else []
     manifest = pilot_manifest(symbols)
     passed = (
-        len(symbols) == len(set(symbols)) == UNIVERSE_SIZE
-        and sha256(manifest).hexdigest() == PILOT_SHA256
+        len(symbols) == len(set(symbols)) == expected_size
+        and sha256(manifest).hexdigest() == expected_hash
     )
-    emit({"source_date": PILOT_SOURCE_DATE, "symbol_count": len(symbols), "passed": passed})
+    emit({"source_date": source_date, "symbol_count": len(symbols), "passed": passed})
     return manifest if passed else None
 
 
@@ -110,37 +129,43 @@ def wait_for_shutdown(status):
     Event().wait()
 
 
-def measure(payload, started, finished, opened):
+def measure(payload, started, finished, opened, expected_symbols):
     cutoff = datetime.fromisoformat(payload["cutoff"])
+    bars = payload["bars"]
+    if (
+        not isinstance(bars, dict)
+        or bars.keys() != expected_symbols
+        or cutoff != started.replace(second=0, microsecond=0)
+    ):
+        return {"status": "invalid_response"}
     ends = [
         datetime.fromisoformat(bar["bar_start"]) + MINUTE
-        for bar in payload["bars"].values()
+        for bar in bars.values()
         if bar is not None
     ]
-    if len(payload["bars"]) != UNIVERSE_SIZE or cutoff != started.replace(second=0, microsecond=0):
-        return {"status": "invalid_response"}
     ages = [
         (finished - end).total_seconds() for end in ends if opened < end <= min(cutoff, finished)
     ]
     fresh = sum(age <= INTERVAL.total_seconds() for age in ages)
+    symbol_count = len(expected_symbols)
     return {
         "status": "passed"
-        if fresh >= MIN_FRESH and finished - started <= INTERVAL
+        if fresh * 100 >= MIN_FRESH_PERCENT * symbol_count and finished - started <= INTERVAL
         else "low_coverage",
         "cutoff": cutoff,
         "exact": ends.count(cutoff),
         "fresh": fresh,
-        "missing": UNIVERSE_SIZE - len(ages),
+        "missing": symbol_count - len(ages),
         "oldest_bar_age_seconds": max(ages, default=None),
     }
 
 
-def sweep(symbols, started, deadline, opened):
+def sweep(manifest_path, started, deadline, opened, expected_symbols):
     cutoff = started.replace(second=0, microsecond=0)
     command = [
         sys.executable,
         str(Path(__file__).with_name("public_bars.py")),
-        f"@{symbols}",
+        f"@{manifest_path}",
         "--cutoff",
         cutoff.isoformat(),
     ]
@@ -157,7 +182,7 @@ def sweep(symbols, started, deadline, opened):
         return {"status": "timeout"}
     if result.stdout:
         try:
-            return measure(json.loads(result.stdout), started, now(), opened)
+            return measure(json.loads(result.stdout), started, now(), opened, expected_symbols)
         except KeyError, TypeError, ValueError:
             return {"status": "invalid_response"}
     if result.stderr.strip() == "Public returned HTTP 429.":
@@ -278,7 +303,7 @@ def parse_args():
     parser.add_argument(
         "symbols",
         nargs="?",
-        help="Local ticker file or @pilot for the hosted list",
+        help="Local ticker file, @pilot for IJR, or @sp500 for the one-time trial",
     )
     parser.add_argument(
         "open",
@@ -295,8 +320,12 @@ def parse_args():
     args = parser.parse_args()
     if args.stay_alive and args.prepare_ijr:
         parser.error("--stay-alive cannot be used with --prepare-ijr.")
-    if (args.prepare_ijr or args.validate_universe) and args.symbols is not None:
-        parser.error("Offline commands do not take a symbol file or session dates.")
+    if args.prepare_ijr and args.symbols is not None:
+        parser.error("--prepare-ijr does not take a symbol file or session dates.")
+    if args.validate_universe and (
+        args.symbols not in (None, *HOSTED_UNIVERSES) or args.open or args.close
+    ):
+        parser.error("--validate-universe accepts @pilot or @sp500 without session dates.")
     if args.recurring and (args.symbols != "@pilot" or args.open or args.close):
         parser.error("Recurring collection requires @pilot and no explicit session dates.")
     return parser, args
@@ -309,7 +338,7 @@ def main():
     if args.recurring:
         status = run_recurring()
     elif args.validate_universe:
-        status = int(load_pilot_manifest() is None)
+        status = int(load_pilot_manifest(args.symbols or "@pilot") is None)
     else:
         status = run_live(parser, args)
     if args.stay_alive:
@@ -319,8 +348,9 @@ def main():
 
 def run_live(parser, args):
     if None in (args.symbols, args.open, args.close):
-        parser.error("Supply a symbol file or @pilot, the session open, and the session close.")
+        parser.error("Supply a symbol file or hosted universe, the session open, and the close.")
     opened, closed = args.open, args.close
+    current = now()
     eastern_offsets = (timedelta(hours=-5), timedelta(hours=-4))
     if (
         opened.utcoffset() not in eastern_offsets
@@ -328,13 +358,23 @@ def run_live(parser, args):
         or opened.date() != closed.date()
         or opened.time() != time(9, 30)
         or closed.time() not in (time(13), time(16))
-        or closed <= now()
+        or closed <= current
     ):
         parser.error(
             "Supply a current or future exchange session with confirmed Eastern trading hours.",
         )
-    if args.symbols == "@pilot":
-        manifest = load_pilot_manifest()
+    if args.symbols == "@sp500":
+        eastern = ZoneInfo("America/New_York")
+        if opened.year not in NYSE_HOLIDAYS or market_session(opened.date(), eastern) != (
+            opened,
+            closed,
+        ):
+            parser.error("Supply a supported NYSE trading session for @sp500.")
+        if not args.single_sweep and current >= opened + INTERVAL:
+            emit({"date": opened.date().isoformat(), "status": "start_window_missed"})
+            return 1
+    if args.symbols in HOSTED_UNIVERSES:
+        manifest = load_pilot_manifest(args.symbols)
         if manifest is None:
             return 1
         with TemporaryDirectory() as directory:
@@ -358,6 +398,7 @@ def run_live(parser, args):
 
 
 def run_pilot(path, manifest, opened, closed, *, single_sweep):
+    expected_symbols = {symbol.strip().upper() for symbol in manifest.decode().splitlines()}
     emit({"open": opened, "close": closed, "universe_sha256": sha256(manifest).hexdigest()})
     if single_sweep:
         started = now()
@@ -377,7 +418,7 @@ def run_pilot(path, manifest, opened, closed, *, single_sweep):
         if started >= cutoff + MINUTE:
             emit({"status": "missed", "cutoff": cutoff})
             return 1
-        report = sweep(path, started, deadline, opened)
+        report = sweep(path, started, deadline, opened, expected_symbols)
         finished = now()
         if finished > deadline and report["status"] == "passed":
             report["status"] = "timeout"
@@ -394,7 +435,7 @@ def run_pilot(path, manifest, opened, closed, *, single_sweep):
         not run_session(
             opened,
             closed,
-            lambda started, deadline: sweep(path, started, deadline, opened),
+            lambda started, deadline: sweep(path, started, deadline, opened, expected_symbols),
             emit,
         ),
     )

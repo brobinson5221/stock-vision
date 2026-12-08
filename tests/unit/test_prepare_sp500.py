@@ -13,6 +13,12 @@ ROWS = (
 MANIFEST = b"ABC-A\r\nABC-B\r\nZZZ\r\n"
 
 
+def test_preparation_and_collector_pin_the_same_universe():
+    runner = run_path(str(Path(__file__).resolve().parents[2] / "scripts/public_session.py"))
+    assert runner["SP500_SIZE"] == module["EXPECTED_COUNT"]
+    assert runner["SP500_SHA256"] == module["EXPECTED_SHA256"]
+
+
 @pytest.fixture
 def holdings(tmp_path, monkeypatch):
     globals_ = module["main"].__globals__
