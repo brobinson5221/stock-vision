@@ -30,7 +30,5 @@ independent test with commit-message-storyteller. Proposed subject is
 ## PR checkpoint
 
 - [x] All 78 Python tests, seven Chromium tests, benchmark smoke, and Docker smoke passed locally.
-- [ ] Check the scoped diff and validate the commit range with Commitizen.
-- [ ] Use `pr` for the description and `create-pr` to publish one PR and verify
-  its latest CI. The existing Python and frontend jobs run these tests.
-- [ ] Leave merging to the user. Fetch updated `origin/main` before the next branch.
+- [x] Both tasks shipped in merged
+  [PR #22](https://github.com/brobinson5221/stock-vision/pull/22).

@@ -34,6 +34,8 @@ The entry point is `scripts/public_session.py`. Use the
 validation, recurring collection, and offline verification. Follow the
 [cloud plan](tasks/intraday-pilot-plan.md) and [pilot checklist](tasks/intraday-pilot-todo.md)
 for rollout decisions, acceptance criteria, and observed results.
+Verify the recurring Hostless baseline before switching the collector to a
+separately validated S&P 500 manifest for the private screener.
 
 Keep provider calls out of CI and report only aggregates. Pass the runner's
 cutoff to the collector so both processes use the same completed bar minute.

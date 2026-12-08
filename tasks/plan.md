@@ -9,6 +9,18 @@ proposal for review; no application implementation is included in the planning P
 
 ## Current state
 
+The next milestone is a private screener for S&P 500 stocks. Finish the first
+recurring Hostless session verification, then validate an S&P 500 manifest in
+a separate trial before connecting it to private snapshots. The current
+collector uses 500 stocks selected from IJR small-cap holdings. Follow the
+[intraday plan](intraday-pilot-plan.md) and [pilot checklist](intraday-pilot-todo.md)
+for the acceptance criteria and PR order.
+
+The baseline screener, cleanup, endpoint benchmark, and dataset hardening
+are complete. The original [deployment checklist](deployment-todo.md) is
+historical. Current public verification lives in the
+[hosted preview runbook](../README.md#review-a-hosted-preview).
+
 All 25 checklist tasks are implemented. The sample screener supports search,
 sector and financial filters, sorting, and pagination. The Docker image runs the
 installed backend wheel and serves the frontend and API from the same origin.
