@@ -18,6 +18,8 @@ Start with the [sample launch steps](README.md#run-the-sample-api) and
 is `src/stock_vision/main.py`, and `frontend/src/App.tsx` composes the page.
 Use the [hosted preview checks](README.md#review-a-hosted-preview) after
 changing the Vercel proxy or deployed sample API.
+For a production change, record the live revision, smoke result, and rollback
+target in the [deployment history](README.md#production-deployment-history).
 
 Routes delegate ordering and pagination to `stocks/service.py`, using the
 injectable sample source. Frontend API validation and request state live in

@@ -770,8 +770,10 @@ The frontend CI job installs Chromium, runs the test, and uploads failure traces
   checkout, verify links and the offline checker command. In separate fresh
   Codex CLI checks, verify repository skill discovery and that a collector
   review invokes the named role while an unrelated README review stays local.
-- [ ] Add the production deployment history with one verified entry for
-  service, deployed commit, hosted smoke result, and rollback target.
+- [x] Add the production deployment history with one verified entry for
+  service, deployed commit, hosted smoke result, and rollback target. The
+  public Hostless app passed HTTPS smoke checks on `2320a8b`, and its
+  dashboard offered the previous successful deployment `fe9393e` for rollback.
 - [ ] Trial market-data quality, accessibility, architecture, data engineering,
   and documentation reviews on their respective triggers. Track each
   independently and submit a dedicated role only after demonstrating repeat use.
