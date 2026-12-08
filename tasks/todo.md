@@ -785,9 +785,14 @@ records the separate automated verdict and the missing log entry.
 - [x] Trial market-data quality on the December 7 collector evidence. The
   independent review confirmed the shared cutoff, identified the limits of
   the aggregate freshness and timing evidence, and found a missing-slot test gap.
-- [ ] Trial accessibility, architecture, data engineering, and documentation
-  reviews on their respective triggers. Track each independently and submit
-  a dedicated role only after demonstrating repeat use.
+- [x] Add project-scoped market data, accessibility, architecture, data
+  engineering, and documentation roles. Route each by changed behavior in
+  `AGENTS.md`. Preserve the existing collector reviewer.
+- [x] In a fresh read-only Codex CLI 0.173.0 session, invoke all five new
+  roles by name. Each found its synthetic issue and identified a verification
+  gap. Confirm an unrelated typo-only review belongs in regular review.
+- [ ] Record which of the five new roles adds verified findings or reduces
+  duplicate work when it reviews a matching real change.
 - [x] Cover a missing sweep record with a synthetic checker test that retains
   the worker summary. The checker already returns `incomplete` for that case.
 - [ ] When a collector failure exposes a coverage gap, add a synthetic
