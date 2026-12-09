@@ -230,6 +230,21 @@ symbols or show why any collection attempt ran long.
 | Post-close worker state | Hostless showed the worker running after close. The visible logs contained one opening and one summary. Continuous process uptime, a retry demonstration, and a confirmed computer disconnect remain unverified. |
 | Billing | After the close, Hostless showed USD 0.00 spent this cycle and a USD 0.00 forecast. The final invoice remains unverified. |
 
+### December 9, 2026 S&P 500 trial
+
+| Field | Observed result |
+| --- | --- |
+| Worker and revision | One `sv-smoke` worker at 0.1 vCPU and 256 MB ran the fixed-session `@sp500` command on [revision `77dc9bb`](https://hostless.cloud/workers/sv-smoke/deployments/6b188913a3ea5d4120d8add0). The offline validator passed for the December 7 manifest with 503 symbols. |
+| Worker summary | At 3:59:43 p.m. ET the worker reported 76 of 77 passing sweeps, one timeout, and no sustained throttling. The automated verdict passed the 74-of-77 threshold. |
+| Offline reconciliation | All 77 distinct slots from 9:35 a.m. through 3:55 p.m. ET matched the summary. The offline checker returned `passed` with zero extra summaries using the transcribed outcomes. |
+| Freshness and failures | Passing sweeps had 498 to 501 fresh bars against a minimum of 478. Every passing sweep used its scheduled cutoff. The slowest passing sweep took 290.87 seconds. The 10:15 a.m. ET sweep timed out after 300.11 seconds. The final sweep returned 501 fresh bars. |
+| Post-close worker state | Hostless showed the trial worker running after the close. The [restoration deployment](https://hostless.cloud/workers/sv-smoke/deployments/6b19d246dd6d1d72e8c2ed6d) went live on the same revision with `--recurring --stay-alive @pilot`. |
+| Billing | The post-close dashboard showed USD 0.00 spent this cycle and a USD 0.00 forecast based on usage through December 9. The final invoice remains unverified. |
+
+The aggregates verify coverage for the pinned list over one session.
+Ticker-level provider support, the cause of the timeout, and the first
+sweep after restoring recurring IJR remain unverified.
+
 ## Hand off a collector review
 
 1. Start with a clean child context. Provide the scoped diff, the relevant
