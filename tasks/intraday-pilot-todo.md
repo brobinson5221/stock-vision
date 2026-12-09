@@ -204,12 +204,15 @@ data into the private screener.
   and record the database estimate and upcoming account limits.
 - [x] Compare the DataHub list with the pinned trial and check the smallest
   worker disk in the live Hostless form.
+- [x] Record the USD 0 per month storage quote and verify a synthetic saved
+  list, a rejected replacement, and role isolation.
 - [ ] Record the Friday-close and Monday pre-open candidate snapshots for
   the official December 21 changes. Confirm the changes by the effective
   open and keep future membership out of the active collector list until
   its effective session.
 - [ ] Verify access to a dated constituent feed and the provider ticker
-  reference. Confirm persistent storage under the account's active plan.
+  reference. Test a restricted Hostless connection to the storage candidate
+  and check recovery across a worker restart. Verify free-plan usage.
 - [ ] Connect the verified inputs to the pre-market runner. Verify refresh and
   restart fallback on Hostless before switching recurring collection.
 

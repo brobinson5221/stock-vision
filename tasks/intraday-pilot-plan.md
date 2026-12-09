@@ -183,12 +183,20 @@ The December 9 worker-disk form rejected 0.5 GiB and accepted 1 GiB at the
 review step, with a USD 0.0986 monthly estimate. The 1 GiB minimum observed
 in the form exceeds the upcoming Free plan's entire storage pool. No disk
 was created. An external private store is another option if Hostless cannot
-fit the current workloads and durable storage. Supabase Free can pause
-projects for low activity over a week, and the connector returned no visible
-projects. Recheck availability across holidays before relying on it
-for restart recovery.
+fit the current workloads and durable storage.
 [Hostless standalone disks](https://docs.hostless.cloud/storage/disks)
-· [Supabase Free project pausing](https://supabase.com/docs/guides/platform/free-project-pausing)
+
+On December 9, Supabase quoted USD 0 per month and provisioned a US East test
+project that reached `ACTIVE_HEALTHY`. In its private schema, PostgreSQL
+rejected an incomplete replacement with a `CHECK` violation. A separate
+administrative SQL request reread the original date and checksum for 503
+synthetic symbols. The test table has row-level security enabled. The `anon`
+and `authenticated` roles lack schema access and table read or write grants.
+Before using this store, test a restricted Hostless worker connection and
+verify recovery after a worker restart. Confirm the steady-state usage fits
+the free allowance. Supabase Free can pause projects after a week of low
+activity, so availability over holidays remains open.
+[Supabase Free project pausing](https://supabase.com/docs/guides/platform/free-project-pausing)
 
 Once the feed and durable storage are verified, test the pre-market refresh
 in isolation. Record one successful refresh and one failed refresh followed
