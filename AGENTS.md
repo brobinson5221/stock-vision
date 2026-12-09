@@ -43,6 +43,8 @@ Use the pinned date and checksum in the provider runbook. Verify malformed
 equity rows and output write failures leave the destination untouched.
 Use fixed-session `@sp500` for the S&P 500 trial and reserve recurring mode
 for `@pilot`. Verify the two universe sizes independently.
+Use the December 9 trial evidence in the provider runbook as the S&P 500
+baseline. Verify daily membership refresh and fallback before recurring use.
 
 Keep provider calls out of CI and report only aggregates. Pass the runner's
 cutoff to the collector so both processes use the same completed bar minute.

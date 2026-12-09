@@ -186,11 +186,22 @@ data into the private screener.
   path. See the [trial runbook](provider-experiments.md#run-the-separate-sp-500-trial).
   The collector and market-data reviewers checked the start boundary and
   response validation. Fix the runbook boundary and reject substituted tickers.
-- [ ] Run a separate hosted trial without overlapping the recurring worker.
-  Verify at least 95% fresh coverage in five minutes per passing sweep, at
-  least 95% passing session slots without sustained throttling, and USD 0.00
-  usage. Verify provider support during the trial and record aggregates in
-  a follow-up documentation PR.
+- [x] Run a separate hosted trial and record the
+  [December 9 aggregates](provider-experiments.md#december-9-2026-sp-500-trial).
+  The trial passed 76 of 77 sweeps with no sustained throttling, and
+  post-close spending showed USD 0.00. All sweep records reconciled. The
+  worker returned to recurring IJR after close.
+
+### Task 7b — Refresh S&P 500 membership before recurring collection
+
+- [ ] Check a dated constituent source before the first sweep of each
+  trading day. Validate membership, normalized share classes, duplicates,
+  and provider ticker mappings before replacing the stored manifest.
+- [ ] Preserve the last verified list across refresh failures and restarts.
+  Log the source date, count, checksum, and refresh result. Test unchanged
+  membership, valid additions and removals, and stale or incomplete input.
+- [ ] Submit the offline refresh and its tests in one PR. Verify a hosted
+  pre-market refresh and fallback before switching recurring collection.
 
 ## Task 8 — Publish validated snapshots privately
 

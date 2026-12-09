@@ -9,10 +9,10 @@ proposal for review; no application implementation is included in the planning P
 
 ## Current state
 
-The next milestone is a private screener for S&P 500 stocks. Finish the first
-recurring Hostless session verification, then validate an S&P 500 manifest in
-a separate trial before connecting it to private snapshots. The current
-collector uses 500 stocks selected from IJR small-cap holdings. Follow the
+The fixed-session S&P 500 pilot passed 76 of 77 sweeps on December 9.
+Add a pre-market membership refresh with a last-verified fallback before
+switching recurring collection from IJR. The private screener still needs
+authenticated storage and display. Follow the
 [intraday plan](intraday-pilot-plan.md) and [pilot checklist](intraday-pilot-todo.md)
 for the acceptance criteria and PR order.
 
