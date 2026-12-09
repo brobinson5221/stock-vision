@@ -175,6 +175,38 @@ and before the next regular session. Record only coverage, timing, timeouts,
 throttling, and post-close billing aggregates. Recheck index membership if
 the dated list will be used after a constituent change.
 
+## Verify an S&P 500 membership refresh offline
+
+Prepare two private UTF-8 inputs. The constituent JSON has a `source_date`
+in `YYYY-MM-DD` format, the upstream `symbol_count`, and a `symbols` array.
+Use the count from the verified source independently of the extracted rows
+so a truncated export fails validation. The second input lists confirmed
+Public equity ticker identifiers, one per line. It may include other equities.
+Keep both files and the persisted result outside Git.
+
+```sh
+uv run --locked python scripts/refresh_sp500.py \
+  /private/constituents.json /private/public-tickers.txt /private/verified-sp500.json \
+  --source-date 2026-12-09
+```
+
+Set `--source-date` to the expected upstream date for the session. The command
+checks the declared count within 500–510, rejects duplicate normalized tickers,
+and requires each normalized symbol in the provider file. It preserves distinct
+share classes and converts spaces or dots in class tickers to hyphens. Store
+the result on a persistent path and run one writer per destination.
+The command trusts the supplied membership and provider files. A same-count
+substitution with another supported ticker passes these checks, and live
+provider support requires separate verification.
+
+`updated` means membership changed or the first list was saved. `unchanged`
+means the same membership passed validation, with the verified date advanced
+when appropriate. If the refresh fails, `fallback` returns the saved list's
+date, count, and checksum with exit code 0. `unavailable` exits with code 1
+when there is no usable list. These reports contain aggregate fields only.
+Verify the upstream feed, provider coverage, pre-market scheduling, and
+persistent storage on Hostless before wiring the command into collection.
+
 ## Check an exported collector log
 
 Save the worker's aggregate JSON messages in chronological order as UTF-8
