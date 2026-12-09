@@ -202,6 +202,12 @@ data into the private screener.
   membership, valid additions and removals, and stale or incomplete input.
 - [x] Review the [hosted source and storage prerequisites](intraday-pilot-plan.md#hosted-sp-500-refresh-prerequisites)
   and record the database estimate and upcoming account limits.
+- [x] Compare the DataHub list with the pinned trial and check the smallest
+  worker disk in the live Hostless form.
+- [ ] Record the Friday-close and Monday pre-open candidate snapshots for
+  the official December 21 changes. Confirm the changes by the effective
+  open and keep future membership out of the active collector list until
+  its effective session.
 - [ ] Verify access to a dated constituent feed and the provider ticker
   reference. Confirm persistent storage under the account's active plan.
 - [ ] Connect the verified inputs to the pre-market runner. Verify refresh and

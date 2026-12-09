@@ -49,6 +49,8 @@ verified membership file on a persistent private path. Verify the upstream
 feed, pre-market refresh, and fallback on Hostless before recurring use.
 Check the [rollout prerequisites](tasks/intraday-pilot-plan.md#hosted-sp-500-refresh-prerequisites)
 against the current account plan before provisioning storage.
+Keep a candidate feed's publication or check timestamp separate from index
+membership's effective trading session.
 
 Keep provider calls out of CI and report only aggregates. Pass the runner's
 cutoff to the collector so both processes use the same completed bar minute.
