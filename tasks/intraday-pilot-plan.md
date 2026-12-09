@@ -133,6 +133,40 @@ raw payloads out of Git, shared CI, and build or public logs.
 
 ## Growth and maintenance
 
+### Hosted S&P 500 refresh prerequisites
+
+The offline command landed in [PR #70](https://github.com/brobinson5221/stock-vision/pull/70).
+Before scheduling it, verify access to a complete index constituent feed with
+an effective date and an independent row count. Check how additions and
+removals effective at the next open appear in the feed, and confirm coverage
+against the provider's ticker reference. S&P DJI offers constituent data by
+subscription. A no-cost dated index feed has yet to be verified. ETF holding
+lists may include nonmembers, as the December trial showed.
+[S&P DJI data licensing](https://www.spglobal.com/spdji/en/about-us/data-index-licensing/)
+· [Trial manifest evidence](provider-experiments.md#prepare-the-sp-500-trial-manifest)
+
+On December 9, Hostless showed the current 0.5 vCPU, 1 GiB RAM, and 512 MiB
+storage allowance, no card, and no available account-plan selection. The
+database review screen quoted USD 0.00 per month for PostgreSQL at 0.2 vCPU,
+256 MiB RAM, and 256 MiB storage. The review ended before deployment. The
+published Free plan scheduled to launch December 10 has a 0.3 vCPU, 512 MiB
+RAM, and 512 MiB storage pool. With the observed demo and worker allocations,
+the database would bring the total to 0.5 vCPU and 768 MiB RAM, above both
+compute limits of the upcoming Free plan. Recheck the account's transition
+date, capacity, and disk eligibility before choosing storage. The previous
+billing policy requires a card or positive credit for a worker disk. The
+refresh writes a JSON file today. PostgreSQL would require adding and testing
+a database-backed storage path.
+[Hostless account plans](https://docs.hostless.cloud/billing/account-plans)
+· [Hostless disk billing](https://docs.hostless.cloud/billing/costbreakdown#disk-storage-charges)
+
+Once the feed and durable storage are verified, test the pre-market refresh
+in isolation. Record one successful refresh and one failed refresh followed
+by a restart that retrieves the same last-verified checksum. Use aggregate
+logs and keep the recurring IJR job active until that evidence is available.
+
+### Other maintenance
+
 - **More symbols.** Replay offline coverage and benchmark the 604-symbol
   universe on Hostless before making the count configurable for regular use.
   Preserve the 95% coverage target and five-minute deadline. At the current
@@ -160,8 +194,9 @@ raw payloads out of Git, shared CI, and build or public logs.
 
 ## Commit and PR boundaries
 
-Record the recurring-session results in an evidence PR. Follow with the
-S&P 500 manifest and offline checks in one commit and PR. Record the separate
-hosted trial in a documentation PR. Then deliver authenticated snapshot access
-and its tests in one PR, followed by the private screener UI and Chromium
-checks in another. Branch from updated `origin/main` after each merge.
+The recurring evidence, fixed S&P 500 trial, and offline refresh shipped in
+separate PRs. Record source and hosting readiness in one documentation
+commit and PR. Deliver the hosted refresh with its checks in a separate PR
+after the prerequisites pass. Follow with authenticated snapshot access and
+its tests, then the private screener UI and Chromium checks. Branch from
+updated `origin/main` after each merge.

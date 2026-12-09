@@ -47,6 +47,8 @@ Use the December 9 trial evidence in the provider runbook as the S&P 500
 baseline. Use `scripts/refresh_sp500.py` for offline validation and preserve its
 verified membership file on a persistent private path. Verify the upstream
 feed, pre-market refresh, and fallback on Hostless before recurring use.
+Check the [rollout prerequisites](tasks/intraday-pilot-plan.md#hosted-sp-500-refresh-prerequisites)
+against the current account plan before provisioning storage.
 
 Keep provider calls out of CI and report only aggregates. Pass the runner's
 cutoff to the collector so both processes use the same completed bar minute.

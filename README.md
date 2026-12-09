@@ -99,7 +99,9 @@ to validate the hosted setting and run the 503-symbol coverage check.
 The [December 9 trial](tasks/provider-experiments.md#december-9-2026-sp-500-trial)
 passed 76 of 77 sweeps. The [offline membership refresh](tasks/provider-experiments.md#verify-an-sp-500-membership-refresh-offline)
 validates a dated export and retains the last verified list on failure. Hosted
-pre-market verification comes before recurring S&P 500 collection.
+pre-market verification comes before recurring S&P 500 collection. The
+[rollout prerequisites](tasks/intraday-pilot-plan.md#hosted-sp-500-refresh-prerequisites)
+track the dated source and card-free storage checks.
 
 The [Hostless demo](https://stock-vision.hostless.app/) serves the frontend and
 FastAPI from the root Docker image. Vercel builds the `frontend` directory with

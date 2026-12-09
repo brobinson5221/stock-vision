@@ -200,12 +200,16 @@ data into the private screener.
 - [x] Preserve the last verified list across refresh failures and restarts.
   Log the source date, count, checksum, and refresh result. Test unchanged
   membership, valid additions and removals, and stale or incomplete input.
-- [ ] Connect a verified constituent feed and provider ticker reference to
-  the pre-market runner. Verify refresh, persistent storage, and fallback on
-  Hostless before switching recurring collection.
+- [x] Review the [hosted source and storage prerequisites](intraday-pilot-plan.md#hosted-sp-500-refresh-prerequisites)
+  and record the database estimate and upcoming account limits.
+- [ ] Verify access to a dated constituent feed and the provider ticker
+  reference. Confirm persistent storage under the account's active plan.
+- [ ] Connect the verified inputs to the pre-market runner. Verify refresh and
+  restart fallback on Hostless before switching recurring collection.
 
 Commit the offline command, its tests, and runbook in one checked feature
-commit. Use a separate PR for hosted scheduling and rollout.
+commit. Record the hosting and source evidence in a documentation PR. Use a
+separate PR for hosted scheduling and rollout once the prerequisites pass.
 
 ## Task 8 — Publish validated snapshots privately
 
