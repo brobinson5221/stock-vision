@@ -145,6 +145,25 @@ lists may include nonmembers, as the December trial showed.
 [S&P DJI data licensing](https://www.spglobal.com/spdji/en/about-us/data-index-licensing/)
 · [Trial manifest evidence](provider-experiments.md#prepare-the-sp-500-trial-manifest)
 
+On December 9, the public DataHub CSV returned 503 unique normalized tickers
+across 500 distinct SEC CIKs and reproduced the pinned trial's SHA-256.
+The upstream refresh job succeeded at 3:12 a.m. ET on December 9, while
+DataHub showed December 7 as the last dataset update. Track the job time as
+evidence of an upstream check. Keep the dataset update time separate from
+the effective trading session. The free dataset draws from Wikipedia, and
+its delivery at the effective open is unverified.
+[DataHub source and license](https://datahub.io/core/s-and-p-500-companies)
+· [December 9 upstream run](https://github.com/datasets/s-and-p-500-companies/actions/runs/48258643132)
+
+Use the December 21 rebalance as a timed verification case. On December 9
+the CSV still had both scheduled removals and neither scheduled addition.
+Record the candidate at the Friday, December 18 close and again before the
+Monday, December 21 open. Expect both additions and neither removal by the
+effective open. Preserve the verified list if the timing or membership
+differs from the notice. Review the observations before treating DataHub as
+an input for recurring collection.
+[Official rebalance notice](https://press.spglobal.com/2026-12-04-Cheniere-Energy-and-Roivant-Sciences-Set-to-Join-S-P-500-Others-to-Join-S-P-MidCap-400-and-S-P-SmallCap-600)
+
 On December 9, Hostless showed the current 0.5 vCPU, 1 GiB RAM, and 512 MiB
 storage allowance, no card, and no available account-plan selection. The
 database review screen quoted USD 0.00 per month for PostgreSQL at 0.2 vCPU,
@@ -159,6 +178,17 @@ refresh writes a JSON file today. PostgreSQL would require adding and testing
 a database-backed storage path.
 [Hostless account plans](https://docs.hostless.cloud/billing/account-plans)
 · [Hostless disk billing](https://docs.hostless.cloud/billing/costbreakdown#disk-storage-charges)
+
+The December 9 worker-disk form rejected 0.5 GiB and accepted 1 GiB at the
+review step, with a USD 0.0986 monthly estimate. The 1 GiB minimum observed
+in the form exceeds the upcoming Free plan's entire storage pool. No disk
+was created. An external private store is another option if Hostless cannot
+fit the current workloads and durable storage. Supabase Free can pause
+projects for low activity over a week, and the connector returned no visible
+projects. Recheck availability across holidays before relying on it
+for restart recovery.
+[Hostless standalone disks](https://docs.hostless.cloud/storage/disks)
+· [Supabase Free project pausing](https://supabase.com/docs/guides/platform/free-project-pausing)
 
 Once the feed and durable storage are verified, test the pre-market refresh
 in isolation. Record one successful refresh and one failed refresh followed
