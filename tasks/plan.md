@@ -10,8 +10,9 @@ proposal for review; no application implementation is included in the planning P
 ## Current state
 
 The fixed-session S&P 500 pilot passed 76 of 77 sweeps on December 9.
-Add a pre-market membership refresh with a last-verified fallback before
-switching recurring collection from IJR. The private screener still needs
+The offline membership refresh now preserves the last verified list. Connect
+the dated feed and verify the pre-market refresh and fallback on Hostless
+before switching recurring collection from IJR. The private screener still needs
 authenticated storage and display. Follow the
 [intraday plan](intraday-pilot-plan.md) and [pilot checklist](intraday-pilot-todo.md)
 for the acceptance criteria and PR order.
