@@ -51,6 +51,8 @@ Check the [rollout prerequisites](tasks/intraday-pilot-plan.md#hosted-sp-500-ref
 against the current account plan before provisioning storage.
 Keep a candidate feed's publication or check timestamp separate from index
 membership's effective trading session.
+Use the private storage test as database evidence. Verify the worker's own
+restricted connection and restart recovery before switching collection.
 
 Keep provider calls out of CI and report only aggregates. Pass the runner's
 cutoff to the collector so both processes use the same completed bar minute.

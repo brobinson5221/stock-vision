@@ -11,10 +11,10 @@ proposal for review; no application implementation is included in the planning P
 
 The fixed-session S&P 500 pilot passed 76 of 77 sweeps on December 9.
 The offline membership refresh now preserves the last verified list. DataHub
-matched the trial list. Verify its December 21 update timing and confirm
-[card-free storage](intraday-pilot-plan.md#hosted-sp-500-refresh-prerequisites)
-before testing the hosted fallback. The private screener still
-needs authenticated storage and display. Follow the
+matched the trial list. The [private storage test](intraday-pilot-plan.md#hosted-sp-500-refresh-prerequisites)
+retained the verified checksum after a failed replacement. Verify its Hostless
+connection and restart recovery alongside the December 21 feed timing. The
+private screener still needs authenticated storage and display. Follow the
 [intraday plan](intraday-pilot-plan.md) and [pilot checklist](intraday-pilot-todo.md)
 for the acceptance criteria and PR order.
 

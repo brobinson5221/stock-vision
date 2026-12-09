@@ -101,8 +101,8 @@ passed 76 of 77 sweeps. The [offline membership refresh](tasks/provider-experime
 validates a dated export and retains the last verified list on failure. Hosted
 pre-market verification comes before recurring S&P 500 collection. The
 [rollout prerequisites](tasks/intraday-pilot-plan.md#hosted-sp-500-refresh-prerequisites)
-record the DataHub comparison and the worker disk size check. The next source
-check is the December 21 rebalance.
+record the DataHub comparison, the worker disk size check, and the private
+storage test. The next source check is the December 21 rebalance.
 
 The [Hostless demo](https://stock-vision.hostless.app/) serves the frontend and
 FastAPI from the root Docker image. Vercel builds the `frontend` directory with
