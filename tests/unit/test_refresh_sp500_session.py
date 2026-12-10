@@ -368,7 +368,7 @@ def test_history_write_failure_keeps_saved_list(files, capsys, monkeypatch):
     status, report = refresh(files, FRIDAY, capsys=capsys)
     assert (status, report) == (1, {"result": "unavailable", "reason": "write_failed"})
     assert files["verified.json"].read_bytes() == friday
-    assert not files["verified.json"].with_name("verified.json.changes.json").exists()
+    assert history(files) == {"known_changes": []}
 
 
 def test_corrupt_history_fails_closed(files, capsys):
@@ -394,3 +394,24 @@ def test_dateless_command_cannot_overwrite_session_list(files, capsys):
     assert main([*legacy, "--source-date", MONDAY]) == USAGE_EXIT
     assert "Session-managed" in capsys.readouterr().err
     assert files["verified.json"].read_bytes() == friday
+
+
+def test_dateless_retry_cannot_bypass_a_failed_first_refresh(files, capsys):
+    write_candidate(files["candidate.json"], AFTER, FRIDAY)
+    assert refresh(files, FRIDAY, capsys=capsys)[0] == 1
+    remembered = history(files)
+    legacy = [str(files[name]) for name in ("candidate.json", "provider.txt", "verified.json")]
+    assert main([*legacy, "--source-date", FRIDAY]) == USAGE_EXIT
+    assert "Session-managed" in capsys.readouterr().err
+    assert not files["verified.json"].exists()
+    assert history(files) == remembered
+
+
+def test_session_list_without_history_fails_closed(files, capsys):
+    monday = save(files, AFTER, MONDAY, capsys)
+    files["verified.json"].with_name("verified.json.changes.json").unlink()
+    write_notice(files["notice.json"], changes=(), checked_on=MONDAY)
+    write_candidate(files["candidate.json"], BEFORE, MONDAY)
+    status, report = refresh(files, MONDAY, capsys=capsys)
+    assert (status, report) == (1, {"result": "unavailable", "reason": "invalid_history"})
+    assert files["verified.json"].read_bytes() == monday

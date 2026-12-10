@@ -141,11 +141,14 @@ def history_path(output):
     return output.with_name(output.name + ".changes.json")
 
 
-def load_history(output):
+def load_history(output, saved):
     """Read every change earlier notices announced, kept apart from the verified list."""
     path = history_path(output)
     if not path.exists():
-        return []
+        if saved and "effective_session" in saved:
+            message = "A session-managed list is missing its notice history."
+            raise ValueError(message)
+        return None
     payload = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_fields)
     if not isinstance(payload, dict) or payload.keys() != {"known_changes"}:
         message = "Invalid notice history."
@@ -160,7 +163,7 @@ def load_history(output):
 def keeps_known(history, changes):
     """Check that a new notice keeps every change an earlier notice announced."""
     current = serialize_changes(changes)
-    return all(change in current for change in history)
+    return all(change in current for change in history or [])
 
 
 def change_state(symbols, added, removed):
@@ -244,7 +247,7 @@ def check_paths(output, *inputs):
 def refresh(candidate, provider, output, expected_source_date):
     check_paths(output, candidate, provider)
     previous = last_verified(output)
-    if previous and "effective_session" in previous:
+    if history_path(output).exists() or (previous and "effective_session" in previous):
         message = "Session-managed output; refresh it with --session and --changes."
         raise ValueError(message)
     try:
@@ -290,10 +293,10 @@ def remember(output, history, changes):
         publish(history_path(output), {"known_changes": current})
 
 
-def load_changes(output, notice, session):
+def load_changes(output, saved, notice, session):
     """Read the notice history and a notice that keeps every change it holds."""
     try:
-        history = load_history(output)
+        history = load_history(output, saved)
     except OSError, TypeError, ValueError:
         return None, None, "invalid_history"
     try:
@@ -309,7 +312,7 @@ def session_inputs(output, saved, notice, session):
     """Load the notice, or name why nothing may be saved or reused for the session."""
     if session > exchange_today():
         return None, "future_session"
-    history, changes, reason = load_changes(output, notice, session)
+    history, changes, reason = load_changes(output, saved, notice, session)
     if reason:
         return None, reason
     if saved and date.fromisoformat(saved.get("effective_session", "0001-01-01")) > session:

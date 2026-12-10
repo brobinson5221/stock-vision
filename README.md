@@ -100,7 +100,8 @@ The [December 9 trial](tasks/provider-experiments.md#december-9-2026-sp-500-tria
 passed 76 of 77 sweeps. The [offline membership refresh](tasks/provider-experiments.md#verify-an-sp-500-membership-refresh-offline)
 validates a dated export and retains the last verified list on failure. Its
 session mode holds announced index changes until their effective session,
-remembers every announced change in a history file beside the list,
+remembers every announced change in a history file beside the list and
+refuses to run without it,
 flags a stale saved list with exit code 3, and records before-and-after
 snapshots without saving them. Hosted
 pre-market verification comes before recurring S&P 500 collection. The

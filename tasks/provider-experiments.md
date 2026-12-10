@@ -232,7 +232,9 @@ be later than today's Eastern date, and a list saved for a later session is
 never reused (`session_regressed`). Every change a valid notice announces is
 saved in `<output>.changes.json` before the candidate is checked, even on
 the first run or when no list is saved. A later notice that drops one fails
-as `invalid_changes`, and an unreadable history fails as `invalid_history`.
+as `invalid_changes`. An unreadable history, or a session-managed list whose
+history file is missing, fails as `invalid_history`. Once the history file
+exists, the dateless command refuses the output with exit code 2.
 Applied changes stay as checks, so a retry with an old export cannot undo
 them. A ticker can appear in only one change, so an index that re-adds a
 removed ticker fails closed until that case is supported. To withdraw a
