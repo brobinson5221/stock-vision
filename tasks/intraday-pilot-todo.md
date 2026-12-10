@@ -210,6 +210,10 @@ data into the private screener.
   role return the same checksum locally.
 - [x] Verify the [restricted storage probe](provider-experiments.md#december-10-2026-hosted-storage-result)
   returns the saved checksum across isolated Hostless worker restarts.
+- [x] Hold announced changes out of the saved list until their effective
+  session, flag a stale saved list, and add a record mode for candidate
+  snapshots, verified offline in [PR #80](https://github.com/brobinson5221/stock-vision/pull/80).
+  Codex reviewed the plan twice before the build.
 - [ ] Record the Friday-close and Monday pre-open candidate snapshots for
   the official December 21 changes. Confirm the changes by the effective
   open and keep future membership out of the active collector list until
@@ -218,6 +222,13 @@ data into the private screener.
   reference. Verify usage and credentials for a recurring writer.
 - [ ] Connect the verified inputs to the pre-market runner. Verify refresh and
   restart fallback on Hostless before switching recurring collection.
+  Include `refresh_sp500.py` in both collector image targets, define the
+  9:30 to 9:35 restart window, accept a freshly checked but unchanged export,
+  and make the log checker report exit code 3 membership as degraded.
+  Support a ticker that leaves and later rejoins the index before relying on
+  long-lived notice history. Reject exchange holidays as `--session`, and
+  bind each saved list to the notice history it was verified against so a
+  restored older `.changes.json` cannot roll membership back.
 
 Commit the offline command, its tests, and runbook in one checked feature
 commit. Record the hosting and source evidence in a documentation PR. Use a

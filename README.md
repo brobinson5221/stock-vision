@@ -98,7 +98,12 @@ Use the [fixed-session trial steps](tasks/provider-experiments.md#run-the-separa
 to validate the hosted setting and run the 503-symbol coverage check.
 The [December 9 trial](tasks/provider-experiments.md#december-9-2026-sp-500-trial)
 passed 76 of 77 sweeps. The [offline membership refresh](tasks/provider-experiments.md#verify-an-sp-500-membership-refresh-offline)
-validates a dated export and retains the last verified list on failure. Hosted
+validates a dated export and retains the last verified list on failure. Its
+session mode holds announced index changes until their effective session,
+remembers every announced change in a history file beside the list and
+refuses to run without it or for a weekend session,
+flags a stale saved list with exit code 3, and records before-and-after
+snapshots without saving them. Hosted
 pre-market verification comes before recurring S&P 500 collection. The
 [rollout prerequisites](tasks/intraday-pilot-plan.md#hosted-sp-500-refresh-prerequisites)
 record the DataHub comparison, the worker disk size check, and the private
@@ -301,7 +306,8 @@ Make focused Conventional Commits with working code and its tests together.
 Use `uv run cz commit` for prompts, or `git commit -m "ci: validate conventions"`.
 Separate independently reviewable tooling, feature, and documentation changes.
 Update both `AGENTS.md` and `README.md` in each commit. Use the staged diff
-to keep agent guidance and user-facing documentation current.
+to keep agent guidance and user-facing documentation current. A claim commit,
+which only adds the `**Claimed by:**` line, is the one exception.
 
 Codex and Claude Code can work at the same time, with as many open PRs as
 needed. Each agent claims a task from the `tasks/` checklists with a

@@ -119,6 +119,13 @@ Check the [rollout prerequisites](tasks/intraday-pilot-plan.md#hosted-sp-500-ref
 against the current account plan before provisioning storage.
 Keep a candidate feed's publication or check timestamp separate from index
 membership's effective trading session.
+Refresh with `--session` and a dated `--changes` notice so announced
+additions stay out of the list until their effective session. Notices must
+keep every change recorded in the output's `.changes.json` history; keep that
+file with the verified list, and back up, restore, or move the two files together. Treat exit
+code 3 (`stale_fallback`) as degraded membership, never as a clean list. Keep
+a session-managed list away from the dateless command, and pair each
+`--record` snapshot with separate evidence of the upstream check.
 Use the private storage test as database evidence. Verify the worker's own
 restricted connection and restart recovery before switching collection.
 Use `Dockerfile.storage-probe` only for the synthetic connectivity test.
@@ -200,6 +207,8 @@ hosted environment remains open.
 Before every commit, review the staged diff and update both `AGENTS.md` and
 `README.md` in the same commit. Record the change in the relevant sections of
 each file so agent guidance and user instructions match the committed work.
+A claim commit that only adds or removes a `**Claimed by:**` line is exempt;
+reviewers should not flag it.
 
 Every implementation plan must identify commit checkpoints and PR boundaries.
 Commit each independently verifiable slice when it passes its checks. Keep a

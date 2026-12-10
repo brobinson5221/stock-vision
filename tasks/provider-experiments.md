@@ -207,6 +207,70 @@ when there is no usable list. These reports contain aggregate fields only.
 Verify the upstream feed, provider coverage, pre-market scheduling, and
 persistent storage on Hostless before wiring the command into collection.
 
+### Hold announced changes until their effective session
+
+Write a private notice from the official S&P DJI announcement. `checked_on`
+is the date you last read the announcements, at most seven days before the
+session. Use an empty `changes` list only after a check found no change.
+
+```json
+{"checked_on": "2026-12-17", "changes": [
+  {"effective_session": "2026-12-21", "add": ["NEW1", "NEW2"], "remove": ["OLD1", "OLD2"]}
+]}
+```
+
+```sh
+uv run --locked python scripts/refresh_sp500.py \
+  /private/constituents.json /private/public-tickers.txt /private/verified-sp500.json \
+  --source-date 2026-12-21 --session 2026-12-21 --changes /private/sp500-notice.json
+```
+
+A weekend `--session` fails as `closed_session`; exchange holidays are not
+checked yet. A candidate that already carries `effective_session` is refused
+in both modes. A candidate for an earlier session must still hold every announced removal
+and no addition (`future_membership`). From the effective session on, it must
+hold every addition and no removal (`stale_membership`). The session cannot
+be later than today's Eastern date, and a list saved for a later session is
+never reused (`session_regressed`). Every change a valid notice announces is
+saved in `<output>.changes.json` before the candidate is checked, even on
+the first run or when no list is saved. A later notice that drops one fails
+as `invalid_changes`. An unreadable history, or a session-managed list whose
+history file is missing, fails as `invalid_history`. Once the history file
+exists, the dateless command refuses the output with exit code 2.
+Applied changes stay as checks, so a retry with an old export cannot undo
+them. A ticker can appear in only one change, so an index that re-adds a
+removed ticker fails closed until that case is supported. To withdraw a
+revised announcement, replace the notice and move both files aside, which
+leaves no fallback until a candidate passes.
+
+| Result | Exit | Meaning |
+| --- | --- | --- |
+| `updated`, `unchanged` | 0 | The candidate passed and is the list for the session. |
+| `fallback` | 0 | The candidate failed; the saved list matches every change. |
+| `stale_fallback` | 3 | The saved list misses an effective change. Treat the day as degraded. |
+| `unavailable` | 1 | No list may be used for the session. |
+
+Every non-success report names one `reason`. Once an output is
+session-managed, the dateless command exits 2 without writing to it.
+
+### Record the December 21 candidate snapshots
+
+After the December 18 close and before the December 21 open, download the
+candidate and record it against the Monday session without saving it:
+
+```sh
+uv run --locked python scripts/refresh_sp500.py \
+  /private/constituents.json /private/public-tickers.txt /private/verified-sp500.json \
+  --record --session 2026-12-21 --changes /private/sp500-notice.json
+```
+
+The report gives `recorded_at`, the export's `source_date`, the count,
+SHA-256, missing provider tickers, symbols added or removed against the saved
+list, and each change as `pending`, `reflected`, or `partial`. `recorded_at`
+is when the command ran, not when the upstream changed. Store the download
+time and upstream job or page evidence beside each record, since replaying a
+saved file produces a new `recorded_at`.
+
 ## Verify the hosted membership storage probe
 
 Build the isolated probe with `Dockerfile.storage-probe`. It uses the
