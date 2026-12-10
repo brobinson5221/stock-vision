@@ -18,6 +18,7 @@ TICKER = re.compile(r"[A-Z0-9]+(?:[ .-][A-Z0-9]+)?")
 PROVIDER_TICKER = re.compile(r"[A-Z0-9]+(?:-[A-Z0-9]+)?")
 NOTICE_MAX_AGE = timedelta(days=7)
 EASTERN = ZoneInfo("America/New_York")
+WEEKEND_START = 5
 EXIT_CODES = {"updated": 0, "unchanged": 0, "fallback": 0, "stale_fallback": 3, "unavailable": 1}
 
 
@@ -223,8 +224,11 @@ def publish(output, verified):
 def validate_candidate(candidate, provider, expected_source_date, previous):
     payload = json.loads(candidate.read_text(encoding="utf-8"), object_pairs_hook=unique_fields)
     verified = membership(payload)
-    if verified["source_date"] != expected_source_date.isoformat() or (
-        previous and verified["source_date"] < previous["source_date"]
+    verified.pop("effective_session", None)
+    if (
+        "effective_session" in payload
+        or verified["source_date"] != expected_source_date.isoformat()
+        or (previous and verified["source_date"] < previous["source_date"])
     ):
         message = "Unexpected membership date."
         raise ValueError(message)
@@ -312,6 +316,8 @@ def session_inputs(output, saved, notice, session):
     """Load the notice, or name why nothing may be saved or reused for the session."""
     if session > exchange_today():
         return None, "future_session"
+    if session.weekday() >= WEEKEND_START:
+        return None, "closed_session"
     history, changes, reason = load_changes(output, saved, notice, session)
     if reason:
         return None, reason

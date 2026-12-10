@@ -415,3 +415,27 @@ def test_session_list_without_history_fails_closed(files, capsys):
     status, report = refresh(files, MONDAY, capsys=capsys)
     assert (status, report) == (1, {"result": "unavailable", "reason": "invalid_history"})
     assert files["verified.json"].read_bytes() == monday
+
+
+def test_weekend_session_is_refused(files, capsys, exchange_today):
+    exchange_today["value"] = date.fromisoformat("2026-12-19")
+    write_candidate(files["candidate.json"], AFTER, FRIDAY)
+    status, report = refresh(files, "2026-12-19", FRIDAY, capsys=capsys)
+    assert (status, report) == (1, {"result": "unavailable", "reason": "closed_session"})
+    assert not files["verified.json"].exists()
+
+
+def test_candidate_carrying_a_session_is_rejected(files, capsys):
+    payload = {
+        "source_date": FRIDAY,
+        "symbol_count": len(AFTER),
+        "symbols": AFTER,
+        "effective_session": MONDAY,
+    }
+    files["candidate.json"].write_text(json.dumps(payload), encoding="utf-8")
+    legacy = [str(files[name]) for name in ("candidate.json", "provider.txt", "verified.json")]
+    assert main([*legacy, "--source-date", FRIDAY]) == 1
+    assert json.loads(capsys.readouterr().out) == {"result": "unavailable"}
+    assert not files["verified.json"].exists()
+    status, report = refresh(files, FRIDAY, capsys=capsys)
+    assert (status, report["reason"]) == (1, "invalid_candidate")

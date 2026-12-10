@@ -101,7 +101,7 @@ passed 76 of 77 sweeps. The [offline membership refresh](tasks/provider-experime
 validates a dated export and retains the last verified list on failure. Its
 session mode holds announced index changes until their effective session,
 remembers every announced change in a history file beside the list and
-refuses to run without it,
+refuses to run without it or for a weekend session,
 flags a stale saved list with exit code 3, and records before-and-after
 snapshots without saving them. Hosted
 pre-market verification comes before recurring S&P 500 collection. The

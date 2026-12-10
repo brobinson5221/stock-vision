@@ -225,7 +225,9 @@ uv run --locked python scripts/refresh_sp500.py \
   --source-date 2026-12-21 --session 2026-12-21 --changes /private/sp500-notice.json
 ```
 
-A candidate for an earlier session must still hold every announced removal
+A weekend `--session` fails as `closed_session`; exchange holidays are not
+checked yet. A candidate that already carries `effective_session` is refused
+in both modes. A candidate for an earlier session must still hold every announced removal
 and no addition (`future_membership`). From the effective session on, it must
 hold every addition and no removal (`stale_membership`). The session cannot
 be later than today's Eastern date, and a list saved for a later session is
