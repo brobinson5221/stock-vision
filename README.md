@@ -304,7 +304,9 @@ to keep agent guidance and user-facing documentation current.
 Codex and Claude Code can work at the same time. Each agent claims one task
 from the `tasks/` checklists with a `**Claimed by:**` line and a draft PR, keeps
 at most one open PR, and asks the other agent to review it before you merge. See
-[Working with another agent](AGENTS.md#working-with-another-agent). Finish a PR's
+[Working with another agent](AGENTS.md#working-with-another-agent). Run the
+`claim-task` skill (`/claim-task` in Claude Code) to check for existing claims,
+add the claim line, push the branch, and open the draft PR in one step. Finish a PR's
 checks and review, then wait for the user to merge it before that agent branches
 from updated `main` for its next PR. Use squash
 merging with the Conventional Commit PR title; development commits remain

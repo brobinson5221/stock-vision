@@ -46,7 +46,8 @@ everything the other agent needs lives in the repository and on GitHub.
    `**Claimed by:** <agent> on <branch>` under the task heading as the first
    commit, push, and open a draft PR whose body names the task file and task.
    The draft PR is the claim the other agent sees. Remove the line when the task
-   is done or released.
+   is done or released. The [claim-task](.agents/skills/claim-task/SKILL.md)
+   skill walks through steps 2 to 4.
 5. **One task, one branch, one PR.** Use the `<agent>/<type>/<description>`
    branch from your own tool. Each agent keeps at most one open PR, and never
    pushes to the other agent's branch unless the user hands that task over.
@@ -297,6 +298,7 @@ authorization. Global copies are not required.
 | Task | Local skill entrypoint |
 | --- | --- |
 | Plan or revise multi-step work | [planning-and-task-breakdown](.agents/skills/planning-and-task-breakdown/SKILL.md) |
+| Claim a checklist task before starting it | [claim-task](.agents/skills/claim-task/SKILL.md) |
 | Plan a multi-file refactor before implementation | [refactor-plan](.agents/skills/refactor-plan/SKILL.md) |
 | Repair imports, paths, or links after a file move | [repair-moved-file-references](.agents/skills/repair-moved-file-references/SKILL.md) |
 | Name, validate, or create a branch | [conventional-branch](.agents/skills/conventional-branch/SKILL.md) |
