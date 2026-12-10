@@ -50,7 +50,9 @@ reviewer finding against the code before keeping it.
 
 ## 3. Post one comment
 
-Post a single PR comment with the verified findings, most severe first. For each
+Post a single PR comment with the verified findings, most severe first. Mark a
+finding as a blocker only when a normal, documented run hits it; list misuse
+cases and nits as follow-ups. For each
 one give the file and line, what breaks, the evidence, and the smallest fix.
 Then list what you could not verify. Say plainly when you found nothing.
 

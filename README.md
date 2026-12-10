@@ -312,7 +312,9 @@ which only adds the `**Claimed by:**` line, is the one exception.
 Codex and Claude Code can work at the same time, with as many open PRs as
 needed. Each agent claims a task from the `tasks/` checklists with a
 `**Claimed by:**` line and a draft PR, so two agents never take the same task,
-and asks the other agent to review each PR before you merge. See
+and asks the other agent to review each PR before you merge. Only bugs a
+normal run would hit block a merge; edge cases that need misuse and nits go
+on the PR's follow-up list, and reviews stop after three rounds. See
 [Working with another agent](AGENTS.md#working-with-another-agent). Run the
 `claim-task` skill (`/claim-task` in Claude Code, `$claim-task` in Codex) to check for existing claims,
 add the claim line, push the branch, and open the draft PR in one step. Run
