@@ -396,7 +396,9 @@ source of truth, and [CLAUDE.md](CLAUDE.md) only imports it. Skills live in
 same folders for Claude Code. Reviewer agents are defined once in
 `.codex/agents/` and copied to `.claude/agents/` with
 `uv run --locked python scripts/sync_claude_agents.py`. The tests fail if the
-symlinks or reviewer copies drift.
+symlinks or reviewer copies drift. The `stock-vision-test-gap-reviewer` checks
+that each fix or new behavior has a test that would catch it, including a
+regression test shown failing before the fix.
 
 Claude Code also runs two edit hooks from `.claude/settings.json`. Before an
 edit, `scripts/claude_hooks.py guard` refuses changes to generated reviewers,
