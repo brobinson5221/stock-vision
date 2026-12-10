@@ -13,6 +13,7 @@ only imports `@AGENTS.md`. Put new rules here, not in `CLAUDE.md`.
 | Reviewer agents | `.codex/agents/<name>.toml` | Codex loads the TOML; `scripts/sync_claude_agents.py` generates `.claude/agents/<name>.md`. |
 | Instructions | `.agents/instructions/` | Both read the linked files from the tables below. |
 | Setup | `scripts/setup.sh` | Codex's local environment and Claude Code's cloud session-start hook both run it. |
+| MCP servers | `.mcp.json` and `.codex/config.toml` | Claude Code reads `.mcp.json`; Codex reads `.codex/config.toml` in a trusted project. Keep both lists the same. |
 | Edit hooks | `scripts/claude_hooks.py` | Claude Code only, from `.claude/settings.json`; pre-commit and CI keep enforcing the same rules for Codex. |
 
 When adding a skill, create a matching relative symlink in `.claude/skills/`.
@@ -258,6 +259,8 @@ supporting evidence, and verification gaps.
 Use Context7 MCP for library, framework, SDK, API, CLI, and cloud-service
 documentation, including setup, syntax, configuration, and library-specific bugs.
 Prefer Context7 over web search even for familiar APIs.
+The project MCP files also add the Vercel server for deployments, runtime logs,
+and errors behind the [hosted preview checks](README.md#review-a-hosted-preview).
 
 1. Call `resolve-library-id` first unless an exact `/org/project` ID is supplied.
 2. Select the most relevant reputable match, using a version-specific ID when

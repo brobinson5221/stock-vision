@@ -1,0 +1,8 @@
+# Project MCP servers for Codex. Keep in step with .mcp.json for Claude Code.
+# Codex applies this file only when the project is trusted.
+
+[mcp_servers.context7]
+url = "https://mcp.context7.com/mcp"
+
+[mcp_servers.vercel]
+url = "https://mcp.vercel.com"

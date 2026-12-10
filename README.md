@@ -424,8 +424,15 @@ compare against a named source snapshot, preserve local edits and required suppo
 files, review license/dependency changes, validate references and skill metadata,
 then submit focused commits through the normal PR workflow. No automatic sync.
 
-Guidance does not install or authenticate external tools. Context7 needs its MCP
-connection; use official documentation and disclose the fallback if unavailable.
+The repository lists two shared MCP servers: Context7 for library documentation
+and Vercel for deployments, runtime logs, and errors. Claude Code reads them from
+`.mcp.json` and asks you to approve them the first time. Codex reads
+`.codex/config.toml` once you trust the project. Vercel needs a one-time sign-in:
+run `/mcp` in Claude Code or `codex mcp login vercel`. Context7 works without a
+key at lower rate limits. The tooling tests fail if the two lists differ.
+
+Guidance does not install or authenticate external tools. If Context7 is
+unavailable, use official documentation and disclose the fallback.
 Web guidance uses bundled references first; its optional networked CLI is not
 installed by this repository. Verify skill availability in a fresh Codex or Claude Code session
 separately from file/link validation.
