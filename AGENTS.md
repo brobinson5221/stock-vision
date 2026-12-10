@@ -1,5 +1,26 @@
 # Agent instructions
 
+This file is the shared rulebook for every coding agent in this repository.
+Codex reads it directly, and Claude Code reads it through `CLAUDE.md`, which
+only imports `@AGENTS.md`. Put new rules here, not in `CLAUDE.md`.
+
+## Shared agent setup
+
+| What | Source of truth | How each tool finds it |
+| --- | --- | --- |
+| Rules | `AGENTS.md` | Codex reads it; `CLAUDE.md` imports it for Claude Code. |
+| Skills | `.agents/skills/<name>/SKILL.md` | Codex scans `.agents/skills`; `.claude/skills/<name>` is a symlink to the same folder. |
+| Reviewer agents | `.codex/agents/<name>.toml` | Codex loads the TOML; `scripts/sync_claude_agents.py` generates `.claude/agents/<name>.md`. |
+| Instructions | `.agents/instructions/` | Both read the linked files from the tables below. |
+| Setup | `scripts/setup.sh` | Codex's local environment and Claude Code's cloud session-start hook both run it. |
+
+When adding a skill, create a matching relative symlink in `.claude/skills/`.
+When changing a reviewer, edit its TOML file and run
+`uv run --locked python scripts/sync_claude_agents.py`.
+`tests/test_agent_tooling.py` fails when the symlinks or generated reviewers drift.
+Keep skill and instruction wording tool-neutral unless a step only applies to
+one tool, and then name the tool.
+
 ## Project context
 
 Read `README.md`, `pyproject.toml`, and `.github/workflows/` before making changes.
@@ -72,9 +93,12 @@ Keep npm's lockfile with frontend dependency changes.
 Keep Python tests in `tests/`. Create modules when the task introduces behavior.
 
 ```sh
-uv sync --locked
-uv run pre-commit install
+./scripts/setup.sh
 ```
+
+The script runs `uv sync --locked`, installs the pre-commit hooks, and runs
+`npm --prefix frontend ci` when Node.js 24 or newer is available. Change
+dependency setup in that script so every person and agent gets the same steps.
 
 Use `uv run` for project commands, `uv add PACKAGE` for runtime dependencies, and
 `uv add --dev PACKAGE` for development tools. Commit `pyproject.toml` and `uv.lock`
@@ -100,7 +124,8 @@ what ran and what could not be checked. Lint success is not a passing test suite
 
 ## Commits and pull requests
 
-Work on a `codex/<type>/<lowercase-kebab-description>` feature branch, preserve
+Work on a `<agent>/<type>/<lowercase-kebab-description>` feature branch, where
+`<agent>` is `codex` for Codex and `claude` for Claude Code. Preserve
 unrelated user edits, and submit changes through pull requests. Validate branch
 names with `uv run --locked python scripts/check_branch.py BRANCH`.
 Push, create PRs, and merge only within the user's authorization.
@@ -160,11 +185,12 @@ baseline and target exist. Record any verification blocker and follow the
 
 ## Review routing
 
-During a Codex review, invoke the matching project reviewer by name. Choose
+During a review in Codex or Claude Code, invoke the matching project reviewer
+by name. Choose
 by the changed behavior and the evidence needed. Use the collector reviewer
 for collector, scheduling, and log-checker changes. Add another reviewer
 only for a distinct verification question. Unrelated changes use regular
-review. Invocation happens during the Codex review.
+review. Invocation happens during the agent's review.
 
 | Changed behavior | Reviewer | Evidence to supply |
 | --- | --- | --- |

@@ -14,6 +14,7 @@ class BranchTests(unittest.TestCase):
             "codex/chore/project-identity",
             "codex/feat/sample-screener",
             "codex/fix/bug-2",
+            "claude/docs/share-agent-guidelines",
         ):
             with self.subTest(branch=branch):
                 self.assertTrue(is_valid_branch(branch))
@@ -23,6 +24,9 @@ class BranchTests(unittest.TestCase):
             "main",
             "feat/screener",
             "codex/unknown/screener",
+            "claude/project-thread-s1dbr0",
+            "copilot/feat/screener",
+            "Claude/feat/screener",
             "codex/feat/",
             "codex/feat/Uppercase",
             "codex/feat/under_score",

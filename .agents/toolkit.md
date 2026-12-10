@@ -258,6 +258,15 @@ Automatic discovery, implicit selection, and behavior in a fresh Codex session
 remain untested. Verify those in a fresh session for this checkout before
 claiming them; direct entrypoint links remain available for explicit use.
 
+## Claude Code access
+
+Claude Code reads the same packages through relative symlinks in
+`.claude/skills/<name>` that point to `.agents/skills/<name>`. Add a link with
+each new skill; `tests/test_agent_tooling.py` checks that every package has one.
+On December 10, 2026, a Claude Code session in this checkout listed all 16
+project skills through these links. Edit the package in `.agents/skills/`;
+never copy it into `.claude/`.
+
 Updates remain manual: identify the source snapshot, compare its changes and
 license/dependencies, preserve local adaptations and support files, validate
 metadata/links and matching-task behavior, then submit a focused PR. No global

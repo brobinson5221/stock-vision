@@ -143,28 +143,30 @@ Node.js 24 with npm. From a terminal:
 ```sh
 git clone https://github.com/brobinson5221/stock-vision.git
 cd stock-vision
-uv sync --locked
-npm --prefix frontend ci
+./scripts/setup.sh
 ```
 
-uv follows the Python 3.15 pin in [.python-version](.python-version) and installs
-development tools into `.venv`. If you plan to commit changes, run
-`uv run --locked pre-commit install` in each checkout to enable the pre-commit
-and commit-message hooks.
+[scripts/setup.sh](scripts/setup.sh) runs `uv sync --locked`, installs the
+pre-commit and commit-message hooks, and runs `npm --prefix frontend ci` when
+Node.js 24 or newer is available. uv follows the Python 3.15 pin in
+[.python-version](.python-version) and installs development tools into `.venv`.
+The Codex app's local environment and Claude Code cloud sessions run the same
+script, so every checkout gets the same locked versions.
 
 ## Development loop
 
 For frontend design work, [PRODUCT.md](PRODUCT.md) describes the screener's
 purpose, data limits, and open product decisions. Impeccable defaults to a
 code-first workflow. Its optional Live mode targets the local frontend entry
-point. Codex hook registration and trust are local setup steps.
+point. Agent hook registration and trust are local setup steps.
 
 The [agent toolkit](.agents/toolkit.md) includes project copies of Archify and
 Archify PR, plus skills for interactive browser debugging, Dependabot, refactor
 planning, and repairing references after file moves.
 
-Start a branch from updated `main` using `codex/<type>/<description>`, for example
-`codex/feat/sample-screener`. Descriptions use lowercase letters and digits
+Start a branch from updated `main` using `<agent>/<type>/<description>`, where
+`<agent>` is `codex` or `claude`, for example `codex/feat/sample-screener` or
+`claude/docs/share-agent-guidelines`. Descriptions use lowercase letters and digits
 separated by single hyphens. Allowed types are `feat`, `fix`, `docs`, `style`,
 `refactor`, `perf`, `test`, `build`, `ci`, `chore`, and `revert`.
 
@@ -382,12 +384,20 @@ uv run --locked cz check --rev-range origin/main..HEAD
 
 ## Repository agent guidance
 
+Codex and Claude Code share one set of rules. [AGENTS.md](AGENTS.md) is the
+source of truth, and [CLAUDE.md](CLAUDE.md) only imports it. Skills live in
+`.agents/skills/`, which Codex scans; `.claude/skills/` holds symlinks to the
+same folders for Claude Code. Reviewer agents are defined once in
+`.codex/agents/` and copied to `.claude/agents/` with
+`uv run --locked python scripts/sync_claude_agents.py`. The tests fail if the
+symlinks or reviewer copies drift.
+
 [AGENTS.md](AGENTS.md) routes tasks to the checked-in skills and instructions in
 `.agents/`; matching guidance can be read directly from those repository-relative
 links without personal global copies. Use only the files relevant to the task.
 See the [review routing](AGENTS.md#review-routing) and
 [collector handoff](tasks/provider-experiments.md#hand-off-a-collector-review)
-for when Codex invokes the offline collector reviewer during a PR review.
+for when Codex or Claude Code invokes the offline collector reviewer during a PR review.
 
 The [toolkit inventory](.agents/toolkit.md) records source snapshots, licenses,
 adaptations, prerequisites, and verification limits. Updates are deliberate:
@@ -398,5 +408,5 @@ then submit focused commits through the normal PR workflow. No automatic sync.
 Guidance does not install or authenticate external tools. Context7 needs its MCP
 connection; use official documentation and disclose the fallback if unavailable.
 Web guidance uses bundled references first; its optional networked CLI is not
-installed by this repository. Verify skill availability in a fresh Codex session
+installed by this repository. Verify skill availability in a fresh Codex or Claude Code session
 separately from file/link validation.

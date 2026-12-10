@@ -1,0 +1,46 @@
+# ruff: noqa: INP001, PT009 -- Standard-library unittest; no test package required.
+"""Keep Codex and Claude Code reading the same guidelines, skills, and reviewers."""
+
+import unittest
+from pathlib import Path
+from runpy import run_path
+
+ROOT = Path(__file__).resolve().parents[1]
+sync = run_path(str(ROOT / "scripts/sync_claude_agents.py"))
+
+
+class SharedGuidelinesTests(unittest.TestCase):
+    def test_claude_md_imports_agents_md(self):
+        self.assertEqual((ROOT / "CLAUDE.md").read_text(encoding="utf-8").strip(), "@AGENTS.md")
+
+    def test_every_skill_is_linked_for_claude(self):
+        shared = sorted(path.name for path in (ROOT / ".agents/skills").iterdir() if path.is_dir())
+        linked = sorted(path.name for path in (ROOT / ".claude/skills").iterdir())
+        self.assertEqual(linked, shared)
+        for name in shared:
+            with self.subTest(skill=name):
+                link = ROOT / ".claude/skills" / name
+                self.assertTrue(link.is_symlink())
+                self.assertEqual(link.resolve(), (ROOT / ".agents/skills" / name).resolve())
+
+    def test_skills_have_required_frontmatter(self):
+        for skill in sorted((ROOT / ".agents/skills").glob("*/SKILL.md")):
+            with self.subTest(skill=skill.parent.name):
+                lines = skill.read_text(encoding="utf-8").splitlines()
+                self.assertEqual(lines[0], "---")
+                header = lines[1 : lines.index("---", 1)]
+                self.assertTrue(any(line.startswith("name:") for line in header))
+                self.assertTrue(any(line.startswith("description:") for line in header))
+
+    def test_claude_reviewers_match_codex_reviewers(self):
+        expected = sync["expected_files"]()
+        self.assertTrue(expected)
+        actual = {
+            path.name: path.read_text(encoding="utf-8")
+            for path in (ROOT / ".claude/agents").glob("*.md")
+        }
+        self.assertEqual(actual, expected, "Run scripts/sync_claude_agents.py")
+
+    def test_claude_reviewers_are_read_only(self):
+        for text in sync["expected_files"]().values():
+            self.assertIn("\ntools: Read, Grep, Glob\n", text)

@@ -4,5 +4,4 @@ name = "stock-vision"
 
 [setup]
 script = '''
-uv sync --locked
-uv run --locked pre-commit install'''
+./scripts/setup.sh'''
