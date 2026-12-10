@@ -63,6 +63,12 @@ everything the other agent needs lives in the repository and on GitHub.
    findings as a PR comment, because both agents push under the owner's GitHub
    account and cannot approve. The author fixes or answers each finding. The
    [cross-review](.agents/skills/cross-review/SKILL.md) skill walks through this step.
+   Only a blocker holds up a merge: a bug that a normal, documented run hits,
+   such as wrong or stale results, lost data, a security hole, or broken
+   tests or CI. A finding that needs misuse or hand-edited files, and any nit,
+   goes on the PR's follow-up list. Use an adversarial review for the plan
+   and a normal review for the code, and stop after two review rounds; then
+   ask the owner before starting another.
 7. **Hand off in writing.** To pass a task to the other agent, push all work,
    write its status and next step in the task file, and comment on the PR. The
    owner squash-merges; after a merge, both agents start new work from updated
