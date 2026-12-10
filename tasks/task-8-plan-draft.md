@@ -1,4 +1,6 @@
-# Task 8 plan: private real-price screener (v1, 2026-12-10)
+# Task 8 plan: private real-price screener (v2, 2026-12-10)
+
+v2 applies the one-round self-review in [reviews.md](reviews.md) (Codex had no usage left).
 
 Scope: `tasks/intraday-pilot-todo.md` Task 8. Publish validated S&P 500 sweeps
 privately and show them in the screener. The public Hostless demo and Vercel
@@ -72,17 +74,30 @@ file that pytest and the frontend tests both run.
   latest row, every close positive and finite or null, bar_end <= cutoff and
   on the session date, symbol count and checksum equal to the payload header),
   inserts in one statement, and deletes rows older than 7 calendar days.
-  A failed check raises and inserts nothing.
+  A failed check raises and inserts nothing. It sets a fixed `search_path`,
+  is owned by a non-login role, and `EXECUTE` is revoked from `PUBLIC`,
+  `anon` and `authenticated` (Postgres grants it to everyone by default).
+  The function lives in `private_prices`, which is not exposed through the
+  Data API, so it cannot be called over REST.
 - Roles: `stock_vision_writer` (login, EXECUTE on that function only, no table
   grants); Supabase `authenticated` gets SELECT on a view
-  `public.latest_private_snapshot` (latest row by cutoff) and on `reference`,
-  both behind RLS / `security_invoker` with a policy
-  `auth.uid() = '<Ben's user id>'`. `anon` gets nothing.
+  `public.latest_private_snapshot` (latest row by cutoff) and
+  `public.private_reference`, both `security_invoker` views. Because the views
+  run as the caller, `authenticated` also gets `USAGE` on `private_prices` and
+  `SELECT` on the two tables, and RLS on both tables allows only
+  `auth.uid() = '<Ben's user id>'` with MFA (`aal2`). `anon` gets no schema
+  usage, no grants and no policy. A test asserts every path (view, table,
+  function) for `anon` and for a second `authenticated` user.
 
 ### 2. Collector publishing (worker, after a sweep passes)
 
-- `sweep()` keeps the parsed bars in memory. When `measure()` returns
-  `passed` (and not timeout), call `publish(bars, report, session)` once.
+- `sweep()` keeps the parsed bars in memory. After the runner has applied
+  its final status (including the timeout override in `run_session` and
+  `run_pilot`), call `publish(bars, report, session)` once if that final
+  status is `passed`.
+- Use the same Supabase host type the December 10 probe proved from Hostless
+  (record it in the runbook); do not switch between direct and pooler hosts
+  without a new probe.
 - Publish only `passed` sweeps. A low-coverage, timeout, throttled or invalid
   sweep publishes nothing, so the last good row stays.
 - The writer connects with `psycopg` (added to the locked `collector` group)
@@ -101,7 +116,7 @@ file that pytest and the frontend tests both run.
 ### 3. Sign-in (simplest for one owner)
 
 - Supabase Auth, email and password. Ben creates his own user in the Supabase
-  dashboard; public sign-ups are turned off. Optional TOTP MFA later.
+  dashboard; public sign-ups are turned off. Ben turns on TOTP MFA (free); the RLS policy requires `aal2`, since anyone can reach the sign-in form.
 - The private page shows a sign-in form when there is no session and a
   sign-out button when there is. Sessions persist in the browser via
   `@supabase/supabase-js` defaults.
@@ -128,8 +143,12 @@ file that pytest and the frontend tests both run.
 - Header: "Data source: Public.com 1-minute bars (private). As of <cutoff,
   Eastern time>." plus "Published <published_at>".
 - Live session: stale warning when now - cutoff > 10 minutes (two missed
-  sweeps). After `session_close`: "Closing snapshot for <date>", no stale alarm.
-  Weekends and holidays show the last closing snapshot the same way.
+  sweeps). After `session_close`, a snapshot whose cutoff is within 5 minutes
+  of `session_close` shows "Closing snapshot for <weekday, date>" with no
+  stale alarm. A snapshot that ended earlier shows a warning:
+  "Collection stopped at <time> on <date>; prices are not the close."
+  The session date is always shown, so Friday's close on Monday morning reads
+  as Friday's. Weekends and holidays show the last closing snapshot the same way.
 - Per row: price shows its own bar end time in a tooltip and accessible text.
   A bar older than 5 minutes before the cutoff is marked "older bar"; a null
   close shows "No price" and sorts last; price filters exclude it.
@@ -147,7 +166,8 @@ file that pytest and the frontend tests both run.
   and the sweep result is unchanged, DSN unset means no publish, log checker
   counts.
 - SQL: a migration test against a throwaway local Postgres in CI (service
-  container) covering the function's checks, rejection of an older cutoff,
+  container, with a small stub of Supabase's `auth.uid()`/`auth.jwt()` and the
+  `anon`/`authenticated` roles, kept in the test folder) covering the function's checks, rejection of an older cutoff, `EXECUTE` denied to `PUBLIC`,
   7-day pruning, writer cannot SELECT or INSERT directly, `anon` reads nothing,
   a non-owner `authenticated` id reads nothing.
 - Frontend: shared browse cases (JSON) run against `service.py` in pytest and
