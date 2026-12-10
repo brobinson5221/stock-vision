@@ -119,6 +119,11 @@ Check the [rollout prerequisites](tasks/intraday-pilot-plan.md#hosted-sp-500-ref
 against the current account plan before provisioning storage.
 Keep a candidate feed's publication or check timestamp separate from index
 membership's effective trading session.
+Refresh with `--session` and a dated `--changes` notice so announced
+additions stay out of the list until their effective session. Treat exit
+code 3 (`stale_fallback`) as degraded membership, never as a clean list. Keep
+a session-managed list away from the dateless command, and pair each
+`--record` snapshot with separate evidence of the upstream check.
 Use the private storage test as database evidence. Verify the worker's own
 restricted connection and restart recovery before switching collection.
 Use `Dockerfile.storage-probe` only for the synthetic connectivity test.

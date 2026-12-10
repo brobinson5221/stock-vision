@@ -98,7 +98,10 @@ Use the [fixed-session trial steps](tasks/provider-experiments.md#run-the-separa
 to validate the hosted setting and run the 503-symbol coverage check.
 The [December 9 trial](tasks/provider-experiments.md#december-9-2026-sp-500-trial)
 passed 76 of 77 sweeps. The [offline membership refresh](tasks/provider-experiments.md#verify-an-sp-500-membership-refresh-offline)
-validates a dated export and retains the last verified list on failure. Hosted
+validates a dated export and retains the last verified list on failure. Its
+session mode holds announced index changes until their effective session,
+flags a stale saved list with exit code 3, and records before-and-after
+snapshots without saving them. Hosted
 pre-market verification comes before recurring S&P 500 collection. The
 [rollout prerequisites](tasks/intraday-pilot-plan.md#hosted-sp-500-refresh-prerequisites)
 record the DataHub comparison, the worker disk size check, and the private
