@@ -19,7 +19,8 @@ only imports `@AGENTS.md`. Put new rules here, not in `CLAUDE.md`.
 When adding a skill, create a matching relative symlink in `.claude/skills/`.
 When changing a reviewer, edit its TOML file and run
 `uv run --locked python scripts/sync_claude_agents.py`.
-`tests/test_agent_tooling.py` fails when the symlinks or generated reviewers drift.
+`tests/test_agent_tooling.py` fails when the symlinks or generated reviewers drift,
+or when a reviewer is missing from the review routing or the cross-review skill.
 In both tools, the `guard` hook blocks hand edits to generated reviewers,
 lockfiles, `.env` files, private collector output, and vendored Archify sources,
 and the `tidy` hook runs Ruff or ESLint on each edited file. It reports unused

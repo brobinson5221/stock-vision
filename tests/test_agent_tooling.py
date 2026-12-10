@@ -47,6 +47,19 @@ class SharedGuidelinesTests(unittest.TestCase):
         for text in sync["expected_files"]().values():
             self.assertIn("\ntools: Read, Grep, Glob\n", text)
 
+    def test_every_reviewer_is_routed(self):
+        routing = {
+            "AGENTS.md": (ROOT / "AGENTS.md").read_text(encoding="utf-8"),
+            "cross-review": (ROOT / ".agents/skills/cross-review/SKILL.md").read_text(
+                encoding="utf-8",
+            ),
+        }
+        for source in sorted((ROOT / ".codex/agents").glob("*.toml")):
+            name = tomllib.loads(source.read_text(encoding="utf-8"))["name"]
+            for where, text in routing.items():
+                with self.subTest(reviewer=name, routing=where):
+                    self.assertIn(f"| `{name}` |", text)
+
     def test_codex_and_claude_share_mcp_servers(self):
         claude = json.loads((ROOT / ".mcp.json").read_text(encoding="utf-8"))["mcpServers"]
         codex = tomllib.loads((ROOT / ".codex/config.toml").read_text(encoding="utf-8"))
