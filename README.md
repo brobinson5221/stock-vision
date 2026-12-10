@@ -103,8 +103,12 @@ session mode holds announced index changes until their effective session,
 remembers every announced change in a history file beside the list and
 refuses to run without it or for a weekend session,
 flags a stale saved list with exit code 3, and records before-and-after
-snapshots without saving them. Hosted
-pre-market verification comes before recurring S&P 500 collection. The
+snapshots without saving them. Recurring collection can also run on the
+S&P 500 with `--recurring --stay-alive @sp500`: each morning it applies the
+announced changes in a private setting on their effective date and checks the
+result against a checksum pinned in the code, so the December 21 change
+switches lists by itself. See the
+[S&P 500 recurring runbook](tasks/provider-experiments.md#run-recurring-sp-500-collection). The
 [rollout prerequisites](tasks/intraday-pilot-plan.md#hosted-sp-500-refresh-prerequisites)
 record the DataHub comparison, the worker disk size check, and the private
 storage test. The [hosted storage probe](tasks/provider-experiments.md#verify-the-hosted-membership-storage-probe)

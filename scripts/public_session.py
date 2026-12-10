@@ -9,7 +9,7 @@ import signal
 import subprocess
 import sys
 from collections import Counter
-from datetime import UTC, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from hashlib import sha256
 from os import getenv
 from pathlib import Path
@@ -41,8 +41,15 @@ SP500_ENV = "STOCK_VISION_SP500_SYMBOLS"
 SP500_SOURCE_DATE = "2026-12-07"
 SP500_SIZE = 503
 SP500_SHA256 = "881b86cad7a1d67a7372c5203ae7fb937f3223b30db0f20f007a48e7750f68b7"
+SP500_CHANGES_ENV = "STOCK_VISION_SP500_CHANGES"
+# Checksum of the whole list from each announced index change's effective session on.
+# Add a pin here and the change to the private setting together for each S&P DJI notice.
+SP500_CHANGE_PINS = {
+    "2026-12-21": "adcf3eea961f7b2644b7d836d2add9fbe6f4a573c8ddc65adfb55c21e0a1f06e",
+}
 HOSTED_UNIVERSES = ("@pilot", "@sp500")
 IJR_TICKER = re.compile(r"[A-Z0-9]+(?:[ .-][A-Z0-9]+)?")
+INDEX_TICKER = re.compile(r"[A-Z0-9]+(?:-[A-Z0-9]+)?")
 
 
 def now():
@@ -98,30 +105,89 @@ def prepare_ijr(holdings):
     return 0
 
 
-def load_pilot_manifest(selector="@pilot"):
+def eastern_today():
+    return now().astimezone(ZoneInfo("America/New_York")).date()
+
+
+def apply_sp500_changes(symbols, changes_text, day):
+    """Apply the private notice's changes that are effective by ``day``; reject malformed ones."""
+    changes = json.loads(changes_text) if changes_text else []
+    if not isinstance(changes, list):
+        message = "Invalid S&P 500 changes."
+        raise TypeError(message)
+    members = set(symbols)
+    applied = False
+    for change in sorted(changes, key=lambda item: str(item.get("effective_session", ""))):
+        if not isinstance(change, dict) or change.keys() != {"effective_session", "add", "remove"}:
+            message = "Invalid S&P 500 change."
+            raise ValueError(message)
+        effective = date.fromisoformat(change["effective_session"])
+        add, remove = change["add"], change["remove"]
+        tickers = [*add, *remove] if isinstance(add, list) and isinstance(remove, list) else None
+        if (
+            not tickers
+            or not all(
+                isinstance(ticker, str) and INDEX_TICKER.fullmatch(ticker) for ticker in tickers
+            )
+            or len(set(tickers)) != len(tickers)
+        ):
+            message = "Invalid S&P 500 change tickers."
+            raise ValueError(message)
+        if effective > day:
+            continue
+        if members & set(add) or not set(remove) <= members:
+            message = "The S&P 500 change does not fit the list."
+            raise ValueError(message)
+        members = (members - set(remove)) | set(add)
+        applied = True
+    # Pinned lists are alphabetized; an untouched base keeps its own pinned order.
+    return sorted(members) if applied else list(symbols)
+
+
+def load_pilot_manifest(selector="@pilot", day=None):
     if selector == "@sp500":
-        setting, source_date, expected_size, expected_hash = (
-            SP500_ENV,
-            SP500_SOURCE_DATE,
-            SP500_SIZE,
-            SP500_SHA256,
-        )
-    else:
-        setting, source_date, expected_size, expected_hash = (
-            PILOT_ENV,
-            PILOT_SOURCE_DATE,
-            UNIVERSE_SIZE,
-            PILOT_SHA256,
-        )
-    value = getenv(setting)
+        return load_sp500_manifest(day or eastern_today())
+    value = getenv(PILOT_ENV)
     symbols = value.split(",") if value else []
     manifest = pilot_manifest(symbols)
     passed = (
-        len(symbols) == len(set(symbols)) == expected_size
-        and sha256(manifest).hexdigest() == expected_hash
+        len(symbols) == len(set(symbols)) == UNIVERSE_SIZE
+        and sha256(manifest).hexdigest() == PILOT_SHA256
     )
-    emit({"source_date": source_date, "symbol_count": len(symbols), "passed": passed})
+    emit({"source_date": PILOT_SOURCE_DATE, "symbol_count": len(symbols), "passed": passed})
     return manifest if passed else None
+
+
+def load_sp500_manifest(day):
+    """Rebuild the session's list from the pinned base and the dated private changes."""
+    pins = {SP500_SOURCE_DATE: SP500_SHA256, **SP500_CHANGE_PINS}
+    # Sessions before the base list's date use the base list, as the fixed trial did.
+    source_date = max(
+        (pinned for pinned in pins if pinned <= day.isoformat()),
+        default=SP500_SOURCE_DATE,
+    )
+    value = getenv(SP500_ENV)
+    base = value.split(",") if value else []
+    symbols = []
+    passed = False
+    if (
+        len(base) == len(set(base)) == SP500_SIZE
+        and sha256(pilot_manifest(base)).hexdigest() == SP500_SHA256
+    ):
+        try:
+            symbols = apply_sp500_changes(base, getenv(SP500_CHANGES_ENV), day)
+        except AttributeError, TypeError, ValueError:
+            symbols = []
+        passed = bool(symbols) and sha256(pilot_manifest(symbols)).hexdigest() == pins[source_date]
+    emit(
+        {
+            "source_date": source_date,
+            "session": day.isoformat(),
+            "symbol_count": len(symbols) if passed else len(base),
+            "passed": passed,
+        },
+    )
+    return pilot_manifest(symbols) if passed else None
 
 
 def wait_for_shutdown(status):
@@ -245,7 +311,7 @@ def market_session(day, eastern):
     )
 
 
-def run_market_days(path, manifest):
+def run_market_days(path, manifest, selector="@pilot"):
     eastern = ZoneInfo("America/New_York")
     while True:
         current = now()
@@ -258,7 +324,11 @@ def run_market_days(path, manifest):
             emit({"date": day.isoformat(), "status": "market_closed"})
         elif current >= session[0] + INTERVAL:
             emit({"date": day.isoformat(), "status": "start_window_missed"})
+        elif selector == "@sp500" and (manifest := load_pilot_manifest(selector, day)) is None:
+            # Announced changes take effect by date; never sweep a list that misses its pin.
+            emit({"date": day.isoformat(), "status": "universe_invalid"})
         else:
+            path.write_bytes(manifest)
             run_pilot(path, manifest, *session, single_sweep=False)
 
         next_day = datetime.combine(day + timedelta(days=1), time(), eastern).astimezone(UTC)
@@ -266,14 +336,14 @@ def run_market_days(path, manifest):
             sleep(min(delay, 60))
 
 
-def run_recurring():
-    manifest = load_pilot_manifest()
+def run_recurring(selector="@pilot"):
+    manifest = load_pilot_manifest(selector)
     if manifest is None:
         return 1
     with TemporaryDirectory() as directory:
         path = Path(directory) / "symbols.txt"
         path.write_bytes(manifest)
-        return run_market_days(path, manifest)
+        return run_market_days(path, manifest, selector)
 
 
 def parse_args():
@@ -303,7 +373,7 @@ def parse_args():
     parser.add_argument(
         "symbols",
         nargs="?",
-        help="Local ticker file, @pilot for IJR, or @sp500 for the one-time trial",
+        help="Local ticker file, @pilot for IJR, or @sp500 for the dated S&P 500 list",
     )
     parser.add_argument(
         "open",
@@ -326,8 +396,10 @@ def parse_args():
         args.symbols not in (None, *HOSTED_UNIVERSES) or args.open or args.close
     ):
         parser.error("--validate-universe accepts @pilot or @sp500 without session dates.")
-    if args.recurring and (args.symbols != "@pilot" or args.open or args.close):
-        parser.error("Recurring collection requires @pilot and no explicit session dates.")
+    if args.recurring and (args.symbols not in HOSTED_UNIVERSES or args.open or args.close):
+        parser.error(
+            "Recurring collection requires @pilot or @sp500 and no explicit session dates.",
+        )
     return parser, args
 
 
@@ -336,7 +408,7 @@ def main():
     if args.prepare_ijr:
         return prepare_ijr(args.prepare_ijr)
     if args.recurring:
-        status = run_recurring()
+        status = run_recurring(args.symbols)
     elif args.validate_universe:
         status = int(load_pilot_manifest(args.symbols or "@pilot") is None)
     else:
@@ -374,7 +446,7 @@ def run_live(parser, args):
             emit({"date": opened.date().isoformat(), "status": "start_window_missed"})
             return 1
     if args.symbols in HOSTED_UNIVERSES:
-        manifest = load_pilot_manifest(args.symbols)
+        manifest = load_pilot_manifest(args.symbols, opened.date())
         if manifest is None:
             return 1
         with TemporaryDirectory() as directory:

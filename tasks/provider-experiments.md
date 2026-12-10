@@ -115,6 +115,46 @@ covers 2026 through 2028. Refresh it before 2029 or after a published
 schedule change. Pause the worker for an unscheduled market closure. The
 worker logs `calendar_unavailable` and makes no calls outside covered years.
 
+## Run recurring S&P 500 collection
+
+Recurring `@sp500` uses the pinned December 7 list already in the private
+`STOCK_VISION_SP500_SYMBOLS` setting (503 symbols, SHA-256 `881b86ca…68b7`).
+Put the announced index changes in a second private setting,
+`STOCK_VISION_SP500_CHANGES`, as one JSON line. For the December 21
+rebalance announced by S&P DJI on December 4:
+
+```json
+[{"effective_session": "2026-12-21", "add": ["LNG", "ROIV"], "remove": ["ARE", "MOS"]}]
+```
+
+Each session, the runner applies every change dated on or before that session
+and checks the sorted result against `SP500_CHANGE_PINS` in
+`scripts/public_session.py` (December 21: SHA-256 `adcf3eea…1f06e`). A future
+change without a pin is ignored until its date. A missing, malformed, or
+unpinned effective change, an addition already in the list, or a removal not
+in it makes that session log `universe_invalid` and skip collection with no
+Public calls. The fresh-bar threshold is 95% of the list, 478 of 503.
+
+After the regular IJR summary on a trading day, add the changes setting,
+deploy the revision, and check it without Public calls:
+
+```sh
+/app/.venv/bin/python /app/scripts/public_session.py --validate-universe --stay-alive @sp500
+```
+
+Expect `passed: true`, 503 symbols, and the source date that applies to today.
+Then switch the command to:
+
+```sh
+/app/.venv/bin/python /app/scripts/public_session.py --recurring --stay-alive @sp500
+```
+
+On the next session, confirm the opening record's `universe_sha256` matches
+the expected list and the summary passes. To roll back, restore
+`--recurring --stay-alive @pilot`; its setting stays in place. For each later
+S&P DJI change, merge a PR that adds the pin, update the private setting, and
+redeploy before the effective session.
+
 ## Prepare the S&P 500 trial manifest
 
 Use a saved copy of the [IVV holdings CSV](https://www.ishares.com/us/products/239726/ishares-core-s-p-500-etf/latest-holdings.csv)

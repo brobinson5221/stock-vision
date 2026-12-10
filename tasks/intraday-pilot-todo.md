@@ -216,6 +216,12 @@ data into the private screener.
   session, flag a stale saved list, and add a record mode for candidate
   snapshots, verified offline in [PR #80](https://github.com/brobinson5221/stock-vision/pull/80).
   Codex reviewed the plan twice before the build.
+- [x] Run recurring collection on the dated S&P 500 list: pinned base, announced
+  changes in a private setting, and a checksum pin per effective session,
+  verified offline in [PR #83](https://github.com/brobinson5221/stock-vision/pull/83).
+  This replaces the DataHub and storage rollout for now.
+- [ ] Switch the hosted worker to `--recurring --stay-alive @sp500` after a
+  `--validate-universe` check, and confirm the first S&P 500 session.
 - [ ] Record the Friday-close and Monday pre-open candidate snapshots for
   the official December 21 changes. Confirm the changes by the effective
   open and keep future membership out of the active collector list until
