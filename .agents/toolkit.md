@@ -34,6 +34,12 @@ and licenses were retained.
 | `refactor-plan` | Awesome Copilot adaptation with the upstream revision and MIT license recorded in the package. |
 | `repair-moved-file-references` | Original skill created for this project's maintainer in November 2026 and first installed as a global Codex skill. The project copy is distributed under the [repository's MIT license](../LICENSE). The copied `SKILL.md` has SHA-256 `d4403772bde922b2ab9ca9819a9d49f810aed678a74a752849c4797508394ca3`. |
 
+## Reviewer agents
+
+| Reviewer | Provenance and local notes |
+| --- | --- |
+| `stock-vision-security-reviewer` | Adapted from `categories/04-quality-security/security-auditor.md` in [VoltAgent/awesome-claude-code-subagents](https://github.com/VoltAgent/awesome-claude-code-subagents) at commit `7c82e7b00839e54799b32dd04d26f3f25928c0ae`, MIT License, Copyright (c) 2025 VoltAgent. The upstream file is a generic compliance audit with a context-manager protocol and sample metrics; only its role, read-only tools, and severity-ranked findings were kept. The checks are rewritten for this repository and use the shared reviewer format in `.codex/agents/`. The upstream agents are community-written and unaudited, so review any future update by hand. |
+
 ## Existing packages: preserve
 
 All four live under `skills/` relative to this file. No replacements are planned.

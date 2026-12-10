@@ -45,6 +45,7 @@ question the diff raises:
 | `frontend/src/` keyboard, focus, labels, announcements | `stock-vision-accessibility-reviewer` |
 | README runbooks, `tasks/` setup or recovery steps | `stock-vision-documentation-reviewer` |
 | A fix or new behavior in `src/`, `scripts/`, or `frontend/src/` | `stock-vision-test-gap-reviewer` |
+| Secrets or credential handling, `frontend/vercel.json`, `Dockerfile*`, `.github/workflows/`, auth, or dependency manifests and lockfiles | `stock-vision-security-reviewer` |
 
 Give each reviewer a clean context, one question, and the redacted evidence it
 asks for. Run the commands, tests, and browser checks yourself, and verify each
