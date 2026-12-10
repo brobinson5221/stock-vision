@@ -205,6 +205,8 @@ hosted environment remains open.
 Before every commit, review the staged diff and update both `AGENTS.md` and
 `README.md` in the same commit. Record the change in the relevant sections of
 each file so agent guidance and user instructions match the committed work.
+A claim commit that only adds or removes a `**Claimed by:**` line is exempt;
+reviewers should not flag it.
 
 Every implementation plan must identify commit checkpoints and PR boundaries.
 Commit each independently verifiable slice when it passes its checks. Keep a
