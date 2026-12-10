@@ -58,7 +58,8 @@ everything the other agent needs lives in the repository and on GitHub.
    Codex reviews `claude/` PRs and Claude Code reviews `codex/` PRs. Use
    `ponytail-review` and the [review routing](#review-routing), then post the
    findings as a PR comment, because both agents push under the owner's GitHub
-   account and cannot approve. The author fixes or answers each finding.
+   account and cannot approve. The author fixes or answers each finding. The
+   [cross-review](.agents/skills/cross-review/SKILL.md) skill walks through this step.
 7. **Hand off in writing.** To pass a task to the other agent, push all work,
    write its status and next step in the task file, and comment on the PR. The
    owner squash-merges; after a merge, both agents start new work from updated
@@ -305,6 +306,7 @@ authorization. Global copies are not required.
 | Name, validate, or create a branch | [conventional-branch](.agents/skills/conventional-branch/SKILL.md) |
 | Write a commit message | [commit-message-storyteller](.agents/skills/commit-message-storyteller/SKILL.md) |
 | Review code/configuration changes | [ponytail-review](.agents/skills/ponytail-review/SKILL.md) |
+| Review the other agent's PR before the owner merges | [cross-review](.agents/skills/cross-review/SKILL.md) |
 | Prepare a PR body or submission | [pr](.agents/skills/pr/SKILL.md), [create-pr](.agents/skills/create-pr/SKILL.md) |
 | Build or modify frontend UI | [frontend-ui-engineering](.agents/skills/frontend-ui-engineering/SKILL.md) |
 | Browser HTML/CSS/JavaScript behavior | [modern-web-guidance](.agents/skills/modern-web-guidance/SKILL.md); use bundled guides first |

@@ -1,0 +1,63 @@
+---
+name: cross-review
+description: Review the other coding agent's pull request before the owner merges it, choosing project reviewers from the changed paths and posting the findings as one PR comment. Use when asked to cross-review, review the Codex PR, or review the Claude PR.
+disable-model-invocation: true
+---
+
+# Cross-review a pull request
+
+This is step 6 of [Working with another agent](../../../AGENTS.md#working-with-another-agent):
+Codex reviews `claude/` PRs and Claude Code reviews `codex/` PRs. Both agents
+push under the owner's GitHub account and cannot approve, so the review is a
+PR comment. `disable-model-invocation` keeps Claude Code from posting on its
+own; Codex ignores that field.
+
+## 1. Load the PR
+
+Use the PR number the user gave. Otherwise list open PRs from the other agent's
+prefix and ask which one when there is more than one.
+
+```sh
+gh api 'repos/{owner}/{repo}/pulls?state=open&per_page=100' --jq '.[] | "\(.number) \(.head.ref) \(.title)"'
+git fetch origin main <head-branch>
+git diff origin/main...origin/<head-branch> --stat
+```
+
+Read the PR body, the task it names in `tasks/`, and earlier review comments.
+Review the head branch without pushing to it.
+
+## 2. Route by changed paths
+
+Always run the [ponytail-review](../ponytail-review/SKILL.md) skill on the
+scoped diff. Then add a project reviewer from the
+[review routing](../../../AGENTS.md#review-routing) table only for a distinct
+question the diff raises:
+
+| Changed paths | Reviewer |
+| --- | --- |
+| `scripts/public_session.py`, `scripts/check_collector_log.py`, collector scheduling | `stock-vision-collector-reviewer` |
+| Ticker manifests, `scripts/prepare_sp500.py`, `scripts/refresh_sp500.py`, bar freshness | `stock-vision-market-data-reviewer` |
+| Snapshot writes, retention, or recovery | `stock-vision-data-engineering-reviewer` |
+| `src/stock_vision/main.py`, routes, source boundaries, authentication | `stock-vision-architecture-reviewer` |
+| `frontend/src/` keyboard, focus, labels, announcements | `stock-vision-accessibility-reviewer` |
+| README runbooks, `tasks/` setup or recovery steps | `stock-vision-documentation-reviewer` |
+| A fix or new behavior in `src/`, `scripts/`, or `frontend/src/` | `stock-vision-test-gap-reviewer` |
+
+Give each reviewer a clean context, one question, and the redacted evidence it
+asks for. Run the commands, tests, and browser checks yourself, and verify each
+reviewer finding against the code before keeping it.
+
+## 3. Post one comment
+
+Post a single PR comment with the verified findings, most severe first. For each
+one give the file and line, what breaks, the evidence, and the smallest fix.
+Then list what you could not verify. Say plainly when you found nothing.
+
+```sh
+gh api repos/{owner}/{repo}/issues/<number>/comments -F body=@review.md
+```
+
+End the comment with a line naming the reviewing agent, such as
+`Reviewed by Claude Code` or `Reviewed by Codex`, and add any footer your tool
+requires. Report the comment link to the user. The PR's author fixes or answers
+each finding; the owner merges.

@@ -307,7 +307,9 @@ needed. Each agent claims a task from the `tasks/` checklists with a
 and asks the other agent to review each PR before you merge. See
 [Working with another agent](AGENTS.md#working-with-another-agent). Run the
 `claim-task` skill (`/claim-task` in Claude Code) to check for existing claims,
-add the claim line, push the branch, and open the draft PR in one step. Start every
+add the claim line, push the branch, and open the draft PR in one step. Run
+`cross-review` (`/cross-review` in Claude Code) to review the other agent's PR
+and post the findings as one comment. Start every
 branch from freshly fetched `main` and avoid stacked PRs. Use squash
 merging with the Conventional Commit PR title; development commits remain
 reviewable within the PR. Follow the boundaries in the task checklist.
