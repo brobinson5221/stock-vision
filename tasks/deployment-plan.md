@@ -16,8 +16,8 @@ demo and a fallback if a Vercel preview fails.
 3. Verify the hosted browser flow and publish the setup and recovery instructions.
 
 The [deployment checklist](deployment-todo.md) records settings, evidence,
-and PR boundaries. Start each implementation PR from freshly fetched `main`
-after the prior PR merges. Keep one PR open at a time. Use the repository's
+and PR boundaries. Start each implementation PR from freshly fetched `main`.
+Use the repository's
 `pr` and `create-pr` skills, and use `commit-message-storyteller` for focused
 Conventional Commits. The user reviews and merges each PR.
 
