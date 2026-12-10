@@ -9,21 +9,24 @@ only imports `@AGENTS.md`. Put new rules here, not in `CLAUDE.md`.
 | What | Source of truth | How each tool finds it |
 | --- | --- | --- |
 | Rules | `AGENTS.md` | Codex reads it; `CLAUDE.md` imports it for Claude Code. |
-| Skills | `.agents/skills/<name>/SKILL.md` | Codex scans `.agents/skills`; `.claude/skills/<name>` is a symlink to the same folder. |
+| Skills | `.agents/skills/<name>/SKILL.md` | Codex scans `.agents/skills`; `.claude/skills/<name>` is a symlink to the same folder. A skill that only runs when asked sets `disable-model-invocation: true` for Claude Code and `policy.allow_implicit_invocation: false` in `agents/openai.yaml` for Codex. |
 | Reviewer agents | `.codex/agents/<name>.toml` | Codex loads the TOML; `scripts/sync_claude_agents.py` generates `.claude/agents/<name>.md`. |
 | Instructions | `.agents/instructions/` | Both read the linked files from the tables below. |
 | Setup | `scripts/setup.sh` | Codex's local environment and Claude Code's cloud session-start hook both run it. |
-| Edit hooks | `scripts/claude_hooks.py` | Claude Code only, from `.claude/settings.json`; pre-commit and CI keep enforcing the same rules for Codex. |
+| MCP servers | `.mcp.json` and `.codex/config.toml` | Claude Code reads `.mcp.json`; Codex reads `.codex/config.toml` in a trusted project. Keep both lists the same. |
+| Edit hooks | `scripts/agent_hooks.py` | Claude Code registers it in `.claude/settings.json`; Codex registers it in `.codex/hooks.json` for `apply_patch` in a trusted project. |
 
 When adding a skill, create a matching relative symlink in `.claude/skills/`.
 When changing a reviewer, edit its TOML file and run
 `uv run --locked python scripts/sync_claude_agents.py`.
 `tests/test_agent_tooling.py` fails when the symlinks or generated reviewers drift.
-Claude Code's `guard` hook blocks hand edits to generated reviewers, lockfiles,
-`.env` files, private collector output, and vendored Archify sources, and its
-`tidy` hook runs Ruff or ESLint on each edited file. It reports unused imports
-and variables instead of deleting them, since a later edit may use them. Change the protected list in
-`scripts/claude_hooks.py` with its tests in `tests/test_claude_hooks.py`.
+In both tools, the `guard` hook blocks hand edits to generated reviewers,
+lockfiles, `.env` files, private collector output, and vendored Archify sources,
+and the `tidy` hook runs Ruff or ESLint on each edited file. It reports unused
+imports and variables instead of deleting them, since a later edit may use them.
+Change the protected list in `scripts/agent_hooks.py` with its tests in
+`tests/test_agent_hooks.py`. Add new automation for both tools, and keep a
+Claude Code-only or Codex-only piece only when the other tool has no equivalent.
 Keep skill and instruction wording tool-neutral unless a step only applies to
 one tool, and then name the tool.
 
@@ -58,7 +61,8 @@ everything the other agent needs lives in the repository and on GitHub.
    Codex reviews `claude/` PRs and Claude Code reviews `codex/` PRs. Use
    `ponytail-review` and the [review routing](#review-routing), then post the
    findings as a PR comment, because both agents push under the owner's GitHub
-   account and cannot approve. The author fixes or answers each finding.
+   account and cannot approve. The author fixes or answers each finding. The
+   [cross-review](.agents/skills/cross-review/SKILL.md) skill walks through this step.
 7. **Hand off in writing.** To pass a task to the other agent, push all work,
    write its status and next step in the task file, and comment on the PR. The
    owner squash-merges; after a merge, both agents start new work from updated
@@ -243,6 +247,7 @@ review. Invocation happens during the agent's review.
 | Public/private routing, source boundaries, or authentication | `stock-vision-architecture-reviewer` | App composition, route maps, and offline isolation or access tests. |
 | Screener keyboard, focus, labels, or announcements | `stock-vision-accessibility-reviewer` | Affected UI and keyboard results, screenshots, or accessibility-tree excerpts. |
 | Setup, deployment, or recovery runbooks | `stock-vision-documentation-reviewer` | Changed instructions, owning commands, and verification or hosted evidence. |
+| A fix or new behavior and the tests that cover it | `stock-vision-test-gap-reviewer` | Scoped diff, added or changed tests, and the regression test's failing and passing runs. |
 
 Start each specialist with a clean child context and one question. Follow the
 [offline handoff](tasks/provider-experiments.md#hand-off-a-collector-review).
@@ -256,6 +261,8 @@ supporting evidence, and verification gaps.
 Use Context7 MCP for library, framework, SDK, API, CLI, and cloud-service
 documentation, including setup, syntax, configuration, and library-specific bugs.
 Prefer Context7 over web search even for familiar APIs.
+The project MCP files also add the Vercel server for deployments, runtime logs,
+and errors behind the [hosted preview checks](README.md#review-a-hosted-preview).
 
 1. Call `resolve-library-id` first unless an exact `/org/project` ID is supplied.
 2. Select the most relevant reputable match, using a version-specific ID when
@@ -304,6 +311,7 @@ authorization. Global copies are not required.
 | Name, validate, or create a branch | [conventional-branch](.agents/skills/conventional-branch/SKILL.md) |
 | Write a commit message | [commit-message-storyteller](.agents/skills/commit-message-storyteller/SKILL.md) |
 | Review code/configuration changes | [ponytail-review](.agents/skills/ponytail-review/SKILL.md) |
+| Review the other agent's PR before the owner merges | [cross-review](.agents/skills/cross-review/SKILL.md) |
 | Prepare a PR body or submission | [pr](.agents/skills/pr/SKILL.md), [create-pr](.agents/skills/create-pr/SKILL.md) |
 | Build or modify frontend UI | [frontend-ui-engineering](.agents/skills/frontend-ui-engineering/SKILL.md) |
 | Browser HTML/CSS/JavaScript behavior | [modern-web-guidance](.agents/skills/modern-web-guidance/SKILL.md); use bundled guides first |

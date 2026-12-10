@@ -1,0 +1,5 @@
+interface:
+  display_name: "Claim task"
+  short_description: "Claim the next free checklist task with a branch and draft PR"
+policy:
+  allow_implicit_invocation: false

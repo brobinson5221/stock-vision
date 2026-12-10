@@ -306,8 +306,10 @@ needed. Each agent claims a task from the `tasks/` checklists with a
 `**Claimed by:**` line and a draft PR, so two agents never take the same task,
 and asks the other agent to review each PR before you merge. See
 [Working with another agent](AGENTS.md#working-with-another-agent). Run the
-`claim-task` skill (`/claim-task` in Claude Code) to check for existing claims,
-add the claim line, push the branch, and open the draft PR in one step. Start every
+`claim-task` skill (`/claim-task` in Claude Code, `$claim-task` in Codex) to check for existing claims,
+add the claim line, push the branch, and open the draft PR in one step. Run
+`cross-review` (`/cross-review` in Claude Code, `$cross-review` in Codex) to review the other agent's PR
+and post the findings as one comment. Start every
 branch from freshly fetched `main` and avoid stacked PRs. Use squash
 merging with the Conventional Commit PR title; development commits remain
 reviewable within the PR. Follow the boundaries in the task checklist.
@@ -396,16 +398,19 @@ source of truth, and [CLAUDE.md](CLAUDE.md) only imports it. Skills live in
 same folders for Claude Code. Reviewer agents are defined once in
 `.codex/agents/` and copied to `.claude/agents/` with
 `uv run --locked python scripts/sync_claude_agents.py`. The tests fail if the
-symlinks or reviewer copies drift.
+symlinks or reviewer copies drift. The `stock-vision-test-gap-reviewer` checks
+that each fix or new behavior has a test that would catch it, including a
+regression test shown failing before the fix.
 
-Claude Code also runs two edit hooks from `.claude/settings.json`. Before an
-edit, `scripts/claude_hooks.py guard` refuses changes to generated reviewers,
-`uv.lock`, `frontend/package-lock.json`, `.env` files, `.stock-vision-private/`,
-and vendored Archify sources, and says which command to use instead. After an
-edit, `scripts/claude_hooks.py tidy` applies Ruff to Python files and ESLint to
-frontend files, and reports anything they cannot fix. It reports unused imports
-and variables rather than deleting them, because the next edit often uses them. Codex doesn't run these
-hooks; pre-commit and CI still enforce the same checks for both agents.
+Both agents run the same two edit hooks: Claude Code from `.claude/settings.json`
+and Codex from `.codex/hooks.json`, which it loads once you trust the project.
+Before an edit, `scripts/agent_hooks.py guard` refuses changes to generated
+reviewers, `uv.lock`, `frontend/package-lock.json`, `.env` files,
+`.stock-vision-private/`, and vendored Archify sources, and says which command
+to use instead. After an edit, `scripts/agent_hooks.py tidy` applies Ruff to
+Python files and ESLint to frontend files, and reports anything they cannot fix.
+It reports unused imports and variables rather than deleting them, because the
+next edit often uses them. Pre-commit and CI still enforce the same checks.
 
 [AGENTS.md](AGENTS.md) routes tasks to the checked-in skills and instructions in
 `.agents/`; matching guidance can be read directly from those repository-relative
@@ -420,8 +425,15 @@ compare against a named source snapshot, preserve local edits and required suppo
 files, review license/dependency changes, validate references and skill metadata,
 then submit focused commits through the normal PR workflow. No automatic sync.
 
-Guidance does not install or authenticate external tools. Context7 needs its MCP
-connection; use official documentation and disclose the fallback if unavailable.
+The repository lists two shared MCP servers: Context7 for library documentation
+and Vercel for deployments, runtime logs, and errors. Claude Code reads them from
+`.mcp.json` and asks you to approve them the first time. Codex reads
+`.codex/config.toml` once you trust the project. Vercel needs a one-time sign-in:
+run `/mcp` in Claude Code or `codex mcp login vercel`. Context7 works without a
+key at lower rate limits. The tooling tests fail if the two lists differ.
+
+Guidance does not install or authenticate external tools. If Context7 is
+unavailable, use official documentation and disclose the fallback.
 Web guidance uses bundled references first; its optional networked CLI is not
 installed by this repository. Verify skill availability in a fresh Codex or Claude Code session
 separately from file/link validation.

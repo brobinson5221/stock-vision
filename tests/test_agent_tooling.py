@@ -1,6 +1,8 @@
 # ruff: noqa: INP001, PT009 -- Standard-library unittest; no test package required.
 """Keep Codex and Claude Code reading the same guidelines, skills, and reviewers."""
 
+import json
+import tomllib
 import unittest
 from pathlib import Path
 from runpy import run_path
@@ -44,3 +46,20 @@ class SharedGuidelinesTests(unittest.TestCase):
     def test_claude_reviewers_are_read_only(self):
         for text in sync["expected_files"]().values():
             self.assertIn("\ntools: Read, Grep, Glob\n", text)
+
+    def test_codex_and_claude_share_mcp_servers(self):
+        claude = json.loads((ROOT / ".mcp.json").read_text(encoding="utf-8"))["mcpServers"]
+        codex = tomllib.loads((ROOT / ".codex/config.toml").read_text(encoding="utf-8"))
+        self.assertEqual(
+            {name: server["url"] for name, server in claude.items()},
+            {name: server["url"] for name, server in codex["mcp_servers"].items()},
+        )
+
+    def test_explicit_only_skills_match_in_both_tools(self):
+        for skill in sorted((ROOT / ".agents/skills").glob("*/SKILL.md")):
+            with self.subTest(skill=skill.parent.name):
+                claude = "\ndisable-model-invocation: true\n" in skill.read_text(encoding="utf-8")
+                metadata = skill.parent / "agents/openai.yaml"
+                text = metadata.read_text(encoding="utf-8") if metadata.exists() else ""
+                codex = "allow_implicit_invocation: false" in text
+                self.assertEqual(claude, codex)

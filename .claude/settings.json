@@ -19,7 +19,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "uv run --locked --directory \"$CLAUDE_PROJECT_DIR\" python scripts/claude_hooks.py guard",
+            "command": "uv run --locked --directory \"$CLAUDE_PROJECT_DIR\" python scripts/agent_hooks.py guard",
             "timeout": 30
           }
         ]
@@ -31,7 +31,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "uv run --locked --directory \"$CLAUDE_PROJECT_DIR\" python scripts/claude_hooks.py tidy",
+            "command": "uv run --locked --directory \"$CLAUDE_PROJECT_DIR\" python scripts/agent_hooks.py tidy",
             "timeout": 120
           }
         ]
