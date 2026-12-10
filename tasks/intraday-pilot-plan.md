@@ -198,6 +198,11 @@ the free allowance. Supabase Free can pause projects after a week of low
 activity, so availability over holidays remains open.
 [Supabase Free project pausing](https://supabase.com/docs/guides/platform/free-project-pausing)
 
+The [isolated storage probe](provider-experiments.md#verify-the-hosted-membership-storage-probe)
+returned the same synthetic count and checksum in two local connections with
+certificate and hostname verification using the test reader. Hosted execution
+and restart evidence are recorded separately.
+
 Once the feed and durable storage are verified, test the pre-market refresh
 in isolation. Record one successful refresh and one failed refresh followed
 by a restart that retrieves the same last-verified checksum. Use aggregate

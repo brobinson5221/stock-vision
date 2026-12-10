@@ -207,6 +207,23 @@ when there is no usable list. These reports contain aggregate fields only.
 Verify the upstream feed, provider coverage, pre-market scheduling, and
 persistent storage on Hostless before wiring the command into collection.
 
+## Verify the hosted membership storage probe
+
+Build the isolated probe with `Dockerfile.storage-probe`. It uses the
+Supabase session pooler with certificate and hostname verification and reads
+the existing synthetic `stock_vision_probe.manifest` fixture. Configure
+`PGHOST` and `PGPORT` from the Supabase test project's session pooler and set
+`PGUSER` to `stock_vision_probe_reader.<project-reference>`. Use an expiring
+password stored in the test job's `PGPASSWORD` secret. Use the restricted
+reader role with schema usage, table select, and one row-level select policy.
+
+Run the probe in two separate Hostless processes. Each successful run prints
+the same source date, count, and SHA-256. The probe rejects the wrong role,
+unexpected write grants, and a missing or changed fixture. Confirm the test
+fits the account's free capacity before deploying. Keep the recurring IJR
+worker running during the separate test. Pause the test job and disable
+the temporary database login afterward.
+
 ## Check an exported collector log
 
 Save the worker's aggregate JSON messages in chronological order as UTF-8

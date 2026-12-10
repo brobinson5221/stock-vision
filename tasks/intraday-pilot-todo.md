@@ -206,13 +206,15 @@ data into the private screener.
   worker disk in the live Hostless form.
 - [x] Record the USD 0 per month storage quote and verify a synthetic saved
   list, a rejected replacement, and role isolation.
+- [x] Verify that two separate TLS connections using the restricted test
+  role return the same checksum locally.
 - [ ] Record the Friday-close and Monday pre-open candidate snapshots for
   the official December 21 changes. Confirm the changes by the effective
   open and keep future membership out of the active collector list until
   its effective session.
 - [ ] Verify access to a dated constituent feed and the provider ticker
-  reference. Test a restricted Hostless connection to the storage candidate
-  and check recovery across a worker restart. Verify free-plan usage.
+  reference. Run the [restricted storage probe](provider-experiments.md#verify-the-hosted-membership-storage-probe)
+  in two Hostless processes and compare the saved checksum. Verify free-plan usage.
 - [ ] Connect the verified inputs to the pre-market runner. Verify refresh and
   restart fallback on Hostless before switching recurring collection.
 
