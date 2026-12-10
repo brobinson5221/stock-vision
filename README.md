@@ -301,8 +301,12 @@ Separate independently reviewable tooling, feature, and documentation changes.
 Update both `AGENTS.md` and `README.md` in each commit. Use the staged diff
 to keep agent guidance and user-facing documentation current.
 
-Keep one PR open at a time. Finish its checks and review, then wait for the user
-to merge it before branching from updated `main` for the next PR. Use squash
+Codex and Claude Code can work at the same time. Each agent claims one task
+from the `tasks/` checklists with a `**Claimed by:**` line and a draft PR, keeps
+at most one open PR, and asks the other agent to review it before you merge. See
+[Working with another agent](AGENTS.md#working-with-another-agent). Finish a PR's
+checks and review, then wait for the user to merge it before that agent branches
+from updated `main` for its next PR. Use squash
 merging with the Conventional Commit PR title; development commits remain
 reviewable within the PR. Follow the boundaries in the task checklist.
 
