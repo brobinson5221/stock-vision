@@ -119,8 +119,13 @@ offline log reconciliation.
 Prepare the private S&P 500 trial file with `scripts/prepare_sp500.py`.
 Use the pinned date and checksum in the provider runbook. Verify malformed
 equity rows and output write failures leave the destination untouched.
-Use fixed-session `@sp500` for the S&P 500 trial and reserve recurring mode
-for `@pilot`. Verify the two universe sizes independently.
+Recurring mode accepts `@pilot` or `@sp500`. For `@sp500`, the runner rebuilds
+each session's list from the pinned base setting and the dated private
+`STOCK_VISION_SP500_CHANGES` setting, and checks it against the checksum in
+`SP500_CHANGE_PINS` for that date. Add each new S&P DJI change as a pin in code
+and as an entry in the private setting together; keep ticker lists out of Git.
+A session whose list misses its pin logs `universe_invalid` and makes no
+Public calls. Verify the two universe sizes independently.
 Use the December 9 trial evidence in the provider runbook as the S&P 500
 baseline. Use `scripts/refresh_sp500.py` for offline validation and preserve its
 verified membership file on a persistent private path. Verify the upstream

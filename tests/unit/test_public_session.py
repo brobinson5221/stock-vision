@@ -380,11 +380,113 @@ def test_sp500_sweep_checks_pinned_symbols_and_coverage(
         assert report["missing"] == 503 - fresh
 
 
-def test_sp500_cannot_run_recurring(monkeypatch, capsys):
+SP500_CHANGES_ENV = "STOCK_VISION_SP500_CHANGES"
+FRIDAY, MONDAY = date(2026, 12, 18), date(2026, 12, 21)
+CHANGE = {"effective_session": "2026-12-21", "add": ["NEW1", "NEW2"], "remove": ["S000", "S001"]}
+
+
+def manifest_bytes(symbols):
+    return ("\r\n".join(symbols) + "\r\n").encode()
+
+
+@pytest.fixture
+def sp500_lists(monkeypatch):
+    before = [f"S{i:03}" for i in range(503)]
+    after = sorted([*before[2:], "NEW1", "NEW2"])
+    namespace = module["main"].__globals__
+    monkeypatch.setitem(namespace, "SP500_SHA256", sha256(manifest_bytes(before)).hexdigest())
+    monkeypatch.setitem(
+        namespace,
+        "SP500_CHANGE_PINS",
+        {"2026-12-21": sha256(manifest_bytes(after)).hexdigest()},
+    )
+    monkeypatch.setenv(SP500_ENV, ",".join(before))
+    monkeypatch.setenv(SP500_CHANGES_ENV, json.dumps([CHANGE]))
+    return before, after
+
+
+@pytest.mark.parametrize(("day", "which"), [(FRIDAY, "before"), (MONDAY, "after")])
+def test_sp500_list_changes_on_its_effective_session(capsys, sp500_lists, day, which):
+    before, after = sp500_lists
+    manifest = module["load_pilot_manifest"]("@sp500", day)
+    assert manifest == manifest_bytes(before if which == "before" else after)
+    report = json.loads(capsys.readouterr().out)
+    assert report == {
+        "source_date": "2026-12-07" if which == "before" else "2026-12-21",
+        "session": day.isoformat(),
+        "symbol_count": 503,
+        "passed": True,
+    }
+
+
+@pytest.mark.usefixtures("sp500_lists")
+@pytest.mark.parametrize(
+    "changes",
+    [
+        None,
+        "not json",
+        "{}",
+        json.dumps([{**CHANGE, "add": ["NEW1"]}]),
+        json.dumps([{**CHANGE, "add": ["S005", "NEW2"]}]),
+        json.dumps([{**CHANGE, "remove": ["S000", "GONE"]}]),
+        json.dumps([{**CHANGE, "add": ["new1", "NEW2"]}]),
+        json.dumps([{**CHANGE, "extra": True}]),
+        json.dumps([CHANGE, {**CHANGE, "effective_session": "2026-12-20"}]),
+    ],
+)
+def test_sp500_list_refuses_a_change_that_misses_its_pin(monkeypatch, capsys, changes):
+    if changes is None:
+        monkeypatch.delenv(SP500_CHANGES_ENV)
+    else:
+        monkeypatch.setenv(SP500_CHANGES_ENV, changes)
+    assert module["load_pilot_manifest"]("@sp500", MONDAY) is None
+    assert json.loads(capsys.readouterr().out)["passed"] is False
+
+
+def test_sp500_list_ignores_a_future_change_without_a_pin(monkeypatch, capsys, sp500_lists):
+    before, _ = sp500_lists
+    later = {"effective_session": "2027-03-22", "add": ["NEW3"], "remove": ["S100"]}
+    monkeypatch.setenv(SP500_CHANGES_ENV, json.dumps([CHANGE, later]))
+    assert module["load_pilot_manifest"]("@sp500", FRIDAY) == manifest_bytes(before)
+    assert json.loads(capsys.readouterr().out)["passed"] is True
+
+
+def test_recurring_sp500_sweeps_each_session_on_its_list(monkeypatch, capsys, sp500_lists):
+    before, after = sp500_lists
     monkeypatch.setattr("sys.argv", ["public_session.py", "--recurring", "@sp500"])
-    with pytest.raises(SystemExit, match="2"):
-        module["main"]()
-    assert "requires @pilot" in capsys.readouterr().err
+    namespace = module["main"].__globals__
+    current = datetime.fromisoformat("2026-12-18T13:00:00+00:00")
+    days = iter(["2026-12-19", "2026-12-20", "2026-12-21", "2026-12-22", "2029-01-01"])
+    runs = []
+
+    def advance(_seconds):
+        nonlocal current
+        current = datetime.fromisoformat(f"{next(days)}T13:00:00+00:00")
+
+    def collect_session(path, actual, opened, _closed, *, single_sweep):
+        assert path.read_bytes() == actual
+        assert not single_sweep
+        runs.append((opened.date().isoformat(), actual))
+        if opened.date() == MONDAY:
+            # The Tuesday session must fail closed once the private change is withdrawn.
+            monkeypatch.delenv(SP500_CHANGES_ENV)
+
+    monkeypatch.setitem(namespace, "now", lambda: current)
+    monkeypatch.setitem(namespace, "sleep", advance)
+    monkeypatch.setitem(namespace, "run_pilot", collect_session)
+
+    assert module["main"]() == 1
+    assert runs == [
+        ("2026-12-18", manifest_bytes(before)),
+        ("2026-12-21", manifest_bytes(after)),
+    ]
+    reports = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert [report.get("status") for report in reports if "status" in report] == [
+        "market_closed",
+        "market_closed",
+        "universe_invalid",
+        "calendar_unavailable",
+    ]
 
 
 @pytest.mark.parametrize("late", [False, True])
@@ -395,9 +497,9 @@ def test_sp500_full_trial_starts_before_first_slot(monkeypatch, capsys, late):
     monkeypatch.setitem(namespace, "now", lambda: start)
     calls = []
 
-    def load_manifest(selector):
+    def load_manifest(selector, day):
         assert not late
-        assert selector == "@sp500"
+        assert (selector, day) == ("@sp500", OPEN.date())
         return b"FIXTURE\r\n"
 
     def run_trial(path, manifest, opened, closed, *, single_sweep):
