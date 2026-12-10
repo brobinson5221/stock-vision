@@ -227,6 +227,8 @@ data into the private screener.
   Include `refresh_sp500.py` in both collector image targets, define the
   9:30 to 9:35 restart window, accept a freshly checked but unchanged export,
   and make the log checker report exit code 3 membership as degraded.
+  Support a ticker that leaves and later rejoins the index before relying on
+  long-lived notice history.
 
 Commit the offline command, its tests, and runbook in one checked feature
 commit. Record the hosting and source evidence in a documentation PR. Use a

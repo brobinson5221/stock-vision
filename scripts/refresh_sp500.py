@@ -61,7 +61,6 @@ def membership(payload):
     # Lists saved before effective sessions existed have no field and stay readable.
     if "effective_session" in payload:
         verified["effective_session"] = iso_date(payload["effective_session"]).isoformat()
-        verified["known_changes"] = serialize_changes(parse_changes(payload.get("known_changes")))
     return verified
 
 
@@ -138,12 +137,30 @@ def load_notice(path, session):
     return parse_changes(payload["changes"])
 
 
-def keeps_known(saved, changes):
+def history_path(output):
+    return output.with_name(output.name + ".changes.json")
+
+
+def load_history(output):
+    """Read every change earlier notices announced, kept apart from the verified list."""
+    path = history_path(output)
+    if not path.exists():
+        return []
+    payload = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_fields)
+    if not isinstance(payload, dict) or payload.keys() != {"known_changes"}:
+        message = "Invalid notice history."
+        raise ValueError(message)
+    history = serialize_changes(parse_changes(payload["known_changes"]))
+    if history != payload["known_changes"]:
+        message = "Invalid notice history."
+        raise ValueError(message)
+    return history
+
+
+def keeps_known(history, changes):
     """Check that a new notice keeps every change an earlier notice announced."""
-    if saved is None or "known_changes" not in saved:
-        return True
     current = serialize_changes(changes)
-    return all(change in current for change in saved["known_changes"])
+    return all(change in current for change in history)
 
 
 def change_state(symbols, added, removed):
@@ -218,7 +235,8 @@ def validate_candidate(candidate, provider, expected_source_date, previous):
 
 
 def check_paths(output, *inputs):
-    if output.resolve() in {path.resolve() for path in inputs if path is not None}:
+    resolved = {path.resolve() for path in inputs if path is not None}
+    if {output.resolve(), history_path(output).resolve()} & resolved:
         message = "The output must be separate from every input."
         raise ValueError(message)
 
@@ -259,38 +277,47 @@ def candidate_reason(verified, changes, session):
     return notice_conflict(verified["symbols"], changes, session)
 
 
-def save_session(output, saved, verified, changes, session):
+def save_session(output, saved, verified, session):
     verified["effective_session"] = session.isoformat()
-    verified["known_changes"] = serialize_changes(changes)
     if saved != verified:
         publish(output, verified)
 
 
-def remember(output, saved, changes):
-    """Keep the notice's changes with the saved list even when no candidate passes."""
-    if saved is None or saved.get("known_changes") == serialize_changes(changes):
-        return saved
-    remembered = {
-        **saved,
-        "effective_session": saved.get("effective_session", saved["source_date"]),
-        "known_changes": serialize_changes(changes),
-    }
-    publish(output, remembered)
-    return remembered
+def remember(output, history, changes):
+    """Save the notice's changes before any candidate check, even with no saved list."""
+    current = serialize_changes(changes)
+    if current != history:
+        publish(history_path(output), {"known_changes": current})
 
 
-def session_inputs(saved, notice, session):
-    """Load the notice, or name why nothing may be saved or reused for the session."""
-    if session > exchange_today():
-        return None, "future_session"
+def load_changes(output, notice, session):
+    """Read the notice history and a notice that keeps every change it holds."""
+    try:
+        history = load_history(output)
+    except OSError, TypeError, ValueError:
+        return None, None, "invalid_history"
     try:
         changes = load_notice(notice, session)
     except OSError, TypeError, ValueError:
-        return None, "invalid_changes"
-    if not keeps_known(saved, changes):
-        return None, "invalid_changes"
+        return history, None, "invalid_changes"
+    if not keeps_known(history, changes):
+        return history, None, "invalid_changes"
+    return history, changes, None
+
+
+def session_inputs(output, saved, notice, session):
+    """Load the notice, or name why nothing may be saved or reused for the session."""
+    if session > exchange_today():
+        return None, "future_session"
+    history, changes, reason = load_changes(output, notice, session)
+    if reason:
+        return None, reason
     if saved and date.fromisoformat(saved.get("effective_session", "0001-01-01")) > session:
         return None, "session_regressed"
+    try:
+        remember(output, history, changes)
+    except OSError:
+        return None, "write_failed"
     return changes, None
 
 
@@ -303,13 +330,9 @@ def refresh_session(candidate, provider, output, *, notice, expected_source_date
     """
     check_paths(output, candidate, provider, notice)
     saved = last_verified(output)
-    changes, blocked = session_inputs(saved, notice, session)
+    changes, blocked = session_inputs(output, saved, notice, session)
     if blocked:
         return "unavailable", None, blocked
-    try:
-        saved = remember(output, saved, changes)
-    except OSError:
-        return "unavailable", None, "write_failed"
     try:
         verified = validate_candidate(candidate, provider, expected_source_date, saved)
     except OSError, TypeError, ValueError:
@@ -318,7 +341,7 @@ def refresh_session(candidate, provider, output, *, notice, expected_source_date
         reason = candidate_reason(verified, changes, session)
     if reason is None:
         try:
-            save_session(output, saved, verified, changes, session)
+            save_session(output, saved, verified, session)
         except OSError:
             reason = "write_failed"
         else:

@@ -229,12 +229,15 @@ A candidate for an earlier session must still hold every announced removal
 and no addition (`future_membership`). From the effective session on, it must
 hold every addition and no removal (`stale_membership`). The session cannot
 be later than today's Eastern date, and a list saved for a later session is
-never reused (`session_regressed`). The saved list keeps every change a valid
-notice has announced, even when the candidate fails, and a later notice that
-drops one fails as `invalid_changes`. Applied changes stay as checks, so a
-retry with an old export cannot undo them. To withdraw a revised
-announcement or retire old changes, replace the notice and move the saved list
-aside, which leaves no fallback until a candidate passes.
+never reused (`session_regressed`). Every change a valid notice announces is
+saved in `<output>.changes.json` before the candidate is checked, even on
+the first run or when no list is saved. A later notice that drops one fails
+as `invalid_changes`, and an unreadable history fails as `invalid_history`.
+Applied changes stay as checks, so a retry with an old export cannot undo
+them. A ticker can appear in only one change, so an index that re-adds a
+removed ticker fails closed until that case is supported. To withdraw a
+revised announcement, replace the notice and move both files aside, which
+leaves no fallback until a candidate passes.
 
 | Result | Exit | Meaning |
 | --- | --- | --- |

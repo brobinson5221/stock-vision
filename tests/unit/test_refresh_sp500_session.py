@@ -295,11 +295,16 @@ def test_future_session_cannot_save_early(files, capsys, exchange_today):
     assert not files["verified.json"].exists()
 
 
-def test_notice_cannot_drop_a_pending_change(files, capsys):
+def history(files):
+    return json.loads(files["verified.json"].with_name("verified.json.changes.json").read_bytes())
+
+
+KNOWN = [{"effective_session": MONDAY, "add": ["NEW1", "NEW2"], "remove": ["S000", "S001"]}]
+
+
+def test_notice_cannot_drop_a_known_change(files, capsys):
     friday = save(files, BEFORE, FRIDAY, capsys)
-    assert json.loads(friday)["known_changes"] == [
-        {"effective_session": MONDAY, "add": ["NEW1", "NEW2"], "remove": ["S000", "S001"]},
-    ]
+    assert history(files) == {"known_changes": KNOWN}
     write_notice(files["notice.json"], changes=(), checked_on=MONDAY)
     write_candidate(files["candidate.json"], BEFORE, MONDAY)
     status, report = refresh(files, MONDAY, capsys=capsys)
@@ -309,7 +314,6 @@ def test_notice_cannot_drop_a_pending_change(files, capsys):
 
 def test_same_session_retry_cannot_undo_an_applied_rebalance(files, capsys):
     monday = save(files, AFTER, MONDAY, capsys)
-    assert len(json.loads(monday)["known_changes"]) == 1
     write_notice(files["notice.json"], changes=(), checked_on=MONDAY)
     write_candidate(files["candidate.json"], BEFORE, MONDAY)
     status, report = refresh(files, MONDAY, capsys=capsys)
@@ -319,14 +323,13 @@ def test_same_session_retry_cannot_undo_an_applied_rebalance(files, capsys):
 
 def test_fallback_remembers_a_newly_seen_notice(files, capsys):
     write_notice(files["notice.json"], changes=())
-    save(files, BEFORE, FRIDAY, capsys)
+    friday = save(files, BEFORE, FRIDAY, capsys)
     write_notice(files["notice.json"])
     write_candidate(files["candidate.json"], AFTER, FRIDAY)
     status, report = refresh(files, FRIDAY, capsys=capsys)
     assert (status, report["result"], report["reason"]) == (0, "fallback", "future_membership")
-    remembered = json.loads(files["verified.json"].read_bytes())
-    assert remembered["known_changes"][0]["effective_session"] == MONDAY
-    assert remembered["symbols"] == sorted(s.replace(" ", "-").replace(".", "-") for s in BEFORE)
+    assert history(files) == {"known_changes": KNOWN}
+    assert files["verified.json"].read_bytes() == friday
 
     write_notice(files["notice.json"], changes=(), checked_on=MONDAY)
     files["candidate.json"].unlink()
@@ -338,16 +341,50 @@ def test_fallback_remembers_a_newly_seen_notice(files, capsys):
     assert (status, report["result"]) == (STALE_EXIT, "stale_fallback")
 
 
-def test_legacy_list_gains_notice_knowledge_on_fallback(files, capsys):
-    write_candidate(files["candidate.json"], BEFORE, FRIDAY)
-    legacy = [str(files[name]) for name in ("candidate.json", "provider.txt", "verified.json")]
-    assert main([*legacy, "--source-date", FRIDAY]) == 0
-    capsys.readouterr()
-    files["candidate.json"].unlink()
+def test_failed_first_refresh_still_remembers_the_notice(files, capsys):
+    write_candidate(files["candidate.json"], AFTER, FRIDAY)
     status, report = refresh(files, FRIDAY, capsys=capsys)
-    assert (status, report["result"]) == (0, "fallback")
-    saved = json.loads(files["verified.json"].read_bytes())
-    assert (saved["effective_session"], len(saved["known_changes"])) == (FRIDAY, 1)
+    assert (status, report["reason"]) == (1, "future_membership")
+    assert not files["verified.json"].exists()
+    assert history(files) == {"known_changes": KNOWN}
+
+    write_notice(files["notice.json"], changes=(), checked_on=MONDAY)
+    write_candidate(files["candidate.json"], BEFORE, MONDAY)
+    status, report = refresh(files, MONDAY, capsys=capsys)
+    assert (status, report) == (1, {"result": "unavailable", "reason": "invalid_changes"})
+    assert not files["verified.json"].exists()
+
+
+def test_history_write_failure_keeps_saved_list(files, capsys, monkeypatch):
+    write_notice(files["notice.json"], changes=())
+    friday = save(files, BEFORE, FRIDAY, capsys)
+    write_notice(files["notice.json"])
+
+    def fail_replace(*_):
+        message = "simulated write failure"
+        raise OSError(message)
+
+    monkeypatch.setattr(Path, "replace", fail_replace)
+    status, report = refresh(files, FRIDAY, capsys=capsys)
+    assert (status, report) == (1, {"result": "unavailable", "reason": "write_failed"})
+    assert files["verified.json"].read_bytes() == friday
+    assert not files["verified.json"].with_name("verified.json.changes.json").exists()
+
+
+def test_corrupt_history_fails_closed(files, capsys):
+    friday = save(files, BEFORE, FRIDAY, capsys)
+    files["verified.json"].with_name("verified.json.changes.json").write_text("{", "utf-8")
+    status, report = refresh(files, FRIDAY, capsys=capsys)
+    assert (status, report) == (1, {"result": "unavailable", "reason": "invalid_history"})
+    assert files["verified.json"].read_bytes() == friday
+
+
+def test_re_added_ticker_is_refused_until_supported(files, capsys):
+    save(files, AFTER, MONDAY, capsys)
+    later = {"effective_session": "2026-12-22", "add": ["S000"], "remove": ["NEW1"]}
+    write_notice(files["notice.json"], [CHANGE, later], checked_on=MONDAY)
+    status, report = refresh(files, MONDAY, capsys=capsys)
+    assert (status, report) == (1, {"result": "unavailable", "reason": "invalid_changes"})
 
 
 def test_dateless_command_cannot_overwrite_session_list(files, capsys):
