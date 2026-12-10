@@ -242,6 +242,8 @@ separate PR for hosted scheduling and rollout once the prerequisites pass.
 
 ## Task 8 — Publish validated snapshots privately
 
+**Claimed by:** Claude Code on `claude/feat/publish-private-snapshots`
+
 Start synthetic verification after Task 7. Publishing S&P 500 snapshots
 also depends on Task 7a and a verified $0 storage and app layout. Keep the public
 Hostless and Vercel paths on the sample dataset.
