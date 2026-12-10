@@ -12,6 +12,30 @@
           }
         ]
       }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Edit|MultiEdit|Write|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv run --locked --directory \"$CLAUDE_PROJECT_DIR\" python scripts/claude_hooks.py guard",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|MultiEdit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv run --locked --directory \"$CLAUDE_PROJECT_DIR\" python scripts/claude_hooks.py tidy",
+            "timeout": 120
+          }
+        ]
+      }
     ]
   }
 }

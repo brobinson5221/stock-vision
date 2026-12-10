@@ -396,6 +396,14 @@ same folders for Claude Code. Reviewer agents are defined once in
 `uv run --locked python scripts/sync_claude_agents.py`. The tests fail if the
 symlinks or reviewer copies drift.
 
+Claude Code also runs two edit hooks from `.claude/settings.json`. Before an
+edit, `scripts/claude_hooks.py guard` refuses changes to generated reviewers,
+`uv.lock`, `frontend/package-lock.json`, `.env` files, `.stock-vision-private/`,
+and vendored Archify sources, and says which command to use instead. After an
+edit, `scripts/claude_hooks.py tidy` applies Ruff to Python files and ESLint to
+frontend files, and reports anything they cannot fix. Codex doesn't run these
+hooks; pre-commit and CI still enforce the same checks for both agents.
+
 [AGENTS.md](AGENTS.md) routes tasks to the checked-in skills and instructions in
 `.agents/`; matching guidance can be read directly from those repository-relative
 links without personal global copies. Use only the files relevant to the task.

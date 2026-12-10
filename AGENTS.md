@@ -13,11 +13,16 @@ only imports `@AGENTS.md`. Put new rules here, not in `CLAUDE.md`.
 | Reviewer agents | `.codex/agents/<name>.toml` | Codex loads the TOML; `scripts/sync_claude_agents.py` generates `.claude/agents/<name>.md`. |
 | Instructions | `.agents/instructions/` | Both read the linked files from the tables below. |
 | Setup | `scripts/setup.sh` | Codex's local environment and Claude Code's cloud session-start hook both run it. |
+| Edit hooks | `scripts/claude_hooks.py` | Claude Code only, from `.claude/settings.json`; pre-commit and CI keep enforcing the same rules for Codex. |
 
 When adding a skill, create a matching relative symlink in `.claude/skills/`.
 When changing a reviewer, edit its TOML file and run
 `uv run --locked python scripts/sync_claude_agents.py`.
 `tests/test_agent_tooling.py` fails when the symlinks or generated reviewers drift.
+Claude Code's `guard` hook blocks hand edits to generated reviewers, lockfiles,
+`.env` files, private collector output, and vendored Archify sources, and its
+`tidy` hook runs Ruff or ESLint on each edited file. Change the protected list in
+`scripts/claude_hooks.py` with its tests in `tests/test_claude_hooks.py`.
 Keep skill and instruction wording tool-neutral unless a step only applies to
 one tool, and then name the tool.
 
