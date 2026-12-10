@@ -208,13 +208,14 @@ data into the private screener.
   list, a rejected replacement, and role isolation.
 - [x] Verify that two separate TLS connections using the restricted test
   role return the same checksum locally.
+- [x] Verify the [restricted storage probe](provider-experiments.md#december-10-2026-hosted-storage-result)
+  returns the saved checksum across isolated Hostless worker restarts.
 - [ ] Record the Friday-close and Monday pre-open candidate snapshots for
   the official December 21 changes. Confirm the changes by the effective
   open and keep future membership out of the active collector list until
   its effective session.
 - [ ] Verify access to a dated constituent feed and the provider ticker
-  reference. Run the [restricted storage probe](provider-experiments.md#verify-the-hosted-membership-storage-probe)
-  in two Hostless processes and compare the saved checksum. Verify free-plan usage.
+  reference. Verify usage and credentials for a recurring writer.
 - [ ] Connect the verified inputs to the pre-market runner. Verify refresh and
   restart fallback on Hostless before switching recurring collection.
 

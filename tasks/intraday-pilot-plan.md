@@ -192,16 +192,17 @@ rejected an incomplete replacement with a `CHECK` violation. A separate
 administrative SQL request reread the original date and checksum for 503
 synthetic symbols. The test table has row-level security enabled. The `anon`
 and `authenticated` roles lack schema access and table read or write grants.
-Before using this store, test a restricted Hostless worker connection and
-verify recovery after a worker restart. Confirm the steady-state usage fits
-the free allowance. Supabase Free can pause projects after a week of low
-activity, so availability over holidays remains open.
+Confirm the steady-state usage fits the free allowance. Supabase Free can
+pause projects after a week of low activity, so availability over holidays
+remains open.
 [Supabase Free project pausing](https://supabase.com/docs/guides/platform/free-project-pausing)
 
 The [isolated storage probe](provider-experiments.md#verify-the-hosted-membership-storage-probe)
 returned the same synthetic count and checksum in two local connections with
-certificate and hostname verification using the test reader. Hosted execution
-and restart evidence are recorded separately.
+certificate and hostname verification using the test reader. The
+[December 10 hosted result](provider-experiments.md#december-10-2026-hosted-storage-result)
+shows the same checksum on four starts of an isolated worker. Verify the
+recurring writer and ongoing free-plan usage before publication.
 
 Once the feed and durable storage are verified, test the pre-market refresh
 in isolation. Record one successful refresh and one failed refresh followed

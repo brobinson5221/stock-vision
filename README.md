@@ -103,8 +103,8 @@ pre-market verification comes before recurring S&P 500 collection. The
 [rollout prerequisites](tasks/intraday-pilot-plan.md#hosted-sp-500-refresh-prerequisites)
 record the DataHub comparison, the worker disk size check, and the private
 storage test. The [hosted storage probe](tasks/provider-experiments.md#verify-the-hosted-membership-storage-probe)
-checks read-only access and checksum recovery in separate processes. The next
-source check is the December 21 rebalance.
+verified read-only access and checksum recovery across four worker starts.
+The next source check is the December 21 rebalance.
 
 The [Hostless demo](https://stock-vision.hostless.app/) serves the frontend and
 FastAPI from the root Docker image. Vercel builds the `frontend` directory with
