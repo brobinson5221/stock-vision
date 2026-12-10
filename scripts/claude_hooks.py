@@ -44,6 +44,9 @@ PROTECTED = (
     ),
 )
 ESLINT_SUFFIXES = {".ts", ".tsx", ".js"}
+# An import or variable added in one edit is often used in the next, so report
+# these instead of letting the autofix delete work in progress.
+KEEP_IN_PROGRESS = ("--unfixable", "F401,F841,ERA001")
 
 
 def repo_path(raw: str, root: Path = ROOT) -> PurePosixPath | None:
@@ -95,7 +98,8 @@ def tidy(payload: dict, root: Path = ROOT) -> int:
         if uv is None:
             return 0
         run([uv, "run", "--locked", "ruff", "format", str(path)], root)
-        result = run([uv, "run", "--locked", "ruff", "check", "--fix", str(path)], root)
+        check = [uv, "run", "--locked", "ruff", "check", "--fix", *KEEP_IN_PROGRESS, str(path)]
+        result = run(check, root)
     elif path.suffix in ESLINT_SUFFIXES and path.parts[0] == "frontend":
         frontend = root / "frontend"
         npm = shutil.which("npm")

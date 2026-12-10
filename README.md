@@ -403,7 +403,8 @@ edit, `scripts/claude_hooks.py guard` refuses changes to generated reviewers,
 `uv.lock`, `frontend/package-lock.json`, `.env` files, `.stock-vision-private/`,
 and vendored Archify sources, and says which command to use instead. After an
 edit, `scripts/claude_hooks.py tidy` applies Ruff to Python files and ESLint to
-frontend files, and reports anything they cannot fix. Codex doesn't run these
+frontend files, and reports anything they cannot fix. It reports unused imports
+and variables rather than deleting them, because the next edit often uses them. Codex doesn't run these
 hooks; pre-commit and CI still enforce the same checks for both agents.
 
 [AGENTS.md](AGENTS.md) routes tasks to the checked-in skills and instructions in

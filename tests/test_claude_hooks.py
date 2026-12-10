@@ -73,6 +73,12 @@ class TidyTests(unittest.TestCase):
         path = self.write("def f(x):\n    return eval(x)\n")
         self.assertEqual(quiet(hooks["tidy"], payload(str(path))), BLOCKED)
 
+    def test_keeps_an_import_that_a_later_edit_will_use(self):
+        text = "# ruff: noqa: INP001\nimport os\n"
+        path = self.write(text)
+        self.assertEqual(quiet(hooks["tidy"], payload(str(path))), BLOCKED)
+        self.assertEqual(path.read_text(encoding="utf-8"), text)
+
     def test_skips_files_it_does_not_lint(self):
         self.assertEqual(quiet(hooks["tidy"], payload("README.md")), 0)
 
