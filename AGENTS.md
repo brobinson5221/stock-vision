@@ -68,7 +68,9 @@ everything the other agent needs lives in the repository and on GitHub.
    tests or CI. A finding that needs misuse or hand-edited files, and any nit,
    goes on the PR's follow-up list. Use an adversarial review for the plan
    and a normal review for the code, and stop after three review rounds; then
-   ask the owner before starting another.
+   ask the owner before starting another. A PR that changes only
+   documentation, such as Markdown, task notes, or comments, skips this
+   review. A plan for code work still gets its adversarial review.
 7. **Hand off in writing.** To pass a task to the other agent, push all work,
    write its status and next step in the task file, and comment on the PR. The
    owner squash-merges; after a merge, both agents start new work from updated
