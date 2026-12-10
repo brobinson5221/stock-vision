@@ -61,9 +61,7 @@ def membership(payload):
     # Lists saved before effective sessions existed have no field and stay readable.
     if "effective_session" in payload:
         verified["effective_session"] = iso_date(payload["effective_session"]).isoformat()
-        verified["pending_changes"] = serialize_changes(
-            parse_changes(payload.get("pending_changes")),
-        )
+        verified["known_changes"] = serialize_changes(parse_changes(payload.get("known_changes")))
     return verified
 
 
@@ -140,12 +138,12 @@ def load_notice(path, session):
     return parse_changes(payload["changes"])
 
 
-def keeps_pending(saved, changes):
-    """Check that a new notice keeps every change the saved list still waits for."""
-    if saved is None or "pending_changes" not in saved:
+def keeps_known(saved, changes):
+    """Check that a new notice keeps every change an earlier notice announced."""
+    if saved is None or "known_changes" not in saved:
         return True
     current = serialize_changes(changes)
-    return all(change in current for change in saved["pending_changes"])
+    return all(change in current for change in saved["known_changes"])
 
 
 def change_state(symbols, added, removed):
@@ -263,11 +261,22 @@ def candidate_reason(verified, changes, session):
 
 def save_session(output, saved, verified, changes, session):
     verified["effective_session"] = session.isoformat()
-    verified["pending_changes"] = serialize_changes(
-        change for change in changes if change[0] > session
-    )
+    verified["known_changes"] = serialize_changes(changes)
     if saved != verified:
         publish(output, verified)
+
+
+def remember(output, saved, changes):
+    """Keep the notice's changes with the saved list even when no candidate passes."""
+    if saved is None or saved.get("known_changes") == serialize_changes(changes):
+        return saved
+    remembered = {
+        **saved,
+        "effective_session": saved.get("effective_session", saved["source_date"]),
+        "known_changes": serialize_changes(changes),
+    }
+    publish(output, remembered)
+    return remembered
 
 
 def session_inputs(saved, notice, session):
@@ -278,7 +287,7 @@ def session_inputs(saved, notice, session):
         changes = load_notice(notice, session)
     except OSError, TypeError, ValueError:
         return None, "invalid_changes"
-    if not keeps_pending(saved, changes):
+    if not keeps_known(saved, changes):
         return None, "invalid_changes"
     if saved and date.fromisoformat(saved.get("effective_session", "0001-01-01")) > session:
         return None, "session_regressed"
@@ -297,6 +306,10 @@ def refresh_session(candidate, provider, output, *, notice, expected_source_date
     changes, blocked = session_inputs(saved, notice, session)
     if blocked:
         return "unavailable", None, blocked
+    try:
+        saved = remember(output, saved, changes)
+    except OSError:
+        return "unavailable", None, "write_failed"
     try:
         verified = validate_candidate(candidate, provider, expected_source_date, saved)
     except OSError, TypeError, ValueError:

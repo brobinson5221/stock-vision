@@ -120,7 +120,8 @@ against the current account plan before provisioning storage.
 Keep a candidate feed's publication or check timestamp separate from index
 membership's effective trading session.
 Refresh with `--session` and a dated `--changes` notice so announced
-additions stay out of the list until their effective session. Treat exit
+additions stay out of the list until their effective session. Notices must
+keep every change the saved list already knows. Treat exit
 code 3 (`stale_fallback`) as degraded membership, never as a clean list. Keep
 a session-managed list away from the dateless command, and pair each
 `--record` snapshot with separate evidence of the upstream check.
