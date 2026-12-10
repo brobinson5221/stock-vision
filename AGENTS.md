@@ -121,6 +121,10 @@ Keep a candidate feed's publication or check timestamp separate from index
 membership's effective trading session.
 Use the private storage test as database evidence. Verify the worker's own
 restricted connection and restart recovery before switching collection.
+Use `Dockerfile.storage-probe` only for the synthetic connectivity test.
+Keep its expiring login out of source control and the recurring collector.
+Use the December 10 probe result as evidence for read-only restart recovery.
+Verify recurring write and recovery behavior with the production runner.
 
 Keep provider calls out of CI and report only aggregates. Pass the runner's
 cutoff to the collector so both processes use the same completed bar minute.

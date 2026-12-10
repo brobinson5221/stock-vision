@@ -1,0 +1,9 @@
+FROM postgres:18-alpine@sha256:4239b4eefbca93fc6c8acc998198c6fdccfdf74d1c05f4aebf882998bdc01411
+
+ENV PGDATABASE=postgres PGCONNECT_TIMEOUT=10 PGSSLMODE=verify-full PGSSLROOTCERT=/supabase-root.crt
+ADD --chmod=0444 --checksum=sha256:700723581420dd1ac98fd7e9ac529f0ef210eadcaf87fc868a3ad7d114c2f3b7 \
+    https://supabase-downloads.s3-ap-southeast-1.amazonaws.com/prod/ssl/prod-ca-2021.crt /supabase-root.crt
+COPY scripts/probe_membership_storage.sql /storage-probe.sql
+USER postgres
+ENTRYPOINT []
+CMD ["psql", "-XAtqw", "-v", "ON_ERROR_STOP=1", "-v", "VERBOSITY=terse", "-f", "/storage-probe.sql"]
