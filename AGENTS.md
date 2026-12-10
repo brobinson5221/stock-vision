@@ -70,7 +70,9 @@ everything the other agent needs lives in the repository and on GitHub.
    and a normal review for the code, and stop after three review rounds; then
    ask the owner before starting another. A PR that changes only
    documentation, such as Markdown, task notes, or comments, skips this
-   review. A plan for code work still gets its adversarial review.
+   review. A plan for code work still gets its adversarial review. If Codex
+   has no usage left, the author runs one review of its own instead, with no
+   second round, and says so in the PR.
 7. **Hand off in writing.** To pass a task to the other agent, push all work,
    write its status and next step in the task file, and comment on the PR. The
    owner squash-merges; after a merge, both agents start new work from updated
