@@ -252,7 +252,7 @@ keeps its verified configuration.
 
 ## PR checkpoints
 
-Keep one open PR and branch from fresh `origin/main` after each merge. Submit
+Branch each PR from freshly fetched `origin/main`. Submit
 the recurring evidence first, followed by the S&P 500 manifest and hosted
 trial evidence, then the private API and UI PRs. Treat Task 9 as a later
 capacity trial. Use `pr` for each body and `create-pr` for submission and CI

@@ -4,7 +4,7 @@
 
 Build a stock screener with a Python/FastAPI API and a React/TypeScript frontend.
 Start with clearly labeled, deterministic sample data, as selected by the user.
-Ship small verified changes through one open PR at a time. This document is a
+Ship small verified changes through focused PRs, one per task. This document is a
 proposal for review; no application implementation is included in the planning PR.
 
 ## Current state
@@ -157,8 +157,8 @@ working code merely to increase the count. Preserve hooks and unrelated edits.
 
 Use the repository pr and create-pr skills for every submission. At each gate:
 finish checks, inspect the scoped diff, open the single PR, verify its latest CI,
-and leave merging to the user. Each agent keeps one open PR and does not start its
-next PR until that one is merged; fetch updated main and branch from it. Do not stack PRs or force-push history.
+and leave merging to the user. Several PRs may be open at once when each covers a
+separately claimed task; start each from freshly fetched main. Do not stack PRs or force-push history.
 
 The current agent guidance calls for squash merging. This preserves a linear
 main history but collapses the individual development commits there; those
@@ -328,7 +328,7 @@ and [VoltAgent catalog](https://github.com/VoltAgent/awesome-codex-subagents).
 
 ### Review and verification work
 
-Keep one open PR at a time and start from updated `main` after each merge.
+Start each PR from freshly fetched `main`.
 Use one scoped commit for each independently verifiable change. Verify the
 latest PR checks, then mark the PR ready for review before handoff. The user
 merges it.

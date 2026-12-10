@@ -43,8 +43,9 @@ everything the other agent needs lives in the repository and on GitHub.
    The draft PR is the claim the other agent sees. Remove the line when the task
    is done or released.
 5. **One task, one branch, one PR.** Use the `<agent>/<type>/<description>`
-   branch from your own tool. Each agent keeps at most one open PR, and never
-   pushes to the other agent's branch unless the user hands that task over.
+   branch from your own tool. Any number of PRs may be open, but each covers
+   one claimed task. Never push to the other agent's branch unless the user
+   hands that task over.
    If both PRs must change the same file, finish and merge one first.
 6. **Cross-review.** Before the owner merges, the other agent reviews the PR:
    Codex reviews `claude/` PRs and Claude Code reviews `codex/` PRs. Use
@@ -190,13 +191,11 @@ Commit each independently verifiable slice when it passes its checks. Keep a
 fix and its regression test together, and give independent tests, tooling,
 and documentation their own commits when they stand alone.
 
-Keep at most one PR open per agent, as described in
+Claim each task before opening its PR, as described in
 [Working with another agent](#working-with-another-agent). Use the repository
-`pr` skill to write the PR body
-and `create-pr` to publish the branch, open the PR, and verify CI on the latest
+`pr` skill to write the PR body and `create-pr` to publish the branch, open the PR, and verify CI on the latest
 commit. Review the scoped diff with `ponytail-review`. Leave merging to the
-user. After the PR merges, fetch `origin/main` and start the next branch from
-that updated base. Avoid stacked PRs.
+user. Start every branch from freshly fetched `origin/main`. Avoid stacked PRs.
 
 Build the package with `uv build`. Verify wheel imports in a clean environment
 outside the checkout when changing packaging; never add source-path overrides.
