@@ -143,7 +143,8 @@ are not prerequisites for this structure.
 
 ## Sequential delivery and commits
 
-Branches follow `codex/<type>/<short-kebab-description>`; commits and PR titles
+Branches follow `<agent>/<type>/<short-kebab-description>`, with `codex` or
+`claude` as the agent; commits and PR titles
 follow Conventional Commits. Allowed types: feat, fix, docs, style, refactor,
 perf, test, build, ci, chore, revert. Validate the whole PR commit range in CI.
 Use the matching Conventional Commits label for each PR title type. Add area
@@ -156,8 +157,8 @@ working code merely to increase the count. Preserve hooks and unrelated edits.
 
 Use the repository pr and create-pr skills for every submission. At each gate:
 finish checks, inspect the scoped diff, open the single PR, verify its latest CI,
-and leave merging to the user. Do not start the next PR until this one is merged;
-fetch updated main and branch from it. Do not stack PRs or force-push history.
+and leave merging to the user. Each agent keeps one open PR and does not start its
+next PR until that one is merged; fetch updated main and branch from it. Do not stack PRs or force-push history.
 
 The current agent guidance calls for squash merging. This preserves a linear
 main history but collapses the individual development commits there; those

@@ -21,6 +21,41 @@ When changing a reviewer, edit its TOML file and run
 Keep skill and instruction wording tool-neutral unless a step only applies to
 one tool, and then name the tool.
 
+## Working with another agent
+
+Codex (in the Codex app or ChatGPT) and Claude Code both work in this
+repository for the same owner. Neither tool sees the other's chat history, so
+everything the other agent needs lives in the repository and on GitHub.
+
+1. **Shared plan.** The checklists in `tasks/` are the plan. Use the checklist
+   the user names; otherwise use the active
+   [pilot checklist](tasks/intraday-pilot-todo.md). Record progress, results,
+   and next steps there, not only in chat.
+2. **Pick work.** Unless the user names a task, take the first task whose
+   acceptance criteria are still unchecked, whose dependencies are done, and
+   that nobody has claimed.
+3. **Check claims first.** Fetch `origin`, then look for the task in open pull
+   requests, in `claude/` and `codex/` branches, and in `**Claimed by:**` lines
+   on `main`. If anyone holds it, pick another task or ask the user.
+4. **Claim before working.** Start the branch from updated `main`. Add
+   `**Claimed by:** <agent> on <branch>` under the task heading as the first
+   commit, push, and open a draft PR whose body names the task file and task.
+   The draft PR is the claim the other agent sees. Remove the line when the task
+   is done or released.
+5. **One task, one branch, one PR.** Use the `<agent>/<type>/<description>`
+   branch from your own tool. Each agent keeps at most one open PR, and never
+   pushes to the other agent's branch unless the user hands that task over.
+   If both PRs must change the same file, finish and merge one first.
+6. **Cross-review.** Before the owner merges, the other agent reviews the PR:
+   Codex reviews `claude/` PRs and Claude Code reviews `codex/` PRs. Use
+   `ponytail-review` and the [review routing](#review-routing), then post the
+   findings as a PR comment, because both agents push under the owner's GitHub
+   account and cannot approve. The author fixes or answers each finding.
+7. **Hand off in writing.** To pass a task to the other agent, push all work,
+   write its status and next step in the task file, and comment on the PR. The
+   owner squash-merges; after a merge, both agents start new work from updated
+   `main`.
+
 ## Project context
 
 Read `README.md`, `pyproject.toml`, and `.github/workflows/` before making changes.
@@ -155,7 +190,9 @@ Commit each independently verifiable slice when it passes its checks. Keep a
 fix and its regression test together, and give independent tests, tooling,
 and documentation their own commits when they stand alone.
 
-Keep one PR open at a time. Use the repository `pr` skill to write the PR body
+Keep at most one PR open per agent, as described in
+[Working with another agent](#working-with-another-agent). Use the repository
+`pr` skill to write the PR body
 and `create-pr` to publish the branch, open the PR, and verify CI on the latest
 commit. Review the scoped diff with `ponytail-review`. Leave merging to the
 user. After the PR merges, fetch `origin/main` and start the next branch from
