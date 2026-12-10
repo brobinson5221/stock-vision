@@ -13,11 +13,17 @@ only imports `@AGENTS.md`. Put new rules here, not in `CLAUDE.md`.
 | Reviewer agents | `.codex/agents/<name>.toml` | Codex loads the TOML; `scripts/sync_claude_agents.py` generates `.claude/agents/<name>.md`. |
 | Instructions | `.agents/instructions/` | Both read the linked files from the tables below. |
 | Setup | `scripts/setup.sh` | Codex's local environment and Claude Code's cloud session-start hook both run it. |
+| Edit hooks | `scripts/claude_hooks.py` | Claude Code only, from `.claude/settings.json`; pre-commit and CI keep enforcing the same rules for Codex. |
 
 When adding a skill, create a matching relative symlink in `.claude/skills/`.
 When changing a reviewer, edit its TOML file and run
 `uv run --locked python scripts/sync_claude_agents.py`.
 `tests/test_agent_tooling.py` fails when the symlinks or generated reviewers drift.
+Claude Code's `guard` hook blocks hand edits to generated reviewers, lockfiles,
+`.env` files, private collector output, and vendored Archify sources, and its
+`tidy` hook runs Ruff or ESLint on each edited file. It reports unused imports
+and variables instead of deleting them, since a later edit may use them. Change the protected list in
+`scripts/claude_hooks.py` with its tests in `tests/test_claude_hooks.py`.
 Keep skill and instruction wording tool-neutral unless a step only applies to
 one tool, and then name the tool.
 
@@ -41,7 +47,8 @@ everything the other agent needs lives in the repository and on GitHub.
    `**Claimed by:** <agent> on <branch>` under the task heading as the first
    commit, push, and open a draft PR whose body names the task file and task.
    The draft PR is the claim the other agent sees. Remove the line when the task
-   is done or released.
+   is done or released. The [claim-task](.agents/skills/claim-task/SKILL.md)
+   skill walks through steps 2 to 4.
 5. **One task, one branch, one PR.** Use the `<agent>/<type>/<description>`
    branch from your own tool. Any number of PRs may be open, but each covers
    one claimed task. Never push to the other agent's branch unless the user
@@ -291,6 +298,7 @@ authorization. Global copies are not required.
 | Task | Local skill entrypoint |
 | --- | --- |
 | Plan or revise multi-step work | [planning-and-task-breakdown](.agents/skills/planning-and-task-breakdown/SKILL.md) |
+| Claim a checklist task before starting it | [claim-task](.agents/skills/claim-task/SKILL.md) |
 | Plan a multi-file refactor before implementation | [refactor-plan](.agents/skills/refactor-plan/SKILL.md) |
 | Repair imports, paths, or links after a file move | [repair-moved-file-references](.agents/skills/repair-moved-file-references/SKILL.md) |
 | Name, validate, or create a branch | [conventional-branch](.agents/skills/conventional-branch/SKILL.md) |

@@ -45,6 +45,9 @@ All four live under `skills/` relative to this file. No replacements are planned
 | ponytail-review | 1 | Entry matches the installed ponytail 5.3.3 snapshot. Preserve. |
 | pr | 3 | Entry matches the installed mattpocock-skills 1.3.2 snapshot; includes CREDITS.md and UI metadata. Preserve. |
 
+`claim-task` (1 file) was written for this repository's shared Codex and Claude Code
+workflow and has no upstream source.
+
 ## Selected sources and destinations
 
 Skill destinations are `.agents/skills/<name>/`. Source versions identify the
