@@ -9,22 +9,24 @@ only imports `@AGENTS.md`. Put new rules here, not in `CLAUDE.md`.
 | What | Source of truth | How each tool finds it |
 | --- | --- | --- |
 | Rules | `AGENTS.md` | Codex reads it; `CLAUDE.md` imports it for Claude Code. |
-| Skills | `.agents/skills/<name>/SKILL.md` | Codex scans `.agents/skills`; `.claude/skills/<name>` is a symlink to the same folder. |
+| Skills | `.agents/skills/<name>/SKILL.md` | Codex scans `.agents/skills`; `.claude/skills/<name>` is a symlink to the same folder. A skill that only runs when asked sets `disable-model-invocation: true` for Claude Code and `policy.allow_implicit_invocation: false` in `agents/openai.yaml` for Codex. |
 | Reviewer agents | `.codex/agents/<name>.toml` | Codex loads the TOML; `scripts/sync_claude_agents.py` generates `.claude/agents/<name>.md`. |
 | Instructions | `.agents/instructions/` | Both read the linked files from the tables below. |
 | Setup | `scripts/setup.sh` | Codex's local environment and Claude Code's cloud session-start hook both run it. |
 | MCP servers | `.mcp.json` and `.codex/config.toml` | Claude Code reads `.mcp.json`; Codex reads `.codex/config.toml` in a trusted project. Keep both lists the same. |
-| Edit hooks | `scripts/claude_hooks.py` | Claude Code only, from `.claude/settings.json`; pre-commit and CI keep enforcing the same rules for Codex. |
+| Edit hooks | `scripts/agent_hooks.py` | Claude Code registers it in `.claude/settings.json`; Codex registers it in `.codex/hooks.json` for `apply_patch` in a trusted project. |
 
 When adding a skill, create a matching relative symlink in `.claude/skills/`.
 When changing a reviewer, edit its TOML file and run
 `uv run --locked python scripts/sync_claude_agents.py`.
 `tests/test_agent_tooling.py` fails when the symlinks or generated reviewers drift.
-Claude Code's `guard` hook blocks hand edits to generated reviewers, lockfiles,
-`.env` files, private collector output, and vendored Archify sources, and its
-`tidy` hook runs Ruff or ESLint on each edited file. It reports unused imports
-and variables instead of deleting them, since a later edit may use them. Change the protected list in
-`scripts/claude_hooks.py` with its tests in `tests/test_claude_hooks.py`.
+In both tools, the `guard` hook blocks hand edits to generated reviewers,
+lockfiles, `.env` files, private collector output, and vendored Archify sources,
+and the `tidy` hook runs Ruff or ESLint on each edited file. It reports unused
+imports and variables instead of deleting them, since a later edit may use them.
+Change the protected list in `scripts/agent_hooks.py` with its tests in
+`tests/test_agent_hooks.py`. Add new automation for both tools, and keep a
+Claude Code-only or Codex-only piece only when the other tool has no equivalent.
 Keep skill and instruction wording tool-neutral unless a step only applies to
 one tool, and then name the tool.
 

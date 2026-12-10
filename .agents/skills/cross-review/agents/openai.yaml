@@ -1,0 +1,5 @@
+interface:
+  display_name: "Cross-review"
+  short_description: "Review the other agent's PR and post one findings comment"
+policy:
+  allow_implicit_invocation: false

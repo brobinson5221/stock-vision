@@ -8,9 +8,9 @@ disable-model-invocation: true
 
 Follow [Working with another agent](../../../AGENTS.md#working-with-another-agent).
 A claim is a pushed branch plus a draft PR that names the task. It is how Codex
-and Claude Code avoid doing the same work. `disable-model-invocation` keeps
-Claude Code from starting this on its own, because it pushes; Codex ignores that
-field.
+and Claude Code avoid doing the same work. Because it pushes, neither agent
+starts it on its own: `disable-model-invocation` covers Claude Code
+(`/claim-task`) and `agents/openai.yaml` covers Codex (`$claim-task`).
 
 ## 1. Choose the checklist and task
 

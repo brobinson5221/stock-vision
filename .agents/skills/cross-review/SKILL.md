@@ -9,8 +9,9 @@ disable-model-invocation: true
 This is step 6 of [Working with another agent](../../../AGENTS.md#working-with-another-agent):
 Codex reviews `claude/` PRs and Claude Code reviews `codex/` PRs. Both agents
 push under the owner's GitHub account and cannot approve, so the review is a
-PR comment. `disable-model-invocation` keeps Claude Code from posting on its
-own; Codex ignores that field.
+PR comment. Because it posts to GitHub, neither agent starts it on its own:
+`disable-model-invocation` covers Claude Code (`/cross-review`) and
+`agents/openai.yaml` covers Codex (`$cross-review`).
 
 ## 1. Load the PR
 

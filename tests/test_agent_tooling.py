@@ -54,3 +54,12 @@ class SharedGuidelinesTests(unittest.TestCase):
             {name: server["url"] for name, server in claude.items()},
             {name: server["url"] for name, server in codex["mcp_servers"].items()},
         )
+
+    def test_explicit_only_skills_match_in_both_tools(self):
+        for skill in sorted((ROOT / ".agents/skills").glob("*/SKILL.md")):
+            with self.subTest(skill=skill.parent.name):
+                claude = "\ndisable-model-invocation: true\n" in skill.read_text(encoding="utf-8")
+                metadata = skill.parent / "agents/openai.yaml"
+                text = metadata.read_text(encoding="utf-8") if metadata.exists() else ""
+                codex = "allow_implicit_invocation: false" in text
+                self.assertEqual(claude, codex)

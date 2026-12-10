@@ -1,9 +1,11 @@
-"""Claude Code hooks: block hand edits to protected files and tidy edited files.
+"""Edit hooks for Claude Code and Codex: block protected files, tidy edited files.
 
-Claude Code passes the tool call as JSON on stdin. `guard` runs before an edit
-and exits 2 with a reason when the target is generated, locked, private, or
-vendored. `tidy` runs after an edit and applies the same Ruff and ESLint fixes
-that pre-commit and CI enforce, reporting anything they cannot fix.
+Both agents pass the tool call as JSON on stdin. Claude Code's Edit, Write, and
+NotebookEdit tools name one file; Codex's apply_patch names files inside the
+patch text. `guard` runs before an edit and exits 2 with a reason when any target
+is generated, locked, private, or vendored. `tidy` runs after an edit and
+applies the same Ruff and ESLint fixes that pre-commit and CI enforce, reporting
+anything they cannot fix.
 """
 
 # ruff: noqa: INP001 -- Standalone repository utility, not an application package.
@@ -69,50 +71,86 @@ def protected_reason(path: PurePosixPath) -> str | None:
     return None
 
 
-def edited_file(payload: dict) -> str | None:
+PATCH_HEADERS = ("*** Add File: ", "*** Update File: ", "*** Delete File: ", "*** Move to: ")
+
+
+def patch_paths(command: object) -> list[str]:
+    """Return the files named in a Codex apply_patch command (a string or argv list)."""
+    parts = command if isinstance(command, list) else [command]
+    paths = []
+    for part in parts:
+        if not isinstance(part, str):
+            continue
+        paths.extend(
+            line.removeprefix(header).strip()
+            for line in part.splitlines()
+            for header in PATCH_HEADERS
+            if line.startswith(header)
+        )
+    return paths
+
+
+def edited_files(payload: dict) -> list[str]:
     tool_input = payload.get("tool_input") or {}
-    return tool_input.get("file_path") or tool_input.get("notebook_path")
+    single = tool_input.get("file_path") or tool_input.get("notebook_path")
+    if single:
+        return [single]
+    return patch_paths(tool_input.get("command"))
+
+
+def targets(payload: dict, root: Path) -> list[PurePosixPath]:
+    """Return edited paths inside the repository, resolving relative ones from the agent's cwd."""
+    base = Path(payload.get("cwd") or root)
+    found = []
+    for raw in edited_files(payload):
+        path = Path(raw) if Path(raw).is_absolute() else base / raw
+        relative = repo_path(str(path), root)
+        if relative is not None:
+            found.append(relative)
+    return found
 
 
 def guard(payload: dict, root: Path = ROOT) -> int:
-    raw = edited_file(payload)
-    path = repo_path(raw, root) if raw else None
-    reason = protected_reason(path) if path else None
-    if reason is None:
-        return 0
-    print(f"Blocked edit to {path}: {reason}", file=sys.stderr)
-    return BLOCKED_EDIT
+    blocked = [(path, protected_reason(path)) for path in targets(payload, root)]
+    blocked = [(path, reason) for path, reason in blocked if reason]
+    for path, reason in blocked:
+        print(f"Blocked edit to {path}: {reason}", file=sys.stderr)
+    return BLOCKED_EDIT if blocked else 0
 
 
 def run(command: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
     return subprocess.run(command, cwd=cwd, capture_output=True, text=True, check=False)  # noqa: S603
 
 
-def tidy(payload: dict, root: Path = ROOT) -> int:
-    raw = edited_file(payload)
-    path = repo_path(raw, root) if raw else None
-    if path is None or not (root / path).is_file():
-        return 0
+def lint(path: PurePosixPath, root: Path) -> subprocess.CompletedProcess[str] | None:
+    """Apply Ruff or ESLint fixes to one file; return the check result, or None if skipped."""
     if path.suffix == ".py":
         uv = shutil.which("uv")
         if uv is None:
-            return 0
+            return None
         run([uv, "run", "--locked", "ruff", "format", str(path)], root)
         check = [uv, "run", "--locked", "ruff", "check", "--fix", *KEEP_IN_PROGRESS, str(path)]
-        result = run(check, root)
-    elif path.suffix in ESLINT_SUFFIXES and path.parts[0] == "frontend":
+        return run(check, root)
+    if path.suffix in ESLINT_SUFFIXES and path.parts[0] == "frontend":
         frontend = root / "frontend"
         npm = shutil.which("npm")
         if npm is None or not (frontend / "node_modules").is_dir():
-            return 0
+            return None
         relative = PurePosixPath(*path.parts[1:]).as_posix()
-        result = run([npm, "exec", "--", "eslint", "--fix", relative], frontend)
-    else:
-        return 0
-    if result.returncode == 0:
-        return 0
-    print(f"Lint issues remain in {path}:\n{result.stdout}{result.stderr}", file=sys.stderr)
-    return BLOCKED_EDIT
+        return run([npm, "exec", "--", "eslint", "--fix", relative], frontend)
+    return None
+
+
+def tidy(payload: dict, root: Path = ROOT) -> int:
+    status = 0
+    for path in targets(payload, root):
+        if not (root / path).is_file():
+            continue
+        result = lint(path, root)
+        if result is not None and result.returncode != 0:
+            print(f"Lint issues remain in {path}:\n{result.stdout}{result.stderr}", file=sys.stderr)
+            status = BLOCKED_EDIT
+    return status
 
 
 def main() -> int:
@@ -120,7 +158,7 @@ def main() -> int:
     parser.add_argument("hook", choices=("guard", "tidy"))
     hook = parser.parse_args().hook
     payload = json.load(sys.stdin)
-    root = Path(os.environ.get("CLAUDE_PROJECT_DIR", ROOT))
+    root = Path(os.environ.get("CLAUDE_PROJECT_DIR") or ROOT)
     return guard(payload, root) if hook == "guard" else tidy(payload, root)
 
 
