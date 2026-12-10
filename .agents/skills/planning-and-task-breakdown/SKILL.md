@@ -23,7 +23,7 @@ Decompose work into small, verifiable tasks with explicit acceptance criteria. G
 
 ### Step 1: Plan before implementation
 
-Before writing application code, inspect the project without changing its implementation. This planning workflow does not switch Codex runtime modes:
+Before writing application code, inspect the project without changing its implementation. This planning workflow does not switch the agent's runtime modes:
 
 - Read the spec and relevant codebase sections
 - Identify existing patterns and conventions

@@ -6,7 +6,7 @@ license: MIT
 
 # Conventional branch names
 
-Use the [Conventional Branch](https://conventionalbranch.org/) convention while respecting explicit user names and repository rules. For Codex-created branches, default to `codex/` unless applicable instructions or the user specify otherwise.
+Use the [Conventional Branch](https://conventionalbranch.org/) convention while respecting explicit user names and repository rules. Default to the current agent's prefix, such as `codex/` for Codex or `claude/` for Claude Code, unless applicable instructions or the user specify otherwise.
 
 ## Name format
 

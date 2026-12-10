@@ -38,7 +38,7 @@ Private registries use the appropriate registry type and scoped Dependabot secre
 
 Read current PR state and existing manual commits before suggesting or performing a rebase/recreate. Recreate, special skip markers, ignore/unignore commands, and rebases may discard edits or change future coverage. Do not comment, merge, close, reopen, dismiss alerts, modify repository settings, or enable auto-merge without task authorization. Leave merging to the user under their existing preference.
 
-Discover dependency-scanning capabilities actually available in Codex. The source's Copilot Advanced Security plugin, slash commands, toolset headers, and copilot CLI flags are not Codex dependencies or proof that scanning tools are installed. Use appropriate connected tools or existing project scanners when available; otherwise explain the precise limitation. Do not install plugins, change MCP configuration, or claim a clean vulnerability scan solely from valid YAML.
+Discover dependency-scanning capabilities actually available in the current agent. The source's Copilot Advanced Security plugin, slash commands, toolset headers, and copilot CLI flags are not dependencies of this repository's agents or proof that scanning tools are installed. Use appropriate connected tools or existing project scanners when available; otherwise explain the precise limitation. Do not install plugins, change MCP configuration, or claim a clean vulnerability scan solely from valid YAML.
 
 ## Validate and report
 
