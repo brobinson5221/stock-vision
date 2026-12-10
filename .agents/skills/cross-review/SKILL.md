@@ -16,7 +16,9 @@ PR comment. Because it posts to GitHub, neither agent starts it on its own:
 ## 1. Load the PR
 
 Use the PR number the user gave. Otherwise list open PRs from the other agent's
-prefix and ask which one when there is more than one.
+prefix and ask which one when there is more than one. If the PR changes only
+documentation, such as Markdown, task notes, or comments, stop and say it
+needs no cross-review.
 
 ```sh
 gh api 'repos/{owner}/{repo}/pulls?state=open&per_page=100' --jq '.[] | "\(.number) \(.head.ref) \(.title)"'
