@@ -194,6 +194,8 @@ data into the private screener.
 
 ### Task 7b — Refresh S&P 500 membership before recurring collection
 
+**Claimed by:** Claude Code on claude/feat/sp500-recurring-changes
+
 - [x] Add an [offline refresh command](provider-experiments.md#verify-an-sp-500-membership-refresh-offline)
   that validates a dated export, share classes, duplicate tickers, and
   provider coverage before replacing the stored list.
