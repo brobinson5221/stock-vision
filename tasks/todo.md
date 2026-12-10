@@ -798,6 +798,18 @@ records the separate automated verdict and the missing log entry.
 - [ ] When a collector failure exposes a coverage gap, add a synthetic
   regression fixture and exercise it in existing offline CI with the fix.
 
+## Security reviewer
+
+**Claimed by:** Claude Code on `claude/feat/security-reviewer`
+
+- [ ] Add a read-only `stock-vision-security-reviewer` in `.codex/agents/`,
+  adapted from the MIT-licensed VoltAgent `security-auditor` and tailored to
+  this repository: secrets, provider credentials, the public/private boundary,
+  the Vercel proxy, Hostless and storage access, and dependency risk.
+- [ ] Generate the Claude Code copy and route the reviewer in `AGENTS.md` and
+  the cross-review skill.
+- [ ] Record the upstream source and license in the toolkit inventory.
+
 ## Failure-driven work during every task
 
 - [ ] For observed failures, retain the logs and reproduce the cause.
