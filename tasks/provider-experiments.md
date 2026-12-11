@@ -182,8 +182,11 @@ Set up, in this order, without real prices until step 4 passes:
    user id: `insert into private_prices.owner values ('<user id>');`.
    Load names and sectors into `private_prices.reference` from the dated
    private list. Keep the list and user id out of Git.
-3. Give the writer a password and keep it only in the worker's private setting:
-   `alter role stock_vision_writer login password '<generated>';`. Use the
+3. Give the writer a password and keep it only in the worker's private setting.
+   Run `uv run --locked python scripts/writer_password.py` on your own
+   computer. Paste the `alter role` line it prints into the SQL editor; it
+   holds only a SCRAM verifier, so the password never reaches the database's
+   statement logs. Keep the printed password for step 5 only. Use the
    same connection host type the December 10 probe proved from Hostless: the
    shared session pooler, whose user name is the role, a dot, and the project
    reference.
@@ -195,11 +198,11 @@ Set up, in this order, without real prices until step 4 passes:
 5. Confirm the Hostless account is on the Free plan and the worker runs
    `--recurring --stay-alive @sp500` within its current allocation. Then add
    `STOCK_VISION_PUBLISH_DSN=postgresql://stock_vision_writer.<project-ref>:<password>@<pooler host>:5432/postgres`.
-   Copy the pooler host from the project's Connect panel and URL-encode the
-   password. The image sets `STOCK_VISION_PUBLISH_CA` to the pinned Supabase
-   root. A DSN that is not a `postgresql://` URL with a user and host, or an
-   unreadable CA file, stops the worker at startup; check the first log lines
-   after the redeploy.
+   Copy the pooler host from the project's Connect panel. The generated
+   password is URL-safe, so it needs no encoding. The image sets
+   `STOCK_VISION_PUBLISH_CA` to the pinned Supabase root. A DSN that is not a
+   `postgresql://` URL with a user and host, or an unreadable CA file, stops
+   the worker at startup; check the first log lines after the redeploy.
 
 Each trading day logs `{"collector_day": ...}` and each passing sweep logs
 `{"publish": "published" | "duplicate" | "failed", "cutoff", "reason"?}`.

@@ -156,8 +156,10 @@ is set. Change the schema in a new file under `supabase/migrations/` and
 extend `tests/integration/test_private_prices_sql.py`, which CI runs against
 a disposable PostgreSQL service. That test migrates as a non-superuser
 role, like hosted Supabase, and fails on any migration warning; keep it that
-way. Run storage writes through `storage_call` in `scripts/public_session.py`
-so a hang or error never delays or stops a sweep. Keep the owner's user id,
+way. Set the writer's password only through `scripts/writer_password.py`, so
+SQL never carries the plain password, and keep the database's check that
+refuses a cutoff more than five minutes ahead. Run storage writes through
+`storage_call` in `scripts/public_session.py` so a hang or error never delays or stops a sweep. Keep the owner's user id,
 the writer password, and ticker lists out of Git.
 Keep provider calls out of CI and report only aggregates. Pass the runner's
 cutoff to the collector so both processes use the same completed bar minute.

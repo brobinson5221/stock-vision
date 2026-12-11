@@ -9,10 +9,11 @@ import json
 import subprocess
 import sys
 import threading
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 from os import getenv
 from pathlib import Path
 from urllib.parse import urlsplit
+from zoneinfo import ZoneInfo
 
 import pg8000.exceptions
 import pg8000.native
@@ -21,6 +22,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 import publish_snapshot  # noqa: E402 -- The script directory holds the publisher.
+import writer_password  # noqa: E402
 
 ADMIN_URL = getenv("STOCK_VISION_TEST_DATABASE_URL")
 # CI always provides the server, so a missing URL there fails instead of skipping.
@@ -37,7 +39,11 @@ MIGRATOR_PASSWORD = "test-only-migrator"
 WRITER_PASSWORD = "test-only-writer"
 OWNER = "11111111-1111-1111-1111-111111111111"
 OTHER = "22222222-2222-2222-2222-222222222222"
-OPEN = datetime.fromisoformat("2026-12-11T09:30:00-05:00")
+# Sessions sit in the past, because the database refuses a cutoff from the future.
+EASTERN = ZoneInfo("America/New_York")
+OPEN = datetime.combine(datetime.now(EASTERN).date() - timedelta(days=10), time(9, 30), EASTERN)
+DAY = OPEN.date().isoformat()
+LATER_DAY = (OPEN.date() + timedelta(days=3)).isoformat()
 CLOSE = OPEN.replace(hour=16)
 SESSION = publish_snapshot.Session(OPEN, CLOSE, "b" * 64)
 
@@ -85,7 +91,9 @@ def database():
         password=MIGRATOR_PASSWORD,
     )
     owner = connect(MIGRATOR, DATABASE, MIGRATOR_PASSWORD)
-    owner.run(f"ALTER ROLE stock_vision_writer LOGIN PASSWORD '{WRITER_PASSWORD}'")
+    # Set it the way the runbook does, so CI's password check proves the verifier.
+    verifier = writer_password.scram_verifier(WRITER_PASSWORD)
+    owner.run(f"ALTER ROLE stock_vision_writer LOGIN PASSWORD '{verifier}'")
     owner.run("INSERT INTO private_prices.owner VALUES (CAST(:id AS uuid))", id=OWNER)
     yield owner
     owner.close()
@@ -137,7 +145,8 @@ def test_writer_publishes_and_replays_but_cannot_touch_tables(admin):
         with pytest.raises(pg8000.exceptions.DatabaseError, match="permission denied"):
             connection.run(statement)
     connection.run(
-        "SELECT private_prices.record_collector_day(CAST('2026-12-11' AS date), 'collecting')",
+        "SELECT private_prices.record_collector_day(CAST(:day AS date), 'collecting')",
+        day=DAY,
     )
     connection.close()
     row = admin.run("SELECT symbol_count, fresh, missing, rows FROM private_prices.snapshot")[0]
@@ -195,6 +204,18 @@ def test_publish_rejects_older_or_conflicting_snapshots_and_prunes(admin):
     assert cutoffs(admin) == [later + timedelta(minutes=5)]
 
 
+def test_publish_rejects_a_cutoff_from_the_future(admin):
+    opened = OPEN + timedelta(days=12)
+    session = publish_snapshot.Session(opened, opened.replace(hour=16), "b" * 64)
+    cutoff = opened + timedelta(minutes=5)
+    body = publish_snapshot.build_payload({"AAPL": None}, cutoff, 0, session)
+    connection = writer()
+    with pytest.raises(pg8000.exceptions.DatabaseError, match="invalid snapshot header"):
+        publish(connection, body)
+    connection.close()
+    assert cutoffs(admin) == []
+
+
 def test_late_restart_keeps_a_published_days_status(admin):
     connection = writer()
 
@@ -206,15 +227,15 @@ def test_late_restart_keeps_a_published_days_status(admin):
         )
 
     publish(connection, payload(5))
-    record("2026-12-11", "collecting")
-    record("2026-12-11", "start_window_missed")
-    record("2026-12-14", "collecting")
-    record("2026-12-14", "start_window_missed")
+    record(DAY, "collecting")
+    record(DAY, "start_window_missed")
+    record(LATER_DAY, "collecting")
+    record(LATER_DAY, "start_window_missed")
     connection.close()
     days = admin.run(
         "SELECT session_date::text, status FROM private_prices.collector_day ORDER BY 1",
     )
-    assert days == [["2026-12-11", "collecting"], ["2026-12-14", "start_window_missed"]]
+    assert days == [[DAY, "collecting"], [LATER_DAY, "start_window_missed"]]
 
 
 def test_rolled_back_publish_leaves_nothing(admin):
@@ -263,7 +284,8 @@ def test_only_the_owner_with_mfa_reads_private_rows(admin):
     connection = writer()
     publish(connection, payload(5))
     connection.run(
-        "SELECT private_prices.record_collector_day(CAST('2026-12-11' AS date), 'collecting')",
+        "SELECT private_prices.record_collector_day(CAST(:day AS date), 'collecting')",
+        day=DAY,
     )
     connection.close()
     admin.run(

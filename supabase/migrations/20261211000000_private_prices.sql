@@ -112,6 +112,8 @@ begin
     row_count := jsonb_array_length(payload -> 'rows');
     if new_cutoff is null or new_open is null or new_close is null or new_date is null
         or fresh_count is null or row_count = 0
+        -- A cutoff from the future would prune every real snapshot.
+        or new_cutoff > now() + interval '5 minutes'
         or (new_open at time zone 'America/New_York')::date <> new_date
         or (new_close at time zone 'America/New_York')::date <> new_date then
         raise exception 'invalid snapshot header' using errcode = '22023';
