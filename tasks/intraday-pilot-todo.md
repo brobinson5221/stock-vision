@@ -287,6 +287,10 @@ Hostless and Vercel paths on the sample dataset.
   password plus TOTP sign-in, owner-only reads with the publishable key, a
   public build with no Supabase code, prior-session labels from the open, and
   the collector's market calendar.
+  PR 89 closes the PR A security follow-ups: the writer's connection limit
+  and server-side timeouts, error text without tickers, and the CI
+  PostgreSQL image pinned by digest. Apply its migration once on the hosted
+  project, outside market hours.
 - [ ] Verify price timestamps, unavailable rows, and stale states in Chromium.
   PR B's Playwright suite checks these against a mocked Supabase project;
   the hosted check on real data follows the Vercel setup.
