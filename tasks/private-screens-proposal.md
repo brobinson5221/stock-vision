@@ -1,9 +1,10 @@
 # Proposal: first screens for the private screener
 
-Status: draft for the owner to react to. Nothing here is built yet.
+Status: the owner chose the watchlist first and cut the fourth screen (sector
+price bands), which only repeats the existing sector and price filters.
 
 The private page exists so the owner can screen S&P 500 stocks without paying
-for a screener subscription. This proposal picks the first four screens that
+for a screener subscription. This proposal picks the first three screens that
 make it useful day to day, using only data the project already collects or
 already stores.
 
@@ -59,15 +60,6 @@ and the watchlist in the browser's local storage.
   The last sweep falls shortly before 4 PM ET and is not the official
   closing price, so label it "last collected price".
 
-### 4. Sector price bands
-
-- **Shows:** one sector at a time within a price range, for example
-  Technology under $100, sorted by price.
-- **Why:** a quick way to narrow 503 stocks to a short list to research
-  further.
-- **Data:** works with today's fields. It is a preset of the existing sector
-  filter and price range.
-
 ## Ideas that need data we don't collect
 
 - **Unusual volume** needs volume. The provider returns it, but adding it
@@ -79,6 +71,6 @@ and the watchlist in the browser's local storage.
 
 ## Suggested order
 
-Build screens 4 and 1 first, since they need no new data. Then add the
+Build the watchlist first, since it needs no new data. Then add the
 first-and-previous-sweep view and build screens 2 and 3 together after real
 sessions confirm the stored sweeps look right.
