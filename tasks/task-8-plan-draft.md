@@ -1,6 +1,6 @@
-# Task 8 plan: private real-price screener (v2, 2026-12-10)
+# Task 8 plan: private real-price screener (v3, 2026-12-11)
 
-v2 applies the one-round self-review in [reviews.md](reviews.md) (Codex had no usage left).
+v3 applies Codex round 1. Review history: [reviews.md](reviews.md).
 
 Scope: `tasks/intraday-pilot-todo.md` Task 8. Publish validated S&P 500 sweeps
 privately and show them in the screener. The public Hostless demo and Vercel
@@ -73,21 +73,32 @@ file that pytest and the frontend tests both run.
   writer role may execute. It validates the payload (cutoff newer than the
   latest row, every close positive and finite or null, bar_end <= cutoff and
   on the session date, symbol count and checksum equal to the payload header),
-  inserts in one statement, and deletes rows older than 7 calendar days.
-  A failed check raises and inserts nothing. It sets a fixed `search_path`,
+  inserts, and deletes rows older than 7 calendar days, all in one
+  transaction that first takes `pg_advisory_xact_lock` on a fixed key, so two
+  writers cannot both pass the newest-cutoff check. Replaying the same cutoff
+  with an identical payload returns `duplicate` and counts as success (safe to
+  retry after a lost acknowledgment); the same cutoff with a different payload
+  raises. A failed check raises and inserts nothing. It sets a fixed `search_path`,
   is owned by a non-login role, and `EXECUTE` is revoked from `PUBLIC`,
   `anon` and `authenticated` (Postgres grants it to everyone by default).
   The function lives in `private_prices`, which is not exposed through the
   Data API, so it cannot be called over REST.
-- Roles: `stock_vision_writer` (login, EXECUTE on that function only, no table
-  grants); Supabase `authenticated` gets SELECT on a view
+- Roles: `stock_vision_writer` (login, `USAGE` on `private_prices` and
+  `EXECUTE` on that function only, no table grants; CI connects as this real
+  role, publishes a synthetic snapshot, and checks direct table reads and
+  writes are denied); Supabase `authenticated` gets SELECT on a view
   `public.latest_private_snapshot` (latest row by cutoff) and
   `public.private_reference`, both `security_invoker` views. Because the views
   run as the caller, `authenticated` also gets `USAGE` on `private_prices` and
   `SELECT` on the two tables, and RLS on both tables allows only
-  `auth.uid() = '<Ben's user id>'` with MFA (`aal2`). `anon` gets no schema
-  usage, no grants and no policy. A test asserts every path (view, table,
-  function) for `anon` and for a second `authenticated` user.
+  `auth.uid() = '<Ben's user id>'` with MFA (`auth.jwt()->>'aal' = 'aal2'`).
+  `anon` gets no schema usage, no grants and no policy. A test asserts every
+  path (view, table, function) for `anon`, Ben at `aal1`, a second user at
+  `aal2`, and Ben at `aal2` (the only one that reads).
+- `private_prices.collector_day(session_date primary key, status, updated_at)`:
+  the writer function also records each trading day's start outcome
+  (`collecting`, `start_window_missed`, `universe_invalid`) so the page can say
+  why today has no data. Same writer grants (through a second function).
 
 ### 2. Collector publishing (worker, after a sweep passes)
 
@@ -106,19 +117,26 @@ file that pytest and the frontend tests both run.
   Hostless setting `STOCK_VISION_PUBLISH_DSN`. If it is unset, publishing is
   off and the collector behaves exactly as today.
 - A publish failure (database paused, network, check violation) never fails the
-  sweep. Log one aggregate record `{"status": "publish_failed", "cutoff", "reason"}`
-  with a short reason class, never the DSN or row data. Time-box it to 10 s so
-  it cannot push the next sweep past its slot.
+  sweep. Retry once on a connection error (safe because replay is idempotent),
+  all within a 10 s budget so it cannot push the next sweep past its slot.
+  Then log one aggregate record `{"publish": "failed", "cutoff", "reason"}`
+  (a `publish` key, not `status`, so the existing log checker does not count it
+  as a sweep), with a short reason class, never the DSN or row data.
 - `check_collector_log.py` counts `published` and `publish_failed` separately
   from the sweep verdict, so publishing problems show up without changing the
   existing 95% rule.
 
 ### 3. Sign-in (simplest for one owner)
 
-- Supabase Auth, email and password. Ben creates his own user in the Supabase
-  dashboard; public sign-ups are turned off. Ben turns on TOTP MFA (free); the RLS policy requires `aal2`, since anyone can reach the sign-in form.
-- The private page shows a sign-in form when there is no session and a
-  sign-out button when there is. Sessions persist in the browser via
+- Supabase Auth, email and password, plus TOTP (free). Ben creates his user in
+  the Supabase dashboard; public sign-ups are turned off. The RLS policy
+  requires `aal2`, since anyone can reach the sign-in form.
+- The page follows Supabase's MFA flow: password sign-in gives `aal1`; the
+  page then checks `getAuthenticatorAssuranceLevel()`. With no factor it shows
+  a one-time enrollment screen (QR code, then verify a code); with a factor it
+  shows a code prompt (challenge and verify). Prices load only once the session
+  is `aal2` and the user id is Ben's, so an `aal1` session never shows an
+  empty table. A sign-out button clears the session and the cached prices. Sessions persist in the browser via
   `@supabase/supabase-js` defaults.
 - The RLS policy names Ben's user id, so even a second account created by
   mistake reads nothing.
@@ -142,13 +160,22 @@ file that pytest and the frontend tests both run.
 
 - Header: "Data source: Public.com 1-minute bars (private). As of <cutoff,
   Eastern time>." plus "Published <published_at>".
-- Live session: stale warning when now - cutoff > 10 minutes (two missed
-  sweeps). After `session_close`, a snapshot whose cutoff is within 5 minutes
-  of `session_close` shows "Closing snapshot for <weekday, date>" with no
-  stale alarm. A snapshot that ended earlier shows a warning:
-  "Collection stopped at <time> on <date>; prices are not the close."
-  The session date is always shown, so Friday's close on Monday morning reads
-  as Friday's. Weekends and holidays show the last closing snapshot the same way.
+- The page never calls a snapshot "closing": the last regular sweep's cutoff
+  is 3:55 p.m. (12:55 p.m. on early closes), not the close. Labels say "Last
+  intraday snapshot, <weekday, date> <time> ET".
+- The page works out the expected session itself, from a shared
+  `nyse_calendar.json` (holidays and early closes) that `public_session.py`
+  also loads, with a test that both read the same file. It does not trust the
+  stored snapshot's own dates.
+- During a session, after a 10-minute grace from the open: a warning when the
+  latest snapshot is not from today, or now - cutoff > 10 minutes. The text
+  uses today's `collector_day` status when present ("Collection didn't start
+  today (worker restarted late)") and keeps the old timestamp visible.
+- Outside a session: no warning only if the latest snapshot is from the most
+  recent completed session and its cutoff is that session's final slot.
+  Otherwise "Collection stopped early at <time> on <date>" or "Latest data is
+  from <date>, not <expected date>". A year missing from the calendar shows
+  "Market calendar unavailable" and treats data as stale.
 - Per row: price shows its own bar end time in a tooltip and accessible text.
   A bar older than 5 minutes before the cutoff is marked "older bar"; a null
   close shows "No price" and sorts last; price filters exclude it.
@@ -172,11 +199,17 @@ file that pytest and the frontend tests both run.
   a non-owner `authenticated` id reads nothing.
 - Frontend: shared browse cases (JSON) run against `service.py` in pytest and
   against the TS browser in Vitest; Playwright on a mocked private source for
-  signed out, live, stale, closed, partial rows and unavailable store; public
-  build contains no Supabase URL.
-- Hosted, after merge (Ben present): anonymous REST request to the view returns
-  zero rows, the public Hostless and Vercel URLs still report
-  `synthetic-sample`, and one live session shows `published` records.
+  signed out, `aal1` code prompt, live, stale, missed day, collection stopped
+  early, weekend, holiday, early close, partial rows and unavailable store;
+  public build contains no Supabase URL.
+- SQL concurrency: two connections publishing different cutoffs at once
+  (older one must fail), a crash before commit leaves nothing, a replay after
+  commit returns `duplicate`.
+- Hosted access check with synthetic data, before any real write (rollout
+  step 3): a script run from Ben's PC checks both views for anonymous, Ben
+  `aal1`, a temporary second user at `aal2` (deleted afterwards) and Ben
+  `aal2`, and that the public Hostless and Vercel pages still report
+  `synthetic-sample`.
 
 ### 7. Security rules
 
@@ -207,11 +240,17 @@ file that pytest and the frontend tests both run.
 2. Ben applies the migration in Supabase (Claude can do it via the Supabase
    connector with his OK), creates his user, turns off sign-ups, loads the
    reference list, creates the writer password.
-3. Ben adds `STOCK_VISION_PUBLISH_DSN` on Hostless (this redeploys the
-   worker). Next session: confirm `published` records and rows in Supabase.
-4. PR B (frontend): private source, sign-in, states, tests. Ben creates the
-   `stock-vision-private` Vercel project with the three env vars.
-5. Hosted checks from section 6; record evidence in the runbook and tick Task 8.
+3. Publish one synthetic snapshot as the writer, run the hosted access check
+   from section 6, then delete the synthetic rows. Stop here if any case
+   fails.
+4. Ben confirms the Hostless account is on the Free plan and the updated
+   collector image still fits its current allocation, then adds
+   `STOCK_VISION_PUBLISH_DSN` (this redeploys the worker). Next session:
+   confirm `published` records and rows in Supabase.
+5. PR B (frontend): private source, sign-in with TOTP, states, tests. Ben
+   creates the `stock-vision-private` Vercel project with the three env vars.
+6. Rerun the hosted access check against the real data; record evidence in
+   the runbook and tick Task 8.
 
 Rollback: remove `STOCK_VISION_PUBLISH_DSN` (collector back to today's
 behavior); pause or delete the private Vercel project; revoke the writer role
