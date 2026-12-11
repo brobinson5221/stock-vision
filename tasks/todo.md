@@ -810,12 +810,10 @@ records the separate automated verdict and the missing log entry.
 
 ## Keep plans and checklists current
 
-**Claimed by:** Claude Code on claude/docs/keep-plans-current
-
-- [ ] Require each PR or production change to tick its `tasks/` checklist
+- [x] Require each PR or production change to tick its `tasks/` checklist
   items and fix the plan lines it affects in the same PR, in `AGENTS.md` and
   `README.md`.
-- [ ] Add a matching checkbox to the PR template.
+- [x] Add a matching checkbox to the PR template.
 
 ## Failure-driven work during every task
 

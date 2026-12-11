@@ -312,6 +312,9 @@ Separate independently reviewable tooling, feature, and documentation changes.
 Update both `AGENTS.md` and `README.md` in each commit. Use the staged diff
 to keep agent guidance and user-facing documentation current. A claim commit,
 which only adds the `**Claimed by:**` line, is the one exception.
+Each PR also ticks its `tasks/` checklist items and fixes any plan lines it
+makes out of date; a production change made outside a PR gets a documentation
+PR that does the same.
 
 Codex and Claude Code can work at the same time, with as many open PRs as
 needed. Each agent claims a task from the `tasks/` checklists with a

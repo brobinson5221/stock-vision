@@ -225,6 +225,10 @@ Before every commit, review the staged diff and update both `AGENTS.md` and
 each file so agent guidance and user instructions match the committed work.
 A claim commit that only adds or removes a `**Claimed by:**` line is exempt;
 reviewers should not flag it.
+In the same PR, tick the `tasks/` checklist items the change completes and fix
+any plan or checklist lines it makes out of date. Record a production change
+made outside a PR, such as a deploy or a collector switch, the same way in a
+documentation PR.
 
 Every implementation plan must identify commit checkpoints and PR boundaries.
 Commit each independently verifiable slice when it passes its checks. Keep a
