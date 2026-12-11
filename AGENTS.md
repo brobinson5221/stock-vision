@@ -151,6 +151,9 @@ must match `stocks/service.py`: change both and the shared cases in
 `tests/fixtures/browse_cases.json` together. Keep
 `features/private/nyse_calendar.json` equal to the collector's calendar. Follow
 the [private page runbook](tasks/provider-experiments.md#deploy-the-private-screener-page).
+The [first screens proposal](tasks/private-screens-proposal.md) lists three
+screens. The owner chose the watchlist first; build each other screen only
+after he approves it.
 
 ### Private collector
 

@@ -96,7 +96,8 @@ once its private setting exists; see
 [private storage](tasks/provider-experiments.md#publish-sp-500-sweeps-to-private-storage).
 The public demo never reads it; the separate
 [private screener page](tasks/provider-experiments.md#deploy-the-private-screener-page)
-does, after the owner signs in with a password and a TOTP code. CI checks that schema against a disposable
+does, after the owner signs in with a password and a TOTP code. Its first saved
+screens are a [draft proposal](tasks/private-screens-proposal.md). CI checks that schema against a disposable
 PostgreSQL 17 server whose image is pinned by digest; locally, set `STOCK_VISION_TEST_DATABASE_URL` to an
 administrator URL for a throwaway server to run those tests, or they skip.
 The tests apply the migration as a non-superuser, as hosted Supabase does.
