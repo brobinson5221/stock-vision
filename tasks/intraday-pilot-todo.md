@@ -264,7 +264,7 @@ S&P 500 session result in a documentation PR.
 
 ## Task 8 — Publish validated snapshots privately
 
-**Claimed by:** Claude Code on `claude/feat/publish-private-snapshots`
+**Claimed by:** Claude Code on `claude/feat/private-screener-page` (PR B, private page)
 
 Start synthetic verification after Task 7. Publishing S&P 500 snapshots
 also depends on Task 7a and a verified $0 storage and app layout. Keep the public
@@ -282,9 +282,13 @@ Hostless and Vercel paths on the sample dataset.
   orders, pruning, and the anonymous, `aal1`, second-user, and owner reads.
   Hosted setup and the synthetic access check follow the
   [private storage runbook](provider-experiments.md#publish-sp-500-sweeps-to-private-storage).
-  The private page (PR B) must label prior-session prices from the open and
-  read the shared market calendar, per the [private screener plan](intraday-pilot-plan.md#private-screener).
+  PR B adds the [private screener page](provider-experiments.md#deploy-the-private-screener-page):
+  password plus TOTP sign-in, owner-only reads with the publishable key, a
+  public build with no Supabase code, prior-session labels from the open, and
+  the collector's market calendar.
 - [ ] Verify price timestamps, unavailable rows, and stale states in Chromium.
+  PR B's Playwright suite checks these against a mocked Supabase project;
+  the hosted check on real data follows the Vercel setup.
   Run pytest, frontend lint/build, Chromium, and runtime smoke checks. Compare
   a sample of completed bars with an independent feed and record gaps.
 

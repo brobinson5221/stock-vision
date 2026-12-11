@@ -87,3 +87,17 @@ th[aria-sort="descending"] .sort-indicator::before { content: "↓"; }
 tbody th { position: sticky; inset-inline-start: 0; background: var(--surface); z-index: 1; }
 .numeric { text-align: end; font-variant-numeric: tabular-nums; }
 [role="alert"] { border-inline-start: 0.25rem solid var(--border); padding-inline-start: 0.75rem; }
+.bar-time { display: block; font-size: 0.8125rem; color: #475569; }
+.older-bar { color: #92400e; font-weight: 600; }
+.private-source { margin-block-end: 1rem; }
+.private-source > button { margin-block-start: 0.25rem; }
+.freshness { padding: 0.5rem 0.75rem; border-inline-start: 4px solid var(--focus); background: var(--surface); }
+.freshness.warning { border-color: #b45309; background: #fffbeb; }
+.auth-form { display: grid; gap: 0.5rem; max-inline-size: 22rem; margin-block: 1rem; }
+.auth-form input {
+  font: inherit;
+  padding: 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.25rem;
+}
+.totp-qr { display: block; background: #fff; padding: 0.5rem; }

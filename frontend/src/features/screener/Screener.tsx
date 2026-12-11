@@ -1,30 +1,45 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { fetchStocks, StockRangeError, type StockPage, type StockQuery } from "./api";
+import type { ScreenerRow } from "./browse";
 import RangeFilters from "./RangeFilters";
 import StockTable from "./StockTable";
 
+/** A page of rows; the private page's rows may lack a price. */
+export interface ScreenerPage extends Omit<StockPage, "items"> {
+  items: ScreenerRow[];
+}
+
+export type FetchPage = (signal: AbortSignal, query: StockQuery) => Promise<ScreenerPage>;
+
 type State =
-  | { status: "loading"; page?: StockPage }
+  | { status: "loading"; page?: ScreenerPage }
   | { status: "error" }
   | { status: "invalid-range" }
-  | { status: "ready"; page: StockPage };
+  | { status: "ready"; page: ScreenerPage };
 
 const snapshotTime = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
 
-export default function Screener() {
+export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload }: {
+  /** Loads one page; the public screener calls /api/stocks. */
+  fetchPage?: FetchPage;
+  /** Replaces the default data source line. */
+  sourceNote?: ReactNode;
+  /** Runs before the reload button fetches again. */
+  onReload?: () => void;
+}) {
   const [attempt, setAttempt] = useState(0);
   const [query, setQuery] = useState<StockQuery>({
     limit: 50, offset: 0, q: "", sector: "", ranges: {}, sortBy: "symbol", sortDir: "asc",
   });
   const [state, setState] = useState<State>({ status: "loading" });
-  const [metadata, setMetadata] = useState<Pick<StockPage, "provenance" | "source_name" | "as_of" | "stale" | "sectors">>();
+  const [metadata, setMetadata] = useState<Pick<ScreenerPage, "provenance" | "source_name" | "as_of" | "stale" | "sectors">>();
   const { offset, limit, q, sector } = query;
   const displayedPage = state.status === "ready" || state.status === "loading" ? state.page : undefined;
   const resultRange = displayedPage?.items.length
     ? `${displayedPage.offset + 1}–${displayedPage.offset + displayedPage.items.length}`
     : "0–0";
 
-  function changeQuery(next: StockQuery, page?: StockPage) {
+  function changeQuery(next: StockQuery, page?: ScreenerPage) {
     setState({ status: "loading", page });
     setQuery(next);
   }
@@ -35,7 +50,7 @@ export default function Screener() {
 
   useEffect(() => {
     const controller = new AbortController();
-    fetchStocks(controller.signal, query).then(
+    fetchPage(controller.signal, query).then(
       (page) => {
         if (!controller.signal.aborted) {
           const { provenance, source_name, as_of, stale, sectors } = page;
@@ -50,12 +65,12 @@ export default function Screener() {
       },
     );
     return () => controller.abort();
-  }, [attempt, query]);
+  }, [attempt, fetchPage, query]);
 
   return (
     <section aria-labelledby="stocks-heading">
       <h2 id="stocks-heading">Stocks</h2>
-      {metadata && (
+      {sourceNote ?? (metadata && (
         <p>
           Data source: {metadata.source_name ?? metadata.provenance}.{" "}
           {metadata.as_of === null ? "Snapshot time unavailable." : (
@@ -63,7 +78,7 @@ export default function Screener() {
           )}
           {metadata.stale && " Snapshot is stale."}
         </p>
-      )}
+      ))}
       <div className="stock-filters">
         <div>
           <label htmlFor="stock-search">Symbol or company</label>
@@ -89,6 +104,7 @@ export default function Screener() {
         })} />
       <button type="button" onClick={() => {
         setState({ status: "loading" });
+        onReload?.();
         setAttempt((value) => value + 1);
       }}>
         Reload stocks

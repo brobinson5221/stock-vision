@@ -219,6 +219,64 @@ To roll back, remove `STOCK_VISION_PUBLISH_DSN` and redeploy; the collector
 returns to aggregate-only logging. Revoke the writer's login with
 `alter role stock_vision_writer nologin;`.
 
+## Deploy the private screener page
+
+The private page is a second static build of `frontend/` that reads the three
+owner-only views straight from Supabase in the browser. It has no server, no
+`/api` path, and no relay through Hostless or Vercel functions. The public
+Vercel project and the Hostless demo stay on `synthetic-sample` and contain
+no Supabase code (`npm --prefix frontend run check:public-bundle`).
+
+- `npm --prefix frontend run build:private` needs `VITE_SUPABASE_URL`
+  (`https://<project-ref>.supabase.co`) and `VITE_SUPABASE_PUBLISHABLE_KEY`.
+  The build stops on a missing URL, a `sb_secret_` key, or a legacy JWT whose
+  role isn't `anon`. Only the publishable key reaches the browser; RLS is the
+  boundary.
+- `frontend/private-site/vercel.json` is the private project's config: no
+  rewrites, a strict CSP header (connect-src limited to Supabase, no framing,
+  no inline scripts or styles), `no-referrer`, `noindex`, and `no-store` on
+  the page. The build also writes a CSP meta tag naming the one project URL.
+- Sign-in is email and password, then a TOTP code. The session lives in the
+  tab's `sessionStorage`, so closing the tab signs out. With no verified factor
+  the page offers authenticator setup, first removing any unfinished TOTP
+  factor. The setup key lives only in page memory until the code verifies.
+  No view is queried before the session is `aal2`.
+- Prices reload every 60 seconds while the tab is visible. Labels use the
+  NYSE calendar in `frontend/src/features/private/nyse_calendar.json`, which a
+  test keeps equal to the collector's. From the open, prices from an earlier
+  session say so; 12 minutes after the open, or when the latest snapshot is
+  over 12 minutes old, the page warns and names the collector's status for the
+  day. After the close (plus 2 minutes for the last publish) it checks for the
+  3:55 p.m. (12:55 p.m. early close) snapshot. Each price shows its bar end
+  time; a bar over 5 minutes older than the cutoff says "older bar"; a missing
+  price says "No price" and sorts last. A failed reload keeps the last prices
+  and shows when the store last failed.
+
+Set up after the PR merges (the owner does each step):
+
+1. In Vercel, add a new project from this repository named
+   `stock-vision-private`, Root Directory `frontend/private-site`, with
+   "Include files outside the root directory" left on. Add
+   `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (Supabase Settings,
+   API Keys, publishable key) for Production and Preview. Stay on Hobby.
+2. In Supabase Authentication, confirm sign-ups are off and TOTP MFA is
+   enabled.
+3. Right after the first deploy, before the URL goes anywhere, open it, sign
+   in, and set up the authenticator app (or enter a code if TOTP is already
+   set up). Until a verified factor exists, the password alone can start TOTP
+   setup. Then confirm in Supabase that the owner has exactly one verified
+   factor. Confirm the table shows prices
+   with bar times, or "No private snapshot has been published yet." before the
+   first publish.
+4. In a private window, confirm that the page shows only the sign-in form and
+   that a request to a view with only the publishable key is refused or returns
+   no rows.
+5. Record the deployment URL, revision, and result in the
+   [deployment history](../README.md#production-deployment-history).
+
+To roll back, pause or delete the `stock-vision-private` Vercel project; the
+public project and the collector are untouched.
+
 ## Prepare the S&P 500 trial manifest
 
 Use a saved copy of the [IVV holdings CSV](https://www.ishares.com/us/products/239726/ishares-core-s-p-500-etf/latest-holdings.csv)

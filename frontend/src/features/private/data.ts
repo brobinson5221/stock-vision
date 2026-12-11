@@ -1,0 +1,120 @@
+// Validates the owner-only Supabase views and turns them into screener rows.
+import type { ScreenerRow } from "../screener/browse";
+import { OLDER_BAR, type CollectorDay, type Snapshot } from "./market.ts";
+
+export interface PrivateSnapshot extends Snapshot {
+  session_open: string;
+  session_close: string;
+  symbol_count: number;
+  fresh: number;
+  missing: number;
+  rows: { symbol: string; close: number | null; bar_end: string | null }[];
+}
+
+export interface ReferenceRow {
+  symbol: string;
+  name: string;
+  sector: string;
+}
+
+export interface PrivateData {
+  snapshot: PrivateSnapshot | null;
+  rows: ScreenerRow[];
+  days: CollectorDay[];
+  referenceCount: number;
+}
+
+export class InvalidPrivateData extends Error {}
+
+const SYMBOL = /^[A-Z][A-Z0-9.-]*$/;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const DAY_STATUSES = new Set(["collecting", "start_window_missed", "universe_invalid"]);
+export const UNCLASSIFIED = "Unclassified";
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function time(value: unknown): number {
+  const parsed = typeof value === "string" ? Date.parse(value) : Number.NaN;
+  if (!Number.isFinite(parsed)) throw new InvalidPrivateData("Invalid timestamp.");
+  return parsed;
+}
+
+function count(value: unknown): number {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) {
+    throw new InvalidPrivateData("Invalid count.");
+  }
+  return value;
+}
+
+function checkSnapshot(value: unknown): PrivateSnapshot {
+  if (!isRecord(value) || typeof value.session_date !== "string" || !DATE.test(value.session_date) ||
+    !Array.isArray(value.rows)) throw new InvalidPrivateData("Invalid snapshot.");
+  const open = time(value.session_open);
+  const close = time(value.session_close);
+  const cutoff = time(value.cutoff);
+  time(value.published_at);
+  const symbols = count(value.symbol_count);
+  count(value.fresh);
+  count(value.missing);
+  if (!(open < cutoff && cutoff <= close) || value.rows.length !== symbols) {
+    throw new InvalidPrivateData("Invalid snapshot window.");
+  }
+  const seen = new Set<string>();
+  for (const row of value.rows as unknown[]) {
+    if (!isRecord(row) || typeof row.symbol !== "string" || !SYMBOL.test(row.symbol) || seen.has(row.symbol)) {
+      throw new InvalidPrivateData("Invalid snapshot row.");
+    }
+    seen.add(row.symbol);
+    if (row.close === null && row.bar_end === null) continue;
+    const end = time(row.bar_end);
+    if (typeof row.close !== "number" || !Number.isFinite(row.close) || row.close <= 0 || end <= open || end > cutoff) {
+      throw new InvalidPrivateData("Invalid snapshot row.");
+    }
+  }
+  return value as unknown as PrivateSnapshot;
+}
+
+function checkReference(values: unknown): ReferenceRow[] {
+  if (!Array.isArray(values)) throw new InvalidPrivateData("Invalid reference list.");
+  return values.map((value: unknown) => {
+    if (!isRecord(value) || typeof value.symbol !== "string" || !SYMBOL.test(value.symbol) ||
+      typeof value.name !== "string" || !value.name.trim() ||
+      typeof value.sector !== "string" || !value.sector.trim()) throw new InvalidPrivateData("Invalid reference row.");
+    return { symbol: value.symbol, name: value.name.trim(), sector: value.sector.trim() };
+  });
+}
+
+function checkDays(values: unknown): CollectorDay[] {
+  if (!Array.isArray(values)) throw new InvalidPrivateData("Invalid collector days.");
+  return values.map((value: unknown) => {
+    if (!isRecord(value) || typeof value.session_date !== "string" || !DATE.test(value.session_date) ||
+      typeof value.status !== "string" || !DAY_STATUSES.has(value.status)) {
+      throw new InvalidPrivateData("Invalid collector day.");
+    }
+    return { session_date: value.session_date, status: value.status as CollectorDay["status"] };
+  });
+}
+
+/** Checks the three views' results and joins prices with names and sectors. */
+export function buildPrivateData(snapshotValue: unknown, referenceValue: unknown, daysValue: unknown): PrivateData {
+  const snapshot = snapshotValue === null ? null : checkSnapshot(snapshotValue);
+  const reference = new Map(checkReference(referenceValue).map((row) => [row.symbol, row]));
+  const days = checkDays(daysValue);
+  const cutoff = snapshot ? Date.parse(snapshot.cutoff) : 0;
+  const rows = (snapshot?.rows ?? []).map(({ symbol, close, bar_end }): ScreenerRow => {
+    const known = reference.get(symbol);
+    return {
+      symbol,
+      name: known?.name ?? symbol,
+      sector: known?.sector ?? UNCLASSIFIED,
+      price: close,
+      market_cap: null,
+      pe_ratio: null,
+      bar_end,
+      older_bar: bar_end !== null && Date.parse(bar_end) < cutoff - OLDER_BAR,
+    };
+  });
+  return { snapshot, rows, days, referenceCount: reference.size };
+}

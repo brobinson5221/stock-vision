@@ -1,0 +1,31 @@
+{
+  "description": "Shared browse cases: pytest runs them against stocks/service.py and node --test against the private page's TypeScript browser.",
+  "items": [
+    {"symbol": "MSFT", "name": "Microsoft Corp", "sector": "Information Technology", "price": 410.5, "market_cap": null, "pe_ratio": null},
+    {"symbol": "AAPL", "name": "Apple Inc", "sector": "Information Technology", "price": 190.25, "market_cap": null, "pe_ratio": null},
+    {"symbol": "XOM", "name": "Exxon Mobil", "sector": "Energy", "price": 110.0, "market_cap": 450000000000, "pe_ratio": 12.5},
+    {"symbol": "BRK.B", "name": "Berkshire Hathaway", "sector": "Financials", "price": 410.5, "market_cap": 900000000000, "pe_ratio": null},
+    {"symbol": "KO", "name": "Coca-Cola Co", "sector": "consumer staples", "price": 60.1, "market_cap": 260000000000, "pe_ratio": 24.0},
+    {"symbol": "PG", "name": "Procter & Gamble", "sector": "Consumer Staples", "price": 160.0, "market_cap": 380000000000, "pe_ratio": -3.5}
+  ],
+  "cases": [
+    {"name": "default symbol order", "query": {}, "symbols": ["AAPL", "BRK.B", "KO", "MSFT", "PG", "XOM"], "total": 6},
+    {"name": "paging after ordering", "query": {"limit": 2, "offset": 2}, "symbols": ["KO", "MSFT"], "total": 6},
+    {"name": "offset past the end", "query": {"offset": 10}, "symbols": [], "total": 6},
+    {"name": "search trims and ignores case in symbol or name", "query": {"q": "  co "}, "symbols": ["KO", "MSFT"], "total": 2},
+    {"name": "sector matches exactly, ignoring case and spaces", "query": {"sector": " consumer STAPLES "}, "symbols": ["KO", "PG"], "total": 2},
+    {"name": "price descending keeps symbol ties ascending", "query": {"sort_by": "price", "sort_dir": "desc"}, "symbols": ["BRK.B", "MSFT", "AAPL", "PG", "XOM", "KO"], "total": 6},
+    {"name": "nulls sort last ascending", "query": {"sort_by": "pe_ratio"}, "symbols": ["PG", "XOM", "KO", "AAPL", "BRK.B", "MSFT"], "total": 6},
+    {"name": "nulls sort last descending", "query": {"sort_by": "pe_ratio", "sort_dir": "desc"}, "symbols": ["KO", "XOM", "PG", "AAPL", "BRK.B", "MSFT"], "total": 6},
+    {"name": "symbol descending", "query": {"sort_dir": "desc", "limit": 3}, "symbols": ["XOM", "PG", "MSFT"], "total": 6},
+    {"name": "name ascending", "query": {"sort_by": "name"}, "symbols": ["AAPL", "BRK.B", "KO", "XOM", "MSFT", "PG"], "total": 6},
+    {"name": "range excludes nulls once a bound is set", "query": {"min_market_cap": "0"}, "symbols": ["BRK.B", "KO", "PG", "XOM"], "total": 4},
+    {"name": "inclusive price bounds", "query": {"min_price": "110", "max_price": "190.25"}, "symbols": ["AAPL", "PG", "XOM"], "total": 3},
+    {"name": "negative P/E bound is allowed", "query": {"max_pe_ratio": "-1"}, "symbols": ["PG"], "total": 1},
+    {"name": "minimum above maximum is rejected", "query": {"min_price": "5", "max_price": "4"}, "error": "range"},
+    {"name": "negative price is rejected", "query": {"min_price": "-1"}, "error": "range"},
+    {"name": "non-finite bound is rejected", "query": {"max_market_cap": "inf"}, "error": "range"},
+    {"name": "text bound is rejected", "query": {"min_pe_ratio": "abc"}, "error": "range"}
+  ],
+  "sectors": ["consumer staples", "Energy", "Financials", "Information Technology"]
+}
