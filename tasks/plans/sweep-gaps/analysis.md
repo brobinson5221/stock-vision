@@ -11,7 +11,7 @@ not proven. **Unknown** means no evidence yet.
   `collector_error` at 11:00.
 - No record for 10:40, 10:45, 10:55, 11:05, 11:20, 11:40, 12:55, 15:40, 15:45,
   15:50, 15:55, and no end-of-session summary.
-- Worker CPU fell to zero near 3:47 PM ET while Hostless still showed it running.
+- Relayed claim: worker CPU fell to zero near 3:47 PM ET. The metrics chart read directly later showed activity until 4:00 PM (see the Hostless section).
 - On December 9 the pilot's log view also lacked one record (2:25 PM) while later
   records were present (`tasks/provider-experiments.md`, hosted evidence record).
 
@@ -58,7 +58,7 @@ A process that dies silently would print no summary and the checker would report
   would give that second record. Keep it held until the owner decides, but the
   hold is no longer for fear of a stall.
 - Publishing adds a daemon storage thread per sweep, bounded by a 15 s wait
-  (`storage_call`), so it cannot add the stall above, but it also gives a second,
+  (`storage_call`), so it should not add a stall, and it also gives a second,
   independent record of which slots completed (the private tables).
 
 ## Why earlier days looked fine
