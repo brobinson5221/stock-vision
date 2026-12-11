@@ -265,6 +265,7 @@ S&P 500 session result in a documentation PR.
 ## Task 8 — Publish validated snapshots privately
 
 **Claimed by:** Claude Code on `claude/feat/private-screener-page` (PR B, private page)
+**Claimed by:** Claude Code on `claude/fix/writer-role-hardening` (PR 84 security follow-ups)
 
 Start synthetic verification after Task 7. Publishing S&P 500 snapshots
 also depends on Task 7a and a verified $0 storage and app layout. Keep the public
