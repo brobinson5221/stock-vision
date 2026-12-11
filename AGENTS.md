@@ -235,6 +235,9 @@ session window and record the post-close worker measurements.
 Run commands from the repository root. Use uv and follow the Python version in
 `.python-version` and `project.requires-python`.
 Keep npm's lockfile with frontend dependency changes.
+Keep `.editorconfig` in step with `[tool.ruff]` in `pyproject.toml`: 100-column
+Python lines, 4-space Python, TOML and SQL, 2-space everything else, and LF
+endings. The frontend has no Prettier, so ESLint and `.editorconfig` set its style.
 Keep Python tests in `tests/`. Create modules when the task introduces behavior.
 
 ```sh
