@@ -259,6 +259,13 @@ no Supabase code (`npm --prefix frontend run check:public-bundle`).
   time; a bar over 5 minutes older than the cutoff says "older bar"; a missing
   price says "No price" and sorts last. A failed reload keeps the last prices
   and shows when the store last failed.
+- The watchlist is a list of up to 200 tickers in this browser's
+  `localStorage` (key `stock-vision:watchlist:v1`). It is never sent to
+  Supabase or any server and does not follow the owner to another browser, and
+  signing out keeps it. Each row has a Watch or Remove button, and the "My
+  watchlist" toggle shows only those rows with the same filters and sorting,
+  and switching views returns to the first page.
+  Damaged data is ignored, and a browser that refuses to save shows a warning.
 
 Set up after the PR merges (the owner does each step):
 
