@@ -808,6 +808,15 @@ records the separate automated verdict and the missing log entry.
   the cross-review skill.
 - [x] Record the upstream source and license in the toolkit inventory.
 
+## Keep plans and checklists current
+
+**Claimed by:** Claude Code on claude/docs/keep-plans-current
+
+- [ ] Require each PR or production change to tick its `tasks/` checklist
+  items and fix the plan lines it affects in the same PR, in `AGENTS.md` and
+  `README.md`.
+- [ ] Add a matching checkbox to the PR template.
+
 ## Failure-driven work during every task
 
 - [ ] For observed failures, retain the logs and reproduce the cause.
