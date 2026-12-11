@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   addToWatchlist, cleanWatchlist, readWatchlist, removeFromWatchlist, saveWatchlist, WATCHLIST_KEY, WATCHLIST_LIMIT,
-} from "../../src/features/private/watchlist.ts";
+} from "../../src/features/screener/watchlist.ts";
 
 function memory(initial?: string) {
   const items = new Map<string, string>(initial === undefined ? [] : [[WATCHLIST_KEY, initial]]);

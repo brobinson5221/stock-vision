@@ -1,20 +1,53 @@
-// Fails when the public build contains Supabase code or a Supabase address.
+// Fails when the public build contains Supabase code, an auth flow, or any private-only text.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 
-const root = process.argv[2] ?? "dist";
-const files = [];
-const walk = (dir) => {
-  for (const name of readdirSync(dir)) {
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) walk(path);
-    else if (/\.(js|html|css|map)$/.test(name)) files.push(path);
-  }
-};
-walk(root);
-const leaks = files.filter((path) => /supabase/i.test(readFileSync(path, "utf8")));
-if (files.length === 0 || leaks.length > 0) {
-  console.error(files.length === 0 ? `No build output in ${root}.` : `Supabase code in the public build: ${leaks.join(", ")}`);
-  process.exit(1);
+/** Text that may appear only in the private build. Each entry is case-insensitive. */
+export const PRIVATE_ONLY = [
+  "supabase",
+  "latest_private_snapshot",
+  "private_reference",
+  "private_collector_days",
+  "private-snapshot",
+  "Public.com 1-minute bars",
+  "refresh-aal",
+  "aal2",
+  "totp",
+  "Sign out",
+  "stock-vision-private",
+];
+
+export function listBuildFiles(root) {
+  const files = [];
+  const walk = (dir) => {
+    for (const name of readdirSync(dir)) {
+      const path = join(dir, name);
+      if (statSync(path).isDirectory()) walk(path);
+      else if (/\.(js|html|css|map)$/.test(name)) files.push(path);
+    }
+  };
+  walk(root);
+  return files;
 }
-console.log(`Public build has no Supabase code (${files.length} files checked).`);
+
+/** Returns "path: term" for every private-only term found in the build's files. */
+export function findLeaks(root) {
+  const leaks = [];
+  for (const path of listBuildFiles(root)) {
+    const text = readFileSync(path, "utf8").toLowerCase();
+    for (const term of PRIVATE_ONLY) if (text.includes(term.toLowerCase())) leaks.push(`${path}: ${term}`);
+  }
+  return leaks;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const root = process.argv[2] ?? "dist";
+  const count = listBuildFiles(root).length;
+  const leaks = findLeaks(root);
+  if (count === 0 || leaks.length > 0) {
+    console.error(count === 0 ? `No build output in ${root}.` : `Private-only code or text in the public build:\n${leaks.join("\n")}`);
+    process.exit(1);
+  }
+  console.log(`Public build has no private-only code or text (${count} files checked).`);
+}

@@ -347,6 +347,22 @@ sessions to confirm the stored data.
   movers and change since the last close. Pending real data after the
   December 11 close and a second collected session.
 
+## Task 11 — Match the public demo to the private page
+
+The owner asked for the public demo to match the private page, with nothing
+sensitive in it. Reading: same screener features, built per site. The public
+build now has the watchlist (browser-only, over the fictional sample); the
+private build keeps real prices, Supabase, sign-in, and freshness. Plan only, no
+schema, collector, Hostless, or Vercel change.
+
+- [x] Shared watchlist (`features/screener/useWatchlist.tsx`) used by both builds;
+  public watchlist view loads the sample's pages and browses them locally.
+- [x] `check:public-bundle` fails on Supabase, auth, and other private-only text
+  in the public build (unit-tested), and private-only CSS moved out of the
+  public stylesheet.
+- [ ] Future private screens (movers, change since the last close) stay
+  private-only: they need stored real sweeps.
+
 ## PR checkpoints
 
 Branch each PR from freshly fetched `origin/main`. The recurring evidence,

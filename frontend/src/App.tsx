@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import Screener from "./features/screener/Screener";
+import PublicScreener from "./features/screener/PublicScreener";
 
 // Only the private build (vite --mode private) includes the Supabase code.
 const PrivateApp = import.meta.env.MODE === "private"
@@ -14,7 +14,7 @@ export default function App() {
         <Suspense fallback={<p role="status">Loading…</p>}>
           <PrivateApp />
         </Suspense>
-      ) : <Screener />}
+      ) : <PublicScreener />}
     </main>
   );
 }

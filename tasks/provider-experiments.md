@@ -266,6 +266,8 @@ no Supabase code (`npm --prefix frontend run check:public-bundle`).
   watchlist" toggle shows only those rows with the same filters and sorting,
   and switching views returns to the first page.
   Damaged data is ignored, and a browser that refuses to save shows a warning.
+  The public demo has the same watchlist over its fictional sample, in its own
+  browser storage (a different site, so the two lists don't mix).
 
 Set up after the PR merges (the owner does each step):
 

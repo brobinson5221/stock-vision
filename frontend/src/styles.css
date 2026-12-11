@@ -89,18 +89,6 @@ tbody th { position: sticky; inset-inline-start: 0; background: var(--surface); 
 [role="alert"] { border-inline-start: 0.25rem solid var(--border); padding-inline-start: 0.75rem; }
 .bar-time { display: block; font-size: 0.8125rem; color: #475569; }
 .older-bar { color: #92400e; font-weight: 600; }
-.private-source { margin-block-end: 1rem; }
 .watchlist-bar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-block-end: 1rem; }
 .watchlist-bar p { flex-basis: 100%; margin: 0; }
 .watchlist-bar button[aria-pressed="true"] { background: var(--focus); color: #fff; border-color: var(--focus); }
-.private-source > button { margin-block-start: 0.25rem; }
-.freshness { padding: 0.5rem 0.75rem; border-inline-start: 4px solid var(--focus); background: var(--surface); }
-.freshness.warning { border-color: #b45309; background: #fffbeb; }
-.auth-form { display: grid; gap: 0.5rem; max-inline-size: 22rem; margin-block: 1rem; }
-.auth-form input {
-  font: inherit;
-  padding: 0.5rem;
-  border: 1px solid var(--border);
-  border-radius: 0.25rem;
-}
-.totp-qr { display: block; background: #fff; padding: 0.5rem; }
