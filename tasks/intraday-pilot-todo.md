@@ -305,8 +305,17 @@ Hostless and Vercel paths on the sample dataset.
 ## Task 9 — Benchmark a larger stock universe
 
 Depends on a passing baseline. Use a separate trial so the regular schedule
-keeps its verified configuration.
+keeps its verified configuration. Follow the
+[604-symbol trial plan](intraday-pilot-plan.md#604-symbol-trial-plan).
 
+- [x] Write the trial plan: the go or no-go check, the runner change, one
+  trial day on the existing worker, pass and fail criteria, rollback, and
+  USD 0 cost.
+- [ ] Project the 604-symbol sweep time from the December 11 S&P 500
+  `elapsed_seconds` and decide whether a hosted trial day is worth running.
+  Pending until the December 11 session is checked.
+- [ ] Add a fixed-session `@trial604` selector with a pinned count and
+  checksum, refused for recurring runs and publishing, with offline tests.
 - [ ] Run a cloud trial with the 604-symbol list before changing the scheduled
   universe. Require at least 95% fresh coverage within five minutes and confirm
   $0 usage. Record the maximum observed runtime and failed or missing symbols

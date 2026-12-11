@@ -131,6 +131,8 @@ record the DataHub comparison, the worker disk size check, and the private
 storage test. The [hosted storage probe](tasks/provider-experiments.md#verify-the-hosted-membership-storage-probe)
 verified read-only access and checksum recovery across four worker starts.
 The next source check is the December 21 rebalance.
+The [604-symbol trial plan](tasks/intraday-pilot-plan.md#604-symbol-trial-plan)
+describes the next capacity test, which has not run yet.
 
 The [Hostless demo](https://stock-vision.hostless.app/) serves the frontend and
 FastAPI from the root Docker image. Vercel builds the `frontend` directory with
