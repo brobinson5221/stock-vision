@@ -113,7 +113,8 @@ through the `MODE === "private"` dynamic import, so the public bundle carries no
 Supabase code; keep `check:public-bundle` passing. It reads the owner-only views
 with the publishable key after TOTP (`aal2`) and never through `/api`. Keep
 `private-site/vercel.json` free of rewrites and its CSP in step with
-`private-site/policy.ts`. Browsing runs in `features/screener/browse.ts`, which
+`private-site/policy.ts`. `vite.config.ts` imports that file, so the Dockerfile
+copies it too. Browsing runs in `features/screener/browse.ts`, which
 must match `stocks/service.py`: change both and the shared cases in
 `tests/fixtures/browse_cases.json` together. Keep
 `features/private/nyse_calendar.json` equal to the collector's calendar. Follow

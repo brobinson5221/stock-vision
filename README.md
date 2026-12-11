@@ -315,6 +315,8 @@ npm --prefix frontend run test:e2e
 ```
 
 `check:public-bundle` fails if the public build contains Supabase code.
+`vite.config.ts` loads the private build's checks from
+`frontend/private-site/policy.ts`, so the Docker image copies that file as well.
 `test:unit` runs Node's test runner on the browser-side browsing, calendar,
 freshness, and data checks. The browsing cases in
 `tests/fixtures/browse_cases.json` also run against the API in pytest.

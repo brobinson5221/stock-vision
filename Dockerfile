@@ -4,6 +4,8 @@ COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 COPY frontend/index.html frontend/tsconfig.json frontend/vite.config.ts ./
 COPY frontend/src ./src
+# vite.config.ts imports the private build's key and CSP checks; the image builds the public screener.
+COPY frontend/private-site/policy.ts ./private-site/policy.ts
 RUN npm run build
 
 FROM ghcr.io/astral-sh/uv:0.13.1 AS uv
