@@ -533,8 +533,8 @@ in a browser, clicking through it, and taking screenshots while working on the U
 Playwright runs locally through `npx` at a pinned version with an isolated browser
 profile (nothing is saved between sessions) and writes screenshots to the ignored
 `dist/playwright-mcp` folder; it uses your installed Chrome or downloads a browser
-the first time. It needs Node.js 20 or newer. If `npx` fails to start on native
-Windows, register a personal override that wraps it in `cmd /c`; see the
+the first time. It needs Node.js 20 or newer. It started with plain `npx` on native Windows in both Codex and Claude Code; if `npx` ever
+fails to start there, register a personal override that wraps it in `cmd /c`; see the
 [UI tooling plan](tasks/plans/ui-tooling/plan.md#1-playwright-mcp). Claude Code reads them from
 `.mcp.json` and asks you to approve them the first time. Codex reads
 `.codex/config.toml` once you trust the project. Vercel needs a one-time sign-in:
