@@ -213,6 +213,10 @@ uv run --locked python scripts/check_branch.py codex/feat/sample-screener
 
 Tests cover branch validation, package imports, sample data, and schema bounds.
 Format with `uv run ruff format .`.
+`.editorconfig` mirrors the Ruff settings in `pyproject.toml` (100-column Python
+lines, 4-space Python, TOML and SQL, 2-space frontend and YAML, LF endings), so an
+editor that reads it formats the same way. The frontend has no Prettier; ESLint
+checks it and `.editorconfig` sets its indentation.
 Hooks can change files; review and stage those edits before retrying a commit.
 
 Use `uv add PACKAGE` for runtime dependencies and `uv add --dev PACKAGE` for
