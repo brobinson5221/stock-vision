@@ -11,6 +11,13 @@ ROOT = Path(__file__).resolve().parents[1]
 sync = run_path(str(ROOT / "scripts/sync_claude_agents.py"))
 
 
+def _launch(server):
+    """Return how a server starts: its URL, or its command and arguments."""
+    if "url" in server:
+        return {"url": server["url"]}
+    return {"command": server["command"], "args": server["args"]}
+
+
 class SharedGuidelinesTests(unittest.TestCase):
     def test_claude_md_imports_agents_md(self):
         self.assertEqual((ROOT / "CLAUDE.md").read_text(encoding="utf-8").strip(), "@AGENTS.md")
@@ -64,9 +71,20 @@ class SharedGuidelinesTests(unittest.TestCase):
         claude = json.loads((ROOT / ".mcp.json").read_text(encoding="utf-8"))["mcpServers"]
         codex = tomllib.loads((ROOT / ".codex/config.toml").read_text(encoding="utf-8"))
         self.assertEqual(
-            {name: server["url"] for name, server in claude.items()},
-            {name: server["url"] for name, server in codex["mcp_servers"].items()},
+            {name: _launch(server) for name, server in claude.items()},
+            {name: _launch(server) for name, server in codex["mcp_servers"].items()},
         )
+
+    def test_local_mcp_servers_pin_their_package_version(self):
+        claude = json.loads((ROOT / ".mcp.json").read_text(encoding="utf-8"))["mcpServers"]
+        for name, server in claude.items():
+            if "command" not in server:
+                continue
+            with self.subTest(server=name):
+                packages = [arg for arg in server["args"] if arg.startswith("@")]
+                self.assertTrue(packages)
+                for package in packages:
+                    self.assertRegex(package, r"^@[\w.-]+/[\w.-]+@\d+\.\d+\.\d+")
 
     def test_explicit_only_skills_match_in_both_tools(self):
         for skill in sorted((ROOT / ".agents/skills").glob("*/SKILL.md")):
