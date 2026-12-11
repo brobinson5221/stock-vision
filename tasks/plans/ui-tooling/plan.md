@@ -2,9 +2,10 @@
 
 Status (updated 2026-12-11): Ben installed Plannotator on his PC on 2026-12-10.
 Playwright MCP (pinned 0.0.87) is in the shared MCP files (PR #106) and Ben
-confirmed it works in Codex; the Claude Code try-out on his PC is still open.
-The axe accessibility check is merged (PR #107). Screenshot baselines wait
-until the layout settles. Written 2026-12-10.
+confirmed it works in Codex and Claude Code on his Windows PC with plain `npx`,
+so no `cmd /c` override was needed. The axe accessibility check is merged
+(PR #107). Only screenshot baselines remain; they wait until the layout settles.
+Written 2026-12-10.
 
 ## The short version
 
