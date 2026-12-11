@@ -297,6 +297,17 @@ Hostless and Vercel paths on the sample dataset.
   writer role still had no connection limit and no default timeouts.
   Pending as well: runbook step 5 (the collector's publish setting, after the
   December 11 session is checked) and the private Vercel project.
+- [x] Record the verified base migration in the hosted migration history and
+  preserve both probe entries. See the
+  [deployment history](../README.md#production-deployment-history).
+- [x] Use the
+  [Supabase CLI](provider-experiments.md#preview-hosted-supabase-migrations)
+  against a disposable copy of the hosted history to verify migration selection.
+- [ ] Repeat the preview against hosted Supabase before using the CLI to deploy
+  writer hardening. The CLI stalled while initializing its temporary login.
+  A dedicated read-only login also failed to connect through the pooler from
+  the local machine and was removed. See the
+  [deployment history](../README.md#production-deployment-history).
 - [ ] Audit functions that PUBLIC can execute in other schemas (PR A
   follow-up N3). Known case: PUBLIC can run `pg_advisory_lock`, so a leaked
   writer password could hold the publish lock from an idle session and the

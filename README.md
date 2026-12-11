@@ -165,6 +165,8 @@ record each applied migration file and the runbook check that followed it.
 | 2026-12-07 | [Hostless public screener](https://stock-vision.hostless.app/) | [`2320a8b`](https://github.com/brobinson5221/stock-vision/commit/2320a8b75358c7d44f1595e1419ed0905740a99f), live in Hostless | HTTPS smoke passed for health, sample stock data, HTML, assets, and JSON errors. | [`fe9393e`](https://github.com/brobinson5221/stock-vision/commit/fe9393e6c239bfb62d0bfdddfe55420138feb8d4), previous successful Hostless deployment with the same public runtime source. |
 | 2026-12-10 | Hostless private collector worker `sv-smoke` | [`1b61133`](https://github.com/brobinson5221/stock-vision/commit/1b61133848294da379191698cbf5324c72ffc800), live in Hostless with `--recurring --stay-alive @sp500` | The startup `--validate-universe` check passed with 503 symbols and source date 2026-12-07. The first recurring S&P 500 session (2026-12-11) is pending. | The `--recurring --stay-alive @pilot` command on the same worker; its private setting stays in place. |
 | 2026-12-10 | Supabase private storage (free project) | [`20261211000000_private_prices.sql`](supabase/migrations/20261211000000_private_prices.sql) from [`38d5e43`](https://github.com/brobinson5221/stock-vision/commit/38d5e43), applied in the SQL editor | Steps 1 to 4 of the private storage runbook passed, including the synthetic access check. Publishing stays off until step 5. The PR #89 hardening migration is not applied yet. | Publishing is off; to cut off the writer, run `alter role stock_vision_writer nologin;`. |
+| 2026-12-11 | Supabase migration history | Recorded the previously applied `20261211000000` in the hosted ledger | Verified the live function definitions and the table, policy, and view access checks. Confirmed both probe entries are still recorded. The [CLI preview](tasks/provider-experiments.md#preview-hosted-supabase-migrations) against a local copy of the hosted history listed only writer hardening. Hosted CLI login is still pending. | History entry only. No schema change. |
+| 2026-12-11 | Supabase migration preview | Tried the hosted dry run with a temporary read-only login | Both database clients failed to connect from the local machine. Removed the preview login and verified the hosted history still contains the same three versions. | Temporary login removed. No migration applied. |
 
 Find the rollback target on the app's **Deployments** tab and rerun the
 HTTPS smoke check after any rollback. [Hostless deployment guide](https://docs.hostless.cloud/app/deployments)
@@ -369,7 +371,9 @@ results, and next step. The [shared workflow](AGENTS.md#working-with-another-age
 explains how to transfer a claim, assign reviews by who wrote the changes, and
 record a self-review when the other agent is unavailable. Run the
 `claim-task` skill (`/claim-task` in Claude Code, `$claim-task` in Codex) to check for existing claims,
-add the claim line, push the branch, and open the draft PR in one step. Run
+add the claim line, push the branch, and open the draft PR in one step. The
+[PR workflow](AGENTS.md#commits-and-pull-requests) puts review after the draft
+opens. Run
 `cross-review` (`/cross-review` in Claude Code, `$cross-review` in Codex) to review the other agent's changes
 and post the findings as one comment. Start every
 branch from freshly fetched `main` and avoid stacked PRs. Use squash
