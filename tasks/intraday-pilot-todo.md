@@ -336,7 +336,7 @@ keeps its verified configuration. Follow the
 **Claimed by:** Claude Code on `claude/feat/private-watchlist-screen`
 
 Owner-approved order (December 11): watchlist first; sector price bands were cut. The draft proposal is
-`tasks/private-screens-proposal.md` (PR 91). Screens that need earlier sweeps
+[the private screens proposal](private-screens-proposal.md). Screens that need earlier sweeps
 (movers, change since the last close) wait for a read-only view and for real
 sessions to confirm the stored data.
 

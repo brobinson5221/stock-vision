@@ -441,6 +441,9 @@ scheduled ingestion, or cloud deployment in the first version. Choose a licensed
 market-data provider, supported universe, refresh cadence, and hosting target in
 a later plan. No credentials are needed for this sample-data version.
 
+The private screener is the exception for saved screens: its first three are a
+[draft proposal](private-screens-proposal.md) awaiting the owner's review.
+
 Review decision: approve or adjust the proposed first filters and PR boundaries.
 Clarify only if individual commits must survive on main rather than in each PR.
 
