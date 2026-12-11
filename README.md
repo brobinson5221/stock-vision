@@ -136,7 +136,9 @@ storage test. The [hosted storage probe](tasks/provider-experiments.md#verify-th
 verified read-only access and checksum recovery across four worker starts.
 The next source check is the December 21 rebalance.
 The [604-symbol trial plan](tasks/intraday-pilot-plan.md#604-symbol-trial-plan)
-describes the next capacity test, which has not run yet.
+describes the larger-universe capacity test. The December 11 step 0 projection
+put 604-symbol sweeps over the five-minute deadline, so the hosted trial day
+is skipped.
 
 The [Hostless demo](https://stock-vision.hostless.app/) serves the frontend and
 FastAPI from the root Docker image. Vercel builds the `frontend` directory with
