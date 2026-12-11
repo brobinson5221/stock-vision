@@ -74,6 +74,14 @@ everything the other agent needs lives in the repository and on GitHub.
    review. A plan for code work still gets its adversarial review. If Codex
    has no usage left, the author runs one review of its own instead, with no
    second round, and says so in the PR.
+   A review covers only the commit it ran on. Once a review has run on a PR,
+   every later commit pushed to it gets a fresh review of the new head before
+   the owner merges. The author asks for it right after the push: on a `claude/`
+   PR, post a PR comment `@codex review` (Codex's GitHub connector reviews on
+   open and on ready, not on pushes). Never put that text in a PR description:
+   Codex then answers that it needs a cloud environment; on a `codex/` PR, have Claude Code run `cross-review`
+   again. Each fresh review counts as a round toward the limit of three. A
+   claim-line-only commit needs none.
 7. **Hand off in writing.** To pass a task to the other agent, push all work,
    write its status and next step in the task file, and comment on the PR. The
    owner squash-merges; after a merge, both agents start new work from updated
