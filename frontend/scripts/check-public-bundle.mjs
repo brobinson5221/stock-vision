@@ -16,6 +16,14 @@ export const PRIVATE_ONLY = [
   "totp",
   "Sign out",
   "stock-vision-private",
+  "private-source",
+  "sign-in-heading",
+  "mfa_challenge",
+  "universe_invalid",
+  "start_window_missed",
+  "VITE_SUPABASE",
+  "publishable",
+  "private_prices",
 ];
 
 export function listBuildFiles(root) {
