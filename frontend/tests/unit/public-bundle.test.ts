@@ -20,6 +20,6 @@ test("a build with only public code passes", () => {
 test("each private-only term is caught, whatever its case", () => {
   for (const term of PRIVATE_ONLY) {
     const leaks = findLeaks(build(`x="${term.toUpperCase()}"`));
-    assert.equal(leaks.length, 1, term);
+    assert.ok(leaks.some((leak) => leak.endsWith(`: ${term}`)), term);
   }
 });
