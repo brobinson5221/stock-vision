@@ -287,8 +287,23 @@ of each S&P 500 sweep. Multiply the median and the slowest by 1.2 (604 / 503).
 If the slowest projected sweep is under 270 seconds, continue to step 1.
 If the median projected sweep is over 300 seconds, skip the hosted day:
 record the projection as the Task 9 result and move to the fallback. In
-between, run the trial; it is the only way to settle it. Pending until the
-December 11 session is checked.
+between, run the trial; it is the only way to settle it.
+
+**Step 0 result (December 11, 2026).** Hostless logs showed 66 records for 77
+slots: 64 passed, one timed out, one `collector_error`, and 11 slots had no
+record. Passing sweeps took a median of about 271.8 seconds (fastest 252.1,
+slowest 287.6) for 503 symbols against the 300-second deadline. Scaled by 1.2,
+that is a median of about 326 seconds and a slowest of about 345 seconds for
+604 symbols. The median is over 300, so the hosted trial day is skipped and
+steps 1 and 2 do not run. The projection is a straight scale-up and was not
+measured at 604 on Hostless. The S&P 500 session itself ran near its limit:
+the missing slots and the timeout are tracked in the Task 8 and Task 7b
+checklists, not here.
+
+**Next step: pick the fallback.** Task 9's second item asks for a slower
+cadence or a different data source before any change to price semantics.
+Compare a ten-minute cadence for larger lists with batch quotes (see
+Other maintenance) in a separate plan if Ben wants a larger universe.
 
 **Step 1: let the runner take the trial list.** One small code PR, reviewed
 like other collector changes. Today the hosted runner accepts only `@pilot`
