@@ -184,6 +184,39 @@ def test_publish_rejects_invalid_snapshots(admin, change, error):
     assert cutoffs(admin) == []
 
 
+def test_rejected_price_row_does_not_name_its_ticker(admin):
+    body = payload(5, close=0)
+    connection = writer()
+    with pytest.raises(pg8000.exceptions.DatabaseError, match="invalid price row") as error:
+        publish(connection, body)
+    connection.close()
+    assert "AAPL" not in str(error.value)
+    assert cutoffs(admin) == []
+
+
+def test_writer_role_has_limits_and_the_migrator_keeps_no_owner_rights(admin):
+    connection = writer()
+    settings = [
+        connection.run(f"SHOW {name}")[0][0]
+        for name in ("statement_timeout", "idle_in_transaction_session_timeout")
+    ]
+    connection.close()
+    assert settings == ["10s", "30s"]
+    limit = admin.run("SELECT rolconnlimit FROM pg_roles WHERE rolname = 'stock_vision_writer'")
+    assert limit == [[5]]
+    owner = admin.run(
+        "SELECT pg_get_userbyid(proowner) FROM pg_proc WHERE oid = "
+        "'private_prices.publish_snapshot(jsonb)'::regprocedure",
+    )
+    assert owner == [["stock_vision_publish_owner"]]
+    # Creating a role leaves an admin-only grant; what matters is no use of its rights.
+    rights = admin.run(
+        "SELECT pg_has_role(current_user, 'stock_vision_publish_owner', 'USAGE'), "
+        "pg_has_role(current_user, 'stock_vision_publish_owner', 'SET')",
+    )
+    assert rights == [[False, False]]
+
+
 def test_publish_rejects_older_or_conflicting_snapshots_and_prunes(admin):
     connection = writer()
     assert publish(connection, payload(10)) == "published"

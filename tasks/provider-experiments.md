@@ -158,7 +158,9 @@ redeploy before the effective session.
 ## Publish S&P 500 sweeps to private storage
 
 The collector can save each passing `@sp500` sweep to the owner-only schema in
-[`supabase/migrations/20261211000000_private_prices.sql`](../supabase/migrations/20261211000000_private_prices.sql).
+[`supabase/migrations/20261211000000_private_prices.sql`](../supabase/migrations/20261211000000_private_prices.sql),
+hardened by
+[`20261211120000_writer_hardening.sql`](../supabase/migrations/20261211120000_writer_hardening.sql).
 It stays off until the private `STOCK_VISION_PUBLISH_DSN` setting exists, and
 `@pilot` never publishes. Each snapshot keeps every close with its own bar end
 time; a missing or out-of-session bar is stored as `null`. Failed, timed-out,
@@ -167,17 +169,23 @@ and low-coverage sweeps publish nothing, so the last good snapshot stays.
 The database accepts writes only through `private_prices.publish_snapshot`,
 which validates the rows, serializes publishers with an advisory lock, treats
 an identical retry as `duplicate`, refuses a cutoff older than the newest row,
-and prunes rows older than seven days. The writer role can call the two write
-functions and nothing else. Only the user id in `private_prices.owner`,
+and prunes rows older than seven days. Its errors never name a ticker. The
+writer role can call the two write functions and nothing else, holds at most
+five connections, and its sessions default to ending statements after 10
+seconds and idle open transactions after 30. Only the user id in `private_prices.owner`,
 signed in with TOTP (`aal2`), can read the `public.latest_private_snapshot`,
 `public.private_reference`, and `public.private_collector_days` views.
 
 Set up, in this order, without real prices until step 4 passes:
 
-1. Apply the migration in the Supabase SQL editor (or through the Supabase
-   connector with the owner's approval). It runs as Supabase's non-superuser
-   `postgres` role, which the storage test also uses, and must finish with no
-   warnings.
+1. Apply the migrations in file-name order in the Supabase SQL editor (or
+   through the Supabase connector with the owner's approval). They run as
+   Supabase's non-superuser `postgres` role, which the storage test also uses,
+   and must finish with no warnings. A project set up before
+   `20261211120000_writer_hardening.sql` existed applies that file once,
+   outside market hours, then checks it with
+   `select rolconnlimit, rolconfig from pg_roles where rolname = 'stock_vision_writer';`
+   (expect `5` and the two timeouts).
 2. Create the owner's user in Authentication, turn off sign-ups, and add the
    user id: `insert into private_prices.owner values ('<user id>');`.
    Load names and sectors into `private_prices.reference` from the dated

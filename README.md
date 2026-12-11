@@ -97,11 +97,15 @@ once its private setting exists; see
 The public demo never reads it; the separate
 [private screener page](tasks/provider-experiments.md#deploy-the-private-screener-page)
 does, after the owner signs in with a password and a TOTP code. CI checks that schema against a disposable
-PostgreSQL server; locally, set `STOCK_VISION_TEST_DATABASE_URL` to an
+PostgreSQL 17 server whose image is pinned by digest; locally, set `STOCK_VISION_TEST_DATABASE_URL` to an
 administrator URL for a throwaway server to run those tests, or they skip.
 The tests apply the migration as a non-superuser, as hosted Supabase does.
 `scripts/writer_password.py` makes the writer's password and SQL that holds
 only its SCRAM verifier, and the database refuses snapshots dated in the future.
+The writer role holds at most five connections, its sessions default to a
+10-second statement timeout, and rejected rows never name a ticker in the
+error text; a project set up earlier applies the second migration once, as
+the runbook's step 1 says.
 A slow or failing database delays a sweep by at most 15 seconds and never
 stops collection.
 Use the [offline S&P 500 preparation steps](tasks/provider-experiments.md#prepare-the-sp-500-trial-manifest)
