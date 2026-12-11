@@ -234,7 +234,8 @@ Publishing to private storage follows the
 [private storage runbook](tasks/provider-experiments.md#publish-sp-500-sweeps-to-private-storage).
 Follow the [CLI preview steps](tasks/provider-experiments.md#preview-hosted-supabase-migrations)
 when comparing hosted migration history. A local preview verifies migration
-selection. Check hosted CLI access separately. Keep link state and credentials local.
+selection. Check hosted CLI access separately and remove any temporary preview
+login after the check. Keep link state and credentials local.
 Only passing `@sp500` sweeps publish, only through
 `private_prices.publish_snapshot`, and only when `STOCK_VISION_PUBLISH_DSN`
 is set. Change the schema in a new file under `supabase/migrations/` and

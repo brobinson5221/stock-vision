@@ -307,6 +307,9 @@ Hostless and Vercel paths on the sample dataset.
   against a disposable copy of the hosted history to verify migration selection.
 - [ ] Repeat the preview against hosted Supabase before using the CLI to deploy
   writer hardening. The CLI stalled while initializing its temporary login.
+  A dedicated read-only login also failed to connect through the pooler from
+  the local machine and was removed. See the
+  [deployment history](../README.md#production-deployment-history).
 - [ ] Audit functions that PUBLIC can execute in other schemas (PR A
   follow-up N3). Known case: PUBLIC can run `pg_advisory_lock`, so a leaked
   writer password could hold the publish lock from an idle session and the
