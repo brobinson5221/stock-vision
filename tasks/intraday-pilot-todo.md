@@ -295,8 +295,11 @@ Hostless and Vercel paths on the sample dataset.
   image pinned by digest. Apply its migration once on the hosted project,
   outside market hours. Not applied yet: on December 11 before the open, the
   writer role still had no connection limit and no default timeouts.
-  Pending as well: runbook step 5 (the collector's publish setting, after the
-  December 11 session is checked) and the private Vercel project.
+  The private Vercel project is deployed and its sign-in, TOTP, and
+  private-window checks passed on December 11 (see the
+  [deployment history](../README.md#production-deployment-history)).
+  Pending: runbook step 5 (the collector's publish setting, after the
+  December 11 session is checked).
 - [x] Record the verified base migration in the hosted migration history and
   preserve both probe entries. See the
   [deployment history](../README.md#production-deployment-history).
@@ -316,7 +319,7 @@ Hostless and Vercel paths on the sample dataset.
   Bump the pinned CI PostgreSQL digest by hand when 17-alpine gets a fix.
 - [ ] Verify price timestamps, unavailable rows, and stale states in Chromium.
   PR B's Playwright suite checks these against a mocked Supabase project;
-  the hosted check on real data follows the Vercel setup.
+  the hosted check on real data waits for the first published snapshot.
   Run pytest, frontend lint/build, Chromium, and runtime smoke checks. Compare
   a sample of completed bars with an independent feed and record gaps.
 
