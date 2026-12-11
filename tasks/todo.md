@@ -826,6 +826,16 @@ records the separate automated verdict and the missing log entry.
 - [ ] Run the weekly staleness audit (Mondays, 8:35 AM ET); first run Monday
   2026-12-14. It opens a docs-only PR only when something is stale.
 
+## Task: Clear the frontend `npm audit` warnings
+
+Found 2026-12-11 in the Vercel build log. Both are dev-only (ESLint's
+dependency tree); `npm audit --omit=dev` reports 0, so nothing ships to the browser.
+The owner chose to track it here instead of fixing it now.
+
+- [ ] Update `cross-spawn` (critical, Windows-only command injection) and
+  `minimatch` (low) in `frontend/package-lock.json`; `npm audit fix` offers a fix.
+- [ ] Confirm `npm audit` is clean and `npm run lint` and the frontend tests still pass.
+
 ## Failure-driven work during every task
 
 - [ ] For observed failures, retain the logs and reproduce the cause.
