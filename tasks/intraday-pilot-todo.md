@@ -295,8 +295,11 @@ Hostless and Vercel paths on the sample dataset.
   image pinned by digest. Apply its migration once on the hosted project,
   outside market hours. Not applied yet: on December 11 before the open, the
   writer role still had no connection limit and no default timeouts.
-  Pending as well: runbook step 5 (the collector's publish setting, after the
-  December 11 session is checked) and the private Vercel project.
+  Pending as well: runbook step 5 (the collector's publish setting) and the
+  private Vercel project. The December 11 session had 64 passing sweeps but 11
+  slots with no log record and no end-of-session summary (see the
+  [deployment history](../README.md#production-deployment-history)), so step 5
+  waits until Monday's open, after the gaps are explained.
 - [x] Record the verified base migration in the hosted migration history and
   preserve both probe entries. See the
   [deployment history](../README.md#production-deployment-history).

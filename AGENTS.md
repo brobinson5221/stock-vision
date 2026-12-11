@@ -187,7 +187,9 @@ validation, recurring collection, and offline verification. Follow the
 [cloud plan](tasks/intraday-pilot-plan.md) and [pilot checklist](tasks/intraday-pilot-todo.md)
 for rollout decisions, acceptance criteria, and observed results.
 The recurring Hostless worker has run `@sp500` since December 10; `@pilot` is
-the rollback. Record each production collector change in the
+the rollback. The December 11 session left 11 slots with no log
+record; treat them as evidence gaps and keep the publish setting off until they
+are explained. Record each production collector change in the
 [deployment history](README.md#production-deployment-history).
 Record any owner acceptance separately from the automated verdict and
 offline log reconciliation.
