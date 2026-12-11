@@ -111,12 +111,17 @@ private settings.
 - [x] Implement the fixed-universe loader with offline tests for selection
   order, ticker normalization, duplicates, and altered or missing input.
   Verify that an accepted list reaches the existing runner.
-- [ ] Follow the [hosted validation runbook](provider-experiments.md#validate-the-hosted-pilot-universe)
+- [x] Follow the [hosted validation runbook](provider-experiments.md#validate-the-hosted-pilot-universe)
   to provision the archived list and verify all 500 symbols without Public calls.
+  The December 4, 7, and 8 sessions ran on the provisioned 500-symbol list,
+  which the runner checks again before any Public call. No separate
+  validation record was kept.
 - [ ] Start one `--single-sweep` run during the regular session. Require at
   least 475 fresh bars within five minutes and compare coverage and duration
   with Windows. Verify one sweep ran, pause the worker, and confirm $0 usage.
   Preserve only aggregates for review.
+  Not recorded. The December 4, 7, and 8 full sessions replaced this
+  rehearsal; keep it open only if a single-sweep comparison is still wanted.
 - [ ] Verify a card-free worker can run beyond the
   [30-minute cron limit](https://docs.hostless.cloud/app/cronjobs).
   Run one full regular session from Hostless. Require at least 74 of 77
@@ -124,8 +129,12 @@ private settings.
   missed slots, timeouts, and provider failures before enabling recurrence.
   Use hosted logs to confirm the job kept running after the local browser or
   computer disconnected.
-- [ ] Record deploy revision, settings, evidence, and any provider
+  The full-session runs are recorded below. The confirmed computer
+  disconnect and continuous process uptime remain pending.
+- [x] Record deploy revision, settings, evidence, and any provider
   verification gaps in a focused documentation commit and PR.
+  See the [hosted collector evidence](provider-experiments.md#record-hosted-collector-evidence)
+  from PRs #59 and #63.
 
 The December 4, 2026 Hostless session passed 74 of 77 sweeps, with two
 timeouts, one low-coverage sweep, and no sustained throttling. The original
@@ -218,15 +227,28 @@ data into the private screener.
   changes in a private setting, and a checksum pin per effective session,
   verified offline in [PR #83](https://github.com/brobinson5221/stock-vision/pull/83).
   This replaces the DataHub and storage rollout for now.
-- [ ] Switch the hosted worker to `--recurring --stay-alive @sp500` after a
-  `--validate-universe` check, and confirm the first S&P 500 session.
-- [ ] Record the Friday-close and Monday pre-open candidate snapshots for
-  the official December 21 changes. Confirm the changes by the effective
-  open and keep future membership out of the active collector list until
-  its effective session.
+- [x] Switch the hosted worker to `--recurring --stay-alive @sp500` after a
+  `--validate-universe` check. On December 10 after the close, worker
+  `sv-smoke` moved to revision `1b61133` with the
+  `STOCK_VISION_SP500_CHANGES` setting. The startup check passed with 503
+  symbols and source date 2026-12-07. Rollback is
+  `--recurring --stay-alive @pilot`.
+- [ ] Confirm the first recurring S&P 500 session on December 11: the opening
+  record's `universe_sha256`, the summary verdict, and post-close billing.
+  Pending until that session closes.
+- [ ] Confirm the December 21 changes take effect at that session's open:
+  the opening record's `universe_sha256` matches the December 21 pin, and
+  the December 18 session still uses the December 7 list.
+
+Deferred by PR #83. The items below belonged to the DataHub and storage
+rollout that PR #83 replaced. Reopen them only if the dated private setting
+stops being enough.
+
+- [ ] Record the Friday-close and Monday pre-open DataHub candidate snapshots
+  for the December 21 changes. Deferred.
 - [ ] Verify access to a dated constituent feed and the provider ticker
-  reference. Verify usage and credentials for a recurring writer.
-- [ ] Connect the verified inputs to the pre-market runner. Verify refresh and
+  reference. Verify usage and credentials for a recurring writer. Deferred.
+- [ ] Deferred. Connect the verified inputs to the pre-market runner. Verify refresh and
   restart fallback on Hostless before switching recurring collection.
   Include `refresh_sp500.py` in both collector image targets, define the
   9:30 to 9:35 restart window, accept a freshly checked but unchanged export,
@@ -236,9 +258,9 @@ data into the private screener.
   bind each saved list to the notice history it was verified against so a
   restored older `.changes.json` cannot roll membership back.
 
-Commit the offline command, its tests, and runbook in one checked feature
-commit. Record the hosting and source evidence in a documentation PR. Use a
-separate PR for hosted scheduling and rollout once the prerequisites pass.
+The offline command, the hosting and source evidence, and the dated-list
+rollout shipped in separate PRs (#70 to #73, #80, and #83). Record the first
+S&P 500 session result in a documentation PR.
 
 ## Task 8 — Publish validated snapshots privately
 

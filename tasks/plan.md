@@ -334,6 +334,12 @@ Use one scoped commit for each independently verifiable change. Verify the
 latest PR checks, then mark the PR ready for review before handoff. The user
 merges it.
 
+Status on December 11, 2026: steps 2 to 4 are done. The PR template, the
+labels, the routing table and evidence handoff, and the deployment history
+are on `main`, as the [rollout checklist](todo.md#subagent-rollout-checkpoints)
+records. Step 1's evidence record exists for December 7 and 8, but the
+remaining Task 6 checks are still open. Step 5 applies to every later failure.
+
 1. **Review the hosted collector trial.** Use the pending
    [Task 6 checks](intraday-pilot-todo.md#task-6--verify-the-live-hostless-pilot)
    to confirm the final sweep result, shutdown behavior, and billing. The

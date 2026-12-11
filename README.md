@@ -139,6 +139,7 @@ the revision before running its smoke check.
 | Verified (ET) | Production service | Live revision | Hosted smoke | Rollback target |
 | --- | --- | --- | --- | --- |
 | 2026-12-07 | [Hostless public screener](https://stock-vision.hostless.app/) | [`2320a8b`](https://github.com/brobinson5221/stock-vision/commit/2320a8b75358c7d44f1595e1419ed0905740a99f), live in Hostless | HTTPS smoke passed for health, sample stock data, HTML, assets, and JSON errors. | [`fe9393e`](https://github.com/brobinson5221/stock-vision/commit/fe9393e6c239bfb62d0bfdddfe55420138feb8d4), previous successful Hostless deployment with the same public runtime source. |
+| 2026-12-10 | Hostless private collector worker `sv-smoke` | [`1b61133`](https://github.com/brobinson5221/stock-vision/commit/1b61133848294da379191698cbf5324c72ffc800), live in Hostless with `--recurring --stay-alive @sp500` | The startup `--validate-universe` check passed with 503 symbols and source date 2026-12-07. The first recurring S&P 500 session (2026-12-11) is pending. | The `--recurring --stay-alive @pilot` command on the same worker; its private setting stays in place. |
 
 Find the rollback target on the app's **Deployments** tab and rerun the
 HTTPS smoke check after any rollback. [Hostless deployment guide](https://docs.hostless.cloud/app/deployments)
