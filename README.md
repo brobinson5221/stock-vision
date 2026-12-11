@@ -102,8 +102,8 @@ administrator URL for a throwaway server to run those tests, or they skip.
 The tests apply the migration as a non-superuser, as hosted Supabase does.
 `scripts/writer_password.py` makes the writer's password and SQL that holds
 only its SCRAM verifier, and the database refuses snapshots dated in the future.
-The writer role holds at most five connections, the server ends its
-statements after 10 seconds, and rejected rows never name a ticker in the
+The writer role holds at most five connections, its sessions default to a
+10-second statement timeout, and rejected rows never name a ticker in the
 error text; a project set up earlier applies the second migration once, as
 the runbook's step 1 says.
 A slow or failing database delays a sweep by at most 15 seconds and never

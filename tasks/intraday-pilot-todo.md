@@ -287,10 +287,16 @@ Hostless and Vercel paths on the sample dataset.
   password plus TOTP sign-in, owner-only reads with the publishable key, a
   public build with no Supabase code, prior-session labels from the open, and
   the collector's market calendar.
-  PR 89 closes the PR A security follow-ups: the writer's connection limit
-  and server-side timeouts, error text without tickers, and the CI
-  PostgreSQL image pinned by digest. Apply its migration once on the hosted
-  project, outside market hours.
+  PR 89 closes most PR A security follow-ups: the writer's connection limit
+  and default timeouts, error text without tickers, and the CI PostgreSQL
+  image pinned by digest. Apply its migration once on the hosted project,
+  outside market hours.
+- [ ] Audit functions that PUBLIC can execute in other schemas (PR A
+  follow-up N3). Known case: PUBLIC can run `pg_advisory_lock`, so a leaked
+  writer password could hold the publish lock from an idle session and the
+  writer can lower its own `statement_timeout`. Sweeps still run; publishes
+  fail. Check what Supabase's own roles need before revoking anything.
+  Bump the pinned CI PostgreSQL digest by hand when 17-alpine gets a fix.
 - [ ] Verify price timestamps, unavailable rows, and stale states in Chromium.
   PR B's Playwright suite checks these against a mocked Supabase project;
   the hosted check on real data follows the Vercel setup.

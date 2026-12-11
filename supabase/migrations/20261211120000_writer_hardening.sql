@@ -1,8 +1,11 @@
 -- Hardening from the PR 84 security review. Apply after the first migration,
--- outside market hours; it changes no table and no grant.
+-- outside market hours; it changes no table and no grant. One transaction, so a
+-- failure never leaves the migrating role with the function owner's rights.
+begin;
 
--- The writer is the collector's only login. A server-side timeout ends a hung
--- statement before the collector's 15-second wait gives up on it, an idle open
+-- The writer is the collector's only login. By default for its sessions, a
+-- server-side timeout ends a hung statement before the collector's 15-second
+-- wait gives up on it (a client can still change it in its own session), an idle open
 -- transaction cannot hold the publish lock, and a leaked password cannot use up
 -- the project's connections. The collector opens one connection per write and
 -- retries once, so five leaves room for a slow write to overlap the next one.
@@ -114,3 +117,4 @@ begin
 end;
 $$;
 revoke stock_vision_publish_owner from current_user;
+commit;

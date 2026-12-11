@@ -171,8 +171,8 @@ which validates the rows, serializes publishers with an advisory lock, treats
 an identical retry as `duplicate`, refuses a cutoff older than the newest row,
 and prunes rows older than seven days. Its errors never name a ticker. The
 writer role can call the two write functions and nothing else, holds at most
-five connections, and the server ends its statements after 10 seconds and
-its idle open transactions after 30. Only the user id in `private_prices.owner`,
+five connections, and its sessions default to ending statements after 10
+seconds and idle open transactions after 30. Only the user id in `private_prices.owner`,
 signed in with TOTP (`aal2`), can read the `public.latest_private_snapshot`,
 `public.private_reference`, and `public.private_collector_days` views.
 
