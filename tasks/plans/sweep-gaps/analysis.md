@@ -42,20 +42,21 @@ overran.
 | Gap | Cause | Status |
 | --- | --- | --- |
 | Six mid-day slots (10:40 to 12:55) | Log lines lost between the worker's stdout and the Hostless log view, or missing from the view's paging/limits. | Inferred. Same pattern as the December 9 missing 2:25 record. Not yet checked against a second log source. |
-| 15:40 to 15:55 and no summary | The process stopped writing after about 3:39 PM. Either it stopped running (crash, kill, platform restart without a new `open` line) or it blocked on a write to stdout. Zero CPU near 3:47 PM fits a stopped or blocked process, since a live 15:45 sweep would use CPU until about 3:49:30. | Inferred. The first thing to rule out is a Hostless restart or log-pipe stall. The code has no hang point except a blocked `print`. |
+| 15:40 to 15:55 and no summary | Most likely the same log loss, starting after 3:39:42 PM. Hostless metrics show the worker busy until the 4:00 PM close (see the next section), so it did not stop at 3:40. | Inferred. Activity is confirmed from metrics, but not that the sweeps passed or printed. |
 | 10:00 `timeout`, 11:00 `collector_error` | Independent of the gaps. 300.1 s is a deadline overrun by 0.1 s. `collector_error` means `public_bars.py` produced no stdout and a stderr other than the 429 message. | Confirmed by code. The reason for the 11:00 error is Unknown; the log keeps no stderr. |
 
 A process that dies silently would print no summary and the checker would report
-`incomplete`. A process that is alive but blocked on `print` would look the
-same, with Hostless still showing "Running".
+`incomplete`. The metrics below argue against that for Dec 11.
 
 ## What this does and does not settle for the "save prices to Supabase" step
 
 - The scheduler is not skipping or stalling slots on its own, so the gaps do not
   show a scheduling bug.
-- The 3:40 PM stop is **not** explained. If it was the worker, a publishing worker
-  could miss the last sweeps of the day. Do not turn publishing on until the cause
-  of the stop is known or Monday's session ends with a summary line.
+- The worker looks healthy through the close (see below), so the evidence now
+  points to log loss, not a worker stall. That still leaves one gap in the
+  evidence: nothing outside the log view shows the late sweeps passed. Publishing
+  would give that second record. Keep it held until the owner decides, but the
+  hold is no longer for fear of a stall.
 - Publishing adds a daemon storage thread per sweep, bounded by a 15 s wait
   (`storage_call`), so it cannot add the stall above, but it also gives a second,
   independent record of which slots completed (the private tables).
@@ -87,28 +88,41 @@ Source: the hosted evidence record in `tasks/provider-experiments.md` and
 - **Confirmed:** sweeps are about 3 percent slower with 503 symbols (median
   about 272 s today, 264 s on Dec 7), leaving less than 30 s of headroom. That
   explains timeouts, not missing lines.
-- **Inferred:** the 3:40 PM stop is a new failure. No earlier day lacked its
-  summary after a normal run, but a recurring worker has never before run at the
-  close with the new revision. A Hostless-side restart or log-pipe stall is the
-  leading candidate.
-- **Unknown:** whether Hostless changed anything on its side (the project memory
-  notes its move to paid plans), and whether the Dec 10 environment change
-  (adding the private S&P 500 settings) caused a redeploy on its own. The repo
-  records the Dec 10 deployment of `1b61133`, not the deployment events, so the
-  Hostless deployment history for Dec 10 and 11 is the next thing to read.
+- **Confirmed:** the Dec 10 redeploys (three builds of `1b61133`, last at 2:48 PM
+  ET) are the only deployment changes since Dec 9, and none happened on Dec 11.
+- **Inferred:** the missing summary and 3:40 PM onward lines are log loss too,
+  since metrics show the worker busy until the close.
+- **Unknown:** why Hostless lost more lines on Dec 11 than before. Candidates are
+  the platform itself (the project notes its move to paid plans) or the heavier
+  load: 503-symbol sweeps leave only about 17 s of slack. Neither is proven.
 
-## Hostless check attempted in this thread
+## Hostless evidence read in this thread (signed-in browser, 4:35 PM ET)
 
-The browser was signed in to Hostless. The worker overview showed "Running" and
-"No live deployment" for uptime, and its Metrics and Logs pages stayed on loading
-placeholders for over 20 seconds, so no log lines or CPU series could be read
-here. That is itself weak evidence that Hostless observability is unreliable, but
-it proves nothing about the worker.
+- **Deployments (confirmed):** `1b61133` was deployed three times on Dec 10
+  (ids `1ecfbbfe` superseded, `1ecfc00e`, and the live `1ecff601`, whose build
+  log is stamped 2:48 PM ET). No deployment, restart or rollback exists for
+  Dec 11. So no redeploy killed the worker on Dec 11.
+- **Metrics (confirmed):** CPU sat at a flat 0.01 vCPU and memory at about
+  70 MiB through the whole session, then both dropped immediately after the
+  4:00 PM sample (sample 67 of 73 is 4:00 PM at 0.01 vCPU; the 4:05 PM
+  sample is idle). Memory never climbed, so there was no leak or OOM. This
+  corrects the earlier claim that CPU fell to zero near 3:47 PM: the chart
+  shows activity until the close.
+- **Meaning (inferred):** the worker kept running sweeps until about 4:00 PM.
+  The missing 3:40 to 3:55 lines and the summary were not lost because the
+  process stopped.
+- **Logs (confirmed):** the log view holds 68 lines for the last 24 hours, and
+  its last line is the 3:35 PM slot (printed 3:39:42 PM). Afternoon sweeps took
+  about 283 s each, so only about 17 s of headroom remained before the 300 s
+  deadline.
+- **Not checked:** the 7-day range was still loading when I stopped, so log
+  retention is unknown. Hostless's own status or incident page was not read.
+  Nothing here shows why Hostless dropped lines.
 
 ## Proposed next steps (not applied; each needs the owner's approval)
 
-1. Before Monday's open, read Hostless's deployment events for December 11 around
-   3:30 to 4:00 PM ET for a restart, OOM kill or health event. This is read-only.
+1. Ask Hostless support, or read their status page, about dropped worker log lines
+   on Dec 11 and the log retention on this plan. This is the remaining unknown.
 2. Add a tiny `heartbeat` line to the runner's stdout every sweep that also carries
    `scheduled` and `elapsed_seconds`, or write the same record to a second sink.
    A second record per slot tells dropped log lines from missing sweeps. The
