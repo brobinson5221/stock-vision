@@ -740,8 +740,6 @@ The frontend CI job installs Chromium, runs the test, and uploads failure traces
 
 ## Subagent rollout checkpoints
 
-**Claimed by:** Codex on `codex/docs/agent-handoff`
-
 The [intraday pilot checklist](intraday-pilot-todo.md) owns the remaining
 collector and private S&P 500 screener milestones. Review-role trials below
 run when matching work comes up.
@@ -803,6 +801,8 @@ records the separate automated verdict and the missing log entry.
   the worker summary. The checker already returns `incomplete` for that case.
 - [ ] When a collector failure exposes a coverage gap, add a synthetic
   regression fixture and exercise it in existing offline CI with the fix.
+- [x] Document the Claude Code and Codex handoff, including claim transfer,
+  the PR record, review by change author, and the self-review fallback.
 
 ## Security reviewer
 
