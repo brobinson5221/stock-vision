@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { browseRows } from "../screener/browse";
 import Screener, { type FetchPage } from "../screener/Screener";
 import { supabase } from "./client";
@@ -26,14 +26,22 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
   const [failedAt, setFailedAt] = useState<number>();
   const [now, setNow] = useState(() => Date.now());
 
+  const latestReload = useRef(0);
+
   const reload = useCallback(() => {
+    // Only the newest reload may update the page, so a slow older response can't
+    // move prices backward or report an outage after a later success.
+    const id = ++latestReload.current;
     loadPrivateData().then(
       (next) => {
+        if (id !== latestReload.current) return;
         setData(next);
         setFailedAt(undefined);
         setNow(Date.now());
       },
-      () => setFailedAt(Date.now()),
+      () => {
+        if (id === latestReload.current) setFailedAt(Date.now());
+      },
     );
   }, []);
 

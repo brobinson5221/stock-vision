@@ -47,6 +47,8 @@ interface Fake {
   factors: object[];
   data: { snapshot: object | null; reference: object[]; days: object[] };
   storeDown: boolean;
+  /** When set, snapshot requests wait for this before answering. */
+  hold?: Promise<void>;
   calls: string[];
 }
 
@@ -92,7 +94,11 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
     if (url.pathname.startsWith("/rest/v1/")) {
       if (fake.storeDown) return json(route, { message: "unavailable" }, 500);
       const view = url.pathname.slice("/rest/v1/".length);
-      if (view === "latest_private_snapshot") return json(route, fake.data.snapshot ? [fake.data.snapshot] : []);
+      if (view === "latest_private_snapshot") {
+        const answer = fake.data.snapshot ? [fake.data.snapshot] : [];
+        if (fake.hold) await fake.hold;
+        return json(route, answer);
+      }
       if (view === "private_reference") return json(route, fake.data.reference);
       if (view === "private_collector_days") return json(route, fake.data.days);
     }
@@ -227,4 +233,28 @@ test("an account without access sees no prices and a clear message", async ({ pa
   await expect(page.getByText("No private snapshot has been published yet.")).toBeVisible();
   await expect(page.getByText("No private data is visible to this account yet.", { exact: false })).toBeVisible();
   await expect(page.getByText("No stocks found.")).toBeVisible();
+});
+
+test("a slow older reload never replaces newer prices", async ({ page }) => {
+  const fake = await fakeSupabase(page, { aal: "aal2" });
+  await open(page);
+  await signIn(page);
+  const table = page.getByRole("table");
+  await expect(table.getByRole("row", { name: /AAPL/ })).toContainText("$190.25");
+
+  let release = () => {};
+  fake.hold = new Promise((resolve) => { release = resolve; });
+  await page.getByRole("button", { name: "Reload stocks" }).click();
+  await expect.poll(() => fake.calls.filter((call) => call.endsWith("latest_private_snapshot")).length).toBe(2);
+
+  fake.hold = undefined;
+  fake.data = { ...fake.data, snapshot: { ...snapshot, cutoff: "2026-12-11T16:05:00Z", published_at: "2026-12-11T16:05:30Z",
+    rows: [{ symbol: "AAPL", close: 191, bar_end: "2026-12-11T16:05:00Z" }, ...snapshot.rows.slice(1)] } };
+  await page.getByRole("button", { name: "Reload stocks" }).click();
+  await expect(table.getByRole("row", { name: /AAPL/ })).toContainText("$191.00");
+
+  release();
+  await page.clock.runFor(1000);
+  await expect(table.getByRole("row", { name: /AAPL/ })).toContainText("$191.00");
+  await expect(page.getByText("Published 11:05 AM ET.", { exact: false })).toBeVisible();
 });

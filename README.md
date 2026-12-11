@@ -325,7 +325,8 @@ Leave ports 8000, 4173, and 4174 free. Playwright starts and stops the sample
 API, the public Vite preview, and a private build on port 4174 that points at a
 fake Supabase project answered by the tests. The private tests cover sign-in,
 the TOTP code and setup, bar times, missing prices, stale and missed-day
-labels, a store outage, sign-out, and that the page never calls `/api` or
+labels, a store outage, a slow older reload that must not replace newer
+prices, sign-out, and that the page never calls `/api` or
 breaks its CSP. The suite extends the sample to 51 rows to exercise real pagination,
 combined filters, range validation, keyboard sorting, and page reset. It also
 tests recovery from an HTTP 503 and from a page that becomes out of range,
