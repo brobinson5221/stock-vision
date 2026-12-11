@@ -9,15 +9,17 @@ proposal for review; no application implementation is included in the planning P
 
 ## Current state
 
-The fixed-session S&P 500 pilot passed 76 of 77 sweeps on December 9.
-The offline membership refresh now preserves the last verified list. DataHub
-matched the trial list. The [private storage test](intraday-pilot-plan.md#hosted-sp-500-refresh-prerequisites)
-retained the verified checksum after a failed replacement. An isolated
-Hostless worker recovered the same list across restarts. Verify the recurring
-writer and the December 21 feed timing before enabling collection. The
-private screener still needs authenticated storage and display. Follow the
+The fixed-session S&P 500 pilot passed 76 of 77 sweeps on December 9. Since
+the December 10 close, the Hostless worker runs `--recurring --stay-alive @sp500`
+on the dated private list from PR #83, with the December 21 changes pinned in
+code. The first recurring S&P 500 session (December 11) is still to be checked.
+Private storage (PR #84, hardened by PR #89) and the private screener page
+(PR #88) are merged. The owner set up the Supabase side on December 10; the
+PR #89 migration, the collector's publish setting, and the private Vercel
+project are still to come. The 604-symbol capacity trial (Task 9) is planned
+and waits on the December 11 sweep times. Follow the
 [intraday plan](intraday-pilot-plan.md) and [pilot checklist](intraday-pilot-todo.md)
-for the acceptance criteria and PR order.
+for the acceptance criteria and open steps.
 
 The baseline screener, cleanup, endpoint benchmark, and dataset hardening
 are complete. The original [deployment checklist](deployment-todo.md) is

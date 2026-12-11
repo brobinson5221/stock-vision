@@ -793,6 +793,10 @@ records the separate automated verdict and the missing log entry.
   gap. Confirm an unrelated typo-only review belongs in regular review.
 - [ ] Record which of the five new roles adds verified findings or reduces
   duplicate work when it reviews a matching real change.
+  First data point, PR #84: the data engineering reviewer found the same
+  ownership blocker as the collector reviewer, so it added no unique finding
+  there. The market data, accessibility, architecture, and documentation roles
+  have not yet reviewed a matching real change.
 - [x] Cover a missing sweep record with a synthetic checker test that retains
   the worker summary. The checker already returns `incomplete` for that case.
 - [ ] When a collector failure exposes a coverage gap, add a synthetic

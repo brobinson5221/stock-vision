@@ -153,12 +153,14 @@ preview issue.
 
 Record the live revision, hosted smoke result, and previous successful
 deployment for each production change. Use the service dashboard to confirm
-the revision before running its smoke check.
+the revision before running its smoke check. For the hosted Supabase project,
+record each applied migration file and the runbook check that followed it.
 
 | Verified (ET) | Production service | Live revision | Hosted smoke | Rollback target |
 | --- | --- | --- | --- | --- |
 | 2026-12-07 | [Hostless public screener](https://stock-vision.hostless.app/) | [`2320a8b`](https://github.com/brobinson5221/stock-vision/commit/2320a8b75358c7d44f1595e1419ed0905740a99f), live in Hostless | HTTPS smoke passed for health, sample stock data, HTML, assets, and JSON errors. | [`fe9393e`](https://github.com/brobinson5221/stock-vision/commit/fe9393e6c239bfb62d0bfdddfe55420138feb8d4), previous successful Hostless deployment with the same public runtime source. |
 | 2026-12-10 | Hostless private collector worker `sv-smoke` | [`1b61133`](https://github.com/brobinson5221/stock-vision/commit/1b61133848294da379191698cbf5324c72ffc800), live in Hostless with `--recurring --stay-alive @sp500` | The startup `--validate-universe` check passed with 503 symbols and source date 2026-12-07. The first recurring S&P 500 session (2026-12-11) is pending. | The `--recurring --stay-alive @pilot` command on the same worker; its private setting stays in place. |
+| 2026-12-10 | Supabase private storage (free project) | [`20261211000000_private_prices.sql`](supabase/migrations/20261211000000_private_prices.sql) from [`38d5e43`](https://github.com/brobinson5221/stock-vision/commit/38d5e43), applied in the SQL editor | Steps 1 to 4 of the private storage runbook passed, including the synthetic access check. Publishing stays off until step 5. The PR #89 hardening migration is not applied yet. | Publishing is off; to cut off the writer, run `alter role stock_vision_writer nologin;`. |
 
 Find the rollback target on the app's **Deployments** tab and rerun the
 HTTPS smoke check after any rollback. [Hostless deployment guide](https://docs.hostless.cloud/app/deployments)
