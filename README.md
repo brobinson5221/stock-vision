@@ -414,9 +414,17 @@ source of truth, and [CLAUDE.md](CLAUDE.md) only imports it. Skills live in
 same folders for Claude Code. Reviewer agents are defined once in
 `.codex/agents/` and copied to `.claude/agents/` with
 `uv run --locked python scripts/sync_claude_agents.py`. The tests fail if the
-symlinks or reviewer copies drift. The `stock-vision-test-gap-reviewer` checks
+symlinks or reviewer copies drift, or if a reviewer is missing from the
+routing tables. The `stock-vision-test-gap-reviewer` checks
 that each fix or new behavior has a test that would catch it, including a
-regression test shown failing before the fix.
+regression test shown failing before the fix. The read-only
+`stock-vision-security-reviewer`, adapted from the MIT-licensed VoltAgent
+`security-auditor`, checks changes for leaked secrets, provider credential
+handling, public/private exposure, hosted configuration, workflow permissions,
+and dependency risk, and labels each finding blocker, should-fix, or nit.
+In Claude Code, ask for a reviewer by name, such as "use the
+stock-vision-security-reviewer on this diff", or run `/agents` to list them.
+In Codex, name the reviewer in the request.
 
 Both agents run the same two edit hooks: Claude Code from `.claude/settings.json`
 and Codex from `.codex/hooks.json`, which it loads once you trust the project.

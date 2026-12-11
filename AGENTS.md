@@ -19,7 +19,8 @@ only imports `@AGENTS.md`. Put new rules here, not in `CLAUDE.md`.
 When adding a skill, create a matching relative symlink in `.claude/skills/`.
 When changing a reviewer, edit its TOML file and run
 `uv run --locked python scripts/sync_claude_agents.py`.
-`tests/test_agent_tooling.py` fails when the symlinks or generated reviewers drift.
+`tests/test_agent_tooling.py` fails when the symlinks or generated reviewers drift,
+or when a reviewer is missing from the review routing or the cross-review skill.
 In both tools, the `guard` hook blocks hand edits to generated reviewers,
 lockfiles, `.env` files, private collector output, and vendored Archify sources,
 and the `tidy` hook runs Ruff or ESLint on each edited file. It reports unused
@@ -276,6 +277,7 @@ review. Invocation happens during the agent's review.
 | Screener keyboard, focus, labels, or announcements | `stock-vision-accessibility-reviewer` | Affected UI and keyboard results, screenshots, or accessibility-tree excerpts. |
 | Setup, deployment, or recovery runbooks | `stock-vision-documentation-reviewer` | Changed instructions, owning commands, and verification or hosted evidence. |
 | A fix or new behavior and the tests that cover it | `stock-vision-test-gap-reviewer` | Scoped diff, added or changed tests, and the regression test's failing and passing runs. |
+| Secrets, credentials, auth, hosted configuration, workflows, or dependencies | `stock-vision-security-reviewer` | Scoped diff, changed configuration and lockfile entries, and redacted scan or test output. It labels findings blocker, should-fix, or nit. |
 
 Start each specialist with a clean child context and one question. Follow the
 [offline handoff](tasks/provider-experiments.md#hand-off-a-collector-review).
