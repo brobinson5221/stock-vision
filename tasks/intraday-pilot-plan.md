@@ -220,11 +220,11 @@ evidence.
 
 ### Other maintenance
 
-- **More symbols.** Replay offline coverage and benchmark the 604-symbol
-  universe on Hostless before making the count configurable for regular use.
-  Preserve the 95% coverage target and five-minute deadline. At the current
-  275 ms request spacing, 1,000 symbols use about 275 seconds before response
-  and retry overhead. Measure before increasing the universe again.
+- **More symbols.** Follow the [604-symbol trial plan](#604-symbol-trial-plan)
+  before making the count configurable for regular use. Preserve the 95%
+  coverage target and five-minute deadline. At the current 275 ms request
+  spacing, 1,000 symbols use about 275 seconds before response and retry
+  overhead. Measure before increasing the universe again.
 - **Price choice.** A local batch quote test returned 604 results in 10.68
   seconds. Of those, 599 had a fresh bid and ask and 557 had a fresh last
   trade. Quote timestamps and completed bar closes have different meanings.
@@ -236,6 +236,103 @@ evidence.
   and scope any dependency fix to its own PR. Retire the old Render demo and
   smoke workflow only after checking direct links and older preview
   dependencies, with user approval for the infrastructure change.
+
+### 604-symbol trial plan
+
+This plan covers [Task 9](intraday-pilot-todo.md#task-9--benchmark-a-larger-stock-universe).
+It is a capacity test, not a product change: the recurring worker stays on
+the S&P 500, and nothing about the private screener changes.
+
+**What the trial proves.** One free Hostless worker at 0.1 vCPU and 256 MB
+can keep a 604-symbol list fresh every five minutes for a full regular
+session: at least 574 of 604 fresh bars (95%) per sweep, each sweep within
+300 seconds, at least 74 of 77 sweeps passing, no sustained throttling, and
+USD 0 spent. A pass shows there is room above 500 symbols before universe
+size becomes configurable. A fail sends the work to the checklist's fallback:
+a slower cadence or a different data source.
+
+**How it differs from the December 9 S&P 500 trial.**
+
+| | December 9 S&P 500 trial | 604-symbol trial |
+| --- | --- | --- |
+| Symbols | 503 large caps from the pinned December 7 list | 604 small caps from the pinned November 27 IJR holdings |
+| Fresh bars needed per sweep | 478 | 574 |
+| Request pacing floor at 275 ms | about 138 seconds | about 166 seconds |
+| Runner support | `@sp500` already existed | Needs a small code change (below) |
+| Private storage | Not yet built | Not used; only `@sp500` sweeps publish |
+| Result | 76 of 77 passed; slowest pass 290.87 s; one timeout at 300.11 s | Not run |
+
+Small caps trade less often, so more symbols may lack a bar in the last
+minutes. The larger risk is time. The collector sends four requests at a
+time and waits for all four, so a sweep's length grows with the number of
+batches. December 9 averaged about 2.3 seconds for each of the 126 batches in
+its slowest sweep; 151 batches at that rate is about 349 seconds, past the
+deadline. Earlier local evidence was faster: 601 of 604 fresh in 200.28
+seconds on Windows.
+
+**Step 0: decide from the December 11 log whether a hosted day is worth it.**
+No code and no cost. After the December 11 close, read the `elapsed_seconds`
+of each S&P 500 sweep. Multiply the median and the slowest by 1.2 (604 / 503).
+If the slowest projected sweep is under 270 seconds, continue to step 1.
+If the median projected sweep is over 300 seconds, skip the hosted day:
+record the projection as the Task 9 result and move to the fallback. In
+between, run the trial; it is the only way to settle it. Pending until the
+December 11 session is checked.
+
+**Step 1: let the runner take the trial list.** One small code PR, reviewed
+like other collector changes. Today the hosted runner accepts only `@pilot`
+(500 symbols) and `@sp500` (503), and a local file must hold exactly 500.
+Add a fixed-session-only `@trial604` selector that reads a private setting
+and checks a pinned count and checksum, as `@pilot` does. Refuse it with
+`--recurring`, and keep it out of the publisher. Offline tests cover the
+count, checksum, the 574 threshold, and the refusals. Build the list from the
+archived November 27 IJR CSV with the existing selection rules, taking the
+first 604 eligible rows; confirm with the owner that this matches the list
+behind the earlier 604-symbol local sweep. Keep tickers out of Git.
+
+**Step 2: one trial day on the existing worker.** The free pool (0.3 vCPU,
+512 MiB) is full with the public demo and `sv-smoke`, so a separate worker
+would need the Lite plan at about USD 5 a month. Instead, use `sv-smoke` for
+one full regular session:
+
+1. Pick a normal full session. Avoid December 21 (the index change), the
+   December 24 early close, and the session before a pin change.
+2. After the prior close, save the `@trial604` private setting and run
+   `--validate-universe @trial604`. Then set the command to the fixed-session
+   `--stay-alive @trial604` run for that day.
+3. Run nothing else against the Public account that day. Public allows 10
+   requests per second per account across all endpoints
+   ([Public API FAQ](https://public.com/api/docs/faq)); the collector paces
+   about 3.6 per second, so one worker stays well inside it.
+4. After the close, record the summary, sweep outcomes, slowest and median
+   `elapsed_seconds`, the fewest fresh bars, missing counts, and billing as
+   aggregates in the hosted evidence record.
+
+That day has no new private S&P 500 snapshots. The private screener keeps
+showing the prior session's last snapshot with its label.
+
+**Supabase.** The trial adds no data, since only passing `@sp500` sweeps
+publish. If a 604-symbol list were published later, each snapshot is one row
+with a JSON array, roughly 60 KB at 604 symbols (an estimate, not measured).
+The seven-day retention holds at most five sessions of 77 snapshots, about
+385 snapshots or 23 MB, against the 500 MB free database.
+
+**Rollback.** After the trial close, or at once if anything goes wrong, set the
+command back to `--recurring --stay-alive @sp500`. Saving the command
+redeploys the worker. Confirm the startup check passes and that the next
+session's opening record shows the expected `universe_sha256`. The trial
+setting can stay; nothing reads it in recurring mode.
+
+**Cost.** USD 0. The plan uses only the existing free worker, the free
+Supabase project, and the Public account. Any step that needs a paid plan,
+such as a second worker, waits for the owner's approval.
+
+**After the trial.** A pass unlocks the second Task 9 item: a separate PR that
+makes universe size configurable and tests coverage for both sizes. A fail
+records the projection or the observed timeouts, and the next plan compares a
+ten-minute cadence for larger lists with batch quotes, which return 604
+symbols in about 11 seconds but report quote times instead of completed bar
+closes.
 
 ## References
 

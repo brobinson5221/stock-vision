@@ -146,7 +146,10 @@ Public calls. Verify the two universe sizes independently. Before each
 change's effective session, merge its pin, update the private setting, and
 redeploy, then confirm that session's opening `universe_sha256`.
 Use the December 9 trial evidence in the provider runbook as the S&P 500
-baseline. Use `scripts/refresh_sp500.py` for offline validation and preserve its
+baseline. Plan the 604-symbol capacity test (Task 9) with the
+[trial plan](tasks/intraday-pilot-plan.md#604-symbol-trial-plan): it runs
+for one fixed session on the existing worker and never publishes.
+Use `scripts/refresh_sp500.py` for offline validation and preserve its
 verified membership file on a persistent private path. The hosted refresh
 is deferred since PR #83; if it is revived, verify the upstream feed,
 pre-market refresh, and fallback on Hostless first, and check the
