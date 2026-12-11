@@ -60,6 +60,43 @@ same, with Hostless still showing "Running".
   (`storage_call`), so it cannot add the stall above, but it also gives a second,
   independent record of which slots completed (the private tables).
 
+## Why earlier days looked fine
+
+Source: the hosted evidence record in `tasks/provider-experiments.md` and
+`git diff 77dc9bb 1b61133`.
+
+| Day | Mode and revision | Log records seen | Worker summary |
+| --- | --- | --- | --- |
+| Dec 7 | fixed session, `@pilot`, `60da974` | 76 of 77 (2:25 PM absent) | present, all 77 accounted |
+| Dec 8 | recurring, `@pilot`, `25612c1` | 76 of 77 (12:55 PM absent) | present, all 77 accounted |
+| Dec 9 | fixed session, `@sp500`, `77dc9bb` | 77 of 77 | present, 76 passed |
+| Dec 10 | recurring, `@pilot` | not recorded in the repo | not recorded |
+| Dec 11 | recurring, `@sp500`, `1b61133` | 66 of 77 | absent |
+
+- **Confirmed:** the log view lost single records on Dec 7 and Dec 8 even though
+  the worker's own summary accounted for every slot. So the view dropping lines is
+  already on record, and today's six mid-day gaps are the same kind of failure at a
+  higher rate. Dec 9 was the exception, not the rule.
+- **Confirmed:** the sweep, `emit` and scheduler code did not change between
+  `77dc9bb` (Dec 9) and `1b61133` (Dec 11). The diff only touches how the `@sp500`
+  list is built and checked at session start. The collector subprocess
+  (`public_bars.py`) is unchanged.
+- **Confirmed:** Dec 11 was the first full-day **recurring** `@sp500` session.
+  Dec 9 ran the fixed-session command, whose process exits after the summary.
+  Dec 8's recurring session had a summary, so recurring mode alone did not break it.
+- **Confirmed:** sweeps are about 3 percent slower with 503 symbols (median
+  about 272 s today, 264 s on Dec 7), leaving less than 30 s of headroom. That
+  explains timeouts, not missing lines.
+- **Inferred:** the 3:40 PM stop is a new failure. No earlier day lacked its
+  summary after a normal run, but a recurring worker has never before run at the
+  close with the new revision. A Hostless-side restart or log-pipe stall is the
+  leading candidate.
+- **Unknown:** whether Hostless changed anything on its side (the project memory
+  notes its move to paid plans), and whether the Dec 10 environment change
+  (adding the private S&P 500 settings) caused a redeploy on its own. The repo
+  records the Dec 10 deployment of `1b61133`, not the deployment events, so the
+  Hostless deployment history for Dec 10 and 11 is the next thing to read.
+
 ## Hostless check attempted in this thread
 
 The browser was signed in to Hostless. The worker overview showed "Running" and
