@@ -349,6 +349,13 @@ npm --prefix frontend run test:e2e
 freshness, and data checks. The browsing cases in
 `tests/fixtures/browse_cases.json` also run against the API in pytest.
 
+Each build also has an accessibility test that runs the axe checker
+(`@axe-core/playwright`, `frontend/tests/axe.ts`) on its main pages, wide and at
+320 pixels, and fails on any serious or critical WCAG 2.0/2.1 A or AA problem. The
+check finds only what a tool can see, so it does not replace trying the page
+with a keyboard. The row buttons are named "Watch SYMBOL" so the spoken name
+starts with the visible word.
+
 Leave ports 8000, 4173, and 4174 free. Playwright starts and stops the sample
 API, the public Vite preview, and a private build on port 4174 that points at a
 fake Supabase project answered by the tests. The private tests cover sign-in,

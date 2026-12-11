@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { seriousAccessibilityProblems } from "./axe";
 
 // The private build talks to this fake project; every request is answered here, never sent.
 const SUPABASE = "https://test-ref.supabase.co";
@@ -185,7 +186,7 @@ test("watches stocks, filters to them, and remembers them after a reload", async
   await expect(table).toHaveCount(0);
 
   await page.getByRole("button", { name: "All stocks" }).click();
-  await page.getByRole("button", { name: "Add MSFT to watchlist" }).click();
+  await page.getByRole("button", { name: "Watch MSFT" }).click();
   await expect(page.getByRole("button", { name: "Remove MSFT from watchlist" })).toBeVisible();
   await expect(page.getByRole("button", { name: "My watchlist (1)" })).toBeVisible();
 
@@ -221,7 +222,7 @@ test("switching to the watchlist from a later page shows the watched stock", asy
   await signIn(page);
 
   const table = page.getByRole("table");
-  await page.getByRole("button", { name: "Add S00 to watchlist" }).click();
+  await page.getByRole("button", { name: "Watch S00" }).click();
   await page.getByRole("button", { name: "Next" }).click();
   await expect(page.getByText("Showing 51–60 of 60 stocks.")).toBeVisible();
 
@@ -244,7 +245,7 @@ test("ignores damaged watchlist data and warns when the browser won't save", asy
   await signIn(page);
 
   await expect(page.getByRole("button", { name: "My watchlist (1)" })).toBeVisible();
-  await page.getByRole("button", { name: "Add MSFT to watchlist" }).click();
+  await page.getByRole("button", { name: "Watch MSFT" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "wouldn't save your watchlist" })).toBeVisible();
   await expect(page.getByRole("button", { name: "My watchlist (2)" })).toBeVisible();
 });
@@ -335,4 +336,23 @@ test("a slow older reload never replaces newer prices", async ({ page }) => {
   await page.clock.runFor(1000);
   await expect(table.getByRole("row", { name: /AAPL/ })).toContainText("$191.00");
   await expect(page.getByText("Published 11:05 AM ET.", { exact: false })).toBeVisible();
+});
+
+test("has no serious accessibility problems on the sign-in form or the prices table", async ({ page }) => {
+  await fakeSupabase(page);
+  await open(page);
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await signIn(page);
+  await expect(page.getByRole("heading", { name: "Enter your sign-in code" })).toBeVisible();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.getByLabel("6-digit code from your authenticator app").fill("123456");
+  await page.getByRole("button", { name: "Verify" }).click();
+  await expect(page.getByRole("table").getByRole("row", { name: /AAPL/ })).toBeVisible();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
 });

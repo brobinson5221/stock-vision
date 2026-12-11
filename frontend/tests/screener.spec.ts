@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { seriousAccessibilityProblems } from "./axe";
 
 test("restores sector filtering after the first stock request fails", async ({ page }) => {
   await page.route(/\/api\/stocks\?/, (route) => route.fulfill({ status: 503 }), { times: 1 });
@@ -242,10 +243,10 @@ test("watches stocks on the public sample, keeps them in this browser, and filte
   await expect(table).toHaveCount(0);
 
   await page.getByRole("button", { name: "All stocks" }).click();
-  await page.getByRole("button", { name: "Add DEMOA to watchlist" }).click();
+  await page.getByRole("button", { name: "Watch DEMOA" }).click();
   // TEST45 is on the second page of the sample, so the watchlist view has to look past page one.
   await page.getByRole("button", { name: "Next" }).click();
-  await page.getByRole("button", { name: "Add TEST45 to watchlist" }).click();
+  await page.getByRole("button", { name: "Watch TEST45" }).click();
   await expect(page.getByRole("button", { name: "My watchlist (2)" })).toBeVisible();
 
   await page.getByRole("button", { name: "My watchlist (2)" }).click();
@@ -265,4 +266,17 @@ test("watches stocks on the public sample, keeps them in this browser, and filte
 
   // Watching never sends a ticker to the server: the API only ever sees plain page requests.
   expect(apiUrls.filter((url) => /[?&](q|symbols?)=/.test(url))).toEqual([]);
+});
+
+test("has no serious accessibility problems on a wide or a narrow screen", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("table").getByRole("rowheader", { name: "DEMOA" })).toBeVisible();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.getByRole("combobox", { name: "Sector" }).selectOption("Utilities");
+  await expect(page.getByRole("status")).toHaveText("Showing 1–1 of 1 stock.");
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
 });
