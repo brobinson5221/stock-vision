@@ -1,3 +1,7 @@
+import { StockRangeError } from "./browse";
+
+export { StockRangeError };
+
 export interface Stock {
   symbol: string;
   name: string;
@@ -35,8 +39,6 @@ export interface StockQuery extends StockSort {
   sector: string;
   ranges: Partial<Record<RangeBound, string>>;
 }
-
-export class StockRangeError extends Error {}
 
 function isStock(value: unknown): value is Stock {
   if (!value || typeof value !== "object") return false;

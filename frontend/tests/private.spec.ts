@@ -1,0 +1,230 @@
+import { expect, test, type Page, type Route } from "@playwright/test";
+
+// The private build talks to this fake project; every request is answered here, never sent.
+const SUPABASE = "https://test-ref.supabase.co";
+const OWNER = "00000000-0000-4000-8000-000000000001";
+const FACTOR = "00000000-0000-4000-8000-0000000000f1";
+const SECRET = "JBSWY3DPEHPK3PXPTESTSECRETKEY";
+
+function token(aal: "aal1" | "aal2") {
+  const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
+  const exp = Math.floor(Date.parse("2026-12-12T00:00:00Z") / 1000);
+  return `${encode({ alg: "HS256", typ: "JWT" })}.${encode({
+    sub: OWNER, aal, role: "authenticated", exp, session_id: "s1",
+    amr: [{ method: "password", timestamp: exp - 3600 }],
+  })}.c2lnbmF0dXJl`;
+}
+
+function session(aal: "aal1" | "aal2", factors: object[]) {
+  return {
+    access_token: token(aal), token_type: "bearer", expires_in: 3600,
+    expires_at: Math.floor(Date.parse("2026-12-12T00:00:00Z") / 1000), refresh_token: `refresh-${aal}`,
+    user: { id: OWNER, aud: "authenticated", role: "authenticated", email: "owner@example.test", factors },
+  };
+}
+
+const verifiedFactor = { id: FACTOR, factor_type: "totp", status: "verified", friendly_name: "Stock Vision" };
+const snapshot = {
+  session_date: "2026-12-11",
+  session_open: "2026-12-11T14:30:00Z",
+  session_close: "2026-12-11T21:00:00Z",
+  cutoff: "2026-12-11T16:00:00Z",
+  published_at: "2026-12-11T16:00:40Z",
+  symbol_count: 3, fresh: 1, missing: 1,
+  rows: [
+    { symbol: "AAPL", close: 190.25, bar_end: "2026-12-11T16:00:00Z" },
+    { symbol: "MSFT", close: 410.5, bar_end: "2026-12-11T15:53:00Z" },
+    { symbol: "ZZZZ", close: null, bar_end: null },
+  ],
+};
+const reference = [
+  { symbol: "AAPL", name: "Apple Inc", sector: "Information Technology" },
+  { symbol: "MSFT", name: "Microsoft Corp", sector: "Information Technology" },
+];
+
+interface Fake {
+  aal: "aal1" | "aal2";
+  factors: object[];
+  data: { snapshot: object | null; reference: object[]; days: object[] };
+  storeDown: boolean;
+  calls: string[];
+}
+
+async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake> {
+  const fake: Fake = {
+    aal: "aal1", factors: [verifiedFactor], storeDown: false, calls: [],
+    data: { snapshot, reference, days: [] }, ...setup,
+  };
+  const json = (route: Route, body: unknown, status = 200) =>
+    route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
+  await page.route(`${SUPABASE}/**`, async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const call = `${request.method()} ${url.pathname}`;
+    fake.calls.push(call);
+    if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: {
+      "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*",
+    } });
+    if (call === "POST /auth/v1/token") {
+      const body = request.postDataJSON() as { password: string };
+      if (body.password !== "correct horse") return json(route, { error: "invalid_grant", error_description: "Invalid login credentials" }, 400);
+      return json(route, session(fake.aal, fake.factors));
+    }
+    if (call === "GET /auth/v1/user") return json(route, session(fake.aal, fake.factors).user);
+    if (call === "POST /auth/v1/logout") return route.fulfill({ status: 204 });
+    if (call === "POST /auth/v1/factors") {
+      return json(route, { id: FACTOR, type: "totp", friendly_name: "Stock Vision",
+        totp: { qr_code: "<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'/>", secret: SECRET, uri: "otpauth://totp/x" } });
+    }
+    if (request.method() === "DELETE" && url.pathname.startsWith("/auth/v1/factors/")) {
+      fake.factors = fake.factors.filter((factor) => !url.pathname.endsWith((factor as { id: string }).id));
+      return json(route, { id: url.pathname.split("/").pop() });
+    }
+    if (call === `POST /auth/v1/factors/${FACTOR}/challenge`) return json(route, { id: "challenge-1", type: "totp", expires_at: 9999999999 });
+    if (call === `POST /auth/v1/factors/${FACTOR}/verify`) {
+      if ((request.postDataJSON() as { code: string }).code !== "123456") {
+        return json(route, { code: "mfa_verification_failed", message: "Invalid TOTP code entered" }, 422);
+      }
+      fake.aal = "aal2";
+      fake.factors = [verifiedFactor];
+      return json(route, session("aal2", fake.factors));
+    }
+    if (url.pathname.startsWith("/rest/v1/")) {
+      if (fake.storeDown) return json(route, { message: "unavailable" }, 500);
+      const view = url.pathname.slice("/rest/v1/".length);
+      if (view === "latest_private_snapshot") return json(route, fake.data.snapshot ? [fake.data.snapshot] : []);
+      if (view === "private_reference") return json(route, fake.data.reference);
+      if (view === "private_collector_days") return json(route, fake.data.days);
+    }
+    return json(route, { message: `Unexpected ${call}` }, 500);
+  });
+  return fake;
+}
+
+async function open(page: Page, time = "2026-12-11T16:03:00Z") {
+  await page.clock.install({ time });
+  const violations: string[] = [];
+  page.on("console", (message) => {
+    if (/Content Security Policy/i.test(message.text())) violations.push(message.text());
+  });
+  const apiCalls: string[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname.startsWith("/api/")) apiCalls.push(request.url());
+  });
+  await page.goto("/");
+  return { violations, apiCalls };
+}
+
+async function signIn(page: Page, password = "correct horse") {
+  await page.getByLabel("Email").fill("owner@example.test");
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+}
+
+test("signs in with a password and code, shows bar times, and signs out", async ({ page }) => {
+  const fake = await fakeSupabase(page);
+  const { violations, apiCalls } = await open(page);
+
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await signIn(page, "wrong");
+  await expect(page.getByRole("alert")).toHaveText("Sign-in failed. Check your email and password.");
+  await signIn(page);
+
+  await expect(page.getByRole("heading", { name: "Enter your sign-in code" })).toBeVisible();
+  expect(fake.calls.filter((call) => call.includes("/rest/v1/"))).toEqual([]);
+  await page.getByLabel("6-digit code from your authenticator app").fill("000000");
+  await page.getByRole("button", { name: "Verify" }).click();
+  await expect(page.getByRole("alert")).toContainText("That code didn't work.");
+  await page.getByLabel("6-digit code from your authenticator app").fill("123456");
+  await page.getByRole("button", { name: "Verify" }).click();
+
+  const table = page.getByRole("table");
+  await expect(page.getByText("Data source: Public.com 1-minute bars (private).")).toBeVisible();
+  await expect(page.getByText("Live session: snapshots every 5 minutes.")).toBeVisible();
+  await expect(page.getByText("2 of 3 prices.", { exact: false })).toBeVisible();
+  await expect(table.getByRole("row", { name: /AAPL/ })).toContainText("$190.25Bar ended Dec 11, 11:00 AM ET");
+  await expect(table.getByRole("row", { name: /MSFT/ })).toContainText("10:53 AM ET (older bar)");
+  const missing = table.getByRole("row", { name: /ZZZZ/ });
+  await expect(missing).toContainText("No price");
+  await expect(missing).toContainText("Unclassified");
+
+  await page.getByRole("button", { name: /Price \(USD\)/ }).click();
+  await expect(table.getByRole("rowheader")).toHaveText(["AAPL", "MSFT", "ZZZZ"]);
+  await page.getByRole("button", { name: /Price \(USD\)/ }).click();
+  await expect(table.getByRole("rowheader")).toHaveText(["MSFT", "AAPL", "ZZZZ"]);
+  await page.getByRole("textbox", { name: "Minimum" }).first().fill("0");
+  await expect(table.getByRole("rowheader")).toHaveText(["MSFT", "AAPL"]);
+
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain("refresh-aal");
+  expect(await page.evaluate(() => JSON.stringify(sessionStorage))).toContain("refresh-aal2");
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("table")).toHaveCount(0);
+  expect(await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))).not.toContain("refresh-aal");
+  expect(apiCalls).toEqual([]);
+  expect(violations).toEqual([]);
+});
+
+test("sets up an authenticator app and forgets the setup key", async ({ page }) => {
+  const fake = await fakeSupabase(page, {
+    factors: [{ id: "00000000-0000-4000-8000-0000000000aa", factor_type: "totp", status: "unverified", friendly_name: "Stock Vision" }],
+  });
+  const { violations } = await open(page);
+  await signIn(page);
+
+  await expect(page.getByRole("heading", { name: "Set up two-step sign-in" })).toBeVisible();
+  await page.getByRole("button", { name: "Set up authenticator app" }).click();
+  await expect(page.getByRole("img", { name: "QR code for your authenticator app" })).toBeVisible();
+  await expect(page.getByText(SECRET)).toBeVisible();
+  expect(fake.calls).toContain("DELETE /auth/v1/factors/00000000-0000-4000-8000-0000000000aa");
+  expect(await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))).not.toContain(SECRET);
+
+  await page.getByLabel("6-digit code from your authenticator app").fill("123456");
+  await page.getByRole("button", { name: "Verify" }).click();
+  await expect(page.getByRole("table")).toBeVisible();
+  await expect(page.getByText(SECRET)).toHaveCount(0);
+  expect(violations).toEqual([]);
+});
+
+test("keeps the last prices and marks them stale while the store is down", async ({ page }) => {
+  const fake = await fakeSupabase(page, { aal: "aal2" });
+  await open(page);
+  await signIn(page);
+  await expect(page.getByText("Live session: snapshots every 5 minutes.")).toBeVisible();
+
+  fake.storeDown = true;
+  await page.clock.fastForward("10:00");
+  await expect(page.getByText(/Private data is unavailable right now \(last error Fri, Dec 11, 2026 11:1\d AM ET\)/)).toBeVisible();
+  await expect(page.getByText("Latest snapshot is 13 minutes old.")).toBeVisible();
+  await expect(page.getByRole("table").getByRole("rowheader", { name: "AAPL" })).toBeVisible();
+
+  fake.storeDown = false;
+  await page.getByRole("button", { name: "Reload stocks" }).click();
+  await expect(page.getByText("Private data is unavailable right now", { exact: false })).toHaveCount(0);
+});
+
+test("labels yesterday's prices at the open and explains a missed start", async ({ page }) => {
+  await fakeSupabase(page, {
+    aal: "aal2",
+    data: {
+      snapshot: { ...snapshot, session_date: "2026-12-10", session_open: "2026-12-10T14:30:00Z",
+        session_close: "2026-12-10T21:00:00Z", cutoff: "2026-12-10T20:55:00Z", published_at: "2026-12-10T20:55:30Z",
+        rows: snapshot.rows.map((row) => row.bar_end ? { ...row, bar_end: "2026-12-10T20:55:00Z" } : row) },
+      reference, days: [{ session_date: "2026-12-11", status: "universe_invalid" }],
+    },
+  });
+  await open(page, "2026-12-11T14:30:00Z");
+  await signIn(page);
+  await expect(page.getByText("Previous session prices from Thu, Dec 10, 2026. Today's first snapshot is due shortly.")).toBeVisible();
+  await page.clock.fastForward("12:00");
+  await expect(page.getByRole("alert")).toContainText("Nothing has been published today. Collection didn't start (the stock list failed its check).");
+});
+
+test("an account without access sees no prices and a clear message", async ({ page }) => {
+  await fakeSupabase(page, { aal: "aal2", data: { snapshot: null, reference: [], days: [] } });
+  await open(page);
+  await signIn(page);
+  await expect(page.getByText("No private snapshot has been published yet.")).toBeVisible();
+  await expect(page.getByText("No private data is visible to this account yet.", { exact: false })).toBeVisible();
+  await expect(page.getByText("No stocks found.")).toBeVisible();
+});

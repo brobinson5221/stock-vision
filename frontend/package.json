@@ -6,11 +6,15 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "build:private": "tsc --noEmit && vite build --mode private",
+    "check:public-bundle": "node scripts/check-public-bundle.mjs dist",
     "preview": "vite preview",
-    "lint": "eslint --max-warnings 0 src vite.config.ts playwright.config.ts tests",
+    "lint": "eslint --max-warnings 0 src vite.config.ts playwright.config.ts tests private-site scripts",
+    "test:unit": "node --experimental-strip-types --test \"tests/unit/*.test.ts\"",
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

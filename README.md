@@ -94,7 +94,9 @@ records the first recurring session and its post-close billing.
 Passing `@sp500` sweeps can also be saved to an owner-only Supabase schema
 once its private setting exists; see
 [private storage](tasks/provider-experiments.md#publish-sp-500-sweeps-to-private-storage).
-The public demo never reads it. CI checks that schema against a disposable
+The public demo never reads it; the separate
+[private screener page](tasks/provider-experiments.md#deploy-the-private-screener-page)
+does, after the owner signs in with a password and a TOTP code. CI checks that schema against a disposable
 PostgreSQL server; locally, set `STOCK_VISION_TEST_DATABASE_URL` to an
 administrator URL for a throwaway server to run those tests, or they skip.
 The tests apply the migration as a non-superuser, as hosted Supabase does.
@@ -295,6 +297,8 @@ From the repository root, run:
 ```sh
 npm --prefix frontend run lint
 npm --prefix frontend run build
+npm --prefix frontend run check:public-bundle
+npm --prefix frontend run test:unit
 ```
 
 ESLint checks TypeScript and TSX, including the frontend's tool configuration
@@ -310,8 +314,17 @@ npm --prefix frontend exec -- playwright install chromium
 npm --prefix frontend run test:e2e
 ```
 
-Leave ports 8000 and 4173 free. Playwright starts and stops the sample API and
-Vite preview. The suite extends the sample to 51 rows to exercise real pagination,
+`check:public-bundle` fails if the public build contains Supabase code.
+`test:unit` runs Node's test runner on the browser-side browsing, calendar,
+freshness, and data checks. The browsing cases in
+`tests/fixtures/browse_cases.json` also run against the API in pytest.
+
+Leave ports 8000, 4173, and 4174 free. Playwright starts and stops the sample
+API, the public Vite preview, and a private build on port 4174 that points at a
+fake Supabase project answered by the tests. The private tests cover sign-in,
+the TOTP code and setup, bar times, missing prices, stale and missed-day
+labels, a store outage, sign-out, and that the page never calls `/api` or
+breaks its CSP. The suite extends the sample to 51 rows to exercise real pagination,
 combined filters, range validation, keyboard sorting, and page reset. It also
 tests recovery from an HTTP 503 and from a page that becomes out of range,
 plus cancellation of a superseded search.

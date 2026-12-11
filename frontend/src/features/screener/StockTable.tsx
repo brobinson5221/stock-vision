@@ -1,7 +1,26 @@
-import type { Stock, StockSort } from "./api";
+import type { StockSort } from "./api";
+import type { ScreenerRow } from "./browse";
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const ratio = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+const barTime = new Intl.DateTimeFormat("en-US", {
+  month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York",
+});
+
+function PriceCell({ stock }: { stock: ScreenerRow }) {
+  if (stock.price === null) return <td className="numeric">No price</td>;
+  if (!stock.bar_end) return <td className="numeric">{usd.format(stock.price)}</td>;
+  const ended = `${barTime.format(new Date(stock.bar_end))} ET`;
+  return (
+    <td className="numeric" title={`Bar ended ${ended}${stock.older_bar ? ", more than 5 minutes before the snapshot" : ""}`}>
+      {usd.format(stock.price)}
+      <span className="bar-time">
+        Bar ended <time dateTime={stock.bar_end}>{ended}</time>
+        {stock.older_bar && <span className="older-bar"> (older bar)</span>}
+      </span>
+    </td>
+  );
+}
 
 const columns = [
   { key: "symbol", label: "Symbol", numeric: false },
@@ -13,7 +32,7 @@ const columns = [
 ] as const;
 
 export default function StockTable({ stocks, sort, busy, onSort }: {
-  stocks: readonly Stock[];
+  stocks: readonly ScreenerRow[];
   sort: StockSort;
   busy: boolean;
   onSort: (key: StockSort["sortBy"]) => void;
@@ -40,7 +59,7 @@ export default function StockTable({ stocks, sort, busy, onSort }: {
               <th scope="row">{stock.symbol}</th>
               <td>{stock.name}</td>
               <td>{stock.sector}</td>
-              <td className="numeric">{usd.format(stock.price)}</td>
+              <PriceCell stock={stock} />
               <td className="numeric">{stock.market_cap === null ? "Unavailable" : usd.format(stock.market_cap)}</td>
               <td className="numeric">{stock.pe_ratio === null ? "Unavailable" : ratio.format(stock.pe_ratio)}</td>
             </tr>

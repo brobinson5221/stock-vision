@@ -106,6 +106,19 @@ injectable sample source. Frontend API validation and request state live in
 Preserve the sample data boundary. The offline API tests exercise it with
 a separate private snapshot fixture.
 
+The private screener is a second build of the same frontend
+(`npm --prefix frontend run build:private`, deployed from
+`frontend/private-site/`). Its code lives in `features/private/` and loads only
+through the `MODE === "private"` dynamic import, so the public bundle carries no
+Supabase code; keep `check:public-bundle` passing. It reads the owner-only views
+with the publishable key after TOTP (`aal2`) and never through `/api`. Keep
+`private-site/vercel.json` free of rewrites and its CSP in step with
+`private-site/policy.ts`. Browsing runs in `features/screener/browse.ts`, which
+must match `stocks/service.py`: change both and the shared cases in
+`tests/fixtures/browse_cases.json` together. Keep
+`features/private/nyse_calendar.json` equal to the collector's calendar. Follow
+the [private page runbook](tasks/provider-experiments.md#deploy-the-private-screener-page).
+
 ### Private collector
 
 The entry point is `scripts/public_session.py`. Use the

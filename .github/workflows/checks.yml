@@ -107,6 +107,12 @@ jobs:
       - name: Check types and build
         run: npm run build
 
+      - name: Check the public build has no Supabase code
+        run: npm run check:public-bundle
+
+      - name: Run browser-logic unit tests
+        run: npm run test:unit
+
       - uses: astral-sh/setup-uv@18d369b23da25a81e9458561248e1aafff6a70fa # v10.3.1
         with:
           python-version: "3.15"
@@ -114,7 +120,7 @@ jobs:
       - name: Install Chromium
         run: npm exec -- playwright install --with-deps chromium
 
-      - name: Test the browser-to-API flow
+      - name: Test the public and private browser flows
         run: npm run test:e2e
 
       - name: Upload browser failure traces
