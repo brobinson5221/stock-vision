@@ -740,6 +740,8 @@ The frontend CI job installs Chromium, runs the test, and uploads failure traces
 
 ## Subagent rollout checkpoints
 
+**Claimed by:** Codex on `codex/docs/agent-handoff`
+
 The [intraday pilot checklist](intraday-pilot-todo.md) owns the remaining
 collector and private S&P 500 screener milestones. Review-role trials below
 run when matching work comes up.
