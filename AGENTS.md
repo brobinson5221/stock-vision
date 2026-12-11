@@ -113,8 +113,9 @@ The entry point is `scripts/public_session.py`. Use the
 validation, recurring collection, and offline verification. Follow the
 [cloud plan](tasks/intraday-pilot-plan.md) and [pilot checklist](tasks/intraday-pilot-todo.md)
 for rollout decisions, acceptance criteria, and observed results.
-Verify the recurring Hostless baseline before switching the collector to a
-separately validated S&P 500 manifest for the private screener.
+The recurring Hostless worker has run `@sp500` since December 10; `@pilot` is
+the rollback. Record each production collector change in the
+[deployment history](README.md#production-deployment-history).
 Record any owner acceptance separately from the automated verdict and
 offline log reconciliation.
 Prepare the private S&P 500 trial file with `scripts/prepare_sp500.py`.
@@ -126,12 +127,15 @@ each session's list from the pinned base setting and the dated private
 `SP500_CHANGE_PINS` for that date. Add each new S&P DJI change as a pin in code
 and as an entry in the private setting together; keep ticker lists out of Git.
 A session whose list misses its pin logs `universe_invalid` and makes no
-Public calls. Verify the two universe sizes independently.
+Public calls. Verify the two universe sizes independently. Before each
+change's effective session, merge its pin, update the private setting, and
+redeploy, then confirm that session's opening `universe_sha256`.
 Use the December 9 trial evidence in the provider runbook as the S&P 500
 baseline. Use `scripts/refresh_sp500.py` for offline validation and preserve its
-verified membership file on a persistent private path. Verify the upstream
-feed, pre-market refresh, and fallback on Hostless before recurring use.
-Check the [rollout prerequisites](tasks/intraday-pilot-plan.md#hosted-sp-500-refresh-prerequisites)
+verified membership file on a persistent private path. The hosted refresh
+is deferred since PR #83; if it is revived, verify the upstream feed,
+pre-market refresh, and fallback on Hostless first, and check the
+[rollout prerequisites](tasks/intraday-pilot-plan.md#hosted-sp-500-refresh-prerequisites)
 against the current account plan before provisioning storage.
 Keep a candidate feed's publication or check timestamp separate from index
 membership's effective trading session.
@@ -142,8 +146,9 @@ file with the verified list, and back up, restore, or move the two files togethe
 code 3 (`stale_fallback`) as degraded membership, never as a clean list. Keep
 a session-managed list away from the dateless command, and pair each
 `--record` snapshot with separate evidence of the upstream check.
-Use the private storage test as database evidence. Verify the worker's own
-restricted connection and restart recovery before switching collection.
+Use the private storage test as database evidence. Before the collector
+writes to private storage, verify the worker's own restricted connection and
+restart recovery.
 Use `Dockerfile.storage-probe` only for the synthetic connectivity test.
 Keep its expiring login out of source control and the recurring collector.
 Use the December 10 probe result as evidence for read-only restart recovery.

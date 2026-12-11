@@ -113,8 +113,10 @@ The personal screener target is the S&P 500. Use a dated constituent list
 and record its source, count, and checksum. Resolve provider ticker mapping
 and share classes in an offline check, then test collection on that manifest
 in a separate hosted trial. Use the verified symbol count to calculate the
-95% sweep threshold. The existing IJR manifest remains the recurring baseline
-while the S&P 500 trial runs without overlapping collector sweeps.
+95% sweep threshold. Since the December 10 close, recurring collection runs
+`@sp500` on the dated private list from
+[PR #83](https://github.com/brobinson5221/stock-vision/pull/83). The IJR
+`@pilot` command stays available as the rollback.
 
 After the cloud session passes, verify a durable store and an authenticated
 app can fit alongside the collector and public demo at $0. Start by pricing
@@ -134,6 +136,12 @@ raw payloads out of Git, shared CI, and build or public logs.
 ## Growth and maintenance
 
 ### Hosted S&P 500 refresh prerequisites
+
+Deferred. [PR #83](https://github.com/brobinson5221/stock-vision/pull/83)
+replaced the hosted refresh with a pinned base list, announced changes in a
+private setting, and a checksum pin per effective session. The feed, storage,
+and snapshot evidence below stays as background in case a hosted refresh is
+needed later.
 
 The offline command landed in [PR #70](https://github.com/brobinson5221/stock-vision/pull/70).
 Before scheduling it, verify access to a complete index constituent feed with
@@ -204,10 +212,11 @@ certificate and hostname verification using the test reader. The
 shows the same checksum on four starts of an isolated worker. Verify the
 recurring writer and ongoing free-plan usage before publication.
 
-Once the feed and durable storage are verified, test the pre-market refresh
-in isolation. Record one successful refresh and one failed refresh followed
-by a restart that retrieves the same last-verified checksum. Use aggregate
-logs and keep the recurring IJR job active until that evidence is available.
+If a hosted refresh is revived, verify the feed and durable storage first,
+then test the pre-market refresh in isolation. Record one successful refresh
+and one failed refresh followed by a restart that retrieves the same
+last-verified checksum. The recurring `@sp500` job does not depend on this
+evidence.
 
 ### Other maintenance
 
@@ -238,9 +247,10 @@ logs and keep the recurring IJR job active until that evidence is available.
 
 ## Commit and PR boundaries
 
-The recurring evidence, fixed S&P 500 trial, and offline refresh shipped in
-separate PRs. Record source and hosting readiness in one documentation
-commit and PR. Deliver the hosted refresh with its checks in a separate PR
-after the prerequisites pass. Follow with authenticated snapshot access and
-its tests, then the private screener UI and Chromium checks. Branch from
+The recurring evidence, fixed S&P 500 trial, offline refresh, source and
+hosting readiness, and the dated-list rollout shipped in separate PRs.
+Record the first recurring S&P 500 session in a documentation PR. Follow
+with authenticated snapshot access and its tests, then the private screener
+UI and Chromium checks, as claimed in draft
+[PR #84](https://github.com/brobinson5221/stock-vision/pull/84). Branch from
 updated `origin/main` after each merge.
