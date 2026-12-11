@@ -2,7 +2,7 @@
 
 Status (updated 2026-12-11): Ben installed Plannotator on his PC on 2026-12-10;
 Playwright MCP was added to the shared MCP files in the `claude/chore/playwright-mcp`
-PR (pinned 0.0.87); it still needs Ben's try-out on his PC. The axe check is not set up yet. The Task 8 private
+PR (pinned 0.0.87); it still needs Ben's try-out on his PC. Ben confirmed it works in Codex. The axe check is in the `claude/test/axe-accessibility-check` PR. The Task 8 private
 screener page (PR #88) shipped without them, so start the rest when the next
 UI task begins. Written 2026-12-10.
 

@@ -59,7 +59,7 @@ export function useWatchlist(known?: readonly string[]) {
         Remove
       </button>
     ) : (
-      <button type="button" aria-label={`Add ${symbol} to watchlist`}
+      <button type="button" aria-label={`Watch ${symbol}`}
         disabled={watchlist.length >= WATCHLIST_LIMIT}
         onClick={() => change(addToWatchlist(watchlist, symbol))}>
         Watch
