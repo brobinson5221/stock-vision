@@ -295,15 +295,52 @@ record. Passing sweeps took a median of about 271.8 seconds (fastest 252.1,
 slowest 287.6) for 503 symbols against the 300-second deadline. Scaled by 1.2,
 that is a median of about 326 seconds and a slowest of about 345 seconds for
 604 symbols. The median is over 300, so the hosted trial day is skipped and
-steps 1 and 2 do not run. The projection is a straight scale-up and was not
+steps 1 and 2 do not run at a five-minute cadence. The projection is a straight scale-up and was not
 measured at 604 on Hostless. The S&P 500 session itself ran near its limit:
 the missing slots and the timeout are tracked in the Task 8 and Task 7b
 checklists, not here.
 
-**Next step: pick the fallback.** Task 9's second item asks for a slower
-cadence or a different data source before any change to price semantics.
-Compare a ten-minute cadence for larger lists with batch quotes (see
-Other maintenance) in a separate plan if Ben wants a larger universe.
+**Options kept open: a slower cadence.** The five-minute deadline is the
+only thing the projection fails. The same projected sweep (about 326 seconds
+median, 345 slowest) uses 54% to 58% of a ten-minute deadline and 72% to 77%
+of a 7.5-minute one, against 91% to 96% for today's S&P 500 sweeps at five
+minutes. The runner's schedule is plain `timedelta` arithmetic, so 7.5 minutes
+(450 seconds) works without a scheduler change.
+
+| | Today (503, 5 min) | 604 at 7.5 min | 604 at 10 min |
+| --- | --- | --- | --- |
+| Sweeps per full session | 77 | 51 (23 on a 1 p.m. close) | 38 (18) |
+| Passing sweeps required | 74 of 77 | 49 of 51 | 37 of 38 |
+| Deadline per sweep | 300 s | 450 s | 600 s |
+| Median sweep headroom | 28 s | about 124 s | about 274 s |
+| Public requests per day | about 38,700 | about 30,800 | about 22,900 |
+| Request rate | about 3.6 per second | the same | the same |
+| Oldest price on screen | about 5 to 10 minutes | about 8 to 13 minutes | about 10 to 16 minutes |
+
+Public and Hostless limits are not the obstacle: Public allows 10 requests per
+second per account, and the pacing, CPU, and USD 0 cost stay the same. The
+cost is freshness, and a larger code change than `@trial604` alone.
+`INTERVAL` in `scripts/public_session.py` sets the cadence, the deadline, the
+freshness window, and the 95% coverage check together, and
+`scripts/check_collector_log.py` imports it to count slots. The private page
+also says "every 5 minutes" and sets its stale labels from it
+(`frontend/src/features/private/market.ts`). A cadence setting needs offline
+tests for each value in the runner, the checker, and the page, plus the
+`@trial604` selector from step 1. At 7.5 minutes every other slot starts at
+:30 seconds. The runner floors each cutoff to its minute, so those sweeps use
+a bar up to 30 seconds older; check that the checker and the snapshot's
+once-per-minute cutoff still hold, with a test, before a trial.
+
+The 604 list is also a different universe, not a superset: it is the
+November 27 IJR small-cap holdings, while the private screener shows the
+S&P 500. Decide which 604 stocks a larger screener should cover before
+spending a trial day on them.
+
+If the owner wants it, the trial is step 1 (with the cadence setting) and
+step 2 with these criteria: at least 574 of 604 fresh per sweep, each sweep
+within its deadline (450 or 600 seconds), at least 49 of 51 (7.5 minutes) or
+37 of 38 (10 minutes) sweeps passing, no sustained throttling, and USD 0. Rollback is unchanged. Batch quotes (see Other
+maintenance) stay the other fallback.
 
 **Step 1: let the runner take the trial list.** One small code PR, reviewed
 like other collector changes. Today the hosted runner accepts only `@pilot`

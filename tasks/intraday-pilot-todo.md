@@ -334,7 +334,8 @@ keeps its verified configuration. Follow the
   The projected median of about 326 seconds is over 300, so the hosted trial
   day is skipped. See the
   [step 0 result](intraday-pilot-plan.md#604-symbol-trial-plan).
-- [ ] Skipped by the step 0 result unless the owner reopens it: add a
+- [ ] Skipped at a five-minute cadence. A ten-minute cadence fits the
+  projection (see the plan's ten-minute option) but is not approved. Add a
   fixed-session `@trial604` selector with a pinned count and checksum,
   refused for recurring runs and publishing, with offline tests.
 - [ ] Skipped by the step 0 result unless the owner reopens it: run a cloud
