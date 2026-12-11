@@ -6,26 +6,27 @@ disable-model-invocation: true
 
 # Cross-review a pull request
 
-This is step 6 of [Working with another agent](../../../AGENTS.md#working-with-another-agent):
-Codex reviews `claude/` PRs and Claude Code reviews `codex/` PRs. Both agents
-push under the owner's GitHub account and cannot approve, so the review is a
+Follow step 6 of [Working with another agent](../../../AGENTS.md#working-with-another-agent).
+Review changes authored by the other agent. Both agents push under the
+owner's GitHub account and cannot approve, so the review is a
 PR comment. Because it posts to GitHub, neither agent starts it on its own:
 `disable-model-invocation` covers Claude Code (`/cross-review`) and
 `agents/openai.yaml` covers Codex (`$cross-review`).
 
 A review covers only the commit it ran on. When the author pushes more commits
 after a review, review the new head again (step 1 onward) before the owner
-merges, and say which commit you reviewed. On a `claude/` PR, Codex's GitHub
-connector does this when the author comments `@codex review`. Each repeat counts
+merges, and say which commit you reviewed. When Codex is the reviewer, the
+author requests it in a PR comment with `@codex review`. Each repeat counts
 as a round toward the limit of three in step 6 of
 [Working with another agent](../../../AGENTS.md#working-with-another-agent).
 
 ## 1. Load the PR
 
-Use the PR number the user gave. Otherwise list open PRs from the other agent's
-prefix and ask which one when there is more than one. If the PR changes only
-documentation, such as Markdown, task notes, or comments, stop and say it
-needs no cross-review.
+For a handoff, use the existing PR number and read the handoff comment to
+identify the changes the other agent authored. Otherwise use the PR number
+the user gave or list open PRs from the other agent's prefix and ask which one
+when there is more than one. If the PR changes only documentation, such as
+Markdown, task notes, or comments, stop and say it needs no cross-review.
 
 ```sh
 gh api 'repos/{owner}/{repo}/pulls?state=open&per_page=100' --jq '.[] | "\(.number) \(.head.ref) \(.title)"'

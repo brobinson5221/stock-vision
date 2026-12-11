@@ -801,6 +801,8 @@ records the separate automated verdict and the missing log entry.
   the worker summary. The checker already returns `incomplete` for that case.
 - [ ] When a collector failure exposes a coverage gap, add a synthetic
   regression fixture and exercise it in existing offline CI with the fix.
+- [x] Document the Claude Code and Codex handoff, including claim transfer,
+  the PR record, review by change author, and the self-review fallback.
 
 ## Security reviewer
 

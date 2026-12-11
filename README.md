@@ -362,20 +362,15 @@ Each PR also ticks its `tasks/` checklist items and fixes any plan lines it
 makes out of date; a production change made outside a PR gets a documentation
 PR that does the same.
 
-Codex and Claude Code can work at the same time, with as many open PRs as
-needed. Each agent claims a task from the `tasks/` checklists with a
-`**Claimed by:**` line and a draft PR, so two agents never take the same task,
-and asks the other agent to review each PR before you merge. Only bugs a
-normal run would hit block a merge; edge cases that need misuse and nits go
-on the PR's follow-up list, and reviews stop after three rounds. After a
-review has run, each later commit gets a fresh review: comment `@codex review`
-on a `claude/` PR after pushing, or rerun `cross-review` on a `codex/` PR.
-Documentation-only PRs skip the review; plans for code work still get one.
-If Codex has no usage left, the authoring agent reviews its own change once. See
-[Working with another agent](AGENTS.md#working-with-another-agent). Run the
+Claude Code implements changes by default and Codex reviews them. If Claude
+Code runs out of usage, you can hand the existing branch and PR to Codex.
+Use the PR comment and task checklist to find the last pushed commit, check
+results, and next step. The [shared workflow](AGENTS.md#working-with-another-agent)
+explains how to transfer a claim, assign reviews by who wrote the changes, and
+record a self-review when the other agent is unavailable. Run the
 `claim-task` skill (`/claim-task` in Claude Code, `$claim-task` in Codex) to check for existing claims,
 add the claim line, push the branch, and open the draft PR in one step. Run
-`cross-review` (`/cross-review` in Claude Code, `$cross-review` in Codex) to review the other agent's PR
+`cross-review` (`/cross-review` in Claude Code, `$cross-review` in Codex) to review the other agent's changes
 and post the findings as one comment. Start every
 branch from freshly fetched `main` and avoid stacked PRs. Use squash
 merging with the Conventional Commit PR title; development commits remain

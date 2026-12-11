@@ -37,6 +37,10 @@ Codex (in the Codex app or ChatGPT) and Claude Code both work in this
 repository for the same owner. Neither tool sees the other's chat history, so
 everything the other agent needs lives in the repository and on GitHub.
 
+By default, Claude Code implements changes and Codex reviews them. If Claude
+Code runs out of usage and the owner hands the task to Codex, Codex resumes
+implementation from the existing branch, PR, and task checklist.
+
 1. **Shared plan.** The checklists in `tasks/` are the plan. Use the checklist
    the user names; otherwise use the active
    [pilot checklist](tasks/intraday-pilot-todo.md). Record progress, results,
@@ -58,12 +62,14 @@ everything the other agent needs lives in the repository and on GitHub.
    one claimed task. Never push to the other agent's branch unless the user
    hands that task over.
    If both PRs must change the same file, finish and merge one first.
-6. **Cross-review.** Before the owner merges, the other agent reviews the PR:
-   Codex reviews `claude/` PRs and Claude Code reviews `codex/` PRs. Use
-   `ponytail-review` and the [review routing](#review-routing), then post the
-   findings as a PR comment, because both agents push under the owner's GitHub
-   account and cannot approve. The author fixes or answers each finding. The
-   [cross-review](.agents/skills/cross-review/SKILL.md) skill walks through this step.
+6. **Cross-review.** Before the owner merges, each agent reviews changes
+   authored by the other. After a handoff, pass the existing PR number to
+   the review skill so the outgoing agent can review the incoming agent's
+   changes. Use `ponytail-review` and the [review routing](#review-routing),
+   then post the findings as a PR comment because both agents push under the
+   owner's GitHub account and cannot approve. The author fixes or answers each
+   finding. The [cross-review](.agents/skills/cross-review/SKILL.md) skill
+   walks through this step.
    Only a blocker holds up a merge: a bug that a normal, documented run hits,
    such as wrong or stale results, lost data, a security hole, or broken
    tests or CI. A finding that needs misuse or hand-edited files, and any nit,
@@ -71,21 +77,24 @@ everything the other agent needs lives in the repository and on GitHub.
    and a normal review for the code, and stop after three review rounds; then
    ask the owner before starting another. A PR that changes only
    documentation, such as Markdown, task notes, or comments, skips this
-   review. A plan for code work still gets its adversarial review. If Codex
-   has no usage left, the author runs one review of its own instead, with no
-   second round, and says so in the PR.
-   A review covers only the commit it ran on. Once a review has run on a PR,
-   every later commit pushed to it gets a fresh review of the new head before
-   the owner merges. The author asks for it right after the push: on a `claude/`
-   PR, post a PR comment `@codex review` (Codex's GitHub connector reviews on
-   open and on ready, not on pushes). Never put that text in a PR description:
-   Codex then answers that it needs a cloud environment; on a `codex/` PR, have Claude Code run `cross-review`
-   again. Each fresh review counts as a round toward the limit of three. A
-   claim-line-only commit needs none.
-7. **Hand off in writing.** To pass a task to the other agent, push all work,
-   write its status and next step in the task file, and comment on the PR. The
-   owner squash-merges; after a merge, both agents start new work from updated
-   `main`.
+   review. A plan for code work still gets its adversarial review. If the
+   reviewing agent is unavailable, the author runs one self-review and
+   records its scope and result in the PR.
+   A review covers only the commit it ran on. After the first review, request
+   a fresh review of the new head right after each push. When Codex is the
+   reviewer, put `@codex review` in a PR comment. When Claude Code is the
+   reviewer, have it run `cross-review` on the PR again. Each fresh review
+   counts toward the three-round limit. A claim-line-only commit needs none.
+7. **Hand off in writing.** Before transferring a task, push the work and
+   record the last pushed commit, remaining work, checks run and their results,
+   and the next step in a PR comment. Update the task checklist with the status
+   and next step. If the outgoing agent stops before completing the handoff,
+   the incoming agent checks the available checkout for unpushed commits and
+   uncommitted edits before resuming and records any work it could not verify.
+   On an owner-authorized handoff, update `**Claimed by:**` in the task
+   checklist to name the incoming agent and keep the existing branch and PR.
+   The owner squash-merges. After a merge, both agents start new work from
+   updated `main`.
 
 ## Keeping plans and checklists current
 

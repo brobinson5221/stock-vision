@@ -71,5 +71,6 @@ Report the task, branch, and PR link to the user, then start the work.
 
 ## Release or finish
 
-When the task is done, or you hand it back, remove the `**Claimed by:**` line in
-the same PR. To hand it to the other agent, follow step 7 of the shared workflow.
+When the task is done or released, remove the `**Claimed by:**` line in the same
+PR. For an owner-authorized transfer, follow step 7 of the shared workflow and
+update the existing claim on the same branch and PR.
