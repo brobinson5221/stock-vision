@@ -264,6 +264,8 @@ S&P 500 session result in a documentation PR.
 
 ## Task 8 — Publish validated snapshots privately
 
+**Claimed by:** Codex on `codex/docs/supabase-cli-migrations` for the CLI migration history.
+
 Start synthetic verification after Task 7. Publishing S&P 500 snapshots
 also depends on Task 7a and a verified $0 storage and app layout. Keep the public
 Hostless and Vercel paths on the sample dataset.
