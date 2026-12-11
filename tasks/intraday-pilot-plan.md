@@ -118,6 +118,17 @@ in a separate hosted trial. Use the verified symbol count to calculate the
 [PR #83](https://github.com/brobinson5221/stock-vision/pull/83). The IJR
 `@pilot` command stays available as the rollback.
 
+Status on December 11, 2026: the storage and app layout below is decided and
+built. Passing `@sp500` sweeps publish to an owner-only schema on the free
+Supabase project ([PR #84](https://github.com/brobinson5221/stock-vision/pull/84),
+hardened by [PR #89](https://github.com/brobinson5221/stock-vision/pull/89)),
+and a second static build of the frontend on its own Vercel Hobby project
+reads it after password and TOTP sign-in
+([PR #88](https://github.com/brobinson5221/stock-vision/pull/88)). No Hostless
+compute was added. The hosted steps left are in
+[Task 8](intraday-pilot-todo.md#task-8--publish-validated-snapshots-privately).
+The paragraphs below are the original requirements.
+
 After the cloud session passes, verify a durable store and an authenticated
 app can fit alongside the collector and public demo at $0. Start by pricing
 private PostgreSQL in the dashboard and checking minimum allocations.
@@ -259,7 +270,7 @@ a slower cadence or a different data source.
 | Fresh bars needed per sweep | 478 | 574 |
 | Request pacing floor at 275 ms | about 138 seconds | about 166 seconds |
 | Runner support | `@sp500` already existed | Needs a small code change (below) |
-| Private storage | Not yet built | Not used; only `@sp500` sweeps publish |
+| Private storage | Not built then | Not used; only `@sp500` sweeps publish |
 | Result | 76 of 77 passed; slowest pass 290.87 s; one timeout at 300.11 s | Not run |
 
 Small caps trade less often, so more symbols may lack a bar in the last
@@ -346,8 +357,10 @@ closes.
 
 The recurring evidence, fixed S&P 500 trial, offline refresh, source and
 hosting readiness, and the dated-list rollout shipped in separate PRs.
-Record the first recurring S&P 500 session in a documentation PR. Follow
-with authenticated snapshot access and its tests, then the private screener
-UI and Chromium checks, as claimed in draft
-[PR #84](https://github.com/brobinson5221/stock-vision/pull/84). Branch from
+Private storage and the private screener page shipped in
+[PR #84](https://github.com/brobinson5221/stock-vision/pull/84),
+[PR #88](https://github.com/brobinson5221/stock-vision/pull/88), and
+[PR #89](https://github.com/brobinson5221/stock-vision/pull/89). Record the
+first recurring S&P 500 session, and each hosted setup step, in documentation
+PRs. The `@trial604` selector for Task 9 gets its own code PR. Branch from
 updated `origin/main` after each merge.

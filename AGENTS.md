@@ -99,6 +99,8 @@ Use the [hosted preview checks](README.md#review-a-hosted-preview) after
 changing the Vercel proxy or deployed sample API.
 For a production change, record the live revision, smoke result, and rollback
 target in the [deployment history](README.md#production-deployment-history).
+That includes a migration applied to the hosted Supabase project; name the
+migration file in place of a revision.
 
 Routes delegate ordering and pagination to `stocks/service.py`, using the
 injectable sample source. Frontend API validation and request state live in

@@ -264,8 +264,6 @@ S&P 500 session result in a documentation PR.
 
 ## Task 8 — Publish validated snapshots privately
 
-**Claimed by:** Claude Code on `claude/feat/private-screener-page` (PR B, private page)
-
 Start synthetic verification after Task 7. Publishing S&P 500 snapshots
 also depends on Task 7a and a verified $0 storage and app layout. Keep the public
 Hostless and Vercel paths on the sample dataset.
@@ -273,6 +271,12 @@ Hostless and Vercel paths on the sample dataset.
 - [ ] Verify authenticated access and private storage with synthetic data.
   Test that anonymous requests and public deployments cannot retrieve
   private prices. Commit the access boundary and its checks together.
+  On December 10 the owner finished steps 1 to 4 of the
+  [private storage runbook](provider-experiments.md#publish-sp-500-sweeps-to-private-storage):
+  migration, owner user with sign-ups off, writer password, and the synthetic
+  access check, which passed; the synthetic rows were removed. Close this
+  item after the private page's private-window check (runbook step 4) on the
+  deployed Vercel project.
 - [ ] Test that a passing sweep publishes atomically and a failed sweep
   preserves the last valid snapshot across process restarts. Verify that
   screener requests make zero provider calls. Commit the storage and source
@@ -289,7 +293,10 @@ Hostless and Vercel paths on the sample dataset.
   PR 89 closes most PR A security follow-ups: the writer's connection limit
   and default timeouts, error text without tickers, and the CI PostgreSQL
   image pinned by digest. Apply its migration once on the hosted project,
-  outside market hours.
+  outside market hours. Not applied yet: on December 11 before the open, the
+  writer role still had no connection limit and no default timeouts.
+  Pending as well: runbook step 5 (the collector's publish setting, after the
+  December 11 session is checked) and the private Vercel project.
 - [ ] Audit functions that PUBLIC can execute in other schemas (PR A
   follow-up N3). Known case: PUBLIC can run `pg_advisory_lock`, so a leaked
   writer password could hold the publish lock from an idle session and the
@@ -326,8 +333,9 @@ keeps its verified configuration. Follow the
 
 ## PR checkpoints
 
-Branch each PR from freshly fetched `origin/main`. Submit
-the recurring evidence first, followed by the S&P 500 manifest and hosted
-trial evidence, then the private API and UI PRs. Treat Task 9 as a later
-capacity trial. Use `pr` for each body and `create-pr` for submission and CI
+Branch each PR from freshly fetched `origin/main`. The recurring evidence,
+the S&P 500 manifest and trial, the dated-list rollout, and the private
+storage and page PRs (#84, #88, #89) have shipped. Next come documentation PRs
+for the December 11 session and each hosted Task 8 step, then the Task 9
+`@trial604` code PR if step 0 says the trial is worth running. Use `pr` for each body and `create-pr` for submission and CI
 verification. Leave squash merging to the user.
