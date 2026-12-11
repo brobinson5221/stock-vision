@@ -24,8 +24,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
 WORKDIR /app
 COPY --from=collector /app/.venv /app/.venv
 # Same pinned Supabase root as Dockerfile.storage-probe; publishing verifies the database host with it.
-ADD --chmod=0444 --checksum=sha256:700723581420dd1ac98fd7e9ac529f0ef210eadcaf87fc868a3ad7d114c2f3b7 \
+ADD --checksum=sha256:700723581420dd1ac98fd7e9ac529f0ef210eadcaf87fc868a3ad7d114c2f3b7 \
     https://supabase-downloads.s3-ap-southeast-1.amazonaws.com/prod/ssl/prod-ca-2021.crt /app/certs/supabase-root.crt
+# A downloaded file keeps a root-only mode; the non-root collector must read it.
+RUN chmod 0755 /app/certs && chmod 0444 /app/certs/supabase-root.crt
 COPY scripts/public_bars.py scripts/public_session.py scripts/publish_snapshot.py \
     scripts/smoke_public_collector.py ./scripts/
 USER 10001:10001
