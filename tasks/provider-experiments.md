@@ -263,7 +263,8 @@ no Supabase code (`npm --prefix frontend run check:public-bundle`).
   `localStorage` (key `stock-vision:watchlist:v1`). It is never sent to
   Supabase or any server and does not follow the owner to another browser, and
   signing out keeps it. Each row has a Watch or Remove button, and the "My
-  watchlist" toggle shows only those rows with the same filters and sorting.
+  watchlist" toggle shows only those rows with the same filters and sorting,
+  and switching views returns to the first page.
   Damaged data is ignored, and a browser that refuses to save shows a warning.
 
 Set up after the PR merges (the owner does each step):

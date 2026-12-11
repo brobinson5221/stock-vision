@@ -145,7 +145,8 @@ Supabase code; keep `check:public-bundle` passing. It reads the owner-only views
 with the publishable key after TOTP (`aal2`) and never through `/api`. Only
 the newest reload may update its data, like the public stale-result guard. The
 watchlist lives only in the browser's `localStorage` (`features/private/watchlist.ts`);
-keep it out of Supabase and the public build. Keep
+keep it out of Supabase and the public build, and keep the page reset (`resetKey`)
+when the view switches. Keep
 `private-site/vercel.json` free of rewrites and its CSP in step with
 `private-site/policy.ts`. `vite.config.ts` imports that file, so the Dockerfile
 copies it too. Browsing runs in `features/screener/browse.ts`, which

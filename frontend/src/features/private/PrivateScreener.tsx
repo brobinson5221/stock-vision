@@ -176,5 +176,5 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
     ),
   };
 
-  return <Screener fetchPage={fetchPage} sourceNote={sourceNote} onReload={reload} toolbar={toolbar} rowAction={rowAction} />;
+  return <Screener fetchPage={fetchPage} sourceNote={sourceNote} onReload={reload} toolbar={toolbar} rowAction={rowAction} resetKey={view} />;
 }

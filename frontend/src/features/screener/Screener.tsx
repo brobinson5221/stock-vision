@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { fetchStocks, StockRangeError, type StockPage, type StockQuery } from "./api";
 import type { ScreenerRow } from "./browse";
 import RangeFilters from "./RangeFilters";
@@ -19,7 +19,7 @@ type State =
 
 const snapshotTime = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
 
-export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload, toolbar, rowAction }: {
+export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload, toolbar, rowAction, resetKey }: {
   /** Loads one page; the public screener calls /api/stocks. */
   fetchPage?: FetchPage;
   /** Replaces the default data source line. */
@@ -30,6 +30,8 @@ export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload
   toolbar?: ReactNode;
   /** An extra column on every row. */
   rowAction?: RowAction;
+  /** Goes back to the first page when this changes, keeping the search, filters, and sort. */
+  resetKey?: string;
 }) {
   const [attempt, setAttempt] = useState(0);
   const [query, setQuery] = useState<StockQuery>({
@@ -42,6 +44,13 @@ export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload
   const resultRange = displayedPage?.items.length
     ? `${displayedPage.offset + 1}–${displayedPage.offset + displayedPage.items.length}`
     : "0–0";
+
+  const lastResetKey = useRef(resetKey);
+  useEffect(() => {
+    if (lastResetKey.current === resetKey) return;
+    lastResetKey.current = resetKey;
+    setQuery((current) => current.offset === 0 ? current : { ...current, offset: 0 });
+  }, [resetKey]);
 
   function changeQuery(next: StockQuery, page?: ScreenerPage) {
     setState({ status: "loading", page });
