@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import type { RowAction } from "./StockTable";
 import {
-  addToWatchlist, readWatchlist, removeFromWatchlist, saveWatchlist, WATCHLIST_KEY, WATCHLIST_LIMIT,
+  addToWatchlist, browserStorage, readWatchlist, removeFromWatchlist, saveWatchlist, WATCHLIST_KEY, WATCHLIST_LIMIT,
 } from "./watchlist";
 
 export type WatchView = "all" | "watchlist";
@@ -13,14 +13,14 @@ export type WatchView = "all" | "watchlist";
  * the saved list's length.
  */
 export function useWatchlist(known?: readonly string[]) {
-  const [watchlist, setWatchlist] = useState(() => readWatchlist(window.localStorage));
+  const [watchlist, setWatchlist] = useState(() => readWatchlist(browserStorage()));
   const [view, setView] = useState<WatchView>("all");
   const [saveFailed, setSaveFailed] = useState(false);
 
   // Other tabs' changes arrive as storage events.
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
-      if (event.key === WATCHLIST_KEY || event.key === null) setWatchlist(readWatchlist(window.localStorage));
+      if (event.key === WATCHLIST_KEY || event.key === null) setWatchlist(readWatchlist(browserStorage()));
     };
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
@@ -28,7 +28,7 @@ export function useWatchlist(known?: readonly string[]) {
 
   const change = useCallback((next: string[]) => {
     setWatchlist(next);
-    setSaveFailed(!saveWatchlist(window.localStorage, next));
+    setSaveFailed(!saveWatchlist(browserStorage(), next));
   }, []);
 
   const watched = new Set(watchlist);

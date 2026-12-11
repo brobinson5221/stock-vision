@@ -2,6 +2,15 @@
 export const WATCHLIST_KEY = "stock-vision:watchlist:v1";
 export const WATCHLIST_LIMIT = 200;
 
+/** The browser's local storage, or undefined when policy blocks even looking at it. */
+export function browserStorage(scope: { localStorage: Storage } = window): Storage | undefined {
+  try {
+    return scope.localStorage;
+  } catch {
+    return undefined;
+  }
+}
+
 const SYMBOL = /^[A-Z][A-Z0-9.-]*$/;
 
 /** Keeps only valid, unique tickers in first-seen order, up to the limit. */
