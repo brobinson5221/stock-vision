@@ -819,7 +819,7 @@ records the separate automated verdict and the missing log entry.
   each fact lives" table to `AGENTS.md`.
 - [x] Move the long plans and review notes from the shared files folder into
   `tasks/plans/` so the repository is the only copy.
-- [ ] Run the weekly staleness audit (Mondays, 9 AM ET); first run Monday
+- [ ] Run the weekly staleness audit (Mondays, 8:35 AM ET); first run Monday
   2026-12-14. It opens a docs-only PR only when something is stale.
 
 ## Failure-driven work during every task

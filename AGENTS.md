@@ -104,7 +104,7 @@ checklist and plan lines it affects, or adds those edits to the next open PR
 for that task. A thread is not done until that PR is merged. Docs-only PRs skip
 Codex review.
 
-A weekly audit (Mondays, 9 AM ET) compares `tasks/` and the deployment history
+A weekly audit (Mondays, 8:35 AM ET) compares `tasks/` and the deployment history
 with merged PRs and open branches, and opens a docs-only PR only when it finds
 something stale.
 

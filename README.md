@@ -452,7 +452,7 @@ acceptance. After one, open a small docs-only PR that logs it in the
 [production deployment history](#production-deployment-history) and updates
 the matching checklist and plan, or add the edits to the next open PR for that
 task. The work is not finished until that PR is merged. A weekly audit (Mondays,
-9 AM ET) checks `tasks/` and the deployment history against merged PRs and
+8:35 AM ET) checks `tasks/` and the deployment history against merged PRs and
 opens a docs-only PR only when something is stale. [AGENTS.md](AGENTS.md#keeping-plans-and-checklists-current)
 has the full rule and the table of where each fact lives.
 
