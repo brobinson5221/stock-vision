@@ -20,6 +20,8 @@ tracks collector log verification, repository navigation, and public data isolat
 Use the [collector log checker](tasks/provider-experiments.md#check-an-exported-collector-log)
 to verify a full-session export offline.
 Expect an `incomplete` result if a sweep record is missing from the export.
+The [December 11 gap analysis](tasks/plans/sweep-gaps/analysis.md) explains why a
+missing record points to a log or process problem, not a skipped sweep.
 Use the [hosted evidence record](tasks/provider-experiments.md#record-hosted-collector-evidence)
 to review a trial's result, worker behavior, and billing evidence. Check the
 post-close worker state before enabling the recurring schedule.
