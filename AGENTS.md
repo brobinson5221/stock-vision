@@ -413,6 +413,10 @@ documentation, including setup, syntax, configuration, and library-specific bugs
 Prefer Context7 over web search even for familiar APIs.
 The project MCP files also add the Vercel server for deployments, runtime logs,
 and errors behind the [hosted preview checks](README.md#review-a-hosted-preview).
+The Playwright server (`@playwright/mcp`, pinned) drives a browser for UI work:
+use it to look at the running app, and keep `frontend/tests/` as the checks CI runs.
+It starts in an isolated profile, so never use it on a site that needs a login.
+See the [UI tooling plan](tasks/plans/ui-tooling/plan.md).
 
 1. Call `resolve-library-id` first unless an exact `/org/project` ID is supplied.
 2. Select the most relevant reputable match, using a version-specific ID when

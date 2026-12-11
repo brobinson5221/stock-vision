@@ -520,12 +520,20 @@ compare against a named source snapshot, preserve local edits and required suppo
 files, review license/dependency changes, validate references and skill metadata,
 then submit focused commits through the normal PR workflow. No automatic sync.
 
-The repository lists two shared MCP servers: Context7 for library documentation
-and Vercel for deployments, runtime logs, and errors. Claude Code reads them from
+The repository lists three shared MCP servers: Context7 for library documentation,
+Vercel for deployments, runtime logs, and errors, and Playwright for opening the app
+in a browser, clicking through it, and taking screenshots while working on the UI.
+Playwright runs locally through `npx` at a pinned version with an isolated browser
+profile (nothing is saved between sessions) and writes screenshots to the ignored
+`dist/playwright-mcp` folder; it uses your installed Chrome or downloads a browser
+the first time. It needs Node.js 20 or newer. If `npx` fails to start on native
+Windows, register a personal override that wraps it in `cmd /c`; see the
+[UI tooling plan](tasks/plans/ui-tooling/plan.md#1-playwright-mcp). Claude Code reads them from
 `.mcp.json` and asks you to approve them the first time. Codex reads
 `.codex/config.toml` once you trust the project. Vercel needs a one-time sign-in:
 run `/mcp` in Claude Code or `codex mcp login vercel`. Context7 works without a
-key at lower rate limits. The tooling tests fail if the two lists differ.
+key at lower rate limits. The tooling tests fail if the two lists differ in name, address, command, or arguments,
+or if a local server stops pinning its package version.
 
 Guidance does not install or authenticate external tools. If Context7 is
 unavailable, use official documentation and disclose the fallback.
