@@ -256,7 +256,9 @@ cutoff to the collector so both processes use the same completed bar minute.
 Verify the card-free resource allowance before creating hosted resources.
 Use the [hosted evidence record](tasks/provider-experiments.md#record-hosted-collector-evidence)
 to document the automated verdict, any manual acceptance, and pending checks.
-Record absent log entries as evidence gaps. Use `missed` for worker-reported
+Record absent log entries as evidence gaps; the
+[December 11 gap analysis](tasks/plans/sweep-gaps/analysis.md) shows the scheduler
+logs `missed` for a late slot, so a silent gap is a log or process problem. Use `missed` for worker-reported
 missed sweep outcomes.
 When checking shutdown, compare alert and deployment timestamps with the
 session window and record the post-close worker measurements.
