@@ -229,3 +229,40 @@ test("sorts by keyboard, keeps missing values last, and preserves ties between p
   await page.getByRole("columnheader", { name: "Price (USD)" }).getByRole("button").click();
   await expect(symbols).toHaveText(["DEMOF", "DEMOB"]);
 });
+
+test("watches stocks on the public sample, keeps them in this browser, and filters to them", async ({ page }) => {
+  const apiUrls: string[] = [];
+  page.on("request", (request) => { if (request.url().includes("/api/")) apiUrls.push(request.url()); });
+  await page.goto("/");
+
+  const table = page.getByRole("table");
+  await expect(page.getByRole("button", { name: "My watchlist (0)" })).toHaveAttribute("aria-pressed", "false");
+  await page.getByRole("button", { name: "My watchlist (0)" }).click();
+  await expect(page.getByText("Your watchlist is empty.")).toBeVisible();
+  await expect(table).toHaveCount(0);
+
+  await page.getByRole("button", { name: "All stocks" }).click();
+  await page.getByRole("button", { name: "Add DEMOA to watchlist" }).click();
+  // TEST45 is on the second page of the sample, so the watchlist view has to look past page one.
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Add TEST45 to watchlist" }).click();
+  await expect(page.getByRole("button", { name: "My watchlist (2)" })).toBeVisible();
+
+  await page.getByRole("button", { name: "My watchlist (2)" }).click();
+  await expect(table.getByRole("rowheader")).toHaveText(["DEMOA", "TEST45"]);
+  await expect(page.getByRole("status").filter({ hasText: "Showing" })).toHaveText("Showing 1–2 of 2 stocks.");
+  expect(await page.evaluate(() => localStorage.getItem("stock-vision:watchlist:v1"))).toBe('["DEMOA","TEST45"]');
+
+  await page.getByRole("combobox", { name: "Sector" }).selectOption("Utilities");
+  await expect(table.getByRole("rowheader")).toHaveText(["TEST45"]);
+
+  await page.reload();
+  await page.getByRole("button", { name: "My watchlist (2)" }).click();
+  await expect(table.getByRole("rowheader")).toHaveText(["DEMOA", "TEST45"]);
+
+  await page.getByRole("button", { name: "Remove DEMOA from watchlist" }).click();
+  await expect(table.getByRole("rowheader")).toHaveText(["TEST45"]);
+
+  // Watching never sends a ticker to the server: the API only ever sees plain page requests.
+  expect(apiUrls.filter((url) => /[?&](q|symbols?)=/.test(url))).toEqual([]);
+});

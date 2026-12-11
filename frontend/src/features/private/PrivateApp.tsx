@@ -1,3 +1,4 @@
+import "./private.css";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { supabase } from "./client";
 import PrivateScreener from "./PrivateScreener";

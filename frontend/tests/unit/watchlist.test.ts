@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  addToWatchlist, cleanWatchlist, readWatchlist, removeFromWatchlist, saveWatchlist, WATCHLIST_KEY, WATCHLIST_LIMIT,
-} from "../../src/features/private/watchlist.ts";
+  addToWatchlist, browserStorage, cleanWatchlist, readWatchlist, removeFromWatchlist, saveWatchlist, WATCHLIST_KEY, WATCHLIST_LIMIT,
+} from "../../src/features/screener/watchlist.ts";
 
 function memory(initial?: string) {
   const items = new Map<string, string>(initial === undefined ? [] : [[WATCHLIST_KEY, initial]]);
@@ -47,4 +47,11 @@ test("saving round-trips and reports a refusing browser", () => {
   assert.deepEqual(readWatchlist(storage), ["AAPL", "MSFT"]);
   assert.equal(saveWatchlist({ setItem: () => { throw new Error("quota"); } }, ["AAPL"]), false);
   assert.equal(saveWatchlist(undefined, ["AAPL"]), false);
+});
+
+test("storage that throws when looked up gives no storage, not a crash", () => {
+  const blocked = { get localStorage(): Storage { throw new DOMException("denied", "SecurityError"); } };
+  assert.equal(browserStorage(blocked), undefined);
+  assert.deepEqual(readWatchlist(browserStorage(blocked)), []);
+  assert.equal(saveWatchlist(browserStorage(blocked), ["AAPL"]), false);
 });

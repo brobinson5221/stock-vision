@@ -4,9 +4,7 @@ import Screener, { type FetchPage } from "../screener/Screener";
 import { supabase } from "./client";
 import { buildPrivateData, type PrivateData } from "./data";
 import { describeFreshness, easternDate, formatDay, formatTime } from "./market";
-import {
-  addToWatchlist, readWatchlist, removeFromWatchlist, saveWatchlist, WATCHLIST_KEY, WATCHLIST_LIMIT,
-} from "./watchlist";
+import { useWatchlist } from "../screener/useWatchlist";
 
 const RELOAD_MS = 60_000;
 const CLOCK_MS = 30_000;
@@ -31,23 +29,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
 
   const latestReload = useRef(0);
 
-  // The watchlist lives in this browser only. Other tabs' changes arrive as storage events.
-  const [watchlist, setWatchlist] = useState(() => readWatchlist(window.localStorage));
-  const [view, setView] = useState<"all" | "watchlist">("all");
-  const [saveFailed, setSaveFailed] = useState(false);
-
-  useEffect(() => {
-    const onStorage = (event: StorageEvent) => {
-      if (event.key === WATCHLIST_KEY || event.key === null) setWatchlist(readWatchlist(window.localStorage));
-    };
-    window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
-  }, []);
-
-  const changeWatchlist = useCallback((next: string[]) => {
-    setWatchlist(next);
-    setSaveFailed(!saveWatchlist(window.localStorage, next));
-  }, []);
+  const { watchlist, view, toolbar, rowAction } = useWatchlist(data?.rows.map((row) => row.symbol) ?? []);
 
   const reload = useCallback(() => {
     // Only the newest reload may update the page, so a slow older response can't
@@ -86,8 +68,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
 
   const fetchPage = useCallback<FetchPage>(async (_signal, query) => {
     const all = data?.rows ?? [];
-    const watched = new Set(watchlist);
-    const rows = view === "watchlist" ? all.filter((row) => watched.has(row.symbol)) : all;
+    const rows = view === "watchlist" ? all.filter((row) => new Set(watchlist).has(row.symbol)) : all;
     const page = browseRows(rows, query);
     return {
       ...page,
@@ -141,40 +122,6 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       {signOut}
     </div>
   );
-
-  const watched = new Set(watchlist);
-  const inList = data.rows.filter((row) => watched.has(row.symbol)).length;
-  const toolbar = (
-    <div className="watchlist-bar" role="group" aria-label="Stocks to show">
-      <button type="button" aria-pressed={view === "all"} onClick={() => setView("all")}>
-        All stocks
-      </button>
-      <button type="button" aria-pressed={view === "watchlist"} onClick={() => setView("watchlist")}>
-        My watchlist ({inList})
-      </button>
-      {view === "watchlist" && inList === 0 && (
-        <p role="status">Your watchlist is empty. Choose All stocks and press Watch on a row to add it.</p>
-      )}
-      {saveFailed && (
-        <p role="alert">This browser wouldn't save your watchlist. It will reset when you reload.</p>
-      )}
-    </div>
-  );
-  const rowAction = {
-    header: "Watchlist",
-    render: ({ symbol }: { symbol: string }) => watched.has(symbol) ? (
-      <button type="button" aria-label={`Remove ${symbol} from watchlist`}
-        onClick={() => changeWatchlist(removeFromWatchlist(watchlist, symbol))}>
-        Remove
-      </button>
-    ) : (
-      <button type="button" aria-label={`Add ${symbol} to watchlist`}
-        disabled={watchlist.length >= WATCHLIST_LIMIT}
-        onClick={() => changeWatchlist(addToWatchlist(watchlist, symbol))}>
-        Watch
-      </button>
-    ),
-  };
 
   return <Screener fetchPage={fetchPage} sourceNote={sourceNote} onReload={reload} toolbar={toolbar} rowAction={rowAction} resetKey={view} />;
 }
