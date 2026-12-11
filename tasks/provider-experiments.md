@@ -248,6 +248,13 @@ ledger already records the base private-price schema. Proceed with a CLI
 deployment only after a preview lists `20261211120000_writer_hardening.sql`
 as the sole pending migration.
 
+If the hosted CLI stalls at `Initialising login role...`, migration selection
+can still be checked using a disposable PostgreSQL database. Copy the hosted
+version numbers into its migration ledger and point the CLI at it with
+`--remote=<local-db-url>` while using the same private migration directory.
+On December 11 this dry run listed only writer hardening and left the copied
+ledger intact. Repeat the dry run on the hosted connection before deployment.
+
 ## Deploy the private screener page
 
 The private page is a second static build of `frontend/` that reads the three
