@@ -232,6 +232,8 @@ Verify recurring write and recovery behavior with the production runner.
 
 Publishing to private storage follows the
 [private storage runbook](tasks/provider-experiments.md#publish-sp-500-sweeps-to-private-storage).
+Follow the [local CLI preview steps](tasks/provider-experiments.md#preview-hosted-supabase-migrations)
+when comparing hosted migration history. Keep generated link state and credentials local.
 Only passing `@sp500` sweeps publish, only through
 `private_prices.publish_snapshot`, and only when `STOCK_VISION_PUBLISH_DSN`
 is set. Change the schema in a new file under `supabase/migrations/` and
@@ -306,11 +308,13 @@ unrelated user edits, and submit changes through pull requests. Validate branch
 names with `uv run --locked python scripts/check_branch.py BRANCH`.
 Push, create PRs, and merge only within the user's authorization.
 
-When authorized to open a PR, submit it yourself, verify CI for the latest
-commit, and mark it ready for review before handoff once the checks pass and
-the change is ready. Prefer a permitted direct submission tool over a form
-that requires the user to click Submit. If every permitted route requires user
-interaction, explain the exact step the user must take. Leave merging to the user.
+When authorized to submit changes, push the branch and open the PR as a draft
+without asking the user to review or confirm the push or draft creation. Use a
+permitted direct submission route and perform the review and CI checks on the
+open draft. If direct submission is blocked, report the blocker and the draft's
+actual status. Once the latest commit passes its checks and the change is ready,
+mark it ready for review unless the user asked to keep it in draft. Leave
+merging to the user.
 
 Use Conventional Commits for commit subjects and PR titles, such as
 `feat: add CSV import` or `docs: explain setup`. Always use the

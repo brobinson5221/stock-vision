@@ -227,6 +227,27 @@ To roll back, remove `STOCK_VISION_PUBLISH_DSN` and redeploy; the collector
 returns to aggregate-only logging. Revoke the writer's login with
 `alter role stock_vision_writer nologin;`.
 
+### Preview hosted Supabase migrations
+
+Run the CLI locally with your Supabase account. Keep database credentials out
+of commands and commits, and exclude generated link state from Git. With
+Supabase CLI 3.6.0, link the checkout and compare the migration history.
+
+```sh
+supabase login
+supabase link --project-ref <project-ref>
+supabase migration list --remote
+supabase db push --remote --dry-run --skip-vault
+```
+
+The hosted ledger includes two December 9 synthetic probe migrations whose
+versions are absent from the checkout. Reconcile those files in a private
+working directory before using the deployment preview. Preserve both hosted
+entries and exclude probe-only SQL from repository migrations. The hosted
+ledger already records the base private-price schema. Proceed with a CLI
+deployment only after a preview lists `20261211120000_writer_hardening.sql`
+as the sole pending migration.
+
 ## Deploy the private screener page
 
 The private page is a second static build of `frontend/` that reads the three
