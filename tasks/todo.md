@@ -818,6 +818,13 @@ records the separate automated verdict and the missing log entry.
   items and fix the plan lines it affects in the same PR, in `AGENTS.md` and
   `README.md`.
 - [x] Add a matching checkbox to the PR template.
+- [x] Cover steps that are not PRs (hosted setup, deploys, branch cleanup):
+  log each in the deployment history in a small docs PR, and add the "where
+  each fact lives" table to `AGENTS.md`.
+- [x] Move the long plans and review notes from the shared files folder into
+  `tasks/plans/` so the repository is the only copy.
+- [ ] Run the weekly staleness audit (Mondays, 8:35 AM ET); first run Monday
+  2026-12-14. It opens a docs-only PR only when something is stale.
 
 ## Failure-driven work during every task
 
