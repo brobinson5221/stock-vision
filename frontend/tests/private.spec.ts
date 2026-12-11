@@ -171,6 +171,58 @@ test("signs in with a password and code, shows bar times, and signs out", async 
   expect(violations).toEqual([]);
 });
 
+test("watches stocks, filters to them, and remembers them after a reload", async ({ page }) => {
+  await fakeSupabase(page, { aal: "aal2" });
+  await open(page);
+  await signIn(page);
+
+  const table = page.getByRole("table");
+  await expect(table.getByRole("rowheader")).toHaveText(["AAPL", "MSFT", "ZZZZ"]);
+  await expect(page.getByRole("button", { name: "My watchlist (0)" })).toHaveAttribute("aria-pressed", "false");
+
+  await page.getByRole("button", { name: "My watchlist (0)" }).click();
+  await expect(page.getByText("Your watchlist is empty.")).toBeVisible();
+  await expect(table).toHaveCount(0);
+
+  await page.getByRole("button", { name: "All stocks" }).click();
+  await page.getByRole("button", { name: "Add MSFT to watchlist" }).click();
+  await expect(page.getByRole("button", { name: "Remove MSFT from watchlist" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "My watchlist (1)" })).toBeVisible();
+
+  await page.getByRole("button", { name: "My watchlist (1)" }).click();
+  await expect(table.getByRole("rowheader")).toHaveText(["MSFT"]);
+  expect(await page.evaluate(() => localStorage.getItem("stock-vision:watchlist:v1"))).toBe('["MSFT"]');
+
+  // The session survives a reload in this tab, so the page opens straight to the table.
+  await page.reload();
+  await expect(page.getByRole("button", { name: "My watchlist (1)" })).toBeVisible();
+  await page.getByRole("button", { name: "My watchlist (1)" }).click();
+  await expect(table.getByRole("rowheader")).toHaveText(["MSFT"]);
+
+  await page.getByRole("button", { name: "Remove MSFT from watchlist" }).click();
+  await expect(page.getByText("Your watchlist is empty.")).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("stock-vision:watchlist:v1"))).toBe("[]");
+});
+
+test("ignores damaged watchlist data and warns when the browser won't save", async ({ page }) => {
+  await fakeSupabase(page, { aal: "aal2" });
+  await page.addInitScript(() => {
+    localStorage.setItem("stock-vision:watchlist:v1", '["AAPL","<b>bad</b>",42]');
+    const setItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key: string, value: string) {
+      if (key === "stock-vision:watchlist:v1" && value.includes("MSFT")) throw new DOMException("full", "QuotaExceededError");
+      setItem.call(this, key, value);
+    };
+  });
+  await open(page);
+  await signIn(page);
+
+  await expect(page.getByRole("button", { name: "My watchlist (1)" })).toBeVisible();
+  await page.getByRole("button", { name: "Add MSFT to watchlist" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "wouldn't save your watchlist" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "My watchlist (2)" })).toBeVisible();
+});
+
 test("sets up an authenticator app and forgets the setup key", async ({ page }) => {
   const fake = await fakeSupabase(page, {
     factors: [{ id: "00000000-0000-4000-8000-0000000000aa", factor_type: "totp", status: "unverified", friendly_name: "Stock Vision" }],

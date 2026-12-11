@@ -1,0 +1,50 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  addToWatchlist, cleanWatchlist, readWatchlist, removeFromWatchlist, saveWatchlist, WATCHLIST_KEY, WATCHLIST_LIMIT,
+} from "../../src/features/private/watchlist.ts";
+
+function memory(initial?: string) {
+  const items = new Map<string, string>(initial === undefined ? [] : [[WATCHLIST_KEY, initial]]);
+  return {
+    items,
+    getItem: (key: string) => items.get(key) ?? null,
+    setItem: (key: string, value: string) => void items.set(key, value),
+  };
+}
+
+test("cleaning keeps valid unique tickers in order and drops everything else", () => {
+  assert.deepEqual(cleanWatchlist(["AAPL", "msft", "BRK.B", "AAPL", 7, null, "", "A B", "<img>"]), ["AAPL", "BRK.B"]);
+  assert.deepEqual(cleanWatchlist("AAPL"), []);
+  assert.deepEqual(cleanWatchlist({ 0: "AAPL" }), []);
+});
+
+test("the list stops at the limit", () => {
+  const many = Array.from({ length: WATCHLIST_LIMIT + 20 }, (_, index) => `S${index}`);
+  assert.equal(cleanWatchlist(many).length, WATCHLIST_LIMIT);
+  assert.equal(addToWatchlist(cleanWatchlist(many), "NEWX").length, WATCHLIST_LIMIT);
+});
+
+test("adding and removing are idempotent", () => {
+  assert.deepEqual(addToWatchlist(["AAPL"], "MSFT"), ["AAPL", "MSFT"]);
+  assert.deepEqual(addToWatchlist(["AAPL"], "AAPL"), ["AAPL"]);
+  assert.deepEqual(removeFromWatchlist(["AAPL", "MSFT"], "AAPL"), ["MSFT"]);
+  assert.deepEqual(removeFromWatchlist(["MSFT"], "AAPL"), ["MSFT"]);
+});
+
+test("reading survives missing, damaged, or blocked storage", () => {
+  assert.deepEqual(readWatchlist(undefined), []);
+  assert.deepEqual(readWatchlist(memory()), []);
+  assert.deepEqual(readWatchlist(memory("not json")), []);
+  assert.deepEqual(readWatchlist(memory('{"a":1}')), []);
+  assert.deepEqual(readWatchlist(memory('["AAPL","bad value","MSFT"]')), ["AAPL", "MSFT"]);
+  assert.deepEqual(readWatchlist({ getItem: () => { throw new Error("blocked"); } }), []);
+});
+
+test("saving round-trips and reports a refusing browser", () => {
+  const storage = memory();
+  assert.equal(saveWatchlist(storage, ["AAPL", "MSFT"]), true);
+  assert.deepEqual(readWatchlist(storage), ["AAPL", "MSFT"]);
+  assert.equal(saveWatchlist({ setItem: () => { throw new Error("quota"); } }, ["AAPL"]), false);
+  assert.equal(saveWatchlist(undefined, ["AAPL"]), false);
+});

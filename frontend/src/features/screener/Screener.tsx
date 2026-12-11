@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { fetchStocks, StockRangeError, type StockPage, type StockQuery } from "./api";
 import type { ScreenerRow } from "./browse";
 import RangeFilters from "./RangeFilters";
-import StockTable from "./StockTable";
+import StockTable, { type RowAction } from "./StockTable";
 
 /** A page of rows; the private page's rows may lack a price. */
 export interface ScreenerPage extends Omit<StockPage, "items"> {
@@ -19,13 +19,17 @@ type State =
 
 const snapshotTime = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
 
-export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload }: {
+export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload, toolbar, rowAction }: {
   /** Loads one page; the public screener calls /api/stocks. */
   fetchPage?: FetchPage;
   /** Replaces the default data source line. */
   sourceNote?: ReactNode;
   /** Runs before the reload button fetches again. */
   onReload?: () => void;
+  /** Controls shown above the filters, such as the private page's view switch. */
+  toolbar?: ReactNode;
+  /** An extra column on every row. */
+  rowAction?: RowAction;
 }) {
   const [attempt, setAttempt] = useState(0);
   const [query, setQuery] = useState<StockQuery>({
@@ -79,6 +83,7 @@ export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload
           {metadata.stale && " Snapshot is stale."}
         </p>
       ))}
+      {toolbar}
       <div className="stock-filters">
         <div>
           <label htmlFor="stock-search">Symbol or company</label>
@@ -122,7 +127,7 @@ export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload
           )}
         </>}
       {displayedPage && displayedPage.items.length > 0 && (
-        <StockTable stocks={displayedPage.items} sort={query} busy={state.status === "loading"}
+        <StockTable stocks={displayedPage.items} sort={query} busy={state.status === "loading"} rowAction={rowAction}
           onSort={(sortBy) => changeQuery({
             ...query,
             offset: 0,

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { StockSort } from "./api";
 import type { ScreenerRow } from "./browse";
 
@@ -31,11 +32,18 @@ const columns = [
   { key: "pe_ratio", label: "P/E ratio", numeric: true },
 ] as const;
 
-export default function StockTable({ stocks, sort, busy, onSort }: {
+/** An extra last column, such as the private page's Watch button. */
+export interface RowAction {
+  header: string;
+  render: (stock: ScreenerRow) => ReactNode;
+}
+
+export default function StockTable({ stocks, sort, busy, onSort, rowAction }: {
   stocks: readonly ScreenerRow[];
   sort: StockSort;
   busy: boolean;
   onSort: (key: StockSort["sortBy"]) => void;
+  rowAction?: RowAction;
 }) {
   return (
     <div className="table-scroll" tabIndex={0} role="region" aria-labelledby="stock-table-caption">
@@ -51,6 +59,7 @@ export default function StockTable({ stocks, sort, busy, onSort }: {
                 </button>
               </th>
             ))}
+            {rowAction && <th scope="col">{rowAction.header}</th>}
           </tr>
         </thead>
         <tbody>
@@ -62,6 +71,7 @@ export default function StockTable({ stocks, sort, busy, onSort }: {
               <PriceCell stock={stock} />
               <td className="numeric">{stock.market_cap === null ? "Unavailable" : usd.format(stock.market_cap)}</td>
               <td className="numeric">{stock.pe_ratio === null ? "Unavailable" : ratio.format(stock.pe_ratio)}</td>
+              {rowAction && <td>{rowAction.render(stock)}</td>}
             </tr>
           ))}
         </tbody>
