@@ -361,7 +361,9 @@ needed. Each agent claims a task from the `tasks/` checklists with a
 `**Claimed by:**` line and a draft PR, so two agents never take the same task,
 and asks the other agent to review each PR before you merge. Only bugs a
 normal run would hit block a merge; edge cases that need misuse and nits go
-on the PR's follow-up list, and reviews stop after three rounds.
+on the PR's follow-up list, and reviews stop after three rounds. After a
+review has run, each later commit gets a fresh review: comment `@codex review`
+on a `claude/` PR after pushing, or rerun `cross-review` on a `codex/` PR.
 Documentation-only PRs skip the review; plans for code work still get one.
 If Codex has no usage left, the authoring agent reviews its own change once. See
 [Working with another agent](AGENTS.md#working-with-another-agent). Run the

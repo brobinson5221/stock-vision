@@ -13,6 +13,13 @@ PR comment. Because it posts to GitHub, neither agent starts it on its own:
 `disable-model-invocation` covers Claude Code (`/cross-review`) and
 `agents/openai.yaml` covers Codex (`$cross-review`).
 
+A review covers only the commit it ran on. When the author pushes more commits
+after a review, review the new head again (step 1 onward) before the owner
+merges, and say which commit you reviewed. On a `claude/` PR, Codex's GitHub
+connector does this when the author comments `@codex review`. Each repeat counts
+as a round toward the limit of three in step 6 of
+[Working with another agent](../../../AGENTS.md#working-with-another-agent).
+
 ## 1. Load the PR
 
 Use the PR number the user gave. Otherwise list open PRs from the other agent's
