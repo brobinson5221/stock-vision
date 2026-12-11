@@ -97,6 +97,9 @@ once its private setting exists; see
 The public demo never reads it. CI checks that schema against a disposable
 PostgreSQL server; locally, set `STOCK_VISION_TEST_DATABASE_URL` to an
 administrator URL for a throwaway server to run those tests, or they skip.
+The tests apply the migration as a non-superuser, as hosted Supabase does.
+A slow or failing database delays a sweep by at most 15 seconds and never
+stops collection.
 Use the [offline S&P 500 preparation steps](tasks/provider-experiments.md#prepare-the-sp-500-trial-manifest)
 to build the dated ticker list for a separate trial. Choose a new output file
 on a local filesystem that supports hard links.

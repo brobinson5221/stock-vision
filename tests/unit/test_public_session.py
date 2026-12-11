@@ -5,6 +5,7 @@ from hashlib import sha256
 from pathlib import Path
 from runpy import run_path
 from subprocess import TimeoutExpired
+from threading import Event
 from types import SimpleNamespace
 from zoneinfo import ZoneInfo
 
@@ -811,3 +812,32 @@ def test_pilot_publishes_each_passing_sweep_with_its_session(monkeypatch, capsys
     ]
     records = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
     assert records[1] == {"publish": "published", "cutoff": (OPEN + INTERVAL).isoformat()}
+
+
+@pytest.mark.parametrize(("behavior", "reason"), [("raise", "error"), ("hang", "timeout")])
+def test_storage_failures_never_stop_the_session(monkeypatch, capsys, behavior, reason):
+    namespace = module["main"].__globals__
+    monkeypatch.setitem(namespace, "STORAGE_WAIT_SECONDS", 0.05)
+    release = Event()
+
+    def broken():
+        if behavior == "hang":
+            release.wait(5)
+        raise RuntimeError
+
+    try:
+        module["record_day"](
+            SimpleNamespace(record_day=lambda _day, _status: broken()),
+            OPEN.date(),
+            "collecting",
+        )
+        failed = module["storage_call"](broken, {"publish": "failed", "cutoff": OPEN})
+    finally:
+        release.set()
+
+    assert failed == {"publish": "failed", "cutoff": OPEN, "reason": reason}
+    assert json.loads(capsys.readouterr().out) == {
+        "collector_day": "collecting",
+        "date": OPEN.date().isoformat(),
+        "reason": reason,
+    }

@@ -14,7 +14,7 @@ from hashlib import sha256
 from os import getenv
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from threading import Event
+from threading import Event, Thread
 from time import sleep
 from zoneinfo import ZoneInfo
 
@@ -24,6 +24,8 @@ UNIVERSE_SIZE = 500
 MIN_FRESH_PERCENT = 95
 MIN_PASS_PERCENT = 95
 THROTTLE_LIMIT = 2
+# A storage call gets the publisher's 10-second budget plus slack, then sweeps go on.
+STORAGE_WAIT_SECONDS = 15
 
 # https://www.nyse.com/trade/hours-calendars
 # shortcut: published regular calendar only, extend before the last listed year ends.
@@ -320,9 +322,30 @@ def market_session(day, eastern):
     )
 
 
+def storage_call(call, failed):
+    """Run one storage write beside collection so a hang or crash never delays a sweep."""
+    results = []
+
+    def run():
+        try:
+            results.append(call())
+        except Exception:  # noqa: BLE001 -- Storage problems must never stop collection.
+            results.append(failed | {"reason": "error"})
+
+    worker = Thread(target=run, daemon=True)
+    worker.start()
+    worker.join(STORAGE_WAIT_SECONDS)
+    return results[0] if results else failed | {"reason": "timeout"}
+
+
 def record_day(publisher, day, status):
     if publisher is not None:
-        emit(publisher.record_day(day, status))
+        emit(
+            storage_call(
+                lambda: publisher.record_day(day, status),
+                {"collector_day": status, "date": day.isoformat()},
+            ),
+        )
 
 
 def run_market_days(path, manifest, selector="@pilot", publisher=None):
@@ -542,7 +565,15 @@ def run_pilot(path, manifest, opened, closed, *, single_sweep, publisher=None): 
 
         def publish(report, bars):
             emit(
-                publisher.publish_sweep(bars, report["cutoff"], report["fresh"], session),
+                storage_call(
+                    lambda: publisher.publish_sweep(
+                        bars,
+                        report["cutoff"],
+                        report["fresh"],
+                        session,
+                    ),
+                    {"publish": "failed", "cutoff": report["cutoff"]},
+                ),
             )
 
         extra["after"] = publish

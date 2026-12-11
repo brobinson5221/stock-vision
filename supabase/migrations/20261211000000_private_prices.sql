@@ -97,8 +97,11 @@ begin
     -- One publisher at a time, so the newest-cutoff check and the insert cannot interleave.
     perform pg_advisory_xact_lock(hashtext('stock_vision_publish_snapshot'));
 
-    if jsonb_typeof(payload) <> 'object' or jsonb_typeof(payload -> 'rows') <> 'array'
-        or (select count(*) from jsonb_object_keys(payload)) <> 7 then
+    -- coalesce: a test on an absent key is NULL, and IF would skip the rejection.
+    if coalesce(jsonb_typeof(payload) <> 'object' or jsonb_typeof(payload -> 'rows') <> 'array'
+        or (select count(*) from jsonb_object_keys(payload)) <> 7
+        or not payload ?& array['session_date', 'session_open', 'session_close', 'cutoff',
+            'universe_sha256', 'fresh', 'rows'], true) then
         raise exception 'invalid snapshot payload' using errcode = '22023';
     end if;
     new_cutoff := (payload ->> 'cutoff')::timestamptz;
@@ -115,12 +118,13 @@ begin
     end if;
 
     for item in select value from jsonb_array_elements(payload -> 'rows') loop
-        if jsonb_typeof(item) <> 'object'
+        if coalesce(jsonb_typeof(item) <> 'object'
             or (select count(*) from jsonb_object_keys(item)) <> 3
+            or not item ?& array['symbol', 'close', 'bar_end']
             or jsonb_typeof(item -> 'symbol') <> 'string'
             or not (item ->> 'symbol') ~ '^[A-Z][A-Z0-9.-]*$'
-            or (item ->> 'symbol') collate "C" <= previous_symbol collate "C" then
-            raise exception 'invalid or unsorted symbol' using errcode = '22023';
+            or (item ->> 'symbol') collate "C" <= previous_symbol collate "C", true) then
+            raise exception 'invalid row or unsorted symbol' using errcode = '22023';
         end if;
         previous_symbol := item ->> 'symbol';
         close_value := item -> 'close';
@@ -129,9 +133,9 @@ begin
             continue;
         end if;
         bar_end := (item ->> 'bar_end')::timestamptz;
-        if jsonb_typeof(close_value) <> 'number' or (close_value::text)::numeric <= 0
+        if coalesce(jsonb_typeof(close_value) <> 'number' or (close_value::text)::numeric <= 0
             or bar_end is null or date_trunc('minute', bar_end) <> bar_end
-            or bar_end <= new_open or bar_end > new_cutoff then
+            or bar_end <= new_open or bar_end > new_cutoff, true) then
             raise exception 'invalid price row for %', item ->> 'symbol' using errcode = '22023';
         end if;
     end loop;
@@ -175,15 +179,32 @@ as $$
     insert into private_prices.collector_day (session_date, status)
     values (day, day_status)
     on conflict (session_date)
-    do update set status = excluded.status, updated_at = now();
+    do update set status = excluded.status, updated_at = now()
+    -- A late restart on a day that already published keeps the day's status;
+    -- the worker log still records the missed start.
+    where excluded.status <> 'start_window_missed'
+        or not exists (
+            select 1 from private_prices.snapshot
+            where snapshot.session_date = excluded.session_date
+        );
 $$;
 
-alter function private_prices.publish_snapshot(jsonb) owner to stock_vision_publish_owner;
-alter function private_prices.record_collector_day(date, text) owner to stock_vision_publish_owner;
+-- Set execute rights first: ALTER OWNER carries them over, and afterwards the
+-- migrating role no longer owns the functions and could not change them.
 revoke all on function private_prices.publish_snapshot(jsonb) from public;
 revoke all on function private_prices.record_collector_day(date, text) from public;
 grant execute on function private_prices.publish_snapshot(jsonb) to stock_vision_writer;
 grant execute on function private_prices.record_collector_day(date, text) to stock_vision_writer;
+
+-- Hosted Supabase runs migrations as a non-superuser, so a new owner needs CREATE
+-- on the schema and the migrating role must be able to SET ROLE to it. Both
+-- rights are dropped again once the functions have moved.
+grant create on schema private_prices to stock_vision_publish_owner;
+grant stock_vision_publish_owner to current_user;
+alter function private_prices.publish_snapshot(jsonb) owner to stock_vision_publish_owner;
+alter function private_prices.record_collector_day(date, text) owner to stock_vision_publish_owner;
+revoke stock_vision_publish_owner from current_user;
+revoke create on schema private_prices from stock_vision_publish_owner;
 
 -- Owner reads: schema usage and table SELECT are needed because the views run as the caller.
 grant usage on schema private_prices to authenticated;

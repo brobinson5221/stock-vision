@@ -29,7 +29,11 @@ pytestmark = pytest.mark.skipif(
     reason="needs STOCK_VISION_TEST_DATABASE_URL",
 )
 DATABASE = "stock_vision_private_test"
-ROLES = ("stock_vision_writer", "stock_vision_publish_owner", "anon", "authenticated")
+# Hosted Supabase migrates as a non-superuser that can create roles, so the
+# migration runs as one here too. It is dropped last because it granted the rest.
+MIGRATOR = "stock_vision_migrator"
+ROLES = ("stock_vision_writer", "stock_vision_publish_owner", "anon", "authenticated", MIGRATOR)
+MIGRATOR_PASSWORD = "test-only-migrator"
 WRITER_PASSWORD = "test-only-writer"
 OWNER = "11111111-1111-1111-1111-111111111111"
 OTHER = "22222222-2222-2222-2222-222222222222"
@@ -50,13 +54,19 @@ def connect(user, database, password=None, timeout=None):
     )
 
 
-def psql(database, *files):
+def psql(database, *files, user=None, password=None):
     parts = urlsplit(ADMIN_URL)
+    if user is not None:
+        address = f"{parts.hostname}:{parts.port or 5432}"
+        parts = parts._replace(netloc=f"{user}:{password}@{address}")
     url = parts._replace(path=f"/{database}").geturl()
     command = ["psql", url, "-X", "-q", "-v", "ON_ERROR_STOP=1"]
     for file in files:
         command += ["-f", str(file)]
-    subprocess.run(command, check=True, capture_output=True)
+    result = subprocess.run(command, capture_output=True, text=True, check=False)
+    # A skipped GRANT or REVOKE is only a warning, so treat any warning as a failure.
+    assert result.returncode == 0, result.stderr
+    assert "WARNING" not in result.stderr, result.stderr
 
 
 @pytest.fixture(scope="module")
@@ -65,13 +75,16 @@ def database():
     admin.run(f"DROP DATABASE IF EXISTS {DATABASE}")
     for role in ROLES:
         admin.run(f"DROP ROLE IF EXISTS {role}")
-    admin.run(f"CREATE DATABASE {DATABASE}")
+    admin.run(f"CREATE ROLE {MIGRATOR} LOGIN CREATEROLE PASSWORD '{MIGRATOR_PASSWORD}'")
+    admin.run(f"CREATE DATABASE {DATABASE} OWNER {MIGRATOR}")
+    psql(DATABASE, ROOT / "tests/sql/supabase_stub.sql")
     psql(
         DATABASE,
-        ROOT / "tests/sql/supabase_stub.sql",
         *sorted((ROOT / "supabase/migrations").glob("*.sql")),
+        user=MIGRATOR,
+        password=MIGRATOR_PASSWORD,
     )
-    owner = connect(urlsplit(ADMIN_URL).username, DATABASE)
+    owner = connect(MIGRATOR, DATABASE, MIGRATOR_PASSWORD)
     owner.run(f"ALTER ROLE stock_vision_writer LOGIN PASSWORD '{WRITER_PASSWORD}'")
     owner.run("INSERT INTO private_prices.owner VALUES (CAST(:id AS uuid))", id=OWNER)
     yield owner
@@ -143,7 +156,10 @@ def test_writer_publishes_and_replays_but_cannot_touch_tables(admin):
             lambda body: body["rows"][0].update(bar_end=(OPEN + timedelta(minutes=6)).isoformat()),
             "invalid price row",
         ),
-        (lambda body: body["rows"][0].update(symbol="aapl"), "invalid or unsorted symbol"),
+        (lambda body: body["rows"][0].update(symbol="aapl"), "invalid row"),
+        # A renamed key leaves the count right but the required name missing.
+        (lambda body: body["rows"][0].update(price=body["rows"][0].pop("close")), "invalid row"),
+        (lambda body: body.update(fresh_count=body.pop("fresh")), "invalid snapshot payload"),
         (lambda body: body.update(fresh=2), "invalid fresh count"),
         (lambda body: body.update(cutoff=(CLOSE + timedelta(minutes=5)).isoformat()), "check"),
         (lambda body: body.update(extra=True), "invalid snapshot payload"),
@@ -177,6 +193,28 @@ def test_publish_rejects_older_or_conflicting_snapshots_and_prunes(admin):
         publish(connection, payload(10))
     connection.close()
     assert cutoffs(admin) == [later + timedelta(minutes=5)]
+
+
+def test_late_restart_keeps_a_published_days_status(admin):
+    connection = writer()
+
+    def record(day, status):
+        connection.run(
+            "SELECT private_prices.record_collector_day(CAST(:day AS date), :status)",
+            day=day,
+            status=status,
+        )
+
+    publish(connection, payload(5))
+    record("2026-12-11", "collecting")
+    record("2026-12-11", "start_window_missed")
+    record("2026-12-14", "collecting")
+    record("2026-12-14", "start_window_missed")
+    connection.close()
+    days = admin.run(
+        "SELECT session_date::text, status FROM private_prices.collector_day ORDER BY 1",
+    )
+    assert days == [["2026-12-11", "collecting"], ["2026-12-14", "start_window_missed"]]
 
 
 def test_rolled_back_publish_leaves_nothing(admin):

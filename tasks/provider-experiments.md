@@ -175,14 +175,18 @@ signed in with TOTP (`aal2`), can read the `public.latest_private_snapshot`,
 Set up, in this order, without real prices until step 4 passes:
 
 1. Apply the migration in the Supabase SQL editor (or through the Supabase
-   connector with the owner's approval).
+   connector with the owner's approval). It runs as Supabase's non-superuser
+   `postgres` role, which the storage test also uses, and must finish with no
+   warnings.
 2. Create the owner's user in Authentication, turn off sign-ups, and add the
    user id: `insert into private_prices.owner values ('<user id>');`.
    Load names and sectors into `private_prices.reference` from the dated
    private list. Keep the list and user id out of Git.
 3. Give the writer a password and keep it only in the worker's private setting:
    `alter role stock_vision_writer login password '<generated>';`. Use the
-   same connection host type the December 10 probe proved from Hostless.
+   same connection host type the December 10 probe proved from Hostless: the
+   shared session pooler, whose user name is the role, a dot, and the project
+   reference.
 4. Publish one synthetic snapshot as the writer, then check every view as
    anonymous, the owner without TOTP, a temporary second user with TOTP, and
    the owner with TOTP. Only the last may read rows. Delete the synthetic rows
@@ -190,14 +194,22 @@ Set up, in this order, without real prices until step 4 passes:
    report `synthetic-sample`.
 5. Confirm the Hostless account is on the Free plan and the worker runs
    `--recurring --stay-alive @sp500` within its current allocation. Then add
-   `STOCK_VISION_PUBLISH_DSN=postgresql://stock_vision_writer:<password>@<host>:5432/postgres`.
-   The image sets `STOCK_VISION_PUBLISH_CA` to the pinned Supabase root.
+   `STOCK_VISION_PUBLISH_DSN=postgresql://stock_vision_writer.<project-ref>:<password>@<pooler host>:5432/postgres`.
+   Copy the pooler host from the project's Connect panel and URL-encode the
+   password. The image sets `STOCK_VISION_PUBLISH_CA` to the pinned Supabase
+   root. A DSN that is not a `postgresql://` URL with a user and host, or an
+   unreadable CA file, stops the worker at startup; check the first log lines
+   after the redeploy.
 
 Each trading day logs `{"collector_day": ...}` and each passing sweep logs
 `{"publish": "published" | "duplicate" | "failed", "cutoff", "reason"?}`.
-`reason` is only `rejected`, `connection`, or `timeout`; the log never holds
-the DSN or prices. Publishing gets a 10-second budget with one retry, and a
-failure never changes the sweep's status. The log checker reports the counts
+`reason` is `rejected`, `connection`, `timeout`, or `error`; the log never
+holds the DSN or prices. Publishing gets a 10-second budget with one retry.
+The collector waits at most 15 seconds for any storage write, then logs it as
+`timeout` and goes on, so a slow or broken database can delay the next sweep
+by that much but never stop collection or change a sweep's status. A restart
+after the start window on a day that already published keeps that day's
+`collecting` status; the log still records `start_window_missed`. The log checker reports the counts
 under `publishes`, apart from the verdict.
 
 To roll back, remove `STOCK_VISION_PUBLISH_DSN` and redeploy; the collector
