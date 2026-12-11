@@ -43,11 +43,12 @@ def scheduled_slots(record, trading_date):
     return {opened + INTERVAL * slot for slot in range(1, (closed - opened) // INTERVAL)}
 
 
-def summarize(records, trading_date):
+def summarize(records, trading_date):  # noqa: C901 -- One pass keeps restart attempts aligned.
     attempts = extra_summaries = 0
     matching_session = first_attempt = conflict = False
     slots = set()
     sweeps = {}
+    publishes = Counter()
     summary = None
     for record in records:
         if "open" in record:
@@ -62,6 +63,11 @@ def summarize(records, trading_date):
                 summary = record
             else:
                 extra_summaries += 1
+        elif first_attempt and "publish" in record:
+            # Private publishing is reported beside the sweep verdict, never inside it.
+            publishes[
+                "published" if record["publish"] in ("published", "duplicate") else "failed"
+            ] += 1
         elif first_attempt and "scheduled" in record:
             slot = datetime.fromisoformat(record["scheduled"])
             outcome = record["status"]
@@ -93,6 +99,7 @@ def summarize(records, trading_date):
         "outcomes": dict(outcomes),
         "extra_summaries": extra_summaries,
         "sustained_throttling": throttled,
+        "publishes": dict(publishes),
     }
 
 

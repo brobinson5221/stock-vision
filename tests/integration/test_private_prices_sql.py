@@ -1,0 +1,321 @@
+# ruff: noqa: INP001, S101, S105, S603 -- Disposable Postgres fixtures for the private schema.
+"""Check the private price schema against a real PostgreSQL server.
+
+Set STOCK_VISION_TEST_DATABASE_URL to an administrator URL for a disposable
+server. CI provides one; the module is skipped where none is configured.
+"""
+
+import json
+import subprocess
+import sys
+import threading
+from datetime import datetime, time, timedelta
+from os import getenv
+from pathlib import Path
+from urllib.parse import urlsplit
+from zoneinfo import ZoneInfo
+
+import pg8000.exceptions
+import pg8000.native
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts"))
+import publish_snapshot  # noqa: E402 -- The script directory holds the publisher.
+import writer_password  # noqa: E402
+
+ADMIN_URL = getenv("STOCK_VISION_TEST_DATABASE_URL")
+# CI always provides the server, so a missing URL there fails instead of skipping.
+pytestmark = pytest.mark.skipif(
+    not ADMIN_URL and not getenv("CI"),
+    reason="needs STOCK_VISION_TEST_DATABASE_URL",
+)
+DATABASE = "stock_vision_private_test"
+# Hosted Supabase migrates as a non-superuser that can create roles, so the
+# migration runs as one here too. It is dropped last because it granted the rest.
+MIGRATOR = "stock_vision_migrator"
+ROLES = ("stock_vision_writer", "stock_vision_publish_owner", "anon", "authenticated", MIGRATOR)
+MIGRATOR_PASSWORD = "test-only-migrator"
+WRITER_PASSWORD = "test-only-writer"
+OWNER = "11111111-1111-1111-1111-111111111111"
+OTHER = "22222222-2222-2222-2222-222222222222"
+# Sessions sit in the past, because the database refuses a cutoff from the future.
+EASTERN = ZoneInfo("America/New_York")
+OPEN = datetime.combine(datetime.now(EASTERN).date() - timedelta(days=10), time(9, 30), EASTERN)
+DAY = OPEN.date().isoformat()
+LATER_DAY = (OPEN.date() + timedelta(days=3)).isoformat()
+CLOSE = OPEN.replace(hour=16)
+SESSION = publish_snapshot.Session(OPEN, CLOSE, "b" * 64)
+
+
+def connect(user, database, password=None, timeout=None):
+    parts = urlsplit(ADMIN_URL)
+    return pg8000.native.Connection(
+        user,
+        host=parts.hostname,
+        port=parts.port or 5432,
+        database=database,
+        password=password if password is not None else parts.password,
+        timeout=timeout,
+    )
+
+
+def psql(database, *files, user=None, password=None):
+    parts = urlsplit(ADMIN_URL)
+    if user is not None:
+        address = f"{parts.hostname}:{parts.port or 5432}"
+        parts = parts._replace(netloc=f"{user}:{password}@{address}")
+    url = parts._replace(path=f"/{database}").geturl()
+    command = ["psql", url, "-X", "-q", "-v", "ON_ERROR_STOP=1"]
+    for file in files:
+        command += ["-f", str(file)]
+    result = subprocess.run(command, capture_output=True, text=True, check=False)
+    # A skipped GRANT or REVOKE is only a warning, so treat any warning as a failure.
+    assert result.returncode == 0, result.stderr
+    assert "WARNING" not in result.stderr, result.stderr
+
+
+@pytest.fixture(scope="module")
+def database():
+    admin = connect(urlsplit(ADMIN_URL).username, urlsplit(ADMIN_URL).path.lstrip("/"))
+    admin.run(f"DROP DATABASE IF EXISTS {DATABASE}")
+    for role in ROLES:
+        admin.run(f"DROP ROLE IF EXISTS {role}")
+    admin.run(f"CREATE ROLE {MIGRATOR} LOGIN CREATEROLE PASSWORD '{MIGRATOR_PASSWORD}'")
+    admin.run(f"CREATE DATABASE {DATABASE} OWNER {MIGRATOR}")
+    psql(DATABASE, ROOT / "tests/sql/supabase_stub.sql")
+    psql(
+        DATABASE,
+        *sorted((ROOT / "supabase/migrations").glob("*.sql")),
+        user=MIGRATOR,
+        password=MIGRATOR_PASSWORD,
+    )
+    owner = connect(MIGRATOR, DATABASE, MIGRATOR_PASSWORD)
+    # Set it the way the runbook does, so CI's password check proves the verifier.
+    verifier = writer_password.scram_verifier(WRITER_PASSWORD)
+    owner.run(f"ALTER ROLE stock_vision_writer LOGIN PASSWORD '{verifier}'")
+    owner.run("INSERT INTO private_prices.owner VALUES (CAST(:id AS uuid))", id=OWNER)
+    yield owner
+    owner.close()
+    admin.run(f"DROP DATABASE {DATABASE} WITH (FORCE)")
+    for role in ROLES:
+        admin.run(f"DROP ROLE IF EXISTS {role}")
+    admin.close()
+
+
+@pytest.fixture
+def admin(database):
+    database.run("TRUNCATE private_prices.snapshot, private_prices.collector_day")
+    return database
+
+
+def writer():
+    return connect("stock_vision_writer", DATABASE, WRITER_PASSWORD, timeout=10)
+
+
+def payload(minutes, close=101.5, bars=None):
+    cutoff = OPEN + timedelta(minutes=minutes)
+    start = (cutoff - timedelta(minutes=1)).isoformat()
+    if bars is None:
+        bars = {"AAPL": {"bar_start": start, "close": close}, "MSFT": None}
+    return publish_snapshot.build_payload(bars, cutoff, 1, SESSION)
+
+
+def publish(connection, body):
+    return connection.run(
+        "SELECT private_prices.publish_snapshot(CAST(:body AS jsonb))",
+        body=json.dumps(body),
+    )[0][0]
+
+
+def cutoffs(admin):
+    return [row[0] for row in admin.run("SELECT cutoff FROM private_prices.snapshot ORDER BY 1")]
+
+
+def test_writer_publishes_and_replays_but_cannot_touch_tables(admin):
+    connection = writer()
+    first = payload(5)
+    assert publish(connection, first) == "published"
+    assert publish(connection, first) == "duplicate"
+    for statement in (
+        "SELECT * FROM private_prices.snapshot",
+        "DELETE FROM private_prices.snapshot",
+        "SELECT * FROM public.latest_private_snapshot",
+    ):
+        with pytest.raises(pg8000.exceptions.DatabaseError, match="permission denied"):
+            connection.run(statement)
+    connection.run(
+        "SELECT private_prices.record_collector_day(CAST(:day AS date), 'collecting')",
+        day=DAY,
+    )
+    connection.close()
+    row = admin.run("SELECT symbol_count, fresh, missing, rows FROM private_prices.snapshot")[0]
+    assert row[:3] == [2, 1, 1]
+    assert row[3][0] == {"symbol": "AAPL", "close": 101.5, "bar_end": first["cutoff"]}
+
+
+@pytest.mark.parametrize(
+    ("change", "error"),
+    [
+        (lambda body: body["rows"].reverse(), "unsorted"),
+        (lambda body: body["rows"][0].update(close=0), "invalid price row"),
+        (lambda body: body["rows"][0].update(close="1.0"), "invalid price row"),
+        (lambda body: body["rows"][1].update(close=5.0), "invalid price row"),
+        (
+            lambda body: body["rows"][0].update(bar_end=(OPEN + timedelta(minutes=6)).isoformat()),
+            "invalid price row",
+        ),
+        (lambda body: body["rows"][0].update(symbol="aapl"), "invalid row"),
+        # A renamed key leaves the count right but the required name missing.
+        (lambda body: body["rows"][0].update(price=body["rows"][0].pop("close")), "invalid row"),
+        (lambda body: body.update(fresh_count=body.pop("fresh")), "invalid snapshot payload"),
+        (lambda body: body.update(fresh=2), "invalid fresh count"),
+        (lambda body: body.update(cutoff=(CLOSE + timedelta(minutes=5)).isoformat()), "check"),
+        (lambda body: body.update(extra=True), "invalid snapshot payload"),
+    ],
+)
+def test_publish_rejects_invalid_snapshots(admin, change, error):
+    body = payload(5)
+    change(body)
+    connection = writer()
+    with pytest.raises(pg8000.exceptions.DatabaseError, match=error):
+        publish(connection, body)
+    connection.close()
+    assert cutoffs(admin) == []
+
+
+def test_publish_rejects_older_or_conflicting_snapshots_and_prunes(admin):
+    connection = writer()
+    assert publish(connection, payload(10)) == "published"
+    with pytest.raises(pg8000.exceptions.DatabaseError, match="newer snapshot"):
+        publish(connection, payload(5))
+    with pytest.raises(pg8000.exceptions.DatabaseError, match="different snapshot"):
+        publish(connection, payload(10, close=99.0))
+    assert publish(connection, payload(15)) == "published"
+    assert publish(connection, payload(10)) == "duplicate"  # A late retry after a newer commit.
+    later = OPEN + timedelta(days=8)
+    session = publish_snapshot.Session(later, later.replace(hour=16), "b" * 64)
+    body = publish_snapshot.build_payload({"AAPL": None}, later + timedelta(minutes=5), 0, session)
+    assert publish(connection, body) == "published"
+    # The week-old row is pruned, and a replay of it cannot move the latest cutoff back.
+    with pytest.raises(pg8000.exceptions.DatabaseError, match="newer snapshot"):
+        publish(connection, payload(10))
+    connection.close()
+    assert cutoffs(admin) == [later + timedelta(minutes=5)]
+
+
+def test_publish_rejects_a_cutoff_from_the_future(admin):
+    opened = OPEN + timedelta(days=12)
+    session = publish_snapshot.Session(opened, opened.replace(hour=16), "b" * 64)
+    cutoff = opened + timedelta(minutes=5)
+    body = publish_snapshot.build_payload({"AAPL": None}, cutoff, 0, session)
+    connection = writer()
+    with pytest.raises(pg8000.exceptions.DatabaseError, match="invalid snapshot header"):
+        publish(connection, body)
+    connection.close()
+    assert cutoffs(admin) == []
+
+
+def test_late_restart_keeps_a_published_days_status(admin):
+    connection = writer()
+
+    def record(day, status):
+        connection.run(
+            "SELECT private_prices.record_collector_day(CAST(:day AS date), :status)",
+            day=day,
+            status=status,
+        )
+
+    publish(connection, payload(5))
+    record(DAY, "collecting")
+    record(DAY, "start_window_missed")
+    record(LATER_DAY, "collecting")
+    record(LATER_DAY, "start_window_missed")
+    connection.close()
+    days = admin.run(
+        "SELECT session_date::text, status FROM private_prices.collector_day ORDER BY 1",
+    )
+    assert days == [[DAY, "collecting"], [LATER_DAY, "start_window_missed"]]
+
+
+def test_rolled_back_publish_leaves_nothing(admin):
+    connection = writer()
+    connection.run("BEGIN")
+    publish(connection, payload(5))
+    connection.run("ROLLBACK")
+    connection.close()
+    assert cutoffs(admin) == []
+
+
+@pytest.mark.parametrize("newer_first", [False, True])
+def test_concurrent_publishers_never_move_the_latest_cutoff_back(admin, newer_first):
+    first, second = (payload(10), payload(5)) if newer_first else (payload(5), payload(10))
+    holder, waiter = writer(), writer()
+    results = []
+
+    def run_waiter():
+        try:
+            results.append(publish(waiter, second))
+        except pg8000.exceptions.DatabaseError as error:
+            results.append(str(error))
+
+    thread = threading.Thread(target=run_waiter)
+    try:
+        holder.run("BEGIN")
+        assert publish(holder, first) == "published"
+        thread.start()
+        thread.join(0.5)
+        blocked = thread.is_alive()
+    finally:
+        holder.run("COMMIT")
+        holder.close()
+        thread.join(5)
+        waiter.close()
+    assert blocked, "the second publisher must wait for the publish lock"
+
+    latest = max(cutoffs(admin))
+    assert latest == OPEN + timedelta(minutes=10)
+    assert (results == ["published"]) is not newer_first
+    if newer_first:
+        assert "newer snapshot" in results[0]
+
+
+def test_only_the_owner_with_mfa_reads_private_rows(admin):
+    connection = writer()
+    publish(connection, payload(5))
+    connection.run(
+        "SELECT private_prices.record_collector_day(CAST(:day AS date), 'collecting')",
+        day=DAY,
+    )
+    connection.close()
+    admin.run(
+        "INSERT INTO private_prices.reference VALUES ('AAPL', 'Apple', 'Technology', '2026-12-07')",
+    )
+    views = ("latest_private_snapshot", "private_reference", "private_collector_days")
+
+    def visible(role, claims, names=views):
+        admin.run("BEGIN")
+        try:
+            admin.run(f"SET LOCAL ROLE {role}")
+            admin.run("SELECT set_config('request.jwt.claims', :claims, true)", claims=claims)
+            return [admin.run(f"SELECT count(*) FROM public.{view}")[0][0] for view in names]  # noqa: S608 -- Fixed view names.
+        finally:
+            admin.run("ROLLBACK")
+
+    def claims(user, aal):
+        return json.dumps({"sub": user, "aal": aal, "role": "authenticated"})
+
+    for view in views:
+        with pytest.raises(pg8000.exceptions.DatabaseError, match="permission denied"):
+            visible("anon", "{}", (view,))
+    assert visible("authenticated", claims(OWNER, "aal1")) == [0, 0, 0]
+    assert visible("authenticated", claims(OTHER, "aal2")) == [0, 0, 0]
+    assert visible("authenticated", claims(OWNER, "aal2")) == [1, 1, 1]
+    for function in ("publish_snapshot(CAST('{}' AS jsonb))", "record_collector_day(NULL, NULL)"):
+        admin.run("BEGIN")
+        try:
+            admin.run("SET LOCAL ROLE authenticated")
+            with pytest.raises(pg8000.exceptions.DatabaseError, match="permission denied"):
+                admin.run(f"SELECT private_prices.{function}")
+        finally:
+            admin.run("ROLLBACK")

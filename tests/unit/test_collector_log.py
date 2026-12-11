@@ -68,4 +68,40 @@ def test_checker_preserves_pilot_result_across_restarts(
         "outcomes": {**summary["outcomes"], "passed": observed_passes},
         "extra_summaries": 2,
         "sustained_throttling": False if expected_status == "passed" else None,
+        "publishes": {},
     }
+
+
+def test_checker_counts_private_publishes_beside_the_verdict(tmp_path):
+    header = {"open": OPEN.isoformat(), "close": CLOSE.isoformat()}
+    sweeps = [
+        {"scheduled": (OPEN + timedelta(minutes=5 * slot)).isoformat(), "status": "passed"}
+        for slot in range(1, 78)
+    ]
+    publishes = [
+        {"publish": "published", "cutoff": sweeps[0]["scheduled"]},
+        {"publish": "duplicate", "cutoff": sweeps[1]["scheduled"]},
+        {"publish": "failed", "cutoff": sweeps[2]["scheduled"], "reason": "connection"},
+    ]
+    summary = {
+        "scheduled_sweeps": 77,
+        "outcomes": {"passed": 77},
+        "sustained_throttling": False,
+        "passed": True,
+    }
+    source = tmp_path / "worker.jsonl"
+    rows = [header, {"collector_day": "collecting", "date": "2026-12-04"}]
+    rows += [*sweeps[:3], *publishes, *sweeps[3:], summary]
+    source.write_text("\n".join(map(json.dumps, rows)), encoding="utf-8")
+
+    result = subprocess.run(  # noqa: S603 -- Local checker with a generated fixture.
+        [sys.executable, str(CHECKER), "2026-12-04", str(source)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    report = json.loads(result.stdout)
+    assert result.returncode == 0
+    assert report["status"] == "passed"
+    assert report["publishes"] == {"published": 2, "failed": 1}

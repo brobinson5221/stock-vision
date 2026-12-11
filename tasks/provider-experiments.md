@@ -155,6 +155,70 @@ the expected list and the summary passes. To roll back, restore
 S&P DJI change, merge a PR that adds the pin, update the private setting, and
 redeploy before the effective session.
 
+## Publish S&P 500 sweeps to private storage
+
+The collector can save each passing `@sp500` sweep to the owner-only schema in
+[`supabase/migrations/20261211000000_private_prices.sql`](../supabase/migrations/20261211000000_private_prices.sql).
+It stays off until the private `STOCK_VISION_PUBLISH_DSN` setting exists, and
+`@pilot` never publishes. Each snapshot keeps every close with its own bar end
+time; a missing or out-of-session bar is stored as `null`. Failed, timed-out,
+and low-coverage sweeps publish nothing, so the last good snapshot stays.
+
+The database accepts writes only through `private_prices.publish_snapshot`,
+which validates the rows, serializes publishers with an advisory lock, treats
+an identical retry as `duplicate`, refuses a cutoff older than the newest row,
+and prunes rows older than seven days. The writer role can call the two write
+functions and nothing else. Only the user id in `private_prices.owner`,
+signed in with TOTP (`aal2`), can read the `public.latest_private_snapshot`,
+`public.private_reference`, and `public.private_collector_days` views.
+
+Set up, in this order, without real prices until step 4 passes:
+
+1. Apply the migration in the Supabase SQL editor (or through the Supabase
+   connector with the owner's approval). It runs as Supabase's non-superuser
+   `postgres` role, which the storage test also uses, and must finish with no
+   warnings.
+2. Create the owner's user in Authentication, turn off sign-ups, and add the
+   user id: `insert into private_prices.owner values ('<user id>');`.
+   Load names and sectors into `private_prices.reference` from the dated
+   private list. Keep the list and user id out of Git.
+3. Give the writer a password and keep it only in the worker's private setting.
+   Run `uv run --locked python scripts/writer_password.py` on your own
+   computer. Paste the `alter role` line it prints into the SQL editor; it
+   holds only a SCRAM verifier, so the password never reaches the database's
+   statement logs. Keep the printed password for step 5 only. Use the
+   same connection host type the December 10 probe proved from Hostless: the
+   shared session pooler, whose user name is the role, a dot, and the project
+   reference.
+4. Publish one synthetic snapshot as the writer, then check every view as
+   anonymous, the owner without TOTP, a temporary second user with TOTP, and
+   the owner with TOTP. Only the last may read rows. Delete the synthetic rows
+   and the temporary user. Confirm the public Hostless and Vercel pages still
+   report `synthetic-sample`.
+5. Confirm the Hostless account is on the Free plan and the worker runs
+   `--recurring --stay-alive @sp500` within its current allocation. Then add
+   `STOCK_VISION_PUBLISH_DSN=postgresql://stock_vision_writer.<project-ref>:<password>@<pooler host>:5432/postgres`.
+   Copy the pooler host from the project's Connect panel. The generated
+   password is URL-safe, so it needs no encoding. The image sets
+   `STOCK_VISION_PUBLISH_CA` to the pinned Supabase root. A DSN that is not a
+   `postgresql://` URL with a user and host, or an unreadable CA file, stops
+   the worker at startup; check the first log lines after the redeploy.
+
+Each trading day logs `{"collector_day": ...}` and each passing sweep logs
+`{"publish": "published" | "duplicate" | "failed", "cutoff", "reason"?}`.
+`reason` is `rejected`, `connection`, `timeout`, or `error`; the log never
+holds the DSN or prices. Publishing gets a 10-second budget with one retry.
+The collector waits at most 15 seconds for any storage write, then logs it as
+`timeout` and goes on, so a slow or broken database can delay the next sweep
+by that much but never stop collection or change a sweep's status. A restart
+after the start window on a day that already published keeps that day's
+`collecting` status; the log still records `start_window_missed`. The log checker reports the counts
+under `publishes`, apart from the verdict.
+
+To roll back, remove `STOCK_VISION_PUBLISH_DSN` and redeploy; the collector
+returns to aggregate-only logging. Revoke the writer's login with
+`alter role stock_vision_writer nologin;`.
+
 ## Prepare the S&P 500 trial manifest
 
 Use a saved copy of the [IVV holdings CSV](https://www.ishares.com/us/products/239726/ishares-core-s-p-500-etf/latest-holdings.csv)
@@ -363,6 +427,8 @@ The checker counts unique scheduled slots from the first attempt and reports
 later summaries as `extra_summaries`. It prints `passed` or `failed` when
 all slots and the first summary agree, and `incomplete` when the evidence
 is missing or inconsistent. Only `passed` exits zero. The checker runs offline.
+It also counts private publish records under `publishes` without changing
+the verdict.
 An absent slot entry is a gap in the log. Record a `missed` sweep only when
 the worker explicitly reports that outcome.
 

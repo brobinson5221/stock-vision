@@ -9,8 +9,8 @@ COPY pyproject.toml uv.lock .python-version ./
 FROM dependencies AS test
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --only-dev
-COPY scripts/public_bars.py scripts/public_session.py ./scripts/
-COPY tests/unit/test_public_bars.py tests/unit/test_public_session.py ./tests/unit/
+COPY scripts/public_bars.py scripts/public_session.py scripts/publish_snapshot.py ./scripts/
+COPY tests/unit/test_public_bars.py tests/unit/test_public_session.py tests/unit/test_publish_snapshot.py ./tests/unit/
 USER 10001:10001
 CMD ["/app/.venv/bin/python", "-m", "pytest", "-p", "no:cacheprovider", "tests/unit"]
 
@@ -19,9 +19,16 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --only-group collector
 
 FROM python:3.15.0-slim AS runtime
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
+    STOCK_VISION_PUBLISH_CA=/app/certs/supabase-root.crt
 WORKDIR /app
 COPY --from=collector /app/.venv /app/.venv
-COPY scripts/public_bars.py scripts/public_session.py scripts/smoke_public_collector.py ./scripts/
+# Same pinned Supabase root as Dockerfile.storage-probe; publishing verifies the database host with it.
+ADD --checksum=sha256:700723581420dd1ac98fd7e9ac529f0ef210eadcaf87fc868a3ad7d114c2f3b7 \
+    https://supabase-downloads.s3-ap-southeast-1.amazonaws.com/prod/ssl/prod-ca-2021.crt /app/certs/supabase-root.crt
+# A downloaded file keeps a root-only mode; the non-root collector must read it.
+RUN chmod 0755 /app/certs && chmod 0444 /app/certs/supabase-root.crt
+COPY scripts/public_bars.py scripts/public_session.py scripts/publish_snapshot.py \
+    scripts/smoke_public_collector.py ./scripts/
 USER 10001:10001
 CMD ["/app/.venv/bin/python", "scripts/smoke_public_collector.py"]

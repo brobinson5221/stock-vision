@@ -1,0 +1,139 @@
+# ruff: noqa: INP001 -- Standalone private snapshot publisher for the collector.
+"""Publish passing S&P 500 sweeps to the owner-only Supabase schema."""
+
+import json
+import ssl
+from contextlib import suppress
+from datetime import datetime, timedelta
+from os import getenv
+from time import monotonic
+from typing import NamedTuple
+from urllib.parse import unquote, urlsplit
+
+DSN_ENV = "STOCK_VISION_PUBLISH_DSN"
+CA_ENV = "STOCK_VISION_PUBLISH_CA"
+BUDGET_SECONDS = 10
+MINUTE = timedelta(minutes=1)
+DAY_STATUSES = ("collecting", "start_window_missed", "universe_invalid")
+
+
+class Session(NamedTuple):
+    opened: datetime
+    closed: datetime
+    universe_sha256: str
+
+
+def build_payload(bars, cutoff, fresh, session):
+    """Keep each close with its own bar end; a bar outside the session becomes missing."""
+    rows = []
+    for symbol in sorted(bars):
+        bar = bars[symbol]
+        end = datetime.fromisoformat(bar["bar_start"]) + MINUTE if bar else None
+        if end is None or not session.opened < end <= cutoff:
+            rows.append({"symbol": symbol, "close": None, "bar_end": None})
+        else:
+            rows.append({"symbol": symbol, "close": bar["close"], "bar_end": end.isoformat()})
+    return {
+        "session_date": session.opened.date().isoformat(),
+        "session_open": session.opened.isoformat(),
+        "session_close": session.closed.isoformat(),
+        "cutoff": cutoff.isoformat(),
+        "universe_sha256": session.universe_sha256,
+        "fresh": fresh,
+        "rows": rows,
+    }
+
+
+def connector(dsn, ca_path):
+    """Return a function that opens a verified TLS connection as the writer role."""
+    import pg8000.native  # noqa: PLC0415 -- Only the publishing worker needs the driver.
+
+    parts = urlsplit(dsn)
+    if parts.scheme not in ("postgres", "postgresql") or not parts.hostname or not parts.username:
+        message = "Publish DSN must be a postgresql:// URL with a user and host."
+        raise ValueError(message)
+    context = ssl.create_default_context(cafile=ca_path)
+
+    def connect(timeout):
+        return pg8000.native.Connection(
+            unquote(parts.username),
+            host=parts.hostname,
+            port=parts.port or 5432,
+            database=parts.path.lstrip("/") or "postgres",
+            password=unquote(parts.password or ""),
+            ssl_context=context,
+            timeout=timeout,
+            application_name="stock-vision-collector",
+        )
+
+    return connect
+
+
+class Publisher:
+    """Write one snapshot per passing sweep; failures never fail the sweep."""
+
+    def __init__(self, connect, *, clock=monotonic, budget=BUDGET_SECONDS):
+        self._connect = connect
+        self._clock = clock
+        self._budget = budget
+
+    session = staticmethod(Session)
+
+    @classmethod
+    def from_env(cls) -> Publisher | None:
+        dsn = getenv(DSN_ENV)
+        if not dsn:
+            return None
+        return cls(connector(dsn, getenv(CA_ENV) or None))
+
+    def publish_sweep(self, bars, cutoff, fresh, session):
+        return self.publish(build_payload(bars, cutoff, fresh, session))
+
+    def publish(self, payload):
+        result = self._call(
+            "SELECT private_prices.publish_snapshot(CAST(:payload AS jsonb))",
+            payload=json.dumps(payload, allow_nan=False),
+        )
+        return {"publish": result.get("result", "failed"), "cutoff": payload["cutoff"]} | (
+            {"reason": result["reason"]} if "reason" in result else {}
+        )
+
+    def record_day(self, day, status):
+        if status not in DAY_STATUSES:
+            message = f"Unknown collector day status: {status}"
+            raise ValueError(message)
+        result = self._call(
+            "SELECT private_prices.record_collector_day(CAST(:day AS date), :status)",
+            day=day.isoformat(),
+            status=status,
+        )
+        return {"collector_day": status, "date": day.isoformat()} | (
+            {"reason": result["reason"]} if "reason" in result else {}
+        )
+
+    def _call(self, sql, **params: str):
+        import pg8000.exceptions  # noqa: PLC0415 -- Imported with the driver.
+
+        deadline = self._clock() + self._budget
+        reason = "timeout"
+        # A lost acknowledgment is safe to retry: the database treats a replay as a duplicate.
+        for _attempt in range(2):
+            remaining = deadline - self._clock()
+            if remaining <= 0:
+                break
+            connection = None
+            try:
+                connection = self._connect(remaining)
+                rows = connection.run(sql, **params)
+            except pg8000.exceptions.DatabaseError:
+                return {"reason": "rejected"}
+            except pg8000.exceptions.InterfaceError, OSError, TimeoutError:
+                reason = "connection"
+                continue
+            finally:
+                if connection is not None:
+                    with suppress(pg8000.exceptions.InterfaceError, OSError):
+                        connection.close()
+            value = rows[0][0] if rows else None
+            return {"result": value} if isinstance(value, str) else {}
+        return {"reason": reason}

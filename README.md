@@ -91,6 +91,17 @@ For the recurring collector and private S&P 500 screener milestones, see the
 serves the bundled sample data.
 The [collector runbook](tasks/provider-experiments.md#record-hosted-collector-evidence)
 records the first recurring session and its post-close billing.
+Passing `@sp500` sweeps can also be saved to an owner-only Supabase schema
+once its private setting exists; see
+[private storage](tasks/provider-experiments.md#publish-sp-500-sweeps-to-private-storage).
+The public demo never reads it. CI checks that schema against a disposable
+PostgreSQL server; locally, set `STOCK_VISION_TEST_DATABASE_URL` to an
+administrator URL for a throwaway server to run those tests, or they skip.
+The tests apply the migration as a non-superuser, as hosted Supabase does.
+`scripts/writer_password.py` makes the writer's password and SQL that holds
+only its SCRAM verifier, and the database refuses snapshots dated in the future.
+A slow or failing database delays a sweep by at most 15 seconds and never
+stops collection.
 Use the [offline S&P 500 preparation steps](tasks/provider-experiments.md#prepare-the-sp-500-trial-manifest)
 to build the dated ticker list for a separate trial. Choose a new output file
 on a local filesystem that supports hard links.
