@@ -9,6 +9,7 @@
 ## Plan and checklist
 
 - [ ] Ticked this PR's `tasks/` checklist items and fixed any plan or checklist lines it makes out of date.
+- [ ] Logged any hosted or non-PR step this PR relies on in the deployment history, or said "None".
 
 ## Hosted verification
 

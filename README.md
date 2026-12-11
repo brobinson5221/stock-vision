@@ -443,6 +443,19 @@ uv run --locked cz check --rev-range origin/main..HEAD
    before the fix and passes after it. Extend CI only where coverage is missing.
 4. Rerun the applicable checks and inspect Actions for the latest PR commit.
 
+## Keep plans and checklists current
+
+Plans and checklists live in [tasks/](tasks/), with long plans and their
+review history in `tasks/plans/`. A change that is not a PR still counts:
+hosted setup, a deploy, a collector switch, a branch cleanup, or an owner
+acceptance. After one, open a small docs-only PR that logs it in the
+[production deployment history](#production-deployment-history) and updates
+the matching checklist and plan, or add the edits to the next open PR for that
+task. The work is not finished until that PR is merged. A weekly audit (Mondays,
+9 AM ET) checks `tasks/` and the deployment history against merged PRs and
+opens a docs-only PR only when something is stale. [AGENTS.md](AGENTS.md#keeping-plans-and-checklists-current)
+has the full rule and the table of where each fact lives.
+
 ## Repository agent guidance
 
 Codex and Claude Code share one set of rules. [AGENTS.md](AGENTS.md) is the
