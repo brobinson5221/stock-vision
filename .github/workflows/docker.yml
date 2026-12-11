@@ -25,6 +25,8 @@ jobs:
           docker run --rm --network none --cpus 0.1 --memory 256m stock-vision-collector:test
           docker build -f Dockerfile.collector -t stock-vision-collector:ci .
           docker run --rm --network none --cpus 0.1 --memory 256m stock-vision-collector:ci
+          docker run --rm --network none --entrypoint /app/.venv/bin/python stock-vision-collector:ci \
+            -c 'import ssl, sys; sys.path.insert(0, "scripts"); import publish_snapshot, pg8000.native; ssl.create_default_context(cafile="/app/certs/supabase-root.crt")'
 
       - name: Verify the isolated storage probe image
         run: |

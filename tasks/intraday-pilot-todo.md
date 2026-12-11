@@ -255,6 +255,13 @@ Hostless and Vercel paths on the sample dataset.
   preserves the last valid snapshot across process restarts. Verify that
   screener requests make zero provider calls. Commit the storage and source
   changes with their fixture tests.
+  PR A adds the owner-only Supabase schema, the `@sp500` publish step, and
+  disposable-PostgreSQL tests for validation, idempotent retries, both lock
+  orders, pruning, and the anonymous, `aal1`, second-user, and owner reads.
+  Hosted setup and the synthetic access check follow the
+  [private storage runbook](provider-experiments.md#publish-sp-500-sweeps-to-private-storage).
+  The private page (PR B) must label prior-session prices from the open and
+  read the shared market calendar, per the [private screener plan](intraday-pilot-plan.md#private-screener).
 - [ ] Verify price timestamps, unavailable rows, and stale states in Chromium.
   Run pytest, frontend lint/build, Chromium, and runtime smoke checks. Compare
   a sample of completed bars with an independent feed and record gaps.

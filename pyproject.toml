@@ -16,6 +16,7 @@ build-backend = "uv_build"
 collector = [
     "httpx>=0.28",
     "keyring>=25.7 ; sys_platform == 'win32'",
+    "pg8000>=1.31",
     "publicdotcom-py==0.2.1",
     "tzdata>=2026.6",
 ]

@@ -686,3 +686,128 @@ def test_collector_failures_report_only_status(monkeypatch, stderr, expected):
     assert module["sweep"](Path("symbols.txt"), OPEN, OPEN + INTERVAL, OPEN, set()) == {
         "status": expected,
     }
+
+
+def test_session_publishes_only_passing_sweeps_and_never_logs_bars():
+    current = OPEN
+    pending = iter(["passed", "slow", "low_coverage", "passed"])
+    reports = []
+    published = []
+
+    def advance(seconds):
+        nonlocal current
+        current += timedelta(seconds=seconds)
+
+    def collect(started, _deadline):
+        outcome = next(pending)
+        advance(370 if outcome == "slow" else 160)
+        report = {"status": "passed" if outcome == "slow" else outcome}
+        if report["status"] == "passed":
+            report["_bars"] = {"AAPL": {"bar_start": started.isoformat(), "close": 1.0}}
+        return report
+
+    module["run_session"](
+        OPEN,
+        OPEN + 6 * INTERVAL,
+        collect,
+        reports.append,
+        clock=lambda: current,
+        wait=advance,
+        after=lambda report, bars: published.append((report["scheduled"], bars)),
+    )
+
+    assert [slot for slot, _ in published] == [OPEN + INTERVAL, OPEN + 5 * INTERVAL]
+    assert all("_bars" not in report for report in reports)
+    assert [report["status"] for report in reports[:-1]] == [
+        "passed",
+        "timeout",
+        "missed",
+        "low_coverage",
+        "passed",
+    ]
+
+
+def test_only_the_sp500_list_loads_the_publisher(monkeypatch):
+    monkeypatch.setenv("STOCK_VISION_PUBLISH_DSN", "postgresql://writer@db.invalid/postgres")
+    assert module["load_publisher"]("@pilot") is None
+    monkeypatch.delenv("STOCK_VISION_PUBLISH_DSN")
+    assert module["load_publisher"]("@sp500") is None
+
+
+class RecordingPublisher:
+    def __init__(self):
+        self.days = []
+        self.sweeps = []
+
+    def record_day(self, day, status):
+        self.days.append((day.isoformat(), status))
+        return {"collector_day": status, "date": day.isoformat()}
+
+    @staticmethod
+    def session(opened, closed, universe_sha256) -> tuple:
+        return (opened, closed, universe_sha256)
+
+    def publish_sweep(self, bars, cutoff, fresh, session):
+        self.sweeps.append((bars, cutoff, fresh, session))
+        return {"publish": "published", "cutoff": cutoff}
+
+
+@pytest.mark.usefixtures("sp500_lists")
+def test_recurring_sp500_records_each_day_and_hands_over_the_publisher(monkeypatch, capsys):
+    monkeypatch.setattr("sys.argv", ["public_session.py", "--recurring", "@sp500"])
+    namespace = module["main"].__globals__
+    publisher = RecordingPublisher()
+    current = datetime.fromisoformat("2026-12-17T14:40:00+00:00")  # Late restart on Thursday.
+    days = iter(["2026-12-18", "2029-01-01"])
+    received = []
+
+    def advance(_seconds):
+        nonlocal current
+        current = datetime.fromisoformat(f"{next(days)}T13:00:00+00:00")
+
+    def collect_session(_path, _manifest, opened, _closed, *, single_sweep, publisher):
+        assert not single_sweep
+        received.append((opened.date().isoformat(), publisher))
+
+    monkeypatch.setitem(namespace, "load_publisher", lambda _selector: publisher)
+    monkeypatch.setitem(namespace, "now", lambda: current)
+    monkeypatch.setitem(namespace, "sleep", advance)
+    monkeypatch.setitem(namespace, "run_pilot", collect_session)
+
+    assert module["main"]() == 1
+    assert received == [("2026-12-18", publisher)]
+    assert publisher.days == [("2026-12-17", "start_window_missed"), ("2026-12-18", "collecting")]
+    capsys.readouterr()
+
+
+def test_pilot_publishes_each_passing_sweep_with_its_session(monkeypatch, capsys, tmp_path):
+    namespace = module["main"].__globals__
+    manifest = b"AAPL\r\nMSFT\r\n"
+    path = tmp_path / "symbols.txt"
+    path.write_bytes(manifest)
+    publisher = RecordingPublisher()
+    closed = OPEN + timedelta(hours=6, minutes=30)
+    bars = {"AAPL": None, "MSFT": None}
+
+    def run_session(_opened, _closed, _collect, emit, *, after):
+        after({"cutoff": OPEN + INTERVAL, "fresh": 0}, bars)
+        emit({"passed": True})
+        return True
+
+    monkeypatch.setitem(namespace, "run_session", run_session)
+
+    status = module["run_pilot"](
+        path,
+        manifest,
+        OPEN,
+        closed,
+        single_sweep=False,
+        publisher=publisher,
+    )
+
+    assert status == 0
+    assert publisher.sweeps == [
+        (bars, OPEN + INTERVAL, 0, (OPEN, closed, sha256(manifest).hexdigest())),
+    ]
+    records = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert records[1] == {"publish": "published", "cutoff": (OPEN + INTERVAL).isoformat()}

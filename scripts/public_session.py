@@ -42,6 +42,7 @@ SP500_SOURCE_DATE = "2026-12-07"
 SP500_SIZE = 503
 SP500_SHA256 = "881b86cad7a1d67a7372c5203ae7fb937f3223b30db0f20f007a48e7750f68b7"
 SP500_CHANGES_ENV = "STOCK_VISION_SP500_CHANGES"
+PUBLISH_DSN_ENV = "STOCK_VISION_PUBLISH_DSN"
 # Checksum of the whole list from each announced index change's effective session on.
 # Add a pin here and the change to the private setting together for each S&P DJI notice.
 SP500_CHANGE_PINS = {
@@ -248,15 +249,20 @@ def sweep(manifest_path, started, deadline, opened, expected_symbols):
         return {"status": "timeout"}
     if result.stdout:
         try:
-            return measure(json.loads(result.stdout), started, now(), opened, expected_symbols)
+            payload = json.loads(result.stdout)
+            report = measure(payload, started, now(), opened, expected_symbols)
         except KeyError, TypeError, ValueError:
             return {"status": "invalid_response"}
+        if report["status"] == "passed":
+            # Kept in memory for the private publisher; never written to the log.
+            report["_bars"] = payload["bars"]
+        return report
     if result.stderr.strip() == "Public returned HTTP 429.":
         return {"status": "throttled"}
     return {"status": "collector_error"}
 
 
-def run_session(opened, closed, collect, emit, *, clock=now, wait=sleep):  # noqa: PLR0913 -- Inject time for offline scheduling tests.
+def run_session(opened, closed, collect, emit, *, clock=now, wait=sleep, after=None):  # noqa: PLR0913 -- Inject time for offline scheduling tests.
     scheduled = opened + INTERVAL
     counts = Counter()
     consecutive_throttles = 0
@@ -284,8 +290,11 @@ def run_session(opened, closed, collect, emit, *, clock=now, wait=sleep):  # noq
                 consecutive_throttles + 1 if report["status"] == "throttled" else 0
             )
             sustained_throttling = consecutive_throttles >= THROTTLE_LIMIT
+        bars = report.pop("_bars", None)
         counts[report["status"]] += 1
         emit(report)
+        if after is not None and bars is not None and report["status"] == "passed":
+            after(report, bars)
         scheduled += INTERVAL
     total = counts.total()
     passed = counts["passed"] * 100 >= MIN_PASS_PERCENT * total and not sustained_throttling
@@ -311,7 +320,12 @@ def market_session(day, eastern):
     )
 
 
-def run_market_days(path, manifest, selector="@pilot"):
+def record_day(publisher, day, status):
+    if publisher is not None:
+        emit(publisher.record_day(day, status))
+
+
+def run_market_days(path, manifest, selector="@pilot", publisher=None):
     eastern = ZoneInfo("America/New_York")
     while True:
         current = now()
@@ -324,26 +338,43 @@ def run_market_days(path, manifest, selector="@pilot"):
             emit({"date": day.isoformat(), "status": "market_closed"})
         elif current >= session[0] + INTERVAL:
             emit({"date": day.isoformat(), "status": "start_window_missed"})
+            record_day(publisher, day, "start_window_missed")
         elif selector == "@sp500" and (manifest := load_pilot_manifest(selector, day)) is None:
             # Announced changes take effect by date; never sweep a list that misses its pin.
             emit({"date": day.isoformat(), "status": "universe_invalid"})
+            record_day(publisher, day, "universe_invalid")
         else:
             path.write_bytes(manifest)
-            run_pilot(path, manifest, *session, single_sweep=False)
+            record_day(publisher, day, "collecting")
+            # Only the pinned S&P 500 list reaches the private screener.
+            extra = {"publisher": publisher} if publisher is not None else {}
+            run_pilot(path, manifest, *session, single_sweep=False, **extra)
 
         next_day = datetime.combine(day + timedelta(days=1), time(), eastern).astimezone(UTC)
         while (delay := (next_day - now()).total_seconds()) > 0:
             sleep(min(delay, 60))
 
 
+def load_publisher(selector):
+    """Publish only the pinned S&P 500 list, and only when the private setting exists."""
+    if selector != "@sp500" or not getenv(PUBLISH_DSN_ENV):
+        return None
+    from publish_snapshot import Publisher  # noqa: PLC0415 -- Optional private dependency.
+
+    return Publisher.from_env()
+
+
 def run_recurring(selector="@pilot"):
     manifest = load_pilot_manifest(selector)
     if manifest is None:
         return 1
+    publisher = load_publisher(selector)
     with TemporaryDirectory() as directory:
         path = Path(directory) / "symbols.txt"
         path.write_bytes(manifest)
-        return run_market_days(path, manifest, selector)
+        if publisher is None:
+            return run_market_days(path, manifest, selector)
+        return run_market_days(path, manifest, selector, publisher)
 
 
 def parse_args():
@@ -469,9 +500,10 @@ def run_live(parser, args):
     return run_pilot(path, manifest, opened, closed, single_sweep=args.single_sweep)
 
 
-def run_pilot(path, manifest, opened, closed, *, single_sweep):
+def run_pilot(path, manifest, opened, closed, *, single_sweep, publisher=None):  # noqa: PLR0913 -- Session boundaries plus the optional private publisher.
     expected_symbols = {symbol.strip().upper() for symbol in manifest.decode().splitlines()}
-    emit({"open": opened, "close": closed, "universe_sha256": sha256(manifest).hexdigest()})
+    universe_sha256 = sha256(manifest).hexdigest()
+    emit({"open": opened, "close": closed, "universe_sha256": universe_sha256})
     if single_sweep:
         started = now()
         cutoff = started.replace(second=0, microsecond=0)
@@ -491,6 +523,7 @@ def run_pilot(path, manifest, opened, closed, *, single_sweep):
             emit({"status": "missed", "cutoff": cutoff})
             return 1
         report = sweep(path, started, deadline, opened, expected_symbols)
+        report.pop("_bars", None)
         finished = now()
         if finished > deadline and report["status"] == "passed":
             report["status"] = "timeout"
@@ -503,12 +536,23 @@ def run_pilot(path, manifest, opened, closed, *, single_sweep):
             },
         )
         return int(report["status"] != "passed")
+    extra = {}
+    if publisher is not None:
+        session = publisher.session(opened, closed, universe_sha256)
+
+        def publish(report, bars):
+            emit(
+                publisher.publish_sweep(bars, report["cutoff"], report["fresh"], session),
+            )
+
+        extra["after"] = publish
     return int(
         not run_session(
             opened,
             closed,
             lambda started, deadline: sweep(path, started, deadline, opened, expected_symbols),
             emit,
+            **extra,
         ),
     )
 
