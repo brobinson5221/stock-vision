@@ -331,6 +331,23 @@ keeps its verified configuration. Follow the
   the coverage calculation for both sizes. If the deadline fails, evaluate
   a slower cadence or a different data source before changing price semantics.
 
+## Task 10 — First private screens
+
+**Claimed by:** Claude Code on `claude/feat/private-watchlist-screen`
+
+Owner-approved order (December 11): watchlist first. The draft proposal is
+`tasks/private-screens-proposal.md` (PR 91). Screens that need earlier sweeps
+(movers, change since the last close) wait for a read-only view and for real
+sessions to confirm the stored data.
+
+- [ ] Watchlist screen: add and remove tickers from the table, a toggle between
+  all stocks and the watchlist, saved in the browser, with unit and Chromium
+  tests. No schema, collector, Hostless, or Vercel change.
+- [ ] Sector price bands as saved filter presets.
+- [ ] Owner-only view of the first and previous sessions' sweeps, then today's
+  movers and change since the last close. Pending real data after the
+  December 11 close and a second collected session.
+
 ## PR checkpoints
 
 Branch each PR from freshly fetched `origin/main`. The recurring evidence,
