@@ -280,3 +280,56 @@ test("has no serious accessibility problems on a wide or a narrow screen", async
   await expect(page.getByRole("status")).toHaveText("Showing 1–1 of 1 stock.");
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
 });
+
+test("mocks up the movers and last-close screens with sample comparison prices", async ({ page }) => {
+  await page.goto("/");
+  const minimumCap = page.getByRole("group", { name: "Market cap (USD)" }).getByLabel("Minimum");
+  await minimumCap.fill("1"); // Must not stay applied once its filter is hidden.
+  const rows = page.getByRole("table").getByRole("row");
+  const change = page.getByRole("columnheader", { name: "Change (%)" });
+
+  for (const [view, baseline] of [
+    ["Today’s movers", "First price today (USD)"],
+    ["Since last close", "Previous session’s last price (USD)"],
+  ]) {
+    await page.getByRole("button", { name: view }).click();
+    await expect(page.getByRole("columnheader", { name: baseline })).toBeVisible();
+    await expect(page.getByText("made-up sample values", { exact: false })).toBeVisible();
+    await expect(change).toHaveAttribute("aria-sort", "descending");
+    await expect(page.getByRole("group", { name: "Market cap (USD)" })).toHaveCount(0);
+    await expect(rows.nth(1)).toContainText("+");
+    await change.getByRole("button").click();
+    await expect(change).toHaveAttribute("aria-sort", "ascending");
+    await expect(rows.nth(1)).toContainText("-");
+    expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  }
+
+  // A narrow phone shows the change without scrolling sideways.
+  await page.setViewportSize({ width: 320, height: 720 });
+  const box = await change.boundingBox();
+  expect(box!.x + box!.width).toBeLessThanOrEqual(320);
+
+  // Watching a stock on a change screen doesn't reload it.
+  let requests = 0;
+  page.on("request", (request) => { if (request.url().includes("/api/stocks")) requests++; });
+  await page.getByRole("button", { name: /^Watch / }).first().click();
+  await expect(page.getByRole("button", { name: /^Remove / })).toHaveCount(1);
+  expect(requests).toBe(0);
+
+  // The old screen's rows never show under the new screen's headings while it loads.
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route(/\/api\/stocks\?/, async (route) => { await held; await route.continue(); }, { times: 1 });
+  await page.getByRole("button", { name: "Today’s movers" }).click();
+  await expect(page.getByRole("status")).toHaveText("Loading stocks…");
+  await expect(page.getByRole("table")).toHaveCount(0);
+  release();
+  await expect(change).toBeVisible();
+
+  // Leaving a change screen drops the sort the API doesn't have.
+  await page.getByRole("button", { name: "All stocks" }).click();
+  await expect(page.getByRole("columnheader", { name: "Symbol" })).toHaveAttribute("aria-sort", "ascending");
+  await expect(page.getByRole("columnheader", { name: "P/E ratio" })).toBeVisible();
+  await expect(minimumCap).toHaveValue("");
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});

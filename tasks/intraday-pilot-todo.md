@@ -370,6 +370,9 @@ sessions to confirm the stored data.
 - [x] Watchlist screen: add and remove tickers from the table, a toggle between
   all stocks and the watchlist, saved in the browser, with unit and Chromium
   tests. No schema, collector, Hostless, or Vercel change.
+- [x] Owner approved the movers and last-close mockups on December 12 (public
+  sample build, made-up comparison prices).
+- [ ] Restyle the screens later; the owner said the plain look is fine for now.
 - [ ] Owner-only view of the first and previous sessions' sweeps, then today's
   movers and change since the last close. Pending real data after the
   December 11 close and a second collected session.

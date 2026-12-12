@@ -88,6 +88,8 @@ tbody th { position: sticky; inset-inline-start: 0; background: var(--surface); 
 .numeric { text-align: end; font-variant-numeric: tabular-nums; }
 [role="alert"] { border-inline-start: 0.25rem solid var(--border); padding-inline-start: 0.75rem; }
 .bar-time { display: block; font-size: 0.8125rem; color: #475569; }
+.gain { color: #1a7f37; font-weight: 600; }
+.loss { color: #b42318; font-weight: 600; }
 .older-bar { color: #92400e; font-weight: 600; }
 .watchlist-bar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-block-end: 1rem; }
 .watchlist-bar p { flex-basis: 100%; margin: 0; }

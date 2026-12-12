@@ -180,6 +180,12 @@ must match `stocks/service.py`: change both and the shared cases in
 the [private page runbook](tasks/provider-experiments.md#deploy-the-private-screener-page).
 The hosted private page is the Vercel Hobby project `stock-vision-private-site`;
 record each change to it in the deployment history.
+`features/screener/sampleChange.ts` makes up comparison prices for the movers
+and last-close mockups; only `PublicScreener.tsx` may import it. Real versions
+need an owner-only view of stored sweeps. The owner approved the look on
+December 12 and wants to restyle the screens later. A view switch clears the table while
+it loads, so rows never show under another view's headings. Those views hide
+and drop the market cap and P/E ranges, so no hidden filter applies.
 The [first screens proposal](tasks/private-screens-proposal.md) lists three
 screens. The owner chose the watchlist first; build each other screen only
 after he approves it.
