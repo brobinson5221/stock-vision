@@ -245,6 +245,9 @@ Follow the [CLI preview steps](tasks/provider-experiments.md#preview-hosted-supa
 when comparing hosted migration history. A local preview verifies migration
 selection. Check hosted CLI access separately and remove any temporary preview
 login after the check. Keep link state and credentials local.
+On the owner's PC, run the Supabase CLI as `npx supabase@3.6.0`, use
+`db query --read-only` for hosted reads, and treat `migration list --remote`
+and `db push` as hosted writes. The Vercel CLI is installed globally.
 Only passing `@sp500` sweeps publish, only through
 `private_prices.publish_snapshot`, and only when `STOCK_VISION_PUBLISH_DSN`
 is set. Change the schema in a new file under `supabase/migrations/` and

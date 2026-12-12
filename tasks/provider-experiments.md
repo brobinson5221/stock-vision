@@ -240,13 +240,27 @@ supabase migration list --remote
 supabase db push --remote --dry-run --skip-vault
 ```
 
+On the owner's Windows PC the CLI is not installed: run these commands as
+`npx supabase@3.6.0`. The CLI login is done. To read the hosted database
+without linking the checkout or creating a login role, use:
+
+```sh
+npx supabase@3.6.0 db query --remote=<project-ref> --read-only "select version, name from supabase_migrations.schema_migrations order by version"
+```
+
+`migration list --remote` and `db push` without a database password create a
+temporary `postgres` login role on the hosted project, which is a hosted write.
+
+On December 12 the hosted ledger did not list
+`20261211120000_writer_hardening.sql`, which was applied in the SQL editor.
+Don't run `db push` until the owner has approved recording it in the ledger.
+
 The hosted ledger includes two December 9 synthetic probe migrations whose
 versions are absent from the checkout. Reconcile those files in a private
 working directory before using the deployment preview. Preserve both hosted
 entries and exclude probe-only SQL from repository migrations. The hosted
 ledger already records the base private-price schema. Proceed with a CLI
-deployment only after a preview lists `20261211120000_writer_hardening.sql`
-as the sole pending migration.
+deployment only after a preview lists exactly the migrations you mean to apply.
 
 If the hosted CLI stalls at `Initialising login role...`, migration selection
 can still be checked using a disposable PostgreSQL database. Copy the hosted
