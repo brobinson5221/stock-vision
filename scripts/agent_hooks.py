@@ -163,6 +163,8 @@ LAUNCHERS = frozenset(
     },
 )
 SEPARATORS = "();<>|&\n"
+# `"$(...)"` still runs, although the quotes make it one word.
+SUBSTITUTION = re.compile(r"\$\(([^()]*)\)")
 # Group 1 keeps a quoted string; a `#` comment outside one is dropped.
 QUOTED_OR_COMMENT = re.compile(r"""("[^"]*"|'[^']*')|(?<![^\s;&|()])#[^\n]*""")
 LOOPBACK = frozenset({"localhost", "127.0.0.1", "::1"})
@@ -170,7 +172,7 @@ LOOPBACK = frozenset({"localhost", "127.0.0.1", "::1"})
 
 def shell_commands(text: str) -> list[list[str]]:
     """Split a Bash or PowerShell line into commands; quoted text stays one word."""
-    text = QUOTED_HEREDOC.sub(r"\1", text)
+    text = QUOTED_HEREDOC.sub(r"\1", text.replace("\r\n", "\n"))
     text = QUOTED_OR_COMMENT.sub(lambda match: match[1] or "", text)
     text = text.replace("\\\n", " ").replace("`\n", " ")
     lexer = shlex.shlex(text, posix=True, punctuation_chars=SEPARATORS)
@@ -189,6 +191,8 @@ def shell_commands(text: str) -> list[list[str]]:
             words = []
         else:
             words.append(token)
+            for inner in SUBSTITUTION.findall(token):
+                commands += shell_commands(inner)
     return commands
 
 
@@ -240,7 +244,7 @@ def vercel_write(args: list[str]) -> str | None:
     words = {
         arg
         for previous, arg in itertools.pairwise(["", *args])
-        if not arg.startswith("-") and previous != "--cwd"
+        if not arg.startswith("-") and previous not in {"--cwd", "--scope"}
     }
     if words & {"promote", "rollback"}:
         return None if "status" in words else "promote or rollback"

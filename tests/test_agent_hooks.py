@@ -163,6 +163,9 @@ HOSTED_WRITES = (
     "vercel deploy build --prod",
     "cat > notes.md <<'EOF'\nnotes\nEOF\nsupabase db push",
     "vercel --prod # see --help",
+    'out="$(supabase migration list --remote)"',
+    "supabase db query `\r\n  --remote=abc 'delete from t'",
+    "vercel --scope dev --prod",
     'gh issue comment 1 -b "# title"; vercel --prod',
 )
 ALLOWED_COMMANDS = (
