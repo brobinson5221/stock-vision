@@ -29,16 +29,19 @@ export default function PublicScreener() {
   const { watchlist, view, toolbar, rowAction } = useWatchlist(undefined, CHANGE_SCREENS);
   const changeScreen = CHANGE_SCREENS.find((screen) => screen.id === view);
 
+  // Only the watchlist view depends on the saved tickers; a Watch press must not reload the others.
+  const onlyWatched = view === "watchlist" ? watchlist : undefined;
+
   const fetchPage = useCallback<FetchPage>(async (signal, query) => {
     if (view === "all") return fetchStocks(signal, query);
     // The API can't sort by change, so ask it for symbol order and sort here.
     const { rows, ...meta } = await fetchEveryRow(signal, { ...query, sortBy: "symbol", sortDir: "asc" });
-    const watched = new Set(watchlist);
+    const watched = new Set(onlyWatched);
     const page = browseRows(changeScreen ? withSampleChange(rows, changeScreen.id)
       : rows.filter((row) => watched.has(row.symbol)), query);
     // Keep the sector list of the whole sample so the filter doesn't shrink to the watched stocks.
     return { ...meta, ...page, sectors: meta.sectors, limit: query.limit, offset: query.offset };
-  }, [view, watchlist, changeScreen]);
+  }, [view, onlyWatched, changeScreen]);
 
   return <Screener fetchPage={fetchPage} toolbar={toolbar} rowAction={rowAction} resetKey={view}
     baselineLabel={changeScreen?.baselineLabel} defaultSort={changeScreen && BIGGEST_FIRST} />;

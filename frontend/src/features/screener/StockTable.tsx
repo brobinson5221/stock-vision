@@ -36,12 +36,13 @@ const columns = [
   { key: "pe_ratio", label: "P/E ratio", numeric: true },
 ] as const;
 
-// The change screens drop market cap and P/E, and put the change next to the company so a phone shows it.
+// The change screens drop market cap and P/E, and put the change next to the symbol so a phone shows it.
 const changeColumns = (baselineLabel: string) => {
   const [symbol, name, sector, price] = columns;
   return [
-    symbol, name,
+    symbol,
     { key: "change_pct", label: "Change (%)", numeric: true },
+    name,
     price,
     { key: "baseline_price", label: baselineLabel, numeric: true },
     sector,
@@ -92,13 +93,14 @@ export default function StockTable({ stocks, sort, busy, onSort, rowAction, base
           {stocks.map((stock) => (
             <tr key={stock.symbol}>
               <th scope="row">{stock.symbol}</th>
-              <td>{stock.name}</td>
               {baselineLabel ? <>
                 <ChangeCell change={stock.change_pct} />
+                <td>{stock.name}</td>
                 <PriceCell stock={stock} />
                 <td className="numeric">{stock.baseline_price == null ? "No price" : usd.format(stock.baseline_price)}</td>
                 <td>{stock.sector}</td>
               </> : <>
+                <td>{stock.name}</td>
                 <td>{stock.sector}</td>
                 <PriceCell stock={stock} />
                 <td className="numeric">{stock.market_cap === null ? "Unavailable" : usd.format(stock.market_cap)}</td>

@@ -304,6 +304,18 @@ test("mocks up the movers and last-close screens with sample comparison prices",
     expect(await seriousAccessibilityProblems(page)).toEqual([]);
   }
 
+  // A narrow phone shows the change without scrolling sideways.
+  await page.setViewportSize({ width: 320, height: 720 });
+  const box = await change.boundingBox();
+  expect(box!.x + box!.width).toBeLessThanOrEqual(320);
+
+  // Watching a stock on a change screen doesn't reload it.
+  let requests = 0;
+  page.on("request", (request) => { if (request.url().includes("/api/stocks")) requests++; });
+  await page.getByRole("button", { name: /^Watch / }).first().click();
+  await expect(page.getByRole("button", { name: /^Remove / })).toHaveCount(1);
+  expect(requests).toBe(0);
+
   // The old screen's rows never show under the new screen's headings while it loads.
   let release = () => {};
   const held = new Promise<void>((resolve) => { release = resolve; });
