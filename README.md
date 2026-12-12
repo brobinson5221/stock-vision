@@ -112,6 +112,10 @@ The writer role holds at most five connections, its sessions default to a
 10-second statement timeout, and rejected rows never name a ticker in the
 error text; a project set up earlier applies the second migration once, as
 the runbook's step 1 says.
+On the hosted project the writer can reach only the `public` and
+`private_prices` schemas and run only the two publish functions; the built-in
+`pg_advisory_lock` family stays open to every role, so rotate the writer
+password if it leaks.
 A slow or failing database delays a sweep by at most 15 seconds and never
 stops collection.
 Use the [offline S&P 500 preparation steps](tasks/provider-experiments.md#prepare-the-sp-500-trial-manifest)
