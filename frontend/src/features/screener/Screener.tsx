@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { fetchStocks, StockRangeError, type StockPage, type StockQuery } from "./api";
+import { useEffect, useState, type ReactNode } from "react";
+import { fetchStocks, StockRangeError, type StockPage, type StockQuery, type StockSort } from "./api";
 import type { ScreenerRow } from "./browse";
 import RangeFilters from "./RangeFilters";
 import StockTable, { type RowAction } from "./StockTable";
@@ -19,7 +19,7 @@ type State =
 
 const snapshotTime = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
 
-export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload, toolbar, rowAction, resetKey }: {
+export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload, toolbar, rowAction, resetKey, baselineLabel, defaultSort }: {
   /** Loads one page; the public screener calls /api/stocks. */
   fetchPage?: FetchPage;
   /** Replaces the default data source line. */
@@ -32,6 +32,10 @@ export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload
   rowAction?: RowAction;
   /** Goes back to the first page when this changes, keeping the search, filters, and sort. */
   resetKey?: string;
+  /** Turns the table into a change screen; see StockTable. */
+  baselineLabel?: string;
+  /** Sort applied when resetKey changes to a change screen. */
+  defaultSort?: StockSort;
 }) {
   const [attempt, setAttempt] = useState(0);
   const [query, setQuery] = useState<StockQuery>({
@@ -45,12 +49,15 @@ export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload
     ? `${displayedPage.offset + 1}–${displayedPage.offset + displayedPage.items.length}`
     : "0–0";
 
-  const lastResetKey = useRef(resetKey);
-  useEffect(() => {
-    if (lastResetKey.current === resetKey) return;
-    lastResetKey.current = resetKey;
-    setQuery((current) => current.offset === 0 ? current : { ...current, offset: 0 });
-  }, [resetKey]);
+  // Adjusted while rendering, so no request ever goes out with the previous view's sort.
+  const [lastResetKey, setLastResetKey] = useState(resetKey);
+  if (lastResetKey !== resetKey) {
+    setLastResetKey(resetKey);
+    // The API can't sort by change, so leaving a change screen returns to symbol order.
+    const changeSort = query.sortBy === "change_pct" || query.sortBy === "baseline_price";
+    const sort = defaultSort ?? (changeSort ? { sortBy: "symbol", sortDir: "asc" } as const : undefined);
+    if (sort || query.offset !== 0) setQuery({ ...query, ...sort, offset: 0 });
+  }
 
   function changeQuery(next: StockQuery, page?: ScreenerPage) {
     setState({ status: "loading", page });
@@ -137,6 +144,7 @@ export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload
         </>}
       {displayedPage && displayedPage.items.length > 0 && (
         <StockTable stocks={displayedPage.items} sort={query} busy={state.status === "loading"} rowAction={rowAction}
+          baselineLabel={baselineLabel}
           onSort={(sortBy) => changeQuery({
             ...query,
             offset: 0,

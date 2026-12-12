@@ -102,6 +102,8 @@ does, after the owner signs in with a password and a TOTP code. The page keeps a
 watchlist of up to 200 tickers in the browser only; use Watch on a row, then "My watchlist" (switching views returns to page one).
 The public demo has the same watchlist over its fictional sample, also in the browser only; its build never includes
 Supabase, sign-in, or private-only text (`check:public-bundle` enforces this).
+The public demo also has "Today's movers" and "Since last close" mockups for the owner to approve. Their
+comparison prices are made up in the browser; the private page does not have them yet.
 Its other saved screens are a [draft proposal](tasks/private-screens-proposal.md). CI checks that schema against a disposable
 PostgreSQL 17 server whose image is pinned by digest; locally, set `STOCK_VISION_TEST_DATABASE_URL` to an
 administrator URL for a throwaway server to run those tests, or they skip.

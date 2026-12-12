@@ -4,7 +4,12 @@ import {
   addToWatchlist, browserStorage, readWatchlist, removeFromWatchlist, saveWatchlist, WATCHLIST_KEY, WATCHLIST_LIMIT,
 } from "./watchlist";
 
-export type WatchView = "all" | "watchlist";
+/** An extra view button with a line explaining it, such as a sample change screen. */
+export interface ExtraView {
+  id: string;
+  label: string;
+  note: string;
+}
 
 /**
  * Watchlist state and controls shared by the public and private screeners.
@@ -12,9 +17,9 @@ export type WatchView = "all" | "watchlist";
  * `known` lists the tickers the page can show; the count counts only those. Without it, the count is
  * the saved list's length.
  */
-export function useWatchlist(known?: readonly string[]) {
+export function useWatchlist(known?: readonly string[], extraViews: readonly ExtraView[] = []) {
   const [watchlist, setWatchlist] = useState(() => readWatchlist(browserStorage()));
-  const [view, setView] = useState<WatchView>("all");
+  const [view, setView] = useState("all");
   const [saveFailed, setSaveFailed] = useState(false);
 
   // Other tabs' changes arrive as storage events.
@@ -42,6 +47,12 @@ export function useWatchlist(known?: readonly string[]) {
       <button type="button" aria-pressed={view === "watchlist"} onClick={() => setView("watchlist")}>
         My watchlist ({shown})
       </button>
+      {extraViews.map(({ id, label }) => (
+        <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)}>
+          {label}
+        </button>
+      ))}
+      {extraViews.map(({ id, note }) => view === id && <p key={id}>{note}</p>)}
       {view === "watchlist" && shown === 0 && (
         <p role="status">Your watchlist is empty. Choose All stocks and press Watch on a row to add it.</p>
       )}

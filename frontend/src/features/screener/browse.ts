@@ -9,6 +9,9 @@ export interface ScreenerRow extends Omit<Stock, "price"> {
   price: number | null;
   bar_end?: string | null;
   older_bar?: boolean;
+  /** Set only by the sample change screens. */
+  baseline_price?: number | null;
+  change_pct?: number | null;
 }
 
 export interface BrowseResult<Row extends ScreenerRow> {
@@ -67,8 +70,8 @@ export function browseRows<Row extends ScreenerRow>(rows: readonly Row[], query:
     const direction = query.sortDir === "desc" ? -1 : 1;
     // Array sort is stable, so equal values keep ascending symbol order, as in Python.
     matches.sort((a, b) => {
-      const left = a[query.sortBy];
-      const right = b[query.sortBy];
+      const left = a[query.sortBy] ?? null;
+      const right = b[query.sortBy] ?? null;
       if (left === null || right === null) return left === right ? 0 : left === null ? 1 : -1;
       return direction * compare(left, right);
     });

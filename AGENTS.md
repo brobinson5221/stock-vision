@@ -180,6 +180,9 @@ must match `stocks/service.py`: change both and the shared cases in
 the [private page runbook](tasks/provider-experiments.md#deploy-the-private-screener-page).
 The hosted private page is the Vercel Hobby project `stock-vision-private-site`;
 record each change to it in the deployment history.
+`features/screener/sampleChange.ts` makes up comparison prices for the movers
+and last-close mockups; only `PublicScreener.tsx` may import it. Real versions
+need an owner-only view of stored sweeps.
 The [first screens proposal](tasks/private-screens-proposal.md) lists three
 screens. The owner chose the watchlist first; build each other screen only
 after he approves it.

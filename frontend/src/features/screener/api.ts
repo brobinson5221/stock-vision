@@ -28,7 +28,7 @@ export type RangeMetric = "price" | "market_cap" | "pe_ratio";
 export type RangeBound = `${"min" | "max"}_${RangeMetric}`;
 
 export interface StockSort {
-  sortBy: keyof Stock;
+  sortBy: keyof Stock | "baseline_price" | "change_pct";
   sortDir: "asc" | "desc";
 }
 
