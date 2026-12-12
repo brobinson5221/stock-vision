@@ -313,7 +313,7 @@ Hostless and Vercel paths on the sample dataset.
   A dedicated read-only login also failed to connect through the pooler from
   the local machine and was removed. See the
   [deployment history](../README.md#production-deployment-history).
-- [ ] Audit functions that PUBLIC can execute in other schemas (PR A
+- [x] Audit functions that PUBLIC can execute in other schemas (PR A
   follow-up N3). Checked on December 12 with read-only queries: the writer can
   use only the `public` and `private_prices` schemas, `public` holds no
   functions, and in `private_prices` it can run only `publish_snapshot` and
@@ -321,10 +321,10 @@ Hostless and Vercel paths on the sample dataset.
   `extensions`, `vault`, `realtime`, `graphql`) are closed to it. What remains
   is the built-in `pg_advisory_lock` family in `pg_catalog`: the hosted
   `postgres` login is not a superuser, so it cannot revoke PUBLIC's access.
-  Waiting for the owner to accept that risk, then tick this item: a leaked writer password could hold the publish
-  lock (sweeps still run, publishes fail) and the writer's own session can
-  lower its `statement_timeout`. Rotate the writer password with
-  `scripts/writer_password.py` if it leaks.
+  The owner accepted that risk on December 12: a leaked writer password could
+  hold the publish lock (sweeps still run, publishes fail) and the writer's own
+  session can lower its `statement_timeout`. Mitigation: rotate the writer
+  password with `scripts/writer_password.py` if it leaks.
   Bump the pinned CI PostgreSQL digest by hand when 17-alpine gets a fix.
 - [ ] Verify price timestamps, unavailable rows, and stale states in Chromium.
   PR B's Playwright suite checks these against a mocked Supabase project;
@@ -359,8 +359,6 @@ keeps its verified configuration. Follow the
   a slower cadence or a different data source before changing price semantics.
 
 ## Task 10 — First private screens
-
-**Claimed by:** Claude Code on `claude/feat/private-watchlist-screen`
 
 Owner-approved order (December 11): watchlist first; sector price bands were cut. The draft proposal is
 [the private screens proposal](private-screens-proposal.md). Screens that need earlier sweeps

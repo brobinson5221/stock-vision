@@ -114,8 +114,8 @@ error text; a project set up earlier applies the second migration once, as
 the runbook's step 1 says.
 On the hosted project the writer can reach only the `public` and
 `private_prices` schemas and run only the two publish functions; the built-in
-`pg_advisory_lock` family stays open to every role, so rotate the writer
-password if it leaks.
+`pg_advisory_lock` family stays open to every role, a risk the owner accepted
+on December 12, so rotate the writer password if it leaks.
 A slow or failing database delays a sweep by at most 15 seconds and never
 stops collection.
 Use the [offline S&P 500 preparation steps](tasks/provider-experiments.md#prepare-the-sp-500-trial-manifest)
@@ -179,6 +179,7 @@ record each applied migration file and the runbook check that followed it.
 | 2026-12-11 | Supabase migration (private storage) | [`20261211120000_writer_hardening.sql`](supabase/migrations/20261211120000_writer_hardening.sql) from PR 89, applied in the SQL editor at about 4:39 PM ET | Verified the writer role: connection limit 5, `statement_timeout` 10s, `idle_in_transaction_session_timeout` 30s. `publish_snapshot` is still owned by the publish owner role and only the writer and owner can run it. | Not needed; the change adds limits only. |
 | 2026-12-11 | Hostless private collector worker `sv-smoke` (publishing on) | [`5d47bcd`](https://github.com/brobinson5221/stock-vision/commit/5d47bcd3e51ef515d13e18b4d95c70880a11c539), then redeployed on [`0aa477f`](https://github.com/brobinson5221/stock-vision/commit/0aa477f) with `--recurring --stay-alive @sp500`; `STOCK_VISION_PUBLISH_DSN` set about 4:50 PM ET | The first two attempts failed (placeholder host, then a wrong password, `collector_day` `connection` and `rejected`). After the writer password was reset, the 5:08 PM ET start wrote its first `collector_day` row (`start_window_missed`, expected after the close). No snapshot yet; the first passing `@sp500` sweep on Monday publishes one. Owner decision to switch with the Dec 11 log gaps unresolved, since CPU and memory were steady to the close and no restart was seen. | Remove `STOCK_VISION_PUBLISH_DSN` and redeploy; the previous revision `1b61133` also works. |
 | 2026-12-11 | Private screener page (free Vercel Hobby project `stock-vision-private-site`) | [`ee321e6`](https://github.com/brobinson5221/stock-vision/commit/ee321e60b2a8eb58d7c58d1b24eb68d3c7842350), deployment `dpl_2KEt5bwxfvQxVN21Tmo3fpB2eJH6` at `stock-vision-private-site-nine.vercel.app` | Owner signed in with password and TOTP and saw "No private snapshot has been published yet." A private window showed only the sign-in form. Supabase holds one verified TOTP factor and no unfinished one. Prices on real data are pending until the collector publishes after step 5. | Pause or delete the Vercel project; the public project and the collector are untouched. |
+| 2026-12-12 | Supabase writer role (owner acceptance) | No change | Read-only privilege audit: the writer runs only the two publish functions. The owner accepted that the built-in `pg_advisory_lock` family stays open to it, since hosted Supabase does not allow revoking it. | Rotate the writer password with `scripts/writer_password.py` if it leaks. |
 
 Find the rollback target on the app's **Deployments** tab and rerun the
 HTTPS smoke check after any rollback. [Hostless deployment guide](https://docs.hostless.cloud/app/deployments)

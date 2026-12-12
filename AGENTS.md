@@ -258,7 +258,8 @@ refuses a cutoff more than five minutes ahead. Keep the writer role's
 connection limit and server-side timeouts from
 `20261211120000_writer_hardening.sql` (the timeouts are session defaults,
 not a hard limit; the writer can run only the two publish functions, and the
-built-in `pg_advisory_lock` family stays open to it), and keep tickers and prices out of SQL error text. Run storage writes through
+built-in `pg_advisory_lock` family stays open to it, a risk the owner
+accepted on December 12), and keep tickers and prices out of SQL error text. Run storage writes through
 `storage_call` in `scripts/public_session.py` so a hang or error never delays or stops a sweep. Keep the owner's user id,
 the writer password, and ticker lists out of Git.
 Keep provider calls out of CI and report only aggregates. Pass the runner's
