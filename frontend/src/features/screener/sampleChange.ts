@@ -14,7 +14,7 @@ export const CHANGE_SCREENS = [
   {
     id: "close",
     label: "Since last close",
-    baselineLabel: "Previous last collected price (USD)",
+    baselineLabel: "Previous session’s last price (USD)",
     note: "Change from the last collected price of the previous session, which is not the official close. " +
       "The previous prices are made-up sample values.",
   },

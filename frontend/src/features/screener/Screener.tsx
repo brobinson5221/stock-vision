@@ -57,7 +57,11 @@ export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload
     // The API can't sort by change, so leaving a change screen returns to symbol order.
     const changeSort = query.sortBy === "change_pct" || query.sortBy === "baseline_price";
     const sort = defaultSort ?? (changeSort ? { sortBy: "symbol", sortDir: "asc" } as const : undefined);
-    if (sort || query.offset !== 0) setQuery({ ...query, ...sort, offset: 0 });
+    // A change screen hides the market cap and P/E filters, so none may stay applied out of sight.
+    const ranges = baselineLabel
+      ? Object.fromEntries(Object.entries(query.ranges).filter(([bound]) => bound.endsWith("_price")))
+      : query.ranges;
+    setQuery({ ...query, ...sort, ranges, offset: 0 });
   }
 
   function changeQuery(next: StockQuery, page?: ScreenerPage) {
@@ -120,7 +124,7 @@ export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload
           Clear filters
         </button>
       </div>
-      <RangeFilters ranges={query.ranges} invalid={state.status === "invalid-range"}
+      <RangeFilters ranges={query.ranges} invalid={state.status === "invalid-range"} priceOnly={baselineLabel !== undefined}
         onChange={(bound, value) => changeQuery({
           ...query, offset: 0, ranges: { ...query.ranges, [bound]: value },
         })} />

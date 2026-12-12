@@ -36,22 +36,23 @@ const columns = [
   { key: "pe_ratio", label: "P/E ratio", numeric: true },
 ] as const;
 
-// The change screens swap market cap and P/E for the comparison price and the change.
-const changeColumns = (baselineLabel: string) => [
-  ...columns.slice(0, 4),
-  { key: "baseline_price", label: baselineLabel, numeric: true },
-  { key: "change_pct", label: "Change (%)", numeric: true },
-] as const;
+// The change screens drop market cap and P/E, and put the change next to the company so a phone shows it.
+const changeColumns = (baselineLabel: string) => {
+  const [symbol, name, sector, price] = columns;
+  return [
+    symbol, name,
+    { key: "change_pct", label: "Change (%)", numeric: true },
+    price,
+    { key: "baseline_price", label: baselineLabel, numeric: true },
+    sector,
+  ] as const;
+};
 
-function ChangeCells({ stock }: { stock: ScreenerRow }) {
-  const { baseline_price: baseline, change_pct: change } = stock;
+function ChangeCell({ change }: { change: number | null | undefined }) {
   return (
-    <>
-      <td className="numeric">{baseline == null ? "No price" : usd.format(baseline)}</td>
-      <td className={`numeric${change ? (change > 0 ? " gain" : " loss") : ""}`}>
-        {change == null ? "Unavailable" : `${percent.format(change)}%`}
-      </td>
-    </>
+    <td className={`numeric${change ? (change > 0 ? " gain" : " loss") : ""}`}>
+      {change == null ? "Unavailable" : `${percent.format(change)}%`}
+    </td>
   );
 }
 
@@ -92,9 +93,14 @@ export default function StockTable({ stocks, sort, busy, onSort, rowAction, base
             <tr key={stock.symbol}>
               <th scope="row">{stock.symbol}</th>
               <td>{stock.name}</td>
-              <td>{stock.sector}</td>
-              <PriceCell stock={stock} />
-              {baselineLabel ? <ChangeCells stock={stock} /> : <>
+              {baselineLabel ? <>
+                <ChangeCell change={stock.change_pct} />
+                <PriceCell stock={stock} />
+                <td className="numeric">{stock.baseline_price == null ? "No price" : usd.format(stock.baseline_price)}</td>
+                <td>{stock.sector}</td>
+              </> : <>
+                <td>{stock.sector}</td>
+                <PriceCell stock={stock} />
                 <td className="numeric">{stock.market_cap === null ? "Unavailable" : usd.format(stock.market_cap)}</td>
                 <td className="numeric">{stock.pe_ratio === null ? "Unavailable" : ratio.format(stock.pe_ratio)}</td>
               </>}

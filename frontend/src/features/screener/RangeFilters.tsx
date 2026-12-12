@@ -6,7 +6,9 @@ const metrics = [
   ["pe_ratio", "P/E ratio"],
 ] as const satisfies ReadonlyArray<readonly [RangeMetric, string]>;
 
-export default function RangeFilters({ ranges, invalid, onChange }: {
+export default function RangeFilters({ ranges, invalid, priceOnly, onChange }: {
+  /** Hides the market cap and P/E filters on screens without those columns. */
+  priceOnly?: boolean;
   ranges: StockQuery["ranges"];
   invalid: boolean;
   onChange: (bound: RangeBound, value: string) => void;
@@ -14,7 +16,7 @@ export default function RangeFilters({ ranges, invalid, onChange }: {
   return (
     <>
       <div className="stock-filters">
-        {metrics.map(([metric, label]) => (
+        {metrics.slice(0, priceOnly ? 1 : undefined).map(([metric, label]) => (
           <fieldset className="stock-range" key={metric}>
             <legend>{label}</legend>
             <div className="stock-range-bounds">

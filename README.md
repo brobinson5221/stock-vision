@@ -104,7 +104,8 @@ The public demo has the same watchlist over its fictional sample, also in the br
 Supabase, sign-in, or private-only text (`check:public-bundle` enforces this).
 The public demo also has "Today's movers" and "Since last close" mockups for the owner to approve. Their
 comparison prices are made up in the browser; the private page does not have them yet. Switching views
-clears the table until the new rows load.
+clears the table until the new rows load. The two change views show only the price range filter and put
+the change next to the company name.
 Its other saved screens are a [draft proposal](tasks/private-screens-proposal.md). CI checks that schema against a disposable
 PostgreSQL 17 server whose image is pinned by digest; locally, set `STOCK_VISION_TEST_DATABASE_URL` to an
 administrator URL for a throwaway server to run those tests, or they skip.
