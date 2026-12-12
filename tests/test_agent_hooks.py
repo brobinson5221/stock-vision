@@ -158,6 +158,10 @@ HOSTED_WRITES = (
     "supabase db push \\\n  --remote",
     "x=$(supabase migration list --remote)",
     "# preview it, don't apply\nsupabase db push --remote --dry-run",
+    "if supabase db push --remote; then echo ok; fi",
+    "while ! vercel --prod; do sleep 5; done",
+    "vercel deploy build --prod",
+    "cat > notes.md <<'EOF'\nnotes\nEOF\nsupabase db push",
 )
 ALLOWED_COMMANDS = (
     'git commit -m "docs: explain supabase db push and vercel --prod"',
@@ -180,6 +184,8 @@ ALLOWED_COMMANDS = (
     "vercel pull --environment=production",
     "vercel logs example.vercel.app --environment production",
     "vercel rollback status",
+    "cat > body.md <<'EOF'\nsupabase db push\nvercel --prod\nEOF\ngit status",
+    "vercel --cwd frontend build --prod",
 )
 
 
@@ -198,6 +204,15 @@ class HostedTests(unittest.TestCase):
         for command in HOSTED_WRITES[:3]:
             with self.subTest(command=command):
                 self.assertEqual(shell(f"{command} # hosted-write-approved"), 0)
+
+    def test_override_covers_one_write_at_the_end(self):
+        for command in (
+            "supabase db push # hosted-write-approved\nvercel --prod",
+            "supabase db push && vercel --prod # hosted-write-approved",
+            'echo "# hosted-write-approved"; vercel --prod',
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(shell(command), BLOCKED)
 
     def test_script_reads_non_ascii_payloads_from_stdin(self):
         data = {"tool_input": {"command": "echo \u201cdone\u201d; vercel --prod"}}

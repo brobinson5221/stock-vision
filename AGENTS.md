@@ -29,7 +29,8 @@ The `hosted` hook denies hosted writes from a shell: `supabase db push`,
 `migration repair`, `config push`, remote `migration list`, `migration up`,
 `down`, `squash`, `db reset`, and `db query` without `--read-only`, plus Vercel
 production deploys, `redeploy`, `promote`, and `rollback`. After Ben approves
-one of them, end that one command with `# hosted-write-approved`; never add it
+one of them, run that one write by itself, ending with
+`# hosted-write-approved`; never add it
 without his approval. The hook does not see MCP connector tools, `bash -c`
 strings, or scripts, so the approval rule still applies there. Codex runs a new
 or changed hook only after you trust it in `/hooks`.

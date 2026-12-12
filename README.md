@@ -525,7 +525,8 @@ Before a shell command, `scripts/agent_hooks.py hosted` refuses one that would
 write to the hosted Supabase project or change Vercel production, such as
 `supabase db push`, `supabase migration list --remote`, or `vercel --prod`. A
 preview against a loopback database URL is allowed. When you approve a hosted
-write, the agent reruns that one command ending with `# hosted-write-approved`.
+write, the agent reruns that one write by itself, ending with
+`# hosted-write-approved`.
 The hook catches mistakes; it does not see MCP connector tools, `bash -c`
 strings, or scripts. In Codex, open `/hooks` once after this changes and trust
 the new hook, or Codex skips it.

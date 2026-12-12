@@ -126,6 +126,11 @@ def guard(payload: dict, root: Path = ROOT) -> int:
 
 
 OVERRIDE = "# hosted-write-approved"
+# A quoted heredoc body is data for the command that reads it, not more commands.
+QUOTED_HEREDOC = re.compile(
+    r"""(<<-?[ \t]*(['"])(\w+)\2[^\n]*\n).*?^[ \t]*\3[ \t\r]*$""",
+    re.MULTILINE | re.DOTALL,
+)
 # Words that may come before the CLI name in the same shell command.
 LAUNCHERS = frozenset(
     {
@@ -149,6 +154,12 @@ LAUNCHERS = frozenset(
         "do",
         "else",
         ".",
+        "if",
+        "elif",
+        "while",
+        "until",
+        "!",
+        "{",
     },
 )
 SEPARATORS = "();<>|&\n"
@@ -157,6 +168,7 @@ LOOPBACK = frozenset({"localhost", "127.0.0.1", "::1"})
 
 def shell_commands(text: str) -> list[list[str]]:
     """Split a Bash or PowerShell line into commands; quoted text stays one word."""
+    text = QUOTED_HEREDOC.sub(r"\1", text)
     text = text.replace("\\\n", " ").replace("`\n", " ")
     lexer = shlex.shlex(text, posix=True, punctuation_chars=SEPARATORS)
     lexer.whitespace = " \t\r"
@@ -167,15 +179,13 @@ def shell_commands(text: str) -> list[list[str]]:
         tokens = list(lexer)
     except ValueError:  # Unbalanced quotes: check each piece rather than skip the check.
         return [piece.split() for piece in re.split(f"[{re.escape(SEPARATORS)}]", text)]
-    commands, words, comment = [], [], False
+    # A comment line needs no handling: `#` is not a launcher, so its words never count.
+    commands, words = [], []
     for token in [*tokens, "\n"]:
         if set(token) <= set(SEPARATORS):
             commands.append(words)
             words = []
-            comment = comment and "\n" not in token
-        elif token.startswith("#"):
-            comment = True
-        elif not comment:
+        else:
             words.append(token)
     return commands
 
@@ -225,21 +235,28 @@ def supabase_write(args: list[str]) -> str | None:
 
 
 def vercel_write(args: list[str]) -> str | None:
-    words = {arg for arg in args if not arg.startswith("-")}
+    words = {
+        arg
+        for previous, arg in itertools.pairwise(["", *args])
+        if not arg.startswith("-") and previous != "--cwd"
+    }
     if words & {"promote", "rollback"}:
         return None if "status" in words else "promote or rollback"
     if "redeploy" in words:  # It inherits the old deployment's target, often production.
         return "redeploy"
     targets = flag_values(args, "--target") + flag_values(args, "--environment")
     production = "--prod" in args or "production" in targets
-    if production and not words & {"build", "dev", "env", "inspect", "list", "ls", "logs", "pull"}:
+    read_only = {"build", "dev", "env", "inspect", "list", "ls", "logs", "pull"}
+    # `deploy build` deploys a folder named build, so `deploy` outranks the exceptions.
+    if production and ("deploy" in words or not words & read_only):
         return "production deploy"
     return None
 
 
-def hosted_write(command: str) -> str | None:
-    """Name the first hosted write in a shell command, or None."""
+def hosted_writes(command: str) -> list[str]:
+    """Name each hosted write in a shell command."""
     checks = {"supabase": supabase_write, "vercel": vercel_write}
+    found = []
     for words in shell_commands(command):
         for index, word in enumerate(words):
             name = program_name(word)
@@ -248,23 +265,25 @@ def hosted_write(command: str) -> str | None:
                 if "--help" not in args and "-h" not in args:
                     what = checks[name](args)
                     if what:
-                        return f"{name} {what}"
+                        found.append(f"{name} {what}")
                 break
             if not (name in LAUNCHERS or word.startswith(("-", "$")) or "=" in word):
                 break
-    return None
+    return found
 
 
 def hosted(payload: dict) -> int:
     command = (payload.get("tool_input") or {}).get("command")
-    if not isinstance(command, str) or re.search(rf"{OVERRIDE}\b", command):
+    if not isinstance(command, str):
         return 0
-    what = hosted_write(command)
-    if what is None:
+    writes = hosted_writes(command)
+    # One approval covers one write, and only as the comment that ends the command.
+    if not writes or (len(writes) == 1 and command.rstrip().endswith(OVERRIDE)):
         return 0
     print(
-        f"Blocked hosted write: {what}. Hosted writes need Ben's approval (AGENTS.md). "
-        f"After Ben approves this exact command, run it again ending with `{OVERRIDE}`.",
+        f"Blocked hosted write: {', '.join(writes)}. Hosted writes need Ben's approval "
+        "(AGENTS.md). After Ben approves it, run that one write by itself, ending with "
+        f"`{OVERRIDE}`.",
         file=sys.stderr,
     )
     return BLOCKED_EDIT
