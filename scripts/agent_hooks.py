@@ -163,12 +163,15 @@ LAUNCHERS = frozenset(
     },
 )
 SEPARATORS = "();<>|&\n"
+# Group 1 keeps a quoted string; a `#` comment outside one is dropped.
+QUOTED_OR_COMMENT = re.compile(r"""("[^"]*"|'[^']*')|(?<![^\s;&|()])#[^\n]*""")
 LOOPBACK = frozenset({"localhost", "127.0.0.1", "::1"})
 
 
 def shell_commands(text: str) -> list[list[str]]:
     """Split a Bash or PowerShell line into commands; quoted text stays one word."""
     text = QUOTED_HEREDOC.sub(r"\1", text)
+    text = QUOTED_OR_COMMENT.sub(lambda match: match[1] or "", text)
     text = text.replace("\\\n", " ").replace("`\n", " ")
     lexer = shlex.shlex(text, posix=True, punctuation_chars=SEPARATORS)
     lexer.whitespace = " \t\r"
@@ -179,7 +182,6 @@ def shell_commands(text: str) -> list[list[str]]:
         tokens = list(lexer)
     except ValueError:  # Unbalanced quotes: check each piece rather than skip the check.
         return [piece.split() for piece in re.split(f"[{re.escape(SEPARATORS)}]", text)]
-    # A comment line needs no handling: `#` is not a launcher, so its words never count.
     commands, words = [], []
     for token in [*tokens, "\n"]:
         if set(token) <= set(SEPARATORS):

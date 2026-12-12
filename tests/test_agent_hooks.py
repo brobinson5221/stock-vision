@@ -162,6 +162,8 @@ HOSTED_WRITES = (
     "while ! vercel --prod; do sleep 5; done",
     "vercel deploy build --prod",
     "cat > notes.md <<'EOF'\nnotes\nEOF\nsupabase db push",
+    "vercel --prod # see --help",
+    'gh issue comment 1 -b "# title"; vercel --prod',
 )
 ALLOWED_COMMANDS = (
     'git commit -m "docs: explain supabase db push and vercel --prod"',
@@ -186,6 +188,8 @@ ALLOWED_COMMANDS = (
     "vercel rollback status",
     "cat > body.md <<'EOF'\nsupabase db push\nvercel --prod\nEOF\ngit status",
     "vercel --cwd frontend build --prod",
+    "git status # then; vercel --prod",
+    "vercel deploy # not --prod",
 )
 
 
