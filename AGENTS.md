@@ -419,6 +419,7 @@ and errors behind the [hosted preview checks](README.md#review-a-hosted-preview)
 The Playwright server (`@playwright/mcp`, pinned) drives a browser for UI work:
 use it to look at the running app, and keep `frontend/tests/` as the checks CI runs.
 It starts in an isolated profile, so never use it on a site that needs a login.
+It has been confirmed in both tools on the owner's Windows PC with plain `npx`.
 See the [UI tooling plan](tasks/plans/ui-tooling/plan.md).
 
 1. Call `resolve-library-id` first unless an exact `/org/project` ID is supplied.

@@ -1,10 +1,11 @@
 # UI tooling plan for Claude Code and Codex
 
-Status (updated 2026-12-11): Ben installed Plannotator on his PC on 2026-12-10;
-Playwright MCP was added to the shared MCP files in the `claude/chore/playwright-mcp`
-PR (pinned 0.0.87); it still needs Ben's try-out on his PC. Ben confirmed it works in Codex. The axe check is in the `claude/test/axe-accessibility-check` PR. The Task 8 private
-screener page (PR #88) shipped without them, so start the rest when the next
-UI task begins. Written 2026-12-10.
+Status (updated 2026-12-11): Ben installed Plannotator on his PC on 2026-12-10.
+Playwright MCP (pinned 0.0.87) is in the shared MCP files (PR #106) and Ben
+confirmed it works in Codex and Claude Code on his Windows PC with plain `npx`,
+so no `cmd /c` override was needed. The axe accessibility check is merged
+(PR #107). Only screenshot baselines remain; they wait until the layout settles.
+Written 2026-12-10.
 
 ## The short version
 
