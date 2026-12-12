@@ -362,8 +362,6 @@ keeps its verified configuration. Follow the
 
 ## Task 10 — First private screens
 
-**Claimed by:** Claude on claude/feat/change-screens-mockup
-
 Owner-approved order (December 11): watchlist first; sector price bands were cut. The draft proposal is
 [the private screens proposal](private-screens-proposal.md). Screens that need earlier sweeps
 (movers, change since the last close) wait for a read-only view and for real
@@ -372,8 +370,9 @@ sessions to confirm the stored data.
 - [x] Watchlist screen: add and remove tickers from the table, a toggle between
   all stocks and the watchlist, saved in the browser, with unit and Chromium
   tests. No schema, collector, Hostless, or Vercel change.
-- [ ] Owner approves the movers and last-close mockups (public sample build,
-  made-up comparison prices).
+- [x] Owner approved the movers and last-close mockups on December 12 (public
+  sample build, made-up comparison prices).
+- [ ] Restyle the screens later; the owner said the plain look is fine for now.
 - [ ] Owner-only view of the first and previous sessions' sweeps, then today's
   movers and change since the last close. Pending real data after the
   December 11 close and a second collected session.
