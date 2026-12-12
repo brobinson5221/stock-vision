@@ -51,7 +51,7 @@ All four live under `skills/` relative to this file. No replacements are planned
 | ponytail-review | 1 | Entry matches the installed ponytail 5.3.3 snapshot. Preserve. |
 | pr | 3 | Entry matches the installed mattpocock-skills 1.3.2 snapshot; includes CREDITS.md and UI metadata. Preserve. |
 
-`claim-task` and `cross-review` (1 file each) were written for this repository's shared Codex and Claude Code
+`claim-task`, `cross-review`, and `record-hosted-event` were written for this repository's shared Codex and Claude Code
 workflow and have no upstream source.
 
 ## Selected sources and destinations

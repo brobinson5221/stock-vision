@@ -183,6 +183,10 @@ record each applied migration file and the runbook check that followed it.
 | 2026-12-12 | Supabase CLI access check (owner's PC) | No change | A read-only `db query` with Supabase CLI 3.6.0 reached the hosted project. The ledger lists the two probes and `20261211000000`, not `20261211120000` (applied in the SQL editor). See the [CLI steps](tasks/provider-experiments.md#preview-hosted-supabase-migrations). | Nothing to roll back. |
 | 2026-12-12 | Supabase migration history | Recorded the already applied `20261211120000_writer_hardening.sql` in the hosted ledger | With the owner's approval, on a Saturday. A read-only query then listed four versions, and the writer's connection limit and timeouts were unchanged. No schema change. | Delete the `20261211120000` row from `supabase_migrations.schema_migrations`. |
 
+To have an agent log a change, run the `record-hosted-event` skill
+(`/record-hosted-event` in Claude Code, `$record-hosted-event` in Codex). It opens
+a docs-only PR and never changes a hosted service.
+
 Find the rollback target on the app's **Deployments** tab and rerun the
 HTTPS smoke check after any rollback. [Hostless deployment guide](https://docs.hostless.cloud/app/deployments)
 

@@ -119,7 +119,9 @@ acceptance all count. When an agent or Ben finishes one, the agent opens a
 small docs-only PR that logs it in the deployment history and ticks or fixes the
 checklist and plan lines it affects, or adds those edits to the next open PR
 for that task. A thread is not done until that PR is merged. Docs-only PRs skip
-Codex review.
+Codex review. The
+[record-hosted-event](.agents/skills/record-hosted-event/SKILL.md) skill walks
+through these steps and runs only when asked.
 
 A weekly audit (Mondays, 8:35 AM ET) compares `tasks/` and the deployment history
 with merged PRs and open branches, and opens a docs-only PR only when it finds
@@ -471,6 +473,7 @@ authorization. Global copies are not required.
 | --- | --- |
 | Plan or revise multi-step work | [planning-and-task-breakdown](.agents/skills/planning-and-task-breakdown/SKILL.md) |
 | Claim a checklist task before starting it | [claim-task](.agents/skills/claim-task/SKILL.md) |
+| Log a deploy, migration, collector switch, or acceptance | [record-hosted-event](.agents/skills/record-hosted-event/SKILL.md) |
 | Plan a multi-file refactor before implementation | [refactor-plan](.agents/skills/refactor-plan/SKILL.md) |
 | Repair imports, paths, or links after a file move | [repair-moved-file-references](.agents/skills/repair-moved-file-references/SKILL.md) |
 | Name, validate, or create a branch | [conventional-branch](.agents/skills/conventional-branch/SKILL.md) |

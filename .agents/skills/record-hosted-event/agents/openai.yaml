@@ -1,0 +1,5 @@
+interface:
+  display_name: "Record hosted event"
+  short_description: "Open a docs-only PR that logs a deploy, migration or collector change"
+policy:
+  allow_implicit_invocation: false
