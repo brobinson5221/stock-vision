@@ -11,6 +11,17 @@
             "statusMessage": "Checking protected files"
           }
         ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv run --no-project --directory \"$(git rev-parse --show-toplevel)\" python scripts/agent_hooks.py hosted",
+            "timeout": 30,
+            "statusMessage": "Checking for hosted writes"
+          }
+        ]
       }
     ],
     "PostToolUse": [

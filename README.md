@@ -515,7 +515,7 @@ In Claude Code, ask for a reviewer by name, such as "use the
 stock-vision-security-reviewer on this diff", or run `/agents` to list them.
 In Codex, name the reviewer in the request.
 
-Both agents run the same two edit hooks: Claude Code from `.claude/settings.json`
+Both agents run the same hooks: Claude Code from `.claude/settings.json`
 and Codex from `.codex/hooks.json`, which it loads once you trust the project.
 Before an edit, `scripts/agent_hooks.py guard` refuses changes to generated
 reviewers, `uv.lock`, `frontend/package-lock.json`, `.env` files,
@@ -524,6 +524,16 @@ to use instead. After an edit, `scripts/agent_hooks.py tidy` applies Ruff to
 Python files and ESLint to frontend files, and reports anything they cannot fix.
 It reports unused imports and variables rather than deleting them, because the
 next edit often uses them. Pre-commit and CI still enforce the same checks.
+
+Before a shell command, `scripts/agent_hooks.py hosted` refuses one that would
+write to the hosted Supabase project or change Vercel production, such as
+`supabase db push`, `supabase migration list --remote`, or `vercel --prod`. A
+preview against a loopback database URL is allowed. When you approve a hosted
+write, the agent reruns that one write by itself, ending with
+`# hosted-write-approved`.
+The hook catches mistakes; it does not see MCP connector tools, `bash -c`
+strings, or scripts. In Codex, open `/hooks` once after this changes and trust
+the new hook, or Codex skips it.
 
 [AGENTS.md](AGENTS.md) routes tasks to the checked-in skills and instructions in
 `.agents/`; matching guidance can be read directly from those repository-relative
