@@ -384,6 +384,14 @@ remaining Task 6 checks are still open. Step 5 applies to every later failure.
    fix and its test together and use existing CI. Give a later dedicated
    reviewer its own scoped commit and PR after its existing-agent trial.
 
+### Review follow-ups
+
+Findings left open after a PR's second review round are fixed later, one task
+per PR, under the [shared workflow](../AGENTS.md#working-with-another-agent).
+Each task and its status live in the [task checklist](todo.md).
+
+- PR 114 (hosted-write guard): [follow-ups](todo.md#task-pr-114-review-follow-ups).
+
 ## CI and failure feedback
 
 Grow the existing workflows as each capability appears: conventions and hooks,
