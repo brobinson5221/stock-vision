@@ -53,6 +53,7 @@ export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload
   const [lastResetKey, setLastResetKey] = useState(resetKey);
   if (lastResetKey !== resetKey) {
     setLastResetKey(resetKey);
+    setState({ status: "loading" }); // The old view's rows must not appear under the new headings.
     // The API can't sort by change, so leaving a change screen returns to symbol order.
     const changeSort = query.sortBy === "change_pct" || query.sortBy === "baseline_price";
     const sort = defaultSort ?? (changeSort ? { sortBy: "symbol", sortDir: "asc" } as const : undefined);

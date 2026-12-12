@@ -301,6 +301,16 @@ test("mocks up the movers and last-close screens with sample comparison prices",
     expect(await seriousAccessibilityProblems(page)).toEqual([]);
   }
 
+  // The old screen's rows never show under the new screen's headings while it loads.
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route(/\/api\/stocks\?/, async (route) => { await held; await route.continue(); }, { times: 1 });
+  await page.getByRole("button", { name: "Today’s movers" }).click();
+  await expect(page.getByRole("status")).toHaveText("Loading stocks…");
+  await expect(page.getByRole("table")).toHaveCount(0);
+  release();
+  await expect(change).toBeVisible();
+
   // Leaving a change screen drops the sort the API doesn't have.
   await page.getByRole("button", { name: "All stocks" }).click();
   await expect(page.getByRole("columnheader", { name: "Symbol" })).toHaveAttribute("aria-sort", "ascending");
