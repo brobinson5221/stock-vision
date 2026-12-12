@@ -1,22 +1,29 @@
-"""Edit hooks for Claude Code and Codex: block protected files, tidy edited files.
+"""Hooks for Claude Code and Codex: guard files and hosted writes, tidy edited files.
 
 Both agents pass the tool call as JSON on stdin. Claude Code's Edit, Write, and
 NotebookEdit tools name one file; Codex's apply_patch names files inside the
 patch text. `guard` runs before an edit and exits 2 with a reason when any target
 is generated, locked, private, or vendored. `tidy` runs after an edit and
 applies the same Ruff and ESLint fixes that pre-commit and CI enforce, reporting
-anything they cannot fix.
+anything they cannot fix. `hosted` runs before a shell command and exits 2 when
+it would write to the hosted Supabase project or Vercel production, unless the
+command ends with the override comment Ben's approval allows. It stops mistakes,
+not an agent that sets out to get around it.
 """
 
 # ruff: noqa: INP001 -- Standalone repository utility, not an application package.
 import argparse
+import itertools
 import json
 import os
+import re
+import shlex
 import shutil
 import subprocess
 import sys
 from fnmatch import fnmatch
 from pathlib import Path, PurePosixPath
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 BLOCKED_EDIT = 2
@@ -118,6 +125,151 @@ def guard(payload: dict, root: Path = ROOT) -> int:
     return BLOCKED_EDIT if blocked else 0
 
 
+OVERRIDE = "# hosted-write-approved"
+# Words that may come before the CLI name in the same shell command.
+LAUNCHERS = frozenset(
+    {
+        "npx",
+        "npm",
+        "pnpm",
+        "yarn",
+        "bun",
+        "bunx",
+        "exec",
+        "dlx",
+        "x",
+        "sudo",
+        "env",
+        "time",
+        "command",
+        "call",
+        "cmd",
+        "/c",
+        "then",
+        "do",
+        "else",
+        ".",
+    },
+)
+SEPARATORS = "();<>|&\n"
+LOOPBACK = frozenset({"localhost", "127.0.0.1", "::1"})
+
+
+def shell_commands(text: str) -> list[list[str]]:
+    """Split a Bash or PowerShell line into commands; quoted text stays one word."""
+    text = text.replace("\\\n", " ").replace("`\n", " ")
+    lexer = shlex.shlex(text, posix=True, punctuation_chars=SEPARATORS)
+    lexer.whitespace = " \t\r"
+    lexer.whitespace_split = True
+    lexer.commenters = ""
+    lexer.escape = ""  # Keep the backslashes in Windows paths.
+    try:
+        tokens = list(lexer)
+    except ValueError:  # Unbalanced quotes: check each piece rather than skip the check.
+        return [piece.split() for piece in re.split(f"[{re.escape(SEPARATORS)}]", text)]
+    commands, words, comment = [], [], False
+    for token in [*tokens, "\n"]:
+        if set(token) <= set(SEPARATORS):
+            commands.append(words)
+            words = []
+            comment = comment and "\n" not in token
+        elif token.startswith("#"):
+            comment = True
+        elif not comment:
+            words.append(token)
+    return commands
+
+
+def program_name(word: str) -> str:
+    """Reduce a path or package spec, such as npx's `supabase@3.6.0`, to the CLI name."""
+    name = re.split(r"[\\/]", word)[-1].split("@")[0].lower()
+    return re.sub(r"\.(cmd|exe|ps1)$", "", name)
+
+
+def flag_values(args: list[str], flag: str) -> list[str]:
+    values = [arg.split("=", 1)[1] for arg in args if arg.startswith(f"{flag}=")]
+    values += [value for arg, value in itertools.pairwise(args) if arg == flag]
+    return values
+
+
+def is_loopback_database(url: str) -> bool:
+    try:
+        parts = urlsplit(url)
+        return parts.scheme.startswith("postgres") and parts.hostname in LOOPBACK
+    except ValueError:
+        return False
+
+
+def supabase_write(args: list[str]) -> str | None:
+    targets = flag_values(args, "--remote") + flag_values(args, "--db-url")
+    if any(is_loopback_database(url) for url in targets):  # The runbook's local preview.
+        return None
+    flags = {arg.split("=", 1)[0] for arg in args}
+    remote = bool(flags & {"--remote", "--linked", "--db-url"})
+    words = [arg for arg in args if not arg.startswith("-")]
+    for pair in itertools.pairwise(words):
+        command = " ".join(pair)
+        if command in {"db push", "migration repair", "config push"}:
+            return command
+        if remote and command in {
+            "db reset",
+            "migration list",
+            "migration up",
+            "migration down",
+            "migration squash",
+        }:
+            return command
+        if remote and command == "db query" and "--read-only" not in flags:
+            return "db query without --read-only"
+    return None
+
+
+def vercel_write(args: list[str]) -> str | None:
+    words = {arg for arg in args if not arg.startswith("-")}
+    if words & {"promote", "rollback"}:
+        return None if "status" in words else "promote or rollback"
+    if "redeploy" in words:  # It inherits the old deployment's target, often production.
+        return "redeploy"
+    targets = flag_values(args, "--target") + flag_values(args, "--environment")
+    production = "--prod" in args or "production" in targets
+    if production and not words & {"build", "dev", "env", "inspect", "list", "ls", "logs", "pull"}:
+        return "production deploy"
+    return None
+
+
+def hosted_write(command: str) -> str | None:
+    """Name the first hosted write in a shell command, or None."""
+    checks = {"supabase": supabase_write, "vercel": vercel_write}
+    for words in shell_commands(command):
+        for index, word in enumerate(words):
+            name = program_name(word)
+            args = words[index + 1 :]
+            if name in checks:
+                if "--help" not in args and "-h" not in args:
+                    what = checks[name](args)
+                    if what:
+                        return f"{name} {what}"
+                break
+            if not (name in LAUNCHERS or word.startswith(("-", "$")) or "=" in word):
+                break
+    return None
+
+
+def hosted(payload: dict) -> int:
+    command = (payload.get("tool_input") or {}).get("command")
+    if not isinstance(command, str) or re.search(rf"{OVERRIDE}\b", command):
+        return 0
+    what = hosted_write(command)
+    if what is None:
+        return 0
+    print(
+        f"Blocked hosted write: {what}. Hosted writes need Ben's approval (AGENTS.md). "
+        f"After Ben approves this exact command, run it again ending with `{OVERRIDE}`.",
+        file=sys.stderr,
+    )
+    return BLOCKED_EDIT
+
+
 def run(command: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
     return subprocess.run(command, cwd=cwd, capture_output=True, text=True, check=False)  # noqa: S603
 
@@ -155,9 +307,12 @@ def tidy(payload: dict, root: Path = ROOT) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("hook", choices=("guard", "tidy"))
+    parser.add_argument("hook", choices=("guard", "tidy", "hosted"))
     hook = parser.parse_args().hook
-    payload = json.load(sys.stdin)
+    # Read bytes: a Windows code page cannot decode every command, and a crash lets it run.
+    payload = json.load(sys.stdin.buffer)
+    if hook == "hosted":
+        return hosted(payload)
     root = Path(os.environ.get("CLAUDE_PROJECT_DIR") or ROOT)
     return guard(payload, root) if hook == "guard" else tidy(payload, root)
 

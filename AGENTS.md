@@ -14,7 +14,7 @@ only imports `@AGENTS.md`. Put new rules here, not in `CLAUDE.md`.
 | Instructions | `.agents/instructions/` | Both read the linked files from the tables below. |
 | Setup | `scripts/setup.sh` | Codex's local environment and Claude Code's cloud session-start hook both run it. |
 | MCP servers | `.mcp.json` and `.codex/config.toml` | Claude Code reads `.mcp.json`; Codex reads `.codex/config.toml` in a trusted project. Keep both lists the same. |
-| Edit hooks | `scripts/agent_hooks.py` | Claude Code registers it in `.claude/settings.json`; Codex registers it in `.codex/hooks.json` for `apply_patch` in a trusted project. |
+| Edit and shell hooks | `scripts/agent_hooks.py` | Claude Code registers it in `.claude/settings.json`; Codex registers it in `.codex/hooks.json` for `apply_patch` and `Bash` in a trusted project. |
 
 When adding a skill, create a matching relative symlink in `.claude/skills/`.
 When changing a reviewer, edit its TOML file and run
@@ -25,6 +25,14 @@ In both tools, the `guard` hook blocks hand edits to generated reviewers,
 lockfiles, `.env` files, private collector output, and vendored Archify sources,
 and the `tidy` hook runs Ruff or ESLint on each edited file. It reports unused
 imports and variables instead of deleting them, since a later edit may use them.
+The `hosted` hook denies hosted writes from a shell: `supabase db push`,
+`migration repair`, `config push`, remote `migration list`, `migration up`,
+`down`, `squash`, `db reset`, and `db query` without `--read-only`, plus Vercel
+production deploys, `redeploy`, `promote`, and `rollback`. After Ben approves
+one of them, end that one command with `# hosted-write-approved`; never add it
+without his approval. The hook does not see MCP connector tools, `bash -c`
+strings, or scripts, so the approval rule still applies there. Codex runs a new
+or changed hook only after you trust it in `/hooks`.
 Change the protected list in `scripts/agent_hooks.py` with its tests in
 `tests/test_agent_hooks.py`. Add new automation for both tools, and keep a
 Claude Code-only or Codex-only piece only when the other tool has no equivalent.

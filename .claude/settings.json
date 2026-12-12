@@ -23,6 +23,16 @@
             "timeout": 30
           }
         ]
+      },
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv run --no-project --directory \"$CLAUDE_PROJECT_DIR\" python scripts/agent_hooks.py hosted",
+            "timeout": 30
+          }
+        ]
       }
     ],
     "PostToolUse": [

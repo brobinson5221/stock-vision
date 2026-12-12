@@ -1,10 +1,12 @@
 # ruff: noqa: INP001, PT009 -- Standard-library unittest; no test package required.
-"""Check the guard and tidy edit hooks that Claude Code and Codex both register."""
+"""Check the guard, tidy, and hosted-write hooks that Claude Code and Codex both register."""
 
 import contextlib
 import io
 import json
 import shutil
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -122,6 +124,93 @@ class TidyTests(unittest.TestCase):
         self.assertEqual(quiet(hooks["tidy"], payload("README.md")), 0)
 
 
+def shell(command: str) -> int:
+    with contextlib.redirect_stderr(io.StringIO()):
+        return hooks["hosted"]({"tool_name": "Bash", "tool_input": {"command": command}})
+
+
+HOSTED_WRITES = (
+    "supabase db push",
+    "supabase db push --remote --dry-run --skip-vault",
+    "npx supabase@3.6.0 db push --linked",
+    "npx --yes supabase@3.6.0 --debug db push",
+    "cd private && supabase migration repair --status applied 20261211120000",
+    "supabase migration list --remote",
+    "supabase migration list --linked",
+    "supabase migration up --remote=abcdefgh",
+    "supabase db reset --remote",
+    "supabase config push",
+    'npx supabase@3.6.0 db query --remote=abc "delete from private_prices.snapshot"',
+    "supabase db push --remote=postgresql://postgres@db.abc.supabase.co:5432/postgres",
+    "vercel --prod",
+    "vercel deploy --prod",
+    "vercel --cwd frontend/private-site deploy --prod --yes",
+    "vercel deploy --target=production",
+    "vercel deploy --environment production",
+    "vercel redeploy https://example.vercel.app",
+    "vercel promote https://example.vercel.app",
+    "vercel rollback",
+    r'& "C:\Users\me\AppData\Roaming\npm\vercel.cmd" --prod',
+    r".\node_modules\.bin\vercel.ps1 --prod",
+    "$env:SUPABASE_YES=1; npx supabase@3.6.0 db push",
+    "SUPABASE_YES=1 supabase db push",
+    "git status\nsupabase db push",
+    "supabase db push \\\n  --remote",
+    "x=$(supabase migration list --remote)",
+    "# preview it, don't apply\nsupabase db push --remote --dry-run",
+)
+ALLOWED_COMMANDS = (
+    'git commit -m "docs: explain supabase db push and vercel --prod"',
+    "git commit -m \"$(cat <<'EOF'\nfix: block vercel --prod\nEOF\n)\"",
+    "grep -rn 'supabase db push' tasks/",
+    "echo vercel --prod",
+    "git status # vercel --prod",
+    "supabase login",
+    "supabase link --project-ref abc",
+    "supabase migration list",
+    "supabase db reset",
+    "supabase db push --help",
+    'npx supabase@3.6.0 db query --remote=abc --read-only "select 1"',
+    "supabase db push --remote=postgresql://postgres:pw@127.0.0.1:5432/probe --dry-run",
+    "supabase migration list --remote postgres://postgres@localhost:5432/probe",
+    "vercel",
+    "vercel deploy",
+    "vercel build --prod",
+    "vercel ls --prod",
+    "vercel pull --environment=production",
+    "vercel logs example.vercel.app --environment production",
+    "vercel rollback status",
+)
+
+
+class HostedTests(unittest.TestCase):
+    def test_blocks_hosted_writes(self):
+        for command in HOSTED_WRITES:
+            with self.subTest(command=command):
+                self.assertEqual(shell(command), BLOCKED)
+
+    def test_allows_reads_local_runs_and_mentions(self):
+        for command in ALLOWED_COMMANDS:
+            with self.subTest(command=command):
+                self.assertEqual(shell(command), 0)
+
+    def test_override_allows_the_approved_command(self):
+        for command in HOSTED_WRITES[:3]:
+            with self.subTest(command=command):
+                self.assertEqual(shell(f"{command} # hosted-write-approved"), 0)
+
+    def test_script_reads_non_ascii_payloads_from_stdin(self):
+        data = {"tool_input": {"command": "echo \u201cdone\u201d; vercel --prod"}}
+        result = subprocess.run(  # noqa: S603 -- Fixed local script.
+            [sys.executable, str(ROOT / "scripts/agent_hooks.py"), "hosted"],
+            input=json.dumps(data, ensure_ascii=False).encode(),
+            capture_output=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, BLOCKED)
+        self.assertIn(b"# hosted-write-approved", result.stderr)
+
+
 class SettingsTests(unittest.TestCase):
     def commands(self, path: str) -> dict[str, list[str]]:
         settings = json.loads((ROOT / path).read_text(encoding="utf-8"))
@@ -137,11 +226,22 @@ class SettingsTests(unittest.TestCase):
                 self.assertTrue(any("agent_hooks.py guard" in c for c in commands["PreToolUse"]))
                 self.assertTrue(any("agent_hooks.py tidy" in c for c in commands["PostToolUse"]))
 
-    def test_codex_hooks_match_file_edits(self):
+    def test_each_tool_matches_its_edit_and_shell_tools(self):
+        for path, expected in (
+            (".claude/settings.json", "Bash|PowerShell"),
+            (".codex/hooks.json", "Bash"),
+        ):
+            with self.subTest(path=path):
+                entries = json.loads((ROOT / path).read_text(encoding="utf-8"))["hooks"]
+                shell_entry = entries["PreToolUse"][-1]
+                self.assertEqual(shell_entry["matcher"], expected)
+                self.assertIn("--no-project", shell_entry["hooks"][0]["command"])
+                self.assertIn("agent_hooks.py hosted", shell_entry["hooks"][0]["command"])
+
+    def test_codex_edit_hooks_match_apply_patch(self):
         settings = json.loads((ROOT / ".codex/hooks.json").read_text(encoding="utf-8"))
-        for event in ("PreToolUse", "PostToolUse"):
-            with self.subTest(event=event):
-                self.assertEqual([e["matcher"] for e in settings["hooks"][event]], ["apply_patch"])
+        self.assertEqual(settings["hooks"]["PreToolUse"][0]["matcher"], "apply_patch")
+        self.assertEqual([e["matcher"] for e in settings["hooks"]["PostToolUse"]], ["apply_patch"])
 
 
 if __name__ == "__main__":
