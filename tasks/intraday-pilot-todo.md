@@ -362,6 +362,8 @@ keeps its verified configuration. Follow the
 
 ## Task 10 — First private screens
 
+**Claimed by:** Claude on claude/feat/change-screens-mockup
+
 Owner-approved order (December 11): watchlist first; sector price bands were cut. The draft proposal is
 [the private screens proposal](private-screens-proposal.md). Screens that need earlier sweeps
 (movers, change since the last close) wait for a read-only view and for real
