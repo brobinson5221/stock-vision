@@ -233,9 +233,11 @@ data into the private screener.
   `STOCK_VISION_SP500_CHANGES` setting. The startup check passed with 503
   symbols and source date 2026-12-07. Rollback is
   `--recurring --stay-alive @pilot`.
-- [ ] Confirm the first recurring S&P 500 session on December 11: the opening
+- [x] Confirm the first recurring S&P 500 session on December 11: the opening
   record's `universe_sha256`, the summary verdict, and post-close billing.
-  Pending until that session closes.
+  Recorded in the [deployment history](../README.md#production-deployment-history)
+  and the [gap analysis](plans/sweep-gaps/analysis.md): 64 of 66 logged sweeps
+  passed, with 11 silent slots and no summary line.
 - [ ] Confirm the December 21 changes take effect at that session's open:
   the opening record's `universe_sha256` matches the December 21 pin, and
   the December 18 session still uses the December 7 list.
@@ -268,15 +270,14 @@ Start synthetic verification after Task 7. Publishing S&P 500 snapshots
 also depends on Task 7a and a verified $0 storage and app layout. Keep the public
 Hostless and Vercel paths on the sample dataset.
 
-- [ ] Verify authenticated access and private storage with synthetic data.
+- [x] Verify authenticated access and private storage with synthetic data.
   Test that anonymous requests and public deployments cannot retrieve
   private prices. Commit the access boundary and its checks together.
   On December 10 the owner finished steps 1 to 4 of the
   [private storage runbook](provider-experiments.md#publish-sp-500-sweeps-to-private-storage):
   migration, owner user with sign-ups off, writer password, and the synthetic
-  access check, which passed; the synthetic rows were removed. Close this
-  item after the private page's private-window check (runbook step 4) on the
-  deployed Vercel project.
+  access check, which passed; the synthetic rows were removed. The private
+  page's sign-in, TOTP, and private-window checks also passed on December 11.
 - [ ] Test that a passing sweep publishes atomically and a failed sweep
   preserves the last valid snapshot across process restarts. Verify that
   screener requests make zero provider calls. Commit the storage and source
@@ -313,10 +314,17 @@ Hostless and Vercel paths on the sample dataset.
   the local machine and was removed. See the
   [deployment history](../README.md#production-deployment-history).
 - [ ] Audit functions that PUBLIC can execute in other schemas (PR A
-  follow-up N3). Known case: PUBLIC can run `pg_advisory_lock`, so a leaked
-  writer password could hold the publish lock from an idle session and the
-  writer can lower its own `statement_timeout`. Sweeps still run; publishes
-  fail. Check what Supabase's own roles need before revoking anything.
+  follow-up N3). Checked on December 12 with read-only queries: the writer can
+  use only the `public` and `private_prices` schemas, `public` holds no
+  functions, and in `private_prices` it can run only `publish_snapshot` and
+  `record_collector_day`. Supabase's own schemas (`auth`, `storage`,
+  `extensions`, `vault`, `realtime`, `graphql`) are closed to it. What remains
+  is the built-in `pg_advisory_lock` family in `pg_catalog`: the hosted
+  `postgres` login is not a superuser, so it cannot revoke PUBLIC's access.
+  Waiting for the owner to accept that risk, then tick this item: a leaked writer password could hold the publish
+  lock (sweeps still run, publishes fail) and the writer's own session can
+  lower its `statement_timeout`. Rotate the writer password with
+  `scripts/writer_password.py` if it leaks.
   Bump the pinned CI PostgreSQL digest by hand when 17-alpine gets a fix.
 - [ ] Verify price timestamps, unavailable rows, and stale states in Chromium.
   PR B's Playwright suite checks these against a mocked Supabase project;
