@@ -308,12 +308,13 @@ Hostless and Vercel paths on the sample dataset.
 - [x] Use the
   [Supabase CLI](provider-experiments.md#preview-hosted-supabase-migrations)
   against a disposable copy of the hosted history to verify migration selection.
-- [ ] Before the next CLI deployment, record writer hardening (applied in the
-  SQL editor) in the hosted ledger with the owner's approval, then repeat the
-  preview against hosted Supabase. On December 12 a read-only CLI query
-  reached the project through the Management API; the direct database
-  connection, which failed on December 11, is still unchecked. See the
+- [x] Record writer hardening (applied in the SQL editor) in the hosted ledger
+  with the owner's approval. Done on December 12; see the
   [deployment history](../README.md#production-deployment-history).
+- [ ] Before the next CLI deployment, repeat the preview against hosted
+  Supabase. On December 12 CLI queries reached the project through the
+  Management API; the direct database connection, which failed on
+  December 11, is still unchecked.
 - [x] Audit functions that PUBLIC can execute in other schemas (PR A
   follow-up N3). Checked on December 12 with read-only queries: the writer can
   use only the `public` and `private_prices` schemas, `public` holds no
