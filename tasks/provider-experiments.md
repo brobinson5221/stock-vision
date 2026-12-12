@@ -251,9 +251,9 @@ npx supabase@3.6.0 db query --remote=<project-ref> --read-only "select version, 
 `migration list --remote` and `db push` without a database password create a
 temporary `postgres` login role on the hosted project, which is a hosted write.
 
-On December 12 the hosted ledger did not list
-`20261211120000_writer_hardening.sql`, which was applied in the SQL editor.
-Don't run `db push` until the owner has approved recording it in the ledger.
+A migration applied in the SQL editor is not added to the ledger, so record it
+there with the owner's approval before the next `db push`, or the CLI applies it
+again. `20261211120000_writer_hardening.sql` was recorded on December 12.
 
 The hosted ledger includes two December 9 synthetic probe migrations whose
 versions are absent from the checkout. Reconcile those files in a private
