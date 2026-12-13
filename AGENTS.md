@@ -227,6 +227,9 @@ the rollback. The December 11 session left 11 slots with no log
 record; treat them as evidence gaps. Publishing has been on since the evening
 of December 11; remove `STOCK_VISION_PUBLISH_DSN` to stop it. Record each production collector change in the
 [deployment history](README.md#production-deployment-history).
+The optional private `STOCK_VISION_HEARTBEAT_URL` makes the collector ping Healthchecks.io after each passing
+sweep, from a thread nobody waits for; never log the URL or an exception text, and keep it off Hostless
+until Ben approves the [runbook step](tasks/provider-experiments.md#set-up-the-collector-heartbeat-alert).
 Record any owner acceptance separately from the automated verdict and
 offline log reconciliation.
 Prepare the private S&P 500 trial file with `scripts/prepare_sp500.py`.

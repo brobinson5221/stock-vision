@@ -227,6 +227,39 @@ To roll back, remove `STOCK_VISION_PUBLISH_DSN` and redeploy; the collector
 returns to aggregate-only logging. Revoke the writer's login with
 `alter role stock_vision_writer nologin;`.
 
+### Set up the collector heartbeat alert
+
+After each passing sweep the collector sends a bare GET to the private
+`STOCK_VISION_HEARTBEAT_URL`, so [Healthchecks.io](https://healthchecks.io)
+(free plan: 20 checks) can alert when the pings stop. It is off while the
+setting is missing, and an `http://` value is ignored. The ping carries no
+ticker or price, uses a 5-second timeout in a thread nobody waits for, follows
+no redirects, and logs only `{"heartbeat": "sent"}` or `{"heartbeat": "failed"}`
+(`disabled` for a non-https value). It never logs the URL or an error text, so
+a slow or dead Healthchecks.io cannot delay a sweep or change its status. A
+`timeout`, `low_coverage`, or `collector_error` sweep sends no ping.
+
+Hosted steps for Ben. Creating the check and setting the variable on Hostless
+are hosted writes, so Claude waits for his approval of each.
+
+1. In Healthchecks.io, create a check named `stock-vision-collector`. Choose
+   the Cron schedule `*/5 10-15 * * 1-5`, time zone `America/New_York`, and a
+   grace time of 15 minutes. The first ping each morning comes about 9:39 AM
+   ET, and the last about 3:59 PM ET.
+2. Add an email integration (and an ntfy one later, item 41). Copy the check's
+   ping URL. It is a secret: keep it out of Git, chat, and logs.
+3. On Hostless, add `STOCK_VISION_HEARTBEAT_URL` to worker `sv-smoke` and let
+   it redeploy.
+4. Confirm the check turns green after the next passing sweep, then record the
+   deployment in the [deployment history](../README.md#production-deployment-history).
+
+NYSE holidays send no pings, so expect one false alert per holiday and pause
+the check that day. Early-close days (the collector stops at 1:00 PM ET; the
+calendar in `scripts/public_session.py` lists them, such as December 24, 2026)
+need the same pause, because the schedule still expects pings until 3:55 PM.
+Resume the check after the close. To roll back, remove `STOCK_VISION_HEARTBEAT_URL` and
+redeploy.
+
 ### Preview hosted Supabase migrations
 
 Run the CLI locally with your Supabase account. Keep database credentials out
