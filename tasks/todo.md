@@ -869,6 +869,7 @@ before building its UI. Parked: 3, 4, 38. Denied: 40.
   [deployment history](../README.md#production-deployment-history)). The first
   green ping is expected on Monday, December 14.
 - [ ] 20 "Data is stale" banner on the private page.
+  **Claimed by:** Claude Code on `claude/feat/stale-data-warning`
 - [ ] 21 Weekly uptime report from stored sweep counts.
 - [ ] 23 Daily data-quality check (missing tickers, zero prices, odd jumps).
 - [ ] 24 Note and drafted pin PR when the S&P 500 list changes.
