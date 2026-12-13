@@ -876,6 +876,7 @@ before building its UI. Parked: 3, 4, 38. Denied: 40.
 - [ ] 30 Review guidelines section in `AGENTS.md` for Codex, and trim the file.
 - [ ] 31 `ty` type checker and coverage in CI (advisory first).
 - [ ] 32 Gitleaks secret scan. Check the license before adding.
+  **Claimed by:** Claude Code on `claude/ci/gitleaks-secret-scan`
 - [ ] 33 Supabase agent skills. Check the license before adding.
 - [ ] 34 Codex plugin for Claude Code. Check the license before adding.
 - [ ] 35 zizmor workflow linter.
