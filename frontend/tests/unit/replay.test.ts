@@ -18,7 +18,7 @@ test("the replay day passes the page's own validation at every minute", () => {
 test("the replay day shows previous-session, live, stale and closed states", () => {
   assert.equal(at(9, 31).previousSession, true);
   assert.equal(at(10, 0).message, "Live session: snapshots every 5 minutes.");
-  assert.deepEqual([at(11, 30).stale, at(11, 30).message], [true, "Latest snapshot is 35 minutes old."]);
+  assert.deepEqual([at(11, 30).stale, at(11, 30).message], [true, "Data is stale. Latest snapshot is 35 minutes old."]);
   assert.equal(at(11, 50).stale, false);
   assert.match(at(16, 5).message, /market closed/);
 });

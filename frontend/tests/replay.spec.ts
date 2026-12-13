@@ -10,7 +10,7 @@ test("replays a synthetic day without sending anything off this machine", async 
 
   await expect(page.getByRole("heading", { name: "Stock Vision (replay)" })).toBeVisible();
   await expect(page.getByRole("table").getByRole("rowheader", { name: "SYN01" })).toBeVisible();
-  await expect(page.getByRole("alert")).toHaveText("Latest snapshot is 35 minutes old.");
+  await expect(page.getByRole("alert")).toHaveText("Data is stale. Latest snapshot is 35 minutes old.");
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
   expect(outside.filter((url) => !url.startsWith("data:"))).toEqual([]);
 });
