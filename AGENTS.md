@@ -409,7 +409,17 @@ outside the checkout when changing packaging; never add source-path overrides.
 For runtime changes, build the image and run `scripts/smoke_container.py`
 against the published localhost port using the [Docker runbook](README.md#run-with-docker).
 
-The workflows check Ruff, pytest, PR branch names, all PR commit messages,
+Gitleaks guards the public repository against private details. `.gitleaks.toml`
+extends the default rules with patterns for Supabase and Hostless identifiers,
+connection strings with passwords, the writer password, the owner's user id,
+ticker lists, and private snapshot files; `scripts/gitleaks.py` runs the pinned
+release for the `gitleaks` pre-commit hook and the `secrets` CI job, so it
+works the same for Claude Code and Codex. Put patterns there, never real
+values, and add a case to `tests/unit/test_gitleaks_rules.py` with each new rule.
+A finding is a blocker: remove the value and rotate it if it was real; never
+rewrite history or allowlist a real one.
+
+The workflows check Ruff, pytest, Gitleaks, PR branch names, all PR commit messages,
 and PR titles. Locally validate commits with
 `uv run --locked cz check --rev-range origin/main..HEAD` after fetching main.
 Use squash merging with the PR title as the commit message. Verify current

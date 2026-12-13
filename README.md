@@ -242,6 +242,22 @@ uv run --locked pre-commit run --all-files
 uv run --locked python scripts/check_branch.py codex/feat/sample-screener
 ```
 
+### Secret scan
+
+The repository is public, so [Gitleaks](https://github.com/gitleaks/gitleaks)
+(MIT license, free for public and private repositories) blocks private details
+before they land. [.gitleaks.toml](.gitleaks.toml) adds patterns for Supabase and
+Hostless identifiers, database connection strings with passwords, the writer
+password, the owner's user id, long ticker lists, and private snapshot files on
+top of Gitleaks' default rules. The file holds patterns only, never real values.
+[scripts/gitleaks.py](scripts/gitleaks.py) downloads the pinned release
+(v8.30.1, SHA-256 checked) once and runs it for the `gitleaks` pre-commit hook
+(staged changes) and the `secrets` CI job (the change's commits, then the whole
+history, both blocking). Findings are redacted. Run it by hand with
+`python scripts/gitleaks.py history`. Add a new private-detail pattern to
+`.gitleaks.toml` with a case in `tests/unit/test_gitleaks_rules.py`; allow a
+harmless test value with an allowlist entry there, not by weakening a rule.
+
 Tests cover branch validation, package imports, sample data, and schema bounds.
 Format with `uv run ruff format .`.
 `.editorconfig` mirrors the Ruff settings in `pyproject.toml` (100-column Python
