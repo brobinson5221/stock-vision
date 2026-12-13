@@ -69,6 +69,9 @@ for (const [name, now, latest, expected] of cases) {
     assert.equal(result.stale, expected.stale);
     assert.equal(result.previousSession, expected.previous ?? false);
     assert.ok(result.message.includes(expected.text), result.message);
+    // Only old prices get the warning; a missing calendar or snapshot says its own reason.
+    const old = expected.stale && latest !== null && !expected.text.startsWith("Market calendar");
+    assert.equal(result.message.startsWith("Data is stale. "), old, result.message);
   });
 }
 
