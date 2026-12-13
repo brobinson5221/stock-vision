@@ -20,6 +20,11 @@ Date.now = () => start + (realNow() - began) * speed;
 const realInterval = window.setInterval.bind(window);
 window.setInterval = ((handler: TimerHandler, ms = 0) => realInterval(handler, ms / speed)) as typeof window.setInterval;
 
+// Made-up tickers never reach the real watchlist, whichever port or mode serves this page.
+const { getItem, setItem } = Storage.prototype;
+Storage.prototype.getItem = function (key) { return getItem.call(this, `replay:${key}`); };
+Storage.prototype.setItem = function (key, value) { setItem.call(this, `replay:${key}`, value); };
+
 // Answers Supabase from the synthetic day. No Supabase request is ever passed on.
 const realFetch = window.fetch.bind(window);
 window.fetch = async (input, init) => {

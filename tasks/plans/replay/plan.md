@@ -24,8 +24,8 @@ A dev-server-only page. No new dependencies, no recorded real data.
    mode `vite.config.ts` defines a `.invalid` Supabase URL and a dummy
    publishable key, overriding any `.env.local`.
 
-The replay server has its own port (5180), so its browser storage, including
-the watchlist, never mixes with the public or private screener's.
+The replay page prefixes its browser storage keys with `replay:`, so its
+watchlist never mixes with the real one. Its server uses port 5180.
 
 `vite build` only builds `index.html`, so neither the public nor the private
 deployment contains replay.
@@ -69,8 +69,8 @@ stay out of the repo.
 ## Review
 
 Codex adversarial review, one round: one medium finding (replay could write
-`SYN` tickers into the normal watchlist), fixed with the separate port. No
-blockers.
+`SYN` tickers into the normal watchlist), fixed with prefixed storage keys (code
+review asked for this over relying on the port). No blockers.
 
 ## Commits and PR
 

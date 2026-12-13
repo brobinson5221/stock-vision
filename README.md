@@ -367,8 +367,8 @@ project, and it sends nothing to one. The page runs the private screen's own
 loading, validation, and freshness code. Add `?at=10:55` to start at an Eastern
 time, or `?speed=60` to change the speed. Nothing is published from 11:00 to
 11:45, so the stale warning shows. Replay is a development server page only;
-neither deployed build contains it. Its watchlist is separate, because the
-browser stores one per port. Movers and since-last-close are still sample-data
+neither deployed build contains it. Its watchlist is saved apart from your
+real one. Movers and since-last-close are still sample-data
 mockups on the public page, so replay does not cover them.
 
 ## Verify the frontend

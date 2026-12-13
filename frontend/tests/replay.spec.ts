@@ -15,6 +15,14 @@ test("replays a synthetic day without sending anything off this machine", async 
   expect(outside.filter((url) => !url.startsWith("data:"))).toEqual([]);
 });
 
+test("keeps its watchlist apart from the real one", async ({ page }) => {
+  await page.goto("/replay.html?at=10:00&speed=1");
+  await page.getByRole("button", { name: "Watch SYN01" }).click();
+  await expect(page.getByRole("button", { name: "My watchlist (1)" })).toBeVisible();
+  const keys = await page.evaluate(() => Object.keys(localStorage));
+  expect(keys).toEqual(["replay:stock-vision:watchlist:v1"]);
+});
+
 test("runs the clock fast enough to leave the outage", async ({ page }) => {
   await page.goto("/replay.html?at=11:40&speed=300");
   await expect(page.getByText("Live session: snapshots every 5 minutes.")).toBeVisible();
