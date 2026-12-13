@@ -392,6 +392,16 @@ Each task and its status live in the [task checklist](todo.md).
 
 - PR 114 (hosted-write guard): [follow-ups](todo.md#task-pr-114-review-follow-ups).
 
+## Approved improvements
+
+On December 13 the owner approved 38 of 42 proposed improvements, denied one,
+and parked three. The [improvements plan](plans/improvements/plan.md) holds the
+decisions, the order, and the cost notes; the
+[task checklist](todo.md#task-approved-improvements) tracks each item. Each
+item gets its own claimed task and PR, and the owner approves each screen
+before its UI is built. Reliability and dev tooling go first; screens that need
+real prices wait for the first real snapshot and the owner-only view.
+
 ## CI and failure feedback
 
 Grow the existing workflows as each capability appears: conventions and hooks,

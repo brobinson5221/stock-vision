@@ -501,6 +501,10 @@ task. The work is not finished until that PR is merged. A weekly audit (Mondays,
 opens a docs-only PR only when something is stale. [AGENTS.md](AGENTS.md#keeping-plans-and-checklists-current)
 has the full rule and the table of where each fact lives.
 
+The December 13 [improvements plan](tasks/plans/improvements/plan.md) lists the
+approved, parked, and denied improvement ideas with their order and cost notes;
+its [checklist](tasks/todo.md#task-approved-improvements) tracks each item.
+
 ## Repository agent guidance
 
 Codex and Claude Code share one set of rules. [AGENTS.md](AGENTS.md) is the

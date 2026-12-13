@@ -208,6 +208,12 @@ and drop the market cap and P/E ranges, so no hidden filter applies.
 The [first screens proposal](tasks/private-screens-proposal.md) lists three
 screens. The owner chose the watchlist first; build each other screen only
 after he approves it.
+The owner approved a longer improvements list on December 13; see the
+[improvements plan](tasks/plans/improvements/plan.md) and its
+[checklist](tasks/todo.md#task-approved-improvements). Claim each item as its
+own task, and keep real prices off the public demo. Only the PR that builds
+price alerts (item 27) may relax the browser-only watchlist rule, with the
+owner's sign-off on that PR.
 
 ### Private collector
 

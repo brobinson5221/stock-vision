@@ -1,0 +1,121 @@
+# Approved improvements
+
+On December 13 the owner went through a 42-item improvements list (40 proposed,
+plus ntfy.sh and UptimeRobot as extras) and answered each one. This plan holds
+the decisions, the order, and the cost notes from the December 13 pricing
+check. The [task checklist](../../todo.md#task-approved-improvements) tracks
+progress, one line per item.
+
+## Decisions
+
+- **Approved:** 1, 2, 5 to 37, 39, 41, 42.
+- **Denied:** 40 (natural-language screener).
+- **Later (parked, not scheduled):** 3 (phone-first layout check),
+  4 (keyboard shortcuts), 38 (installable PWA). Revisit only if the owner asks.
+- Each approved item gets its own claimed task and PR, as in
+  [Working with another agent](../../../AGENTS.md#working-with-another-agent).
+  Nothing here starts building by itself.
+- The owner approves each screen's look before its UI is built.
+
+## Rules that apply to every item
+
+- The repo stays public. No sensitive details in it: real prices, owner ids,
+  passwords, ticker lists, and Supabase or Hostless identifiers stay private.
+  CodeQL and secret scanning are free only while the repo is public.
+- Public.com's terms bar sharing real prices publicly, so real prices never go
+  on the public demo. Private screens stay in `features/private/` and the
+  private build.
+- Anything that costs money needs the owner's approval first. Every item below
+  was approved on the cost notes shown.
+
+## Order and dependencies
+
+Items are grouped by theme. Work top to bottom unless a dependency says
+otherwise. Groups 1 to 3 need no real data and can go first. Group 4 waits for
+the first real snapshot and the owner-only view (the Task 10 follow-up). Groups
+5 and 6 come after the views they build on.
+
+### 1. Reliability and trust (first)
+
+| # | Item | What it does | Cost note |
+| --- | --- | --- | --- |
+| 41 | ntfy.sh | Free push notifications to the phone. Used by 19 and 27. Use a long random topic name, kept private. | Free |
+| 19 | Collector heartbeat alert | The collector pings Healthchecks.io after each good sweep; an email goes out if the pings stop. | Free (20 checks) |
+| 20 | "Data is stale" banner | A visible warning on the private page when the latest prices are too old. | Free |
+| 21 | Weekly uptime report | A weekly message with how many sweeps ran and failed, built from stored sweep counts. | Free |
+| 23 | Daily data-quality check | Flags missing tickers, zero prices, and odd jumps each day. | Free |
+| 24 | S&P 500 change note | When the list changes, note it and draft the pin PR. Keep ticker lists out of Git. | Free |
+| 22 | Replay mode | Record a full day of sweeps and play it back at 20x, so screens can be tested when the market is closed. Do it before the screens in groups 3 and 4 so they can use it. | Free |
+| 42 | UptimeRobot | Checks the Vercel pages every 5 minutes. Optional. | Free (5-minute checks) |
+
+### 2. Dev tooling (any time, independent)
+
+| # | Item | What it does | Cost note |
+| --- | --- | --- | --- |
+| 29 | Dependabot and CodeQL | Automatic PRs for outdated or vulnerable packages, plus code scanning. **GitHub dependency review is dropped:** it is not free on the Free plan; add it only if confirmed free. | Free while the repo is public |
+| 30 | Review guidelines in `AGENTS.md` | A short checklist of past mistakes for Codex to look for, and a trim of the long file. | Free |
+| 31 | `ty` and coverage in CI | A Python type checker and coverage report. Advisory first. | Free |
+| 32 | Gitleaks | Blocks accidentally committed passwords, ids, and ticker lists (pre-commit and CI). | Free; **license not verified, check before adding** |
+| 33 | Supabase agent skills | Instructions for safer Supabase code. | Free; **license not verified, check before adding** |
+| 34 | Codex plugin for Claude Code | Lets Claude ask Codex for a review before pushing. Do it late. | Uses ChatGPT usage; **license not verified, check before adding** |
+| 35 | zizmor | Finds security mistakes in workflow files. | Free (MIT) |
+
+### 3. Screens and look that need no real data
+
+| # | Item | What it does | Cost note |
+| --- | --- | --- | --- |
+| 1 | Style pass on movers and since-close mockups | Polish spacing, colors, and type. | Code only |
+| 2 | Dark and light theme toggle | One switch for the whole app. | Code only |
+| 6 | Compare two tickers | Two tickers side by side. | Code only |
+| 8 | Pin and reorder columns | Remembered per screen, in the browser. | Free, browser-only |
+| 9 | Saved filters | One-tap favorite screens, in the browser. | Free, browser-only |
+| 10 | Export view to CSV | Download the current table. | Code only |
+| 17 | Watchlist notes | A short note per ticker. | Free; stays in the browser unless 27 moves the watchlist |
+| 18 | Watchlist groups | For example "to research" and "holding". | Free; stays in the browser unless 27 moves the watchlist |
+
+### 4. Needs the first real snapshot and the owner-only view
+
+Start after the first real snapshot is recorded and the owner-only view and
+migration from Task 10 exist. Show real prices only on the private page.
+
+| # | Item | What it does | Cost note |
+| --- | --- | --- | --- |
+| 5 | Sector heat strip | A thin strip showing which sectors are up or down. | Needs the view and real data |
+| 7 | Sparkline per row | A tiny line from stored sweeps. | Needs the view and real data |
+| 11 | Since-last-visit movers | Movers measured from the last time the app was opened. | Free |
+| 12 | Unusual-move flag | A move compared with the normal 5-minute range. | Free |
+| 13 | Gap-up and gap-down list | Stocks that opened well away from the prior close. | Free |
+| 14 | Relative strength | Versus the S&P 500 and versus the stock's sector. | Free |
+| 15 | New high and new low list | Of the day or week. | Free |
+| 16 | Volume proxy | Store volume so moves show real activity. | Free **only if Public's bars include volume (not checked yet)**; grows storage |
+
+### 5. Daily rhythm (after the data and views it reads)
+
+| # | Item | What it does | Cost note |
+| --- | --- | --- | --- |
+| 25 | Morning briefing email | Sent before the open **from the existing collector worker via Resend**. Vercel's free cron can't do it. | Free (100 emails a day) |
+| 26 | Close diary | A short written summary of each close, stored privately. **Template-based, no paid AI model.** | Free |
+| 28 | Weekend recap | The week's biggest movers. **Template-based, no paid AI model.** | Free |
+| 27 | Price alerts | Push to the phone through ntfy.sh (item 41) when a watchlist stock crosses a set level. Needs the watchlist on the server. | Free (250 messages a day) |
+
+Item 27 needs the watchlist on the server. The owner does not mind the
+watchlist being private, so the `AGENTS.md` rule keeping it browser-only may be
+relaxed. **Change that rule only in the PR that builds item 27, and it needs the
+owner's sign-off on that PR.**
+
+### 6. Bigger swings
+
+| # | Item | What it does | Cost note |
+| --- | --- | --- | --- |
+| 37 | Longer history | Keep more than 7 days of prices. Do it before 36. | Free up to Supabase's 500 MB; 30 days is about 140 MB, so **check the stored size before raising retention** |
+| 36 | Backtest a screen | Test a screen against stored history. | Free; only 7 days of history today |
+| 39 | Second price source | Cross-check about 20 tickers per sweep against Alpaca or Finnhub free. | Free with limits |
+
+## Parked and denied
+
+| # | Item | Status |
+| --- | --- | --- |
+| 3 | Phone-first layout check on every screen | Later, not scheduled |
+| 4 | Keyboard shortcuts | Later, not scheduled |
+| 38 | Installable phone app (PWA) | Later, not scheduled; if revived, the service worker must never cache private prices |
+| 40 | Natural-language screener | Denied |
