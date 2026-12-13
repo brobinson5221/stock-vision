@@ -884,6 +884,7 @@ before building its UI. Parked: 3, 4, 38. Denied: 40.
   turns on Dependabot alerts and security updates and sets code scanning to
   Advanced in Settings > Code security, then checks the first Monday PRs.
 - [ ] 30 Review guidelines section in `AGENTS.md` for Codex, and trim the file.
+  **Claimed by:** Claude Code on claude/docs/review-guidelines
 - [ ] 31 `ty` type checker and coverage in CI (advisory first).
 - [x] 32 Gitleaks secret scan (MIT license checked; pre-commit and blocking CI job;
   history was clean, so no advisory phase was needed).
