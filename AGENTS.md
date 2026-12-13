@@ -230,8 +230,10 @@ record; treat them as evidence gaps. Publishing has been on since the evening
 of December 11; remove `STOCK_VISION_PUBLISH_DSN` to stop it. Record each production collector change in the
 [deployment history](README.md#production-deployment-history).
 The optional private `STOCK_VISION_HEARTBEAT_URL` makes the collector ping Healthchecks.io after each passing
-sweep, from a thread nobody waits for; never log the URL or an exception text, and keep it off Hostless
-until Ben approves the [runbook step](tasks/provider-experiments.md#set-up-the-collector-heartbeat-alert).
+sweep, from a thread nobody waits for; never log the URL or an exception text. Ben set it on the Hostless
+worker on December 13 (the first green ping is pending the first passing sweep on December 14); remove it to stop
+the pings, and follow the [runbook](tasks/provider-experiments.md#set-up-the-collector-heartbeat-alert) for the
+check's holiday and early-close pauses.
 Record any owner acceptance separately from the automated verdict and
 offline log reconciliation.
 Prepare the private S&P 500 trial file with `scripts/prepare_sp500.py`.
