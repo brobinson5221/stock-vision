@@ -35,7 +35,9 @@ tracks the live collector review, PR template, labels, and deployment history.
 
 The [private intraday pilot](tasks/intraday-pilot-plan.md) uses offline fixtures
 to exercise snapshot publication and recovery. The screener shows the source,
-bar timestamp, and a stale label when a published snapshot has expired. See the
+bar timestamp, and a stale label when a published snapshot has expired. The
+private page starts its warning with "Data is stale." when prices are older than
+the NYSE session calendar expects. See the
 [pilot runbook](tasks/provider-experiments.md) to fetch real one-minute bars
 locally with the Public Python SDK and Windows Credential Manager. The
 [pilot checklist](tasks/intraday-pilot-todo.md) tracks the 500-stock SDK trial
@@ -112,8 +114,8 @@ Its other saved screens are a [draft proposal](tasks/private-screens-proposal.md
 PostgreSQL 17 server whose image is pinned by digest; locally, set `STOCK_VISION_TEST_DATABASE_URL` to an
 administrator URL for a throwaway server to run those tests, or they skip.
 The tests apply the migration as a non-superuser, as hosted Supabase does.
-`scripts/writer_password.py` makes the writer's password and SQL that holds
-only its SCRAM verifier, and the database refuses snapshots dated in the future.
+`scripts/writer_password.py` reads the writer's password at a hidden prompt and
+prints only SQL that holds its SCRAM verifier, and the database refuses snapshots dated in the future.
 The writer role holds at most five connections, its sessions default to a
 10-second statement timeout, and rejected rows never name a ticker in the
 error text; a project set up earlier applies the second migration once, as

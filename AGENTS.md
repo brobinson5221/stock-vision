@@ -184,7 +184,9 @@ The private screener is a second build of the same frontend
 through the `MODE === "private"` dynamic import, so the public bundle carries no
 Supabase code; keep `check:public-bundle` passing. It reads the owner-only views
 with the publishable key after TOTP (`aal2`) and never through `/api`. Only
-the newest reload may update its data, like the public stale-result guard. The
+the newest reload may update its data, like the public stale-result guard. Old
+prices warn with a message that starts "Data is stale." (`market.ts`), only when
+the NYSE calendar expects newer ones. The
 watchlist lives only in the browser's `localStorage` and is shared by both builds
 (`features/screener/useWatchlist.tsx`, `watchlist.ts`); the public page gets it
 through `PublicScreener.tsx`. Keep it out of Supabase and the API, and keep the
@@ -302,7 +304,8 @@ a disposable PostgreSQL service whose image is pinned by digest; change the
 digest only on purpose, in its own commit. That test migrates as a non-superuser
 role, like hosted Supabase, and fails on any migration warning; keep it that
 way. Set the writer's password only through `scripts/writer_password.py`, so
-SQL never carries the plain password, and keep the database's check that
+SQL never carries the plain password and the script never prints it (it reads
+the password at a hidden prompt), and keep the database's check that
 refuses a cutoff more than five minutes ahead. Keep the writer role's
 connection limit and server-side timeouts from
 `20261211120000_writer_hardening.sql` (the timeouts are session defaults,

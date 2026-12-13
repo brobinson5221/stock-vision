@@ -1,14 +1,20 @@
 # ruff: noqa: INP001 -- Standalone setup helper for the private storage writer.
-"""Make a password for the storage writer and the SQL that sets it.
+"""Make the SQL that sets the storage writer's password.
+
+The password is typed at a hidden prompt and is never printed.
 
 The SQL holds only a SCRAM verifier, so running it in the Supabase SQL editor
 never puts the password itself in the database's statement logs.
 """
 
 import base64
+import getpass
 import hashlib
 import hmac
+import re
 import secrets
+import sys
+import warnings
 
 ITERATIONS = 4096
 
@@ -27,15 +33,25 @@ def scram_verifier(password, salt=None, iterations=ITERATIONS):
     return f"SCRAM-SHA-256${iterations}:{encode(salt)}${encode(stored_key)}:{encode(server_key)}"
 
 
+def ask(prompt):
+    # getpass only warns when it cannot hide the input; stop instead of echoing it.
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", getpass.GetPassWarning)
+        try:
+            return getpass.getpass(prompt)
+        except EOFError, getpass.GetPassWarning:
+            sys.exit("Run this in a terminal that can hide input. Nothing was printed.")
+
+
 def main():
+    password = ask("New writer password from your password manager: ")
     # URL-safe, so it goes into the DSN without escaping.
-    password = secrets.token_urlsafe(32)
+    if not re.fullmatch(r"[A-Za-z0-9_-]{32,}", password):
+        sys.exit("Use 32 or more letters, digits, '-' or '_'. Nothing was printed.")
+    if ask("Same password again: ") != password:
+        sys.exit("The two entries differ. Nothing was printed.")
     print("Run this in the Supabase SQL editor:\n")
-    print(
-        f"alter role stock_vision_writer login password '{scram_verifier(password)}';\n",
-    )
-    print("Put this password only in the Hostless DSN setting, then clear the terminal:\n")
-    print(password)
+    print(f"alter role stock_vision_writer login password '{scram_verifier(password)}';")
 
 
 if __name__ == "__main__":

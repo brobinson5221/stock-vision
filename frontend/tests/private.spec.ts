@@ -280,7 +280,8 @@ test("keeps the last prices and marks them stale while the store is down", async
   fake.storeDown = true;
   await page.clock.fastForward("10:00");
   await expect(page.getByText(/Private data is unavailable right now \(last error Fri, Dec 11, 2026 11:1\d AM ET\)/)).toBeVisible();
-  await expect(page.getByText("Latest snapshot is 13 minutes old.")).toBeVisible();
+  await expect(page.getByText("Data is stale. Latest snapshot is 13 minutes old.")).toBeVisible();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
   await expect(page.getByRole("table").getByRole("rowheader", { name: "AAPL" })).toBeVisible();
 
   fake.storeDown = false;

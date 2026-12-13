@@ -190,11 +190,17 @@ Set up, in this order, without real prices until step 4 passes:
    user id: `insert into private_prices.owner values ('<user id>');`.
    Load names and sectors into `private_prices.reference` from the dated
    private list. Keep the list and user id out of Git.
-3. Give the writer a password and keep it only in the worker's private setting.
-   Run `uv run --locked python scripts/writer_password.py` on your own
-   computer. Paste the `alter role` line it prints into the SQL editor; it
-   holds only a SCRAM verifier, so the password never reaches the database's
-   statement logs. Keep the printed password for step 5 only. Use the
+3. Give the writer a password. First generate 32 or more letters, digits, `-`
+   or `_` in your password manager and save it there. Then run
+   `uv run --locked python scripts/writer_password.py` on your own computer and
+   enter it at the two hidden prompts. Paste the `alter role` line it prints
+   into the SQL editor; it holds only a SCRAM verifier, so the password never
+   reaches the database's statement logs. The script never prints the password.
+   If the password leaked, replace it at once, even if publishing fails until
+   you finish. Otherwise replace a live password after the close on a trading
+   day. Then set the new password in step 5's DSN, redeploy, and confirm the first log
+   lines show `collector_day` with no `reason`. If interrupted, rerun the script
+   with the saved password and finish the same steps. Use the
    same connection host type the December 10 probe proved from Hostless: the
    shared session pooler, whose user name is the role, a dot, and the project
    reference.
@@ -206,8 +212,8 @@ Set up, in this order, without real prices until step 4 passes:
 5. Confirm the Hostless account is on the Free plan and the worker runs
    `--recurring --stay-alive @sp500` within its current allocation. Then add
    `STOCK_VISION_PUBLISH_DSN=postgresql://stock_vision_writer.<project-ref>:<password>@<pooler host>:5432/postgres`.
-   Copy the pooler host from the project's Connect panel. The generated
-   password is URL-safe, so it needs no encoding. The image sets
+   Copy the pooler host from the project's Connect panel. The script accepts
+   only URL-safe passwords, so it needs no encoding. The image sets
    `STOCK_VISION_PUBLISH_CA` to the pinned Supabase root. A DSN that is not a
    `postgresql://` URL with a user and host, or an unreadable CA file, stops
    the worker at startup; check the first log lines after the redeploy.
@@ -328,8 +334,8 @@ no Supabase code (`npm --prefix frontend run check:public-bundle`).
   NYSE calendar in `frontend/src/features/private/nyse_calendar.json`, which a
   test keeps equal to the collector's. From the open, prices from an earlier
   session say so; 12 minutes after the open, or when the latest snapshot is
-  over 12 minutes old, the page warns and names the collector's status for the
-  day. After the close (plus 2 minutes for the last publish) it checks for the
+  over 12 minutes old, the page warns "Data is stale." (a missed start or day
+  also names the collector's status). After the close (plus 2 minutes for the last publish) it checks for the
   3:55 p.m. (12:55 p.m. early close) snapshot. Each price shows its bar end
   time; a bar over 5 minutes older than the cutoff says "older bar"; a missing
   price says "No price" and sorts last. A failed reload keeps the last prices

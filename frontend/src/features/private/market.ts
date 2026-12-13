@@ -12,6 +12,8 @@ export const GRACE = 12 * MINUTE;
 const CLOSE_SETTLE = 2 * MINUTE;
 /** A bar ending this long before the cutoff is shown as an older bar. */
 export const OLDER_BAR = 5 * MINUTE;
+/** Leads every warning about prices that are older than the calendar expects. */
+const STALE = "Data is stale. ";
 
 export interface MarketCalendar {
   holidays: Record<string, string[]>;
@@ -140,13 +142,13 @@ export function describeFreshness(
       return {
         stale: late,
         previousSession: true,
-        message: `Previous session prices from ${formatDay(snapshot.session_date)}.` +
+        message: (late ? STALE : "") + `Previous session prices from ${formatDay(snapshot.session_date)}.` +
           (late ? ` Nothing has been published today.${collectorNote(days, today)}` : " Today's first snapshot is due shortly."),
       };
     }
     const age = Math.floor((now - cutoff) / MINUTE);
     if (now - cutoff > GRACE) {
-      return { stale: true, previousSession: false, message: `Latest snapshot is ${age} minutes old.` };
+      return { stale: true, previousSession: false, message: `${STALE}Latest snapshot is ${age} minutes old.` };
     }
     return { stale: false, previousSession: false, message: "Live session: snapshots every 5 minutes." };
   }
@@ -163,12 +165,12 @@ export function describeFreshness(
     }
     return {
       stale: true, previousSession: false,
-      message: `Collection stopped early at ${formatTime(cutoff)} on ${formatDay(expected.date)}.`,
+      message: `${STALE}Collection stopped early at ${formatTime(cutoff)} on ${formatDay(expected.date)}.`,
     };
   }
   return {
     stale: true, previousSession: false,
-    message: `Latest data is from ${formatDay(snapshot.session_date)}, not ${formatDay(expected.date)}.` +
+    message: `${STALE}Latest data is from ${formatDay(snapshot.session_date)}, not ${formatDay(expected.date)}.` +
       collectorNote(days, expected.date),
   };
 }

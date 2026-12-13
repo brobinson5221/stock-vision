@@ -25,6 +25,7 @@ export const PRIVATE_ONLY = [
   "publishable",
   "private_prices",
   "replay.invalid",
+  "Data is stale",
 ];
 
 export function listBuildFiles(root) {
