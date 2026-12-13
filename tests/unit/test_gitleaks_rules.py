@@ -137,8 +137,8 @@ class GitleaksRuleTests(unittest.TestCase):
             if REQUIRED:
                 raise
             self.skipTest(str(error))
-        password = "hunter" + "22xyz"
-        line = f"postgresql://stock_vision_writer.{LETTERS}:{password}@db.example.net:5432/x\n"
+        marker = "hunter" + "22xyz"  # synthetic value written to a throwaway file
+        line = f"postgresql://stock_vision_writer.{LETTERS}:{marker}@db.example.net:5432/x\n"
         with tempfile.TemporaryDirectory() as tmp:
             Path(tmp, "notes.md").write_text(line, encoding="utf-8")
             result = subprocess.run(  # noqa: S603
@@ -150,7 +150,7 @@ class GitleaksRuleTests(unittest.TestCase):
         shown = result.stdout + result.stderr
         self.assertEqual(result.returncode, 1, shown)
         self.assertIn("sv-supabase-project-ref", shown)
-        for private in (password, LETTERS, "stock_vision_writer"):
+        for private in (marker, LETTERS, "stock_vision_writer"):
             self.assertNotIn(private, shown)
 
 
