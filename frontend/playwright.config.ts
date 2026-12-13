@@ -19,13 +19,13 @@ export default defineConfig({
       url: "http://127.0.0.1:8000/api/health",
     },
     {
-      command: "npm run preview -- --host 127.0.0.1 --port 4173 --strictPort",
+      command: "npm run preview -- --host 127.0.0.1 --port 4173 --strictPort --bypass-lock",
       url: previewUrl,
     },
     {
       // The private build against a fake Supabase project; the tests answer its requests.
       command: "npm run build:private -- --outDir ../dist/private-e2e --emptyOutDir && " +
-        "npm run preview -- --outDir ../dist/private-e2e --host 127.0.0.1 --port 4174 --strictPort",
+        "npm run preview -- --outDir ../dist/private-e2e --host 127.0.0.1 --port 4174 --strictPort --bypass-lock",
       url: privateUrl,
       env: {
         VITE_SUPABASE_URL: "https://test-ref.supabase.co",

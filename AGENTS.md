@@ -170,6 +170,8 @@ migration file in place of a revision.
 Routes delegate ordering and pagination to `stocks/service.py`, using the
 injectable sample source. Frontend API validation and request state live in
 `features/screener/`. Preserve cancellation and stale-result guards.
+Keep `--bypass-lock` on both `vite preview` commands in `frontend/playwright.config.ts`; Vite 8.4
+blocks a second preview for one project.
 Keep the axe accessibility tests in `frontend/tests/` passing; extend them
 (`tests/axe.ts` holds the shared check) when a page or state is added, and keep
 a control's accessible name starting with its visible text.
