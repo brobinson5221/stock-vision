@@ -405,7 +405,9 @@ add the claim line, push the branch, and open the draft PR in one step. The
 [PR workflow](AGENTS.md#commits-and-pull-requests) puts review after the draft
 opens. Run
 `cross-review` (`/cross-review` in Claude Code, `$cross-review` in Codex) to review the other agent's changes
-and post the findings as one comment. Start every
+and post the findings as one comment.
+Review findings still open after the second round, other than blockers, become
+[follow-up tasks](tasks/plan.md#review-follow-ups) instead of more rounds. Start every
 branch from freshly fetched `main` and avoid stacked PRs. Use squash
 merging with the Conventional Commit PR title; development commits remain
 reviewable within the PR. Follow the boundaries in the task checklist.

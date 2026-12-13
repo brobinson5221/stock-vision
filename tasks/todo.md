@@ -838,6 +838,19 @@ The owner chose to track it here instead of fixing it now.
   `minimatch` (low) in `frontend/package-lock.json`; `npm audit fix` offers a fix.
 - [ ] Confirm `npm audit` is clean and `npm run lint` and the frontend tests still pass.
 
+## Task: PR 114 review follow-ups
+
+Open after the reviews of the
+[hosted-write guard](https://github.com/brobinson5221/stock-vision/pull/114)
+at `ebe9dea`. Depends on that PR merging; tick anything it fixes before then.
+
+- [ ] Deny `npm --prefix frontend exec -- vercel --prod`: the hook reads
+  `frontend` as the command and allows the deploy (Codex P2). Add a regression test.
+- [ ] Do not read a `vercel` option value, other than one for `--cwd` or
+  `--scope`, as a read-only subcommand.
+- [ ] Require the override comment on the write's own line, not at the end of
+  the whole call.
+
 ## Failure-driven work during every task
 
 - [ ] For observed failures, retain the logs and reproduce the cause.

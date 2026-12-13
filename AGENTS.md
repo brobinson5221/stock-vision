@@ -84,7 +84,14 @@ implementation from the existing branch, PR, and task checklist.
    tests or CI. A finding that needs misuse or hand-edited files, and any nit,
    goes on the PR's follow-up list. Use an adversarial review for the plan
    and a normal review for the code, and stop after three review rounds; then
-   ask the owner before starting another. A PR that changes only
+   ask the owner before starting another.
+   Leftovers become tasks. After the second round, run another only to check a
+   blocker fix. Every other finding still open, nits included, and any a later
+   round raises, goes under a `Task: PR <number> review follow-ups` heading in
+   the [task checklist](tasks/todo.md), with a line in the
+   [review follow-up plan](tasks/plan.md#review-follow-ups). Add both in the
+   reviewed PR; they are claimed and finished like any other task. A blocker is
+   never deferred. A PR that changes only
    documentation, such as Markdown, task notes, or comments, skips this
    review. A plan for code work still gets its adversarial review. If the
    reviewing agent is unavailable, the author runs one self-review and
@@ -93,7 +100,8 @@ implementation from the existing branch, PR, and task checklist.
    a fresh review of the new head right after each push. When Codex is the
    reviewer, put `@codex review` in a PR comment. When Claude Code is the
    reviewer, have it run `cross-review` on the PR again. Each fresh review
-   counts toward the three-round limit. A claim-line-only commit needs none.
+   counts toward the three-round limit. A commit that only changes
+   documentation, such as a claim line or a follow-up task, needs none.
 7. **Hand off in writing.** Before transferring a task, push the work and
    record the last pushed commit, remaining work, checks run and their results,
    and the next step in a PR comment. Update the task checklist with the status
