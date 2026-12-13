@@ -391,6 +391,7 @@ per PR, under the [shared workflow](../AGENTS.md#working-with-another-agent).
 Each task and its status live in the [task checklist](todo.md).
 
 - PR 114 (hosted-write guard): [follow-ups](todo.md#task-pr-114-review-follow-ups).
+- PR 134 (replay mode): [follow-ups](todo.md#task-pr-134-review-follow-ups).
 
 ## Approved improvements
 

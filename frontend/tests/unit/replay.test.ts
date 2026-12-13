@@ -28,4 +28,8 @@ test("replay prices move between sweeps and include a missing and an older bar",
   assert.notEqual(early[0].price, late[0].price);
   assert.equal(early.filter((row) => row.price === null).length, 1);
   assert.ok(early.some((row) => row.older_bar));
+  // Like a real published sweep: at least 95% of prices are fresh.
+  const views = replayViews(easternInstant(SESSION, 10, 0));
+  const [{ fresh, symbol_count }] = views.latest_private_snapshot;
+  assert.ok(fresh / symbol_count >= 0.95);
 });

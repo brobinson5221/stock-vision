@@ -16,7 +16,9 @@ const start = easternInstant(SESSION, Number(hour), Number(minute));
 // The screen reads time only through Date.now and setInterval, so speeding up both replays the day.
 const realNow = Date.now.bind(Date);
 const began = realNow();
-Date.now = () => start + (realNow() - began) * speed;
+// Stops after the close: the next session has no synthetic data.
+const end = easternInstant(SESSION, 17, 0);
+Date.now = () => Math.min(start + (realNow() - began) * speed, Math.max(start, end));
 const realInterval = window.setInterval.bind(window);
 window.setInterval = ((handler: TimerHandler, ms = 0) => realInterval(handler, ms / speed)) as typeof window.setInterval;
 

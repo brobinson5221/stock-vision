@@ -33,7 +33,7 @@ function snapshot(date: string, sweep: number) {
   const rows = stocks.map(({ symbol }, index) => {
     if (index === MISSING) return { symbol, close: null, bar_end: null };
     // A few quiet stocks trade less often, so their bar is older than the cutoff.
-    const lag = index % 13 === 5 && cutoff - 8 * MINUTE > open ? 8 * MINUTE : 0;
+    const lag = (index === 5 || index === 18) && cutoff - 8 * MINUTE > open ? 8 * MINUTE : 0;
     return { symbol, close: price(index, step), bar_end: new Date(cutoff - lag).toISOString() };
   });
   return {
