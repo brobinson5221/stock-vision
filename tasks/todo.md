@@ -873,6 +873,7 @@ before building its UI. Parked: 3, 4, 38. Denied: 40.
 - [ ] 23 Daily data-quality check (missing tickers, zero prices, odd jumps).
 - [ ] 24 Note and drafted pin PR when the S&P 500 list changes.
 - [ ] 22 Replay mode: play back a recorded day at 20x.
+  **Claimed by:** Claude Code on claude/feat/replay-mode
 - [ ] 42 UptimeRobot checks for the Vercel pages (optional).
 
 ### Dev tooling
