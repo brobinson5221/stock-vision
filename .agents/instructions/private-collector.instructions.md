@@ -1,0 +1,104 @@
+# Private collector and storage
+
+Project rules moved from [AGENTS.md](../../AGENTS.md), and binding the same way.
+Read them before changing or reviewing the collector, private storage, `supabase/`, or
+their runbooks.
+
+The entry point is `scripts/public_session.py`. Use the
+[provider runbook](../../tasks/provider-experiments.md) for local sessions, hosted
+validation, recurring collection, and offline verification. Follow the
+[cloud plan](../../tasks/intraday-pilot-plan.md) and [pilot checklist](../../tasks/intraday-pilot-todo.md)
+for rollout decisions, acceptance criteria, and observed results.
+The recurring Hostless worker has run `@sp500` since December 10; `@pilot` is
+the rollback. The December 11 session left 11 slots with no log
+record; treat them as evidence gaps. Publishing has been on since the evening
+of December 11; remove `STOCK_VISION_PUBLISH_DSN` to stop it. Record each production collector change in the
+[deployment history](../../tasks/deployment-history.md).
+The optional private `STOCK_VISION_HEARTBEAT_URL` makes the collector ping Healthchecks.io after each passing
+sweep, from a thread nobody waits for; never log the URL or an exception text. Ben set it on the Hostless
+worker on December 13 (the first green ping is pending the first passing sweep on December 14); remove it to stop
+the pings, and follow the [runbook](../../tasks/provider-experiments.md#set-up-the-collector-heartbeat-alert) for the
+check's holiday and early-close pauses.
+Record any owner acceptance separately from the automated verdict and
+offline log reconciliation.
+Prepare the private S&P 500 trial file with `scripts/prepare_sp500.py`.
+Use the pinned date and checksum in the provider runbook. Verify malformed
+equity rows and output write failures leave the destination untouched.
+Recurring mode accepts `@pilot` or `@sp500`. For `@sp500`, the runner rebuilds
+each session's list from the pinned base setting and the dated private
+`STOCK_VISION_SP500_CHANGES` setting, and checks it against the checksum in
+`SP500_CHANGE_PINS` for that date. Add each new S&P DJI change as a pin in code
+and as an entry in the private setting together; keep ticker lists out of Git.
+A session whose list misses its pin logs `universe_invalid` and makes no
+Public calls. Verify the two universe sizes independently. Before each
+change's effective session, merge its pin, update the private setting, and
+redeploy, then confirm that session's opening `universe_sha256`.
+Use the December 9 trial evidence in the provider runbook as the S&P 500
+baseline. Plan the 604-symbol capacity test (Task 9) with the
+[trial plan](../../tasks/intraday-pilot-plan.md#604-symbol-trial-plan): it runs
+for one fixed session on the existing worker and never publishes. Its
+December 11 step 0 projection (about 326 seconds at 604 symbols) skipped that
+trial day; do not run it unless the owner reopens it.
+Use `scripts/refresh_sp500.py` for offline validation and preserve its
+verified membership file on a persistent private path. The hosted refresh
+is deferred since PR #83; if it is revived, verify the upstream feed,
+pre-market refresh, and fallback on Hostless first, and check the
+[rollout prerequisites](../../tasks/intraday-pilot-plan.md#hosted-sp-500-refresh-prerequisites)
+against the current account plan before provisioning storage.
+Keep a candidate feed's publication or check timestamp separate from index
+membership's effective trading session.
+Refresh with `--session` and a dated `--changes` notice so announced
+additions stay out of the list until their effective session. Notices must
+keep every change recorded in the output's `.changes.json` history; keep that
+file with the verified list, and back up, restore, or move the two files together. Treat exit
+code 3 (`stale_fallback`) as degraded membership, never as a clean list. Keep
+a session-managed list away from the dateless command, and pair each
+`--record` snapshot with separate evidence of the upstream check.
+Use the private storage test as database evidence. Before the collector
+writes to private storage, verify the worker's own restricted connection and
+restart recovery.
+Use `Dockerfile.storage-probe` only for the synthetic connectivity test.
+Keep its expiring login out of source control and the recurring collector.
+Use the December 10 probe result as evidence for read-only restart recovery.
+Verify recurring write and recovery behavior with the production runner.
+
+Publishing to private storage follows the
+[private storage runbook](../../tasks/provider-experiments.md#publish-sp-500-sweeps-to-private-storage).
+Follow the [CLI preview steps](../../tasks/provider-experiments.md#preview-hosted-supabase-migrations)
+when comparing hosted migration history. A local preview verifies migration
+selection. Check hosted CLI access separately and remove any temporary preview
+login after the check. Keep link state and credentials local.
+On the owner's PC, run the Supabase CLI as `npx supabase@3.6.0`, use
+`db query --read-only` for hosted reads, and treat `migration list --remote`
+and `db push` as hosted writes. The Vercel CLI is installed globally.
+After applying a migration in the SQL editor, record it in the hosted ledger
+with the owner's approval.
+Only passing `@sp500` sweeps publish, only through
+`private_prices.publish_snapshot`, and only when `STOCK_VISION_PUBLISH_DSN`
+is set. Change the schema in a new file under `supabase/migrations/` and
+extend `tests/integration/test_private_prices_sql.py`, which CI runs against
+a disposable PostgreSQL service whose image is pinned by digest; change the
+digest only on purpose, in its own commit. That test migrates as a non-superuser
+role, like hosted Supabase, and fails on any migration warning; keep it that
+way. Set the writer's password only through `scripts/writer_password.py`, so
+SQL never carries the plain password and the script never prints it (it reads
+the password at a hidden prompt), and keep the database's check that
+refuses a cutoff more than five minutes ahead. Keep the writer role's
+connection limit and server-side timeouts from
+`20261211120000_writer_hardening.sql` (the timeouts are session defaults,
+not a hard limit; the writer can run only the two publish functions, and the
+built-in `pg_advisory_lock` family stays open to it, a risk the owner
+accepted on December 12), and keep tickers and prices out of SQL error text. Run storage writes through
+`storage_call` in `scripts/public_session.py` so a hang or error never delays or stops a sweep. Keep the owner's user id,
+the writer password, and ticker lists out of Git.
+Keep provider calls out of CI and report only aggregates. Pass the runner's
+cutoff to the collector so both processes use the same completed bar minute.
+Verify the card-free resource allowance before creating hosted resources.
+Use the [hosted evidence record](../../tasks/provider-experiments.md#record-hosted-collector-evidence)
+to document the automated verdict, any manual acceptance, and pending checks.
+Record absent log entries as evidence gaps; the
+[December 11 gap analysis](../../tasks/plans/sweep-gaps/analysis.md) shows the scheduler
+logs `missed` for a late slot, so a silent gap is a log or process problem. Use `missed` for worker-reported
+missed sweep outcomes.
+When checking shutdown, compare alert and deployment timestamps with the
+session window and record the post-close worker measurements.

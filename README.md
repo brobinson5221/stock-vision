@@ -512,7 +512,11 @@ its [checklist](tasks/todo.md#task-approved-improvements) tracks each item.
 ## Repository agent guidance
 
 Codex and Claude Code share one set of rules. [AGENTS.md](AGENTS.md) is the
-source of truth, and [CLAUDE.md](CLAUDE.md) only imports it. Skills live in
+source of truth, and [CLAUDE.md](CLAUDE.md) only imports it. Its `Code Review
+Rules` section tells Codex's GitHub review what to flag, and the area rules for
+the [screener](.agents/instructions/screener.instructions.md) and the
+[collector](.agents/instructions/private-collector.instructions.md) sit in linked
+files so that `AGENTS.md` stays under Codex's 32 KiB default limit. Skills live in
 `.agents/skills/`, which Codex scans; `.claude/skills/` holds symlinks to the
 same folders for Claude Code. Reviewer agents are defined once in
 `.codex/agents/` and copied to `.claude/agents/` with
