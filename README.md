@@ -351,7 +351,8 @@ npm --prefix frontend run test:e2e
 `vite.config.ts` loads the private build's checks from
 `frontend/private-site/policy.ts`, so the Docker image copies that file as well.
 The private Vercel project builds only from `main`; branch pushes make no
-preview, which saves the Hobby deployment limit.
+preview, which saves the Hobby deployment limit. Vercel reads this from the
+pushed branch, so merge `main` into older branches to stop their previews.
 `test:unit` runs Node's test runner on the browser-side browsing, calendar,
 freshness, and data checks. The browsing cases in
 `tests/fixtures/browse_cases.json` also run against the API in pytest.
