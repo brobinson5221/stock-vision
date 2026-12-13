@@ -840,6 +840,8 @@ The owner chose to track it here instead of fixing it now.
 
 ## Task: PR 114 review follow-ups
 
+**Claimed by:** Claude Code on `claude/fix/hosted-guard-follow-ups`
+
 Open after the reviews of the
 [hosted-write guard](https://github.com/brobinson5221/stock-vision/pull/114)
 at `ebe9dea`. Depends on that PR merging; tick anything it fixes before then.
