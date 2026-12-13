@@ -861,10 +861,10 @@ before building its UI. Parked: 3, 4, 38. Denied: 40.
 ### Reliability and trust
 
 - [ ] 41 ntfy.sh push notifications (long random private topic).
-- [x] 19 Collector heartbeat alert through Healthchecks.io. Code is in
-  PR 119; the hosted check and the Hostless setting are Ben's, see the
-  [heartbeat runbook](provider-experiments.md#set-up-the-collector-heartbeat-alert).
-  **Claimed by:** Claude Code on `claude/feat/collector-heartbeat`
+- [x] 19 Collector heartbeat alert through Healthchecks.io. Merged in PR 119; the
+  Hostless setting went live on December 13 (see the
+  [deployment history](../README.md#production-deployment-history)). The first
+  green ping is expected on Monday, December 14.
 - [ ] 20 "Data is stale" banner on the private page.
 - [ ] 21 Weekly uptime report from stored sweep counts.
 - [ ] 23 Daily data-quality check (missing tickers, zero prices, odd jumps).
