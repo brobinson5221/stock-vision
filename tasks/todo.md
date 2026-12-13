@@ -851,6 +851,75 @@ at `ebe9dea`. Depends on that PR merging; tick anything it fixes before then.
 - [ ] Require the override comment on the write's own line, not at the end of
   the whole call.
 
+## Task: Approved improvements
+
+Approved by the owner on December 13; the order, cost notes, and decisions are
+in the [improvements plan](plans/improvements/plan.md). Each line is its own
+task and PR: claim it first, and get the owner's approval of a screen's look
+before building its UI. Parked: 3, 4, 38. Denied: 40.
+
+### Reliability and trust
+
+- [ ] 41 ntfy.sh push notifications (long random private topic).
+- [ ] 19 Collector heartbeat alert through Healthchecks.io.
+- [ ] 20 "Data is stale" banner on the private page.
+- [ ] 21 Weekly uptime report from stored sweep counts.
+- [ ] 23 Daily data-quality check (missing tickers, zero prices, odd jumps).
+- [ ] 24 Note and drafted pin PR when the S&P 500 list changes.
+- [ ] 22 Replay mode: play back a recorded day at 20x.
+- [ ] 42 UptimeRobot checks for the Vercel pages (optional).
+
+### Dev tooling
+
+- [ ] 29 Dependabot and CodeQL. GitHub dependency review is dropped: not free
+  on the Free plan; add it only if confirmed free.
+- [ ] 30 Review guidelines section in `AGENTS.md` for Codex, and trim the file.
+- [ ] 31 `ty` type checker and coverage in CI (advisory first).
+- [ ] 32 Gitleaks secret scan. Check the license before adding.
+- [ ] 33 Supabase agent skills. Check the license before adding.
+- [ ] 34 Codex plugin for Claude Code. Check the license before adding.
+- [ ] 35 zizmor workflow linter.
+
+### Screens that need no real data
+
+- [ ] 1 Style pass on the movers and since-close mockups.
+- [ ] 2 Dark and light theme toggle.
+- [ ] 6 Compare two tickers side by side.
+- [ ] 8 Pin and reorder columns, remembered per screen.
+- [ ] 9 Saved filters.
+- [ ] 10 Export the current view to CSV.
+- [ ] 17 Watchlist notes.
+- [ ] 18 Watchlist groups.
+
+### Screens and signals that need the first real snapshot
+
+Wait for the first real snapshot and the owner-only view (Task 10 follow-up).
+
+- [ ] 5 Sector heat strip.
+- [ ] 7 Sparkline per row from stored sweeps.
+- [ ] 11 Since-last-visit movers.
+- [ ] 12 Unusual-move flag.
+- [ ] 13 Gap-up and gap-down list.
+- [ ] 14 Relative strength versus the S&P 500 and the sector.
+- [ ] 15 New high and new low list.
+- [ ] 16 Volume proxy. First check whether Public's bars include volume.
+
+### Daily rhythm
+
+- [ ] 25 Morning briefing email, sent from the collector worker through Resend.
+- [ ] 26 Close diary, template-based, stored privately (no paid AI model).
+- [ ] 28 Weekend recap, template-based (no paid AI model).
+- [ ] 27 Price alerts through ntfy.sh. Needs the watchlist on the server; relax
+  the browser-only rule in `AGENTS.md` only in this PR, with the owner's
+  sign-off on it.
+
+### Bigger swings
+
+- [ ] 37 Keep longer history. Check the stored size first; 30 days is about
+  140 MB of the 500 MB free limit.
+- [ ] 36 Backtest a screen against stored history (after 37).
+- [ ] 39 Second price source cross-check on about 20 tickers per sweep.
+
 ## Failure-driven work during every task
 
 - [ ] For observed failures, retain the logs and reproduce the cause.
