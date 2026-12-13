@@ -25,7 +25,7 @@ export default defineConfig({
     {
       // The private build against a fake Supabase project; the tests answer its requests.
       command: "npm run build:private -- --outDir ../dist/private-e2e --emptyOutDir && " +
-        "npm run preview -- --outDir ../dist/private-e2e --host 127.0.0.1 --port 4174 --strictPort",
+        "npm run preview -- --mode private --outDir ../dist/private-e2e --host 127.0.0.1 --port 4174 --strictPort",
       url: privateUrl,
       env: {
         VITE_SUPABASE_URL: "https://test-ref.supabase.co",
