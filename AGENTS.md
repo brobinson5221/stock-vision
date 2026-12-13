@@ -316,6 +316,12 @@ Run commands from the repository root. Use uv and follow the Python version in
 `.python-version` and `project.requires-python`.
 Keep npm's lockfile with frontend dependency changes. Open `npm audit`
 warnings are tracked in [the task checklist](tasks/todo.md).
+Dependabot (`.github/dependabot.yml`) covers `/frontend` npm, root uv, and
+GitHub Actions weekly, with minor and patch bumps grouped. Keep its commit
+prefixes Conventional and the `dependabot/<ecosystem>/` branch allowance in
+`scripts/check_branch.py` in step with its ecosystems. Merge a Dependabot PR
+only after its checks pass, like any other PR. CodeQL (`.github/workflows/codeql.yml`)
+is advisory; do not add dependency review, which is not free on the Free plan.
 Keep `.editorconfig` in step with `[tool.ruff]` in `pyproject.toml`: 100-column
 Python lines, 4-space Python, TOML and SQL, 2-space everything else, and LF
 endings. The frontend has no Prettier, so ESLint and `.editorconfig` set its style.

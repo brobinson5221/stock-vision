@@ -447,6 +447,19 @@ On PRs it also validates the branch name and every commit in the PR base-to-head
 range with Commitizen. The [PR title workflow](.github/workflows/pr-title.yml)
 checks Conventional Commit titles.
 
+[Dependabot](.github/dependabot.yml) opens weekly version-update PRs on Mondays
+for the frontend npm packages, the uv-managed Python packages, and the GitHub
+Actions pins. Minor and patch bumps come as one grouped PR per ecosystem; a
+major bump gets its own PR. The commit prefix (`build(deps)`, `ci(deps)`) keeps
+titles valid, and the branch check accepts `dependabot/<ecosystem>/...` names.
+The [CodeQL workflow](.github/workflows/codeql.yml) scans Python and
+TypeScript on pushes and PRs to `main` and every Monday. Results show under
+Security > Code scanning and are advisory; nothing requires them to merge.
+Both are free only while the repository is public. GitHub dependency review is
+not used because it is not free on the Free plan. Turn on Dependabot alerts
+and security updates, and set code scanning to Advanced (not Default setup),
+under Settings > Code security; the files alone do not enable them.
+
 The [Docker smoke workflow](.github/workflows/docker.yml) lints the Dockerfile
 with Hadolint, builds the runtime image, and checks the API and frontend assets
 on pushes and pull requests. It also measures performance and accessibility
