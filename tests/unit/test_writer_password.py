@@ -1,6 +1,7 @@
 # ruff: noqa: INP001, S101 -- Standalone script tests.
 import base64
 import sys
+import warnings
 from pathlib import Path
 
 import pytest
@@ -42,4 +43,15 @@ def test_bad_entry_prints_no_sql(capsys, monkeypatch, entries):
     with pytest.raises(SystemExit) as stopped:
         run_main(monkeypatch, *entries)
     assert entries[0] not in str(stopped.value)
+    assert capsys.readouterr().out == ""
+
+
+def test_echoing_terminal_aborts_before_reading(capsys, monkeypatch):
+    def echoing(_prompt):
+        warnings.warn("echo on", writer_password.getpass.GetPassWarning, stacklevel=2)
+        return "a" * 32
+
+    monkeypatch.setattr(writer_password.getpass, "getpass", echoing)
+    with pytest.raises(SystemExit):
+        writer_password.main()
     assert capsys.readouterr().out == ""
