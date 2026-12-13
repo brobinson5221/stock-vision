@@ -2,6 +2,7 @@ import { defineConfig } from "@playwright/test";
 
 const previewUrl = "http://127.0.0.1:4173";
 const privateUrl = "http://127.0.0.1:4174";
+const replayUrl = "http://127.0.0.1:4175";
 
 export default defineConfig({
   testDir: "./tests",
@@ -11,6 +12,7 @@ export default defineConfig({
   projects: [
     { name: "public", testMatch: "screener.spec.ts", use: { baseURL: previewUrl } },
     { name: "private", testMatch: "private.spec.ts", use: { baseURL: privateUrl, timezoneId: "Asia/Tokyo" } },
+    { name: "replay", testMatch: "replay.spec.ts", use: { baseURL: replayUrl } },
   ],
   webServer: [
     {
@@ -33,6 +35,11 @@ export default defineConfig({
         STOCK_VISION_E2E: "1",
       },
       timeout: 120_000,
+    },
+    {
+      // Replay is a dev-server page, so it is tested on the dev server.
+      command: "npx vite --mode replay --host 127.0.0.1 --port 4175 --strictPort",
+      url: `${replayUrl}/replay.html`,
     },
   ],
 });
