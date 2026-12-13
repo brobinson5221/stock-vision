@@ -834,9 +834,12 @@ Found 2026-12-11 in the Vercel build log. Both are dev-only (ESLint's
 dependency tree); `npm audit --omit=dev` reports 0, so nothing ships to the browser.
 The owner chose to track it here instead of fixing it now.
 
-- [ ] Update `cross-spawn` (critical, Windows-only command injection) and
-  `minimatch` (low) in `frontend/package-lock.json`; `npm audit fix` offers a fix.
-- [ ] Confirm `npm audit` is clean and `npm run lint` and the frontend tests still pass.
+- [x] Update `cross-spawn` (critical, Windows-only command injection) and
+  `minimatch` (low) in `frontend/package-lock.json`. Dependabot's grouped bump
+  (PR 124) already moved them to `cross-spawn` 7.1.2 and `minimatch` 11.0.13.
+- [x] Confirm `npm audit` is clean and `npm run lint` and the frontend tests still pass.
+  On 2026-12-13, `npm audit` reported 0 vulnerabilities on `main` at `51e7dd0`, and
+  its `frontend` CI job passed. GitHub showed no open Dependabot alerts.
 
 ## Task: PR 114 review follow-ups
 

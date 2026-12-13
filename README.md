@@ -271,8 +271,8 @@ Hooks can change files; review and stage those edits before retrying a commit.
 
 Use `uv add PACKAGE` for runtime dependencies and `uv add --dev PACKAGE` for
 development tools. Commit `pyproject.toml` and `uv.lock` together when they change.
-The frontend's open `npm audit` warnings (dev-only, from ESLint) are tracked in
-[the task checklist](tasks/todo.md).
+The frontend's `npm audit` is clean since Dependabot's bump in PR 124; the
+[task checklist](tasks/todo.md) records the check.
 
 The package lives in `src/stock_vision/` and installs during locked sync. Verify
 it with `uv run --locked python -c "import stock_vision"`. Build a source archive

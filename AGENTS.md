@@ -321,8 +321,8 @@ session window and record the post-close worker measurements.
 
 Run commands from the repository root. Use uv and follow the Python version in
 `.python-version` and `project.requires-python`.
-Keep npm's lockfile with frontend dependency changes. Open `npm audit`
-warnings are tracked in [the task checklist](tasks/todo.md).
+Keep npm's lockfile with frontend dependency changes. `npm audit` was clean on
+2026-12-13; record any new warning in [the task checklist](tasks/todo.md).
 Dependabot (`.github/dependabot.yml`) covers `/frontend` npm, root uv, and
 GitHub Actions weekly, with minor and patch bumps grouped. Keep its commit
 prefixes Conventional and the `dependabot/<ecosystem>/` branch allowance in
