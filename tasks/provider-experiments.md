@@ -254,7 +254,10 @@ are hosted writes, so Claude waits for his approval of each.
    deployment in the [deployment history](../README.md#production-deployment-history).
 
 NYSE holidays send no pings, so expect one false alert per holiday and pause
-the check that day. To roll back, remove `STOCK_VISION_HEARTBEAT_URL` and
+the check that day. Early-close days (the collector stops at 1:00 PM ET; the
+calendar in `scripts/public_session.py` lists them, such as December 24, 2026)
+need the same pause, because the schedule still expects pings until 3:55 PM.
+Resume the check after the close. To roll back, remove `STOCK_VISION_HEARTBEAT_URL` and
 redeploy.
 
 ### Preview hosted Supabase migrations
