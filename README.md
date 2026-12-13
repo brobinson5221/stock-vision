@@ -373,8 +373,8 @@ starts with the visible word.
 
 Leave ports 8000, 4173, and 4174 free. Playwright starts and stops the sample
 API, the public Vite preview, and a private build on port 4174 that points at a
-fake Supabase project answered by the tests. Both previews start with Vite's `--bypass-lock`, because Vite 8.4 refuses a second
-preview process for the same project and the two start together. The private tests cover sign-in,
+fake Supabase project answered by the tests. The private preview runs with `--mode private`, because Vite 8.4 refuses a second
+preview process with the same project and mode, and the two previews start together. The private tests cover sign-in,
 the TOTP code and setup, bar times, missing prices, stale and missed-day
 labels, a store outage, a slow older reload that must not replace newer
 prices, sign-out, and that the page never calls `/api` or
