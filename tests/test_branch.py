@@ -15,6 +15,9 @@ class BranchTests(unittest.TestCase):
             "codex/feat/sample-screener",
             "codex/fix/bug-2",
             "claude/docs/share-agent-guidelines",
+            "dependabot/npm_and_yarn/frontend/npm-minor-patch-1a2b3c",
+            "dependabot/uv/ruff-0.15.1",
+            "dependabot/github_actions/actions-4d5e6f",
         ):
             with self.subTest(branch=branch):
                 self.assertTrue(is_valid_branch(branch))
@@ -37,6 +40,10 @@ class BranchTests(unittest.TestCase):
             "codex/feat/name.lock",
             "codex/feat/name\n",
             "codex/feat/$(echo unsafe)",
+            "dependabot/pip/requests",
+            "dependabot/uv/$(echo unsafe)",
+            "dependabot/uv/name\n",
+            "dependabot/uv/",
         ):
             with self.subTest(branch=branch):
                 self.assertFalse(is_valid_branch(branch))

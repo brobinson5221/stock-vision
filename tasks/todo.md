@@ -871,9 +871,10 @@ before building its UI. Parked: 3, 4, 38. Denied: 40.
 
 ### Dev tooling
 
-- [ ] 29 Dependabot and CodeQL. GitHub dependency review is dropped: not free
-  on the Free plan; add it only if confirmed free.
-  **Claimed by:** Claude Code on `claude/ci/dependabot-codeql`
+- [x] 29 Dependabot and CodeQL. GitHub dependency review is dropped: not free
+  on the Free plan; add it only if confirmed free. Config and workflow added; the owner still
+  turns on Dependabot alerts and security updates and sets code scanning to
+  Advanced in Settings > Code security, then checks the first Monday PRs.
 - [ ] 30 Review guidelines section in `AGENTS.md` for Codex, and trim the file.
 - [ ] 31 `ty` type checker and coverage in CI (advisory first).
 - [ ] 32 Gitleaks secret scan. Check the license before adding.

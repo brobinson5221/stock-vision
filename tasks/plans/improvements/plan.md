@@ -52,7 +52,7 @@ the first real snapshot and the owner-only view (the Task 10 follow-up). Groups
 
 | # | Item | What it does | Cost note |
 | --- | --- | --- | --- |
-| 29 | Dependabot and CodeQL | Automatic PRs for outdated or vulnerable packages, plus code scanning. **GitHub dependency review is dropped:** it is not free on the Free plan; add it only if confirmed free. | Free while the repo is public |
+| 29 | Dependabot and CodeQL | Automatic PRs for outdated or vulnerable packages, plus code scanning. **GitHub dependency review is dropped:** it is not free on the Free plan; add it only if confirmed free. **Done in the PR that adds `.github/dependabot.yml` and `codeql.yml`.** | Free while the repo is public |
 | 30 | Review guidelines in `AGENTS.md` | A short checklist of past mistakes for Codex to look for, and a trim of the long file. | Free |
 | 31 | `ty` and coverage in CI | A Python type checker and coverage report. Advisory first. | Free |
 | 32 | Gitleaks | Blocks accidentally committed passwords, ids, and ticker lists (pre-commit and CI). | Free; **license not verified, check before adding** |
