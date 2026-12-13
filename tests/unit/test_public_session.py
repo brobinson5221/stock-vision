@@ -5,7 +5,7 @@ from hashlib import sha256
 from pathlib import Path
 from runpy import run_path
 from subprocess import TimeoutExpired
-from threading import Event
+from threading import Event, Thread
 from types import SimpleNamespace
 from zoneinfo import ZoneInfo
 
@@ -951,3 +951,21 @@ def test_pilot_hands_the_heartbeat_to_the_session(monkeypatch, tmp_path):
     module["run_pilot"](path, manifest, OPEN, OPEN + timedelta(hours=6), single_sweep=False)
 
     assert callable(received["ping"])
+
+
+def test_concurrent_records_stay_one_json_object_per_line(capsys):
+    per_writer = 200
+
+    def write(label):
+        for number in range(per_writer):
+            module["emit"]({"writer": label, "number": number})
+
+    workers = [Thread(target=write, args=(label,)) for label in ("a", "b", "c")]
+    for worker in workers:
+        worker.start()
+    for worker in workers:
+        worker.join()
+
+    lines = capsys.readouterr().out.splitlines()
+    assert len(lines) == 3 * per_writer
+    assert all(json.loads(line)["writer"] in "abc" for line in lines)

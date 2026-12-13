@@ -14,7 +14,7 @@ from hashlib import sha256
 from os import getenv
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from threading import Event, Thread
+from threading import Event, Lock, Thread
 from time import sleep
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 from zoneinfo import ZoneInfo
@@ -62,8 +62,15 @@ def now():
     return datetime.now(UTC)
 
 
+EMIT_LOCK = Lock()
+
+
 def emit(report):
-    print(json.dumps(report, default=datetime.isoformat), flush=True)
+    # One write per record under a lock, so the ping thread never merges two JSON lines.
+    line = json.dumps(report, default=datetime.isoformat) + "\n"
+    with EMIT_LOCK:
+        sys.stdout.write(line)
+        sys.stdout.flush()
 
 
 def pilot_manifest(symbols):
