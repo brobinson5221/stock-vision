@@ -1,0 +1,115 @@
+# Gitleaks rules for this public repository. Patterns only: never put a real
+# secret, id, or ticker here. `scripts/gitleaks.py` runs them (pre-commit and CI),
+# and `tests/unit/test_gitleaks_rules.py` checks each rule against synthetic values.
+title = "Stock Vision"
+
+[extend]
+useDefault = true
+
+# Known harmless test and documentation values that the default rules flag.
+[[allowlists]]
+description = "Test fixtures and vendored guide examples"
+targetRules = ["generic-api-key"]
+regexTarget = "line"
+regexes = [
+  '''sb_publishable_e2e-test-key''',
+  '''00000000-0000-4000-8000-0000000000f1''',
+  '''JBSWY3DPEHPK3PXPTESTSECRETKEY''',
+]
+paths = [
+  '''\.agents/skills/modern-web-guidance/guides/security/client-side-encryption\.md$''',
+]
+
+[[rules]]
+id = "sv-supabase-project-ref"
+description = "Supabase project reference (20 lowercase letters) in a host, dashboard link, or pooler user"
+regex = '''(?i)(?:\b[a-z]{20}\.supabase\.(?:co|com)\b|supabase\.com/dashboard/project/[a-z]{20}\b|stock_vision_writer\.[a-z]{20}\b|supabase[^\n]{0,40}project[ _-]?ref[^\n]{0,12}\b[a-z]{20}\b)'''
+keywords = ["supabase", "stock_vision_writer"]
+[[rules.allowlists]]
+regexes = ['''abcdefghijklmnopqrst''', '''(?i)(?:project|example|your|ref|placeholder)[a-z-]*\.supabase''', '''(?i)\byour[a-z]*projectref''']
+
+[[rules]]
+id = "sv-hostless-token"
+description = "Hostless API key (hlk_ prefix)"
+regex = '''\bhlk_[A-Za-z0-9]{16,}\b'''
+keywords = ["hlk_"]
+
+[[rules]]
+id = "sv-hostless-project-id"
+description = "Hostless project id (24 hex characters) assigned to a project id field"
+regex = '''(?i)project[ _-]?id["'`]?\s*[:=]\s*["'`]?[0-9a-f]{24}\b'''
+keywords = ["projectid", "project_id", "project-id", "project id"]
+
+[[rules]]
+id = "sv-database-url-with-password"
+description = "Database connection string with a password"
+regex = '''(?i)postgres(?:ql)?://[^\s:/@'"<>]+:([^\s@'"<>]{3,})@'''
+secretGroup = 1
+keywords = ["postgres://", "postgresql://"]
+[[rules.allowlists]]
+description = "Placeholders and the disposable CI database"
+regexes = ['''(?i)^(?:ci-only|password|pass|secret|changeme|example|xxx+|\*+|\$\{?[A-Za-z_]+\}?|%s|%\(\w+\)s|\{\w+\})$''']
+
+[[rules]]
+id = "sv-writer-password"
+description = "Collector writer or database password assigned a literal value"
+regex = '''(?i)(?:writer[_ -]?password|STOCK_VISION_WRITER_PASSWORD|PGPASSWORD|STOCK_VISION_[A-Z_]*PASSWORD)["']?\s*[:=]\s*["']?([^\s"'<>$`{}()]{8,})'''
+secretGroup = 1
+keywords = ["password"]
+[[rules.allowlists]]
+regexes = ['''(?i)^(?:ci-only|password|changeme|example|placeholder|your[a-z-]*|xxx+|\*+|test[-_a-z]*)$''']
+
+[[rules]]
+id = "sv-password-in-sql"
+description = "Literal password in SQL, such as ALTER ROLE ... PASSWORD 'value'"
+regex = '''(?i)\bpassword\s+'([^'\s]{6,})\''''
+secretGroup = 1
+keywords = ["password"]
+[[rules.allowlists]]
+regexes = ['''(?i)^(?:ci-only|changeme|example|placeholder|xxx+|\*+|\{[^}]*\}|(?:known-)?test[-_a-z]*)$''']
+
+[[rules]]
+id = "sv-scram-verifier"
+description = "PostgreSQL SCRAM-SHA-256 password verifier"
+regex = '''SCRAM-SHA-256\$\d+:[A-Za-z0-9+/=]{8,}\$[A-Za-z0-9+/=]{20,}:[A-Za-z0-9+/=]{20,}'''
+keywords = ["scram-sha-256$"]
+
+[[rules]]
+id = "sv-provider-secret-key"
+description = "Public.com API secret assigned a literal value"
+regex = '''PUBLIC_SECRET_KEY["']?\s*[:=]\s*["']?([A-Za-z0-9_\-]{16,})'''
+secretGroup = 1
+keywords = ["public_secret_key"]
+
+[[rules]]
+id = "sv-supabase-secret-key"
+description = "Supabase secret key (sb_secret_ prefix)"
+regex = '''\bsb_secret_[A-Za-z0-9_\-]{16,}'''
+keywords = ["sb_secret_"]
+
+[[rules]]
+id = "sv-owner-user-id"
+description = "Owner's Supabase user id (a UUID) next to an owner or auth.uid() check"
+regex = '''(?i)(?:owner[_ -]?(?:user[_ -]?)?(?:id|uid)\b["']?\s*[:=]\s*["']?|auth\.uid\(\)\s*=\s*')([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})'''
+secretGroup = 1
+keywords = ["owner", "auth.uid"]
+[[rules.allowlists]]
+description = "All-zero and obviously synthetic ids"
+regexes = ['''^0{8}-''', '''^(?:1{8}|f{8}|a{8})-''']
+
+[[rules]]
+id = "sv-sp500-changes-value"
+description = "Literal S&P 500 change list assigned to the private setting"
+regex = '''STOCK_VISION_SP500_CHANGES["']?\s*[:=]\s*["']?[\[{]'''
+keywords = ["stock_vision_sp500_changes"]
+
+[[rules]]
+id = "sv-ticker-list"
+description = "Long list of ticker symbols (private S&P 500 universe or snapshot)"
+regex = '''(?:"?\b[A-Z]{1,5}(?:[.-][A-Z])?\b"?[ \t]*[,;|]?[ \t]*\n?[ \t]*){60,}'''
+entropy = 0
+
+[[rules]]
+id = "sv-private-data-file"
+description = "Private S&P 500 snapshot, universe, or collector output file"
+path = '''(?i)(?:^|[/\\])(?:\.stock-vision-private[/\\].*|sp500[-_][^/\\]*\.(?:txt|csv|json)|[^/\\]*(?:baseline|universe|snapshot)[^/\\]*\.(?:txt|csv)|[^/\\]*\.changes\.json)$'''

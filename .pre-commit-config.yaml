@@ -9,6 +9,12 @@ repos:
         language: fail
         files: '(^|/)(\.env($|\.)|\.stock-vision-private/)'
         stages: [pre-commit]
+      - id: gitleaks
+        name: Block private details and secrets (Gitleaks)
+        entry: uv run --locked python scripts/gitleaks.py staged
+        language: system
+        pass_filenames: false
+        stages: [pre-commit]
       - id: ruff-check
         name: Ruff lint
         entry: uv run --locked ruff check --fix
