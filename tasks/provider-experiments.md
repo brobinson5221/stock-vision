@@ -196,8 +196,9 @@ Set up, in this order, without real prices until step 4 passes:
    enter it at the two hidden prompts. Paste the `alter role` line it prints
    into the SQL editor; it holds only a SCRAM verifier, so the password never
    reaches the database's statement logs. The script never prints the password.
-   To replace a live password, do this after the close on a trading day, then
-   set the new password in step 5's DSN, redeploy, and confirm the first log
+   If the password leaked, replace it at once, even if publishing fails until
+   you finish. Otherwise replace a live password after the close on a trading
+   day. Then set the new password in step 5's DSN, redeploy, and confirm the first log
    lines show `collector_day` with no `reason`. If interrupted, rerun the script
    with the saved password and finish the same steps. Use the
    same connection host type the December 10 probe proved from Hostless: the
