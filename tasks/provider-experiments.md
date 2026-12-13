@@ -325,6 +325,7 @@ no Supabase code (`npm --prefix frontend run check:public-bundle`).
   rewrites, a strict CSP header (connect-src limited to Supabase, no framing,
   no inline scripts or styles), `no-referrer`, `noindex`, and `no-store` on
   the page. The build also writes a CSP meta tag naming the one project URL.
+  `git.deploymentEnabled` builds only `main`, so branches get no preview.
 - Sign-in is email and password, then a TOTP code. The session lives in the
   tab's `sessionStorage`, so closing the tab signs out. With no verified factor
   the page offers authenticator setup, first removing any unfinished TOTP

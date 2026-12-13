@@ -202,7 +202,8 @@ must match `stocks/service.py`: change both and the shared cases in
 `features/private/nyse_calendar.json` equal to the collector's calendar. Follow
 the [private page runbook](tasks/provider-experiments.md#deploy-the-private-screener-page).
 The hosted private page is the Vercel Hobby project `stock-vision-private-site`;
-record each change to it in the deployment history.
+record each change to it in the deployment history. It builds only from `main`
+(`git.deploymentEnabled` in its `vercel.json`), so it has no branch previews.
 `features/screener/sampleChange.ts` makes up comparison prices for the movers
 and last-close mockups; only `PublicScreener.tsx` may import it. Real versions
 need an owner-only view of stored sweeps. The owner approved the look on
