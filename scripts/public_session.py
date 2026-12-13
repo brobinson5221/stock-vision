@@ -16,6 +16,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Event, Thread
 from time import sleep
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 from zoneinfo import ZoneInfo
 
 INTERVAL = timedelta(minutes=5)
@@ -45,6 +46,8 @@ SP500_SIZE = 503
 SP500_SHA256 = "881b86cad7a1d67a7372c5203ae7fb937f3223b30db0f20f007a48e7750f68b7"
 SP500_CHANGES_ENV = "STOCK_VISION_SP500_CHANGES"
 PUBLISH_DSN_ENV = "STOCK_VISION_PUBLISH_DSN"
+HEARTBEAT_ENV = "STOCK_VISION_HEARTBEAT_URL"
+HEARTBEAT_TIMEOUT_SECONDS = 5
 # Checksum of the whole list from each announced index change's effective session on.
 # Add a pin here and the change to the private setting together for each S&P DJI notice.
 SP500_CHANGE_PINS = {
@@ -264,7 +267,17 @@ def sweep(manifest_path, started, deadline, opened, expected_symbols):
     return {"status": "collector_error"}
 
 
-def run_session(opened, closed, collect, emit, *, clock=now, wait=sleep, after=None):  # noqa: PLR0913 -- Inject time for offline scheduling tests.
+def run_session(  # noqa: PLR0913 -- Inject time for offline scheduling tests.
+    opened,
+    closed,
+    collect,
+    emit,
+    *,
+    clock=now,
+    wait=sleep,
+    after=None,
+    ping=None,
+):
     scheduled = opened + INTERVAL
     counts = Counter()
     consecutive_throttles = 0
@@ -295,6 +308,8 @@ def run_session(opened, closed, collect, emit, *, clock=now, wait=sleep, after=N
         bars = report.pop("_bars", None)
         counts[report["status"]] += 1
         emit(report)
+        if ping is not None and report["status"] == "passed":
+            ping()
         if after is not None and bars is not None and report["status"] == "passed":
             after(report, bars)
         scheduled += INTERVAL
@@ -336,6 +351,44 @@ def storage_call(call, failed):
     worker.start()
     worker.join(STORAGE_WAIT_SECONDS)
     return results[0] if results else failed | {"reason": "timeout"}
+
+
+class NoRedirects(HTTPRedirectHandler):
+    def redirect_request(self, *_args, **_kwargs):  # noqa: ANN003
+        return None
+
+
+def send_ping(url):
+    """Send the bare heartbeat; the URL is a secret, so nothing here may echo it."""
+    request = Request(url, method="GET")  # noqa: S310 -- Scheme checked in load_heartbeat.
+    with build_opener(NoRedirects).open(request, timeout=HEARTBEAT_TIMEOUT_SECONDS):
+        return {"heartbeat": "sent"}
+
+
+def start_ping(url, sender=send_ping):
+    """Ping from a daemon thread that nobody waits for, so a slow ping never delays a sweep."""
+
+    def run():
+        try:
+            result = sender(url)
+        except Exception:  # noqa: BLE001 -- A ping problem must never stop collection.
+            result = {"heartbeat": "failed"}  # Never log the exception: it may carry the URL.
+        emit(result)
+
+    worker = Thread(target=run, daemon=True)
+    worker.start()
+    return worker
+
+
+def load_heartbeat():
+    """Ping after each passing sweep only when the private setting holds an https URL."""
+    url = (getenv(HEARTBEAT_ENV) or "").strip()
+    if not url:
+        return None
+    if not url.startswith("https://"):
+        emit({"heartbeat": "disabled", "reason": "not_https"})
+        return None
+    return lambda: start_ping(url)
 
 
 def record_day(publisher, day, status):
@@ -560,6 +613,8 @@ def run_pilot(path, manifest, opened, closed, *, single_sweep, publisher=None): 
         )
         return int(report["status"] != "passed")
     extra = {}
+    if (heartbeat := load_heartbeat()) is not None:
+        extra["ping"] = heartbeat
     if publisher is not None:
         session = publisher.session(opened, closed, universe_sha256)
 

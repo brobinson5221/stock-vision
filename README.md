@@ -96,6 +96,8 @@ records the first recurring session and its post-close billing.
 Passing `@sp500` sweeps can also be saved to an owner-only Supabase schema
 once its private setting exists; see
 [private storage](tasks/provider-experiments.md#publish-sp-500-sweeps-to-private-storage).
+Set `STOCK_VISION_HEARTBEAT_URL` to a private Healthchecks.io ping URL and the collector pings it after each passing sweep; see the
+[heartbeat alert runbook](tasks/provider-experiments.md#set-up-the-collector-heartbeat-alert).
 The public demo never reads it; the separate
 [private screener page](tasks/provider-experiments.md#deploy-the-private-screener-page)
 does, after the owner signs in with a password and a TOTP code. The page keeps a

@@ -841,3 +841,113 @@ def test_storage_failures_never_stop_the_session(monkeypatch, capsys, behavior, 
         "date": OPEN.date().isoformat(),
         "reason": reason,
     }
+
+
+HEARTBEAT_URL = "https://hc-ping.invalid/00000000-secret-token"
+
+
+def test_heartbeat_is_off_without_the_private_setting(monkeypatch):
+    monkeypatch.delenv("STOCK_VISION_HEARTBEAT_URL", raising=False)
+    assert module["load_heartbeat"]() is None
+
+
+def test_heartbeat_refuses_a_url_that_is_not_https(monkeypatch, capsys):
+    monkeypatch.setenv("STOCK_VISION_HEARTBEAT_URL", "http://hc-ping.invalid/secret-token")
+    assert module["load_heartbeat"]() is None
+    out = capsys.readouterr().out
+    assert "not_https" in out
+    assert "secret-token" not in out
+
+
+def test_session_pings_only_after_passing_sweeps():
+    current = OPEN
+    pending = iter(["passed", "low_coverage", "slow", "passed"])
+    pings = []
+
+    def advance(seconds):
+        nonlocal current
+        current += timedelta(seconds=seconds)
+
+    def collect(_started, _deadline):
+        outcome = next(pending)
+        advance(370 if outcome == "slow" else 160)
+        return {"status": "passed" if outcome == "slow" else outcome}
+
+    module["run_session"](
+        OPEN,
+        OPEN + 5 * INTERVAL,
+        collect,
+        lambda _report: None,
+        clock=lambda: current,
+        wait=advance,
+        ping=lambda: pings.append(current),
+    )
+
+    assert len(pings) == 1  # slow became timeout, low_coverage failed, one slot was missed
+
+
+@pytest.mark.parametrize("behavior", ["raise", "hang"])
+def test_a_broken_or_hung_ping_never_delays_or_leaks_the_url(capsys, behavior):
+    release = Event()
+
+    def sender(url):
+        if behavior == "hang":
+            release.wait(5)
+        raise RuntimeError(url)  # Real HTTP errors can carry the URL.
+
+    started = datetime.now(UTC)
+    worker = module["start_ping"](HEARTBEAT_URL, sender)
+    assert (datetime.now(UTC) - started).total_seconds() < 1
+    release.set()
+    worker.join(2)
+
+    out = capsys.readouterr().out
+    assert json.loads(out) == {"heartbeat": "failed"}
+    assert "secret-token" not in out
+
+
+def test_ping_sends_a_bare_get_to_the_url_without_redirects(monkeypatch):
+    seen = []
+
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_exc):
+            return False
+
+    class Opener:
+        def open(self, request, timeout):
+            seen.append((request.full_url, request.get_method(), request.data, timeout))
+            return Response()
+
+    namespace = module["send_ping"].__globals__
+    handlers = []
+    monkeypatch.setitem(
+        namespace,
+        "build_opener",
+        lambda *args: handlers.extend(args) or Opener(),
+    )
+
+    assert module["send_ping"](HEARTBEAT_URL) == {"heartbeat": "sent"}
+    assert seen == [(HEARTBEAT_URL, "GET", None, 5)]
+    assert handlers == [namespace["NoRedirects"]]
+
+
+def test_pilot_hands_the_heartbeat_to_the_session(monkeypatch, tmp_path):
+    namespace = module["main"].__globals__
+    manifest = b"AAPL\r\n"
+    path = tmp_path / "symbols.txt"
+    path.write_bytes(manifest)
+    received = {}
+
+    def run_session(_opened, _closed, _collect, _emit, **extra):  # noqa: ANN003
+        received.update(extra)
+        return True
+
+    monkeypatch.setitem(namespace, "run_session", run_session)
+    monkeypatch.setenv("STOCK_VISION_HEARTBEAT_URL", HEARTBEAT_URL)
+
+    module["run_pilot"](path, manifest, OPEN, OPEN + timedelta(hours=6), single_sweep=False)
+
+    assert callable(received["ping"])
