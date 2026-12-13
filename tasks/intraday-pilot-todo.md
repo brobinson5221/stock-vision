@@ -235,7 +235,7 @@ data into the private screener.
   `--recurring --stay-alive @pilot`.
 - [x] Confirm the first recurring S&P 500 session on December 11: the opening
   record's `universe_sha256`, the summary verdict, and post-close billing.
-  Recorded in the [deployment history](../README.md#production-deployment-history)
+  Recorded in the [deployment history](deployment-history.md)
   and the [gap analysis](plans/sweep-gaps/analysis.md): 64 of 66 logged sweeps
   passed, with 11 silent slots and no summary line.
 - [ ] Confirm the December 21 changes take effect at that session's open:
@@ -297,20 +297,20 @@ Hostless and Vercel paths on the sample dataset.
   outside market hours.
   The private Vercel project is deployed and its sign-in, TOTP, and
   private-window checks passed on December 11 (see the
-  [deployment history](../README.md#production-deployment-history)).
+  [deployment history](deployment-history.md)).
   Done on December 11: the writer hardening migration (PR 89) was applied and
   runbook step 5 is on (see the deployment history). Pending: the first
   published `@sp500` snapshot on Monday's first passing sweep, then the Chromium
   check below on real data.
 - [x] Record the verified base migration in the hosted migration history and
   preserve both probe entries. See the
-  [deployment history](../README.md#production-deployment-history).
+  [deployment history](deployment-history.md).
 - [x] Use the
   [Supabase CLI](provider-experiments.md#preview-hosted-supabase-migrations)
   against a disposable copy of the hosted history to verify migration selection.
 - [x] Record writer hardening (applied in the SQL editor) in the hosted ledger
   with the owner's approval. Done on December 12; see the
-  [deployment history](../README.md#production-deployment-history).
+  [deployment history](deployment-history.md).
 - [ ] Before the next CLI deployment, repeat the preview against hosted
   Supabase. On December 12 CLI queries reached the project through the
   Management API; the direct database connection, which failed on

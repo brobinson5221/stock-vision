@@ -122,7 +122,7 @@ A fact has one home. Link to it from everywhere else instead of copying it.
 | Priorities, plans, and review history | `tasks/` (long plans and their reviews in `tasks/plans/<task>/`) |
 | What is done and what is next | The matching checklist in `tasks/` |
 | Who holds a task | The `**Claimed by:**` line and its draft PR |
-| Live revisions, hosted setup, and rollbacks | [Production deployment history](README.md#production-deployment-history) |
+| Live revisions, hosted setup, and rollbacks | [Production deployment history](tasks/deployment-history.md) |
 | Private collector evidence | The [hosted evidence record](tasks/provider-experiments.md#record-hosted-collector-evidence) |
 | Cross-session context, such as Ben's preferences | Project memory, never a plan or a status |
 
@@ -163,7 +163,7 @@ is `src/stock_vision/main.py`, and `frontend/src/App.tsx` composes the page.
 Use the [hosted preview checks](README.md#review-a-hosted-preview) after
 changing the Vercel proxy or deployed sample API.
 For a production change, record the live revision, smoke result, and rollback
-target in the [deployment history](README.md#production-deployment-history).
+target in the [deployment history](tasks/deployment-history.md).
 That includes a migration applied to the hosted Supabase project; name the
 migration file in place of a revision.
 
@@ -234,7 +234,7 @@ The recurring Hostless worker has run `@sp500` since December 10; `@pilot` is
 the rollback. The December 11 session left 11 slots with no log
 record; treat them as evidence gaps. Publishing has been on since the evening
 of December 11; remove `STOCK_VISION_PUBLISH_DSN` to stop it. Record each production collector change in the
-[deployment history](README.md#production-deployment-history).
+[deployment history](tasks/deployment-history.md).
 The optional private `STOCK_VISION_HEARTBEAT_URL` makes the collector ping Healthchecks.io after each passing
 sweep, from a thread nobody waits for; never log the URL or an exception text. Ben set it on the Hostless
 worker on December 13 (the first green ping is pending the first passing sweep on December 14); remove it to stop

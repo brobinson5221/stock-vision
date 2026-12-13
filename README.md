@@ -167,38 +167,7 @@ fail, check the Hostless deploy and runtime logs. If only Vercel fails, check th
 preview build and rewrite. Use the Hostless demo URL while investigating a
 preview issue.
 
-### Production deployment history
-
-Record the live revision, hosted smoke result, and previous successful
-deployment for each production change. Use the service dashboard to confirm
-the revision before running its smoke check. For the hosted Supabase project,
-record each applied migration file and the runbook check that followed it.
-
-| Verified (ET) | Production service | Live revision | Hosted smoke | Rollback target |
-| --- | --- | --- | --- | --- |
-| 2026-12-07 | [Hostless public screener](https://stock-vision.hostless.app/) | [`2320a8b`](https://github.com/brobinson5221/stock-vision/commit/2320a8b75358c7d44f1595e1419ed0905740a99f), live in Hostless | HTTPS smoke passed for health, sample stock data, HTML, assets, and JSON errors. | [`fe9393e`](https://github.com/brobinson5221/stock-vision/commit/fe9393e6c239bfb62d0bfdddfe55420138feb8d4), previous successful Hostless deployment with the same public runtime source. |
-| 2026-12-10 | Hostless private collector worker `sv-smoke` | [`1b61133`](https://github.com/brobinson5221/stock-vision/commit/1b61133848294da379191698cbf5324c72ffc800), live in Hostless with `--recurring --stay-alive @sp500` | The startup `--validate-universe` check passed with 503 symbols and source date 2026-12-07. The first recurring S&P 500 session (2026-12-11) is pending. | The `--recurring --stay-alive @pilot` command on the same worker; its private setting stays in place. |
-| 2026-12-10 | Supabase private storage (free project) | [`20261211000000_private_prices.sql`](supabase/migrations/20261211000000_private_prices.sql) from [`38d5e43`](https://github.com/brobinson5221/stock-vision/commit/38d5e43), applied in the SQL editor | Steps 1 to 4 of the private storage runbook passed, including the synthetic access check. Publishing stays off until step 5. The PR #89 hardening migration is not applied yet. | Publishing is off; to cut off the writer, run `alter role stock_vision_writer nologin;`. |
-| 2026-12-11 | Supabase migration history | Recorded the previously applied `20261211000000` in the hosted ledger | Verified the live function definitions and the table, policy, and view access checks. Confirmed both probe entries are still recorded. The [CLI preview](tasks/provider-experiments.md#preview-hosted-supabase-migrations) against a local copy of the hosted history listed only writer hardening. Hosted CLI login is still pending. | History entry only. No schema change. |
-| 2026-12-11 | Supabase migration preview | Tried the hosted dry run with a temporary read-only login | Both database clients failed to connect from the local machine. Removed the preview login and verified the hosted history still contains the same three versions. | Temporary login removed. No migration applied. |
-| 2026-12-11 | Hostless private collector worker `sv-smoke` (first full `@sp500` session) | No deploy; still `1b61133` | Read from the Hostless logs after the close: 66 of 77 slots have a record. 64 passed, 1 `timeout` (10:00, 300.1 s), 1 `collector_error` (11:00), none `missed` or `low_coverage`. Passing sweeps took 252 to 288 s (median about 272 s) against the 300 s limit. Evidence gaps: 11 slots have no record (10:40, 10:45, 10:55, 11:05, 11:20, 11:40, 12:55, and 15:40 to 15:55), there is no end-of-session summary, and the worker CPU fell to 0 near 3:47 PM ET while Hostless still showed it running. Whether Hostless dropped log lines or the worker stalled is unresolved. The publish setting stays off until it is. Owner TOTP: one verified factor exists in Supabase. | No change needed. |
-| 2026-12-11 | Supabase migration (private storage) | [`20261211120000_writer_hardening.sql`](supabase/migrations/20261211120000_writer_hardening.sql) from PR 89, applied in the SQL editor at about 4:39 PM ET | Verified the writer role: connection limit 5, `statement_timeout` 10s, `idle_in_transaction_session_timeout` 30s. `publish_snapshot` is still owned by the publish owner role and only the writer and owner can run it. | Not needed; the change adds limits only. |
-| 2026-12-11 | Hostless private collector worker `sv-smoke` (publishing on) | [`5d47bcd`](https://github.com/brobinson5221/stock-vision/commit/5d47bcd3e51ef515d13e18b4d95c70880a11c539), then redeployed on [`0aa477f`](https://github.com/brobinson5221/stock-vision/commit/0aa477f) with `--recurring --stay-alive @sp500`; `STOCK_VISION_PUBLISH_DSN` set about 4:50 PM ET | The first two attempts failed (placeholder host, then a wrong password, `collector_day` `connection` and `rejected`). After the writer password was reset, the 5:08 PM ET start wrote its first `collector_day` row (`start_window_missed`, expected after the close). No snapshot yet; the first passing `@sp500` sweep on Monday publishes one. Owner decision to switch with the Dec 11 log gaps unresolved, since CPU and memory were steady to the close and no restart was seen. | Remove `STOCK_VISION_PUBLISH_DSN` and redeploy; the previous revision `1b61133` also works. |
-| 2026-12-11 | Private screener page (free Vercel Hobby project `stock-vision-private-site`) | [`ee321e6`](https://github.com/brobinson5221/stock-vision/commit/ee321e60b2a8eb58d7c58d1b24eb68d3c7842350), deployment `dpl_2KEt5bwxfvQxVN21Tmo3fpB2eJH6` at `stock-vision-private-site-nine.vercel.app` | Owner signed in with password and TOTP and saw "No private snapshot has been published yet." A private window showed only the sign-in form. Supabase holds one verified TOTP factor and no unfinished one. Prices on real data are pending until the collector publishes after step 5. | Pause or delete the Vercel project; the public project and the collector are untouched. |
-| 2026-12-12 | Supabase writer role (owner acceptance) | No change | Read-only privilege audit: the writer runs only the two publish functions. The owner accepted that the built-in `pg_advisory_lock` family stays open to it, since hosted Supabase does not allow revoking it. | Rotate the writer password with `scripts/writer_password.py` if it leaks. |
-| 2026-12-12 | Supabase CLI access check (owner's PC) | No change | A read-only `db query` with Supabase CLI 3.6.0 reached the hosted project. The ledger lists the two probes and `20261211000000`, not `20261211120000` (applied in the SQL editor). See the [CLI steps](tasks/provider-experiments.md#preview-hosted-supabase-migrations). | Nothing to roll back. |
-| 2026-12-12 | Supabase migration history | Recorded the already applied `20261211120000_writer_hardening.sql` in the hosted ledger | With the owner's approval, on a Saturday. A read-only query then listed four versions, and the writer's connection limit and timeouts were unchanged. No schema change. | Delete the `20261211120000` row from `supabase_migrations.schema_migrations`. |
-| 2026-12-13 | Hostless private collector worker `sv-smoke` (heartbeat alert) | [`ea06141`](https://github.com/brobinson5221/stock-vision/commit/ea06141663cff4b2469bc64b4d92125f3c2ee35a), redeployed about 2:29 PM ET after the private `STOCK_VISION_HEARTBEAT_URL` setting was added; command unchanged (`--recurring --stay-alive @sp500`) | The owner created a Healthchecks.io check (cron `*/5 10-15 * * 1-5`, America/New_York, 15 minute grace, email alert). The deployment succeeded and the worker's startup records show the S&P 500 list passed with 503 symbols. The first heartbeat is pending the first passing sweep on Monday, December 14. | Remove `STOCK_VISION_HEARTBEAT_URL` and redeploy; pause the check on holidays and early-close days. |
-
-To have an agent log a change, run the `record-hosted-event` skill
-(`/record-hosted-event` in Claude Code, `$record-hosted-event` in Codex). It opens
-a docs-only PR and never changes a hosted service.
-
-Find the rollback target on the app's **Deployments** tab and rerun the
-HTTPS smoke check after any rollback. [Hostless deployment guide](https://docs.hostless.cloud/app/deployments)
-
-Record private collector evidence in the
-[collector runbook](tasks/provider-experiments.md#record-hosted-collector-evidence).
+See the [production deployment history](tasks/deployment-history.md) for live revisions, smoke results, and rollback targets.
 
 ## Set up locally
 
@@ -547,7 +516,7 @@ Plans and checklists live in [tasks/](tasks/), with long plans and their
 review history in `tasks/plans/`. A change that is not a PR still counts:
 hosted setup, a deploy, a collector switch, a branch cleanup, or an owner
 acceptance. After one, open a small docs-only PR that logs it in the
-[production deployment history](#production-deployment-history) and updates
+[production deployment history](tasks/deployment-history.md) and updates
 the matching checklist and plan, or add the edits to the next open PR for that
 task. The work is not finished until that PR is merged. A weekly audit (Mondays,
 8:35 AM ET) checks `tasks/` and the deployment history against merged PRs and

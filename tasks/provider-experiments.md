@@ -251,7 +251,7 @@ are hosted writes, so Claude waits for his approval of each.
 3. On Hostless, add `STOCK_VISION_HEARTBEAT_URL` to worker `sv-smoke` and let
    it redeploy.
 4. Confirm the check turns green after the next passing sweep, then record the
-   deployment in the [deployment history](../README.md#production-deployment-history).
+   deployment in the [deployment history](deployment-history.md).
 
 NYSE holidays send no pings, so expect one false alert per holiday and pause
 the check that day. Early-close days (the collector stops at 1:00 PM ET; the
@@ -364,7 +364,7 @@ Set up after the PR merges (the owner does each step):
    that a request to a view with only the publishable key is refused or returns
    no rows.
 5. Record the deployment URL, revision, and result in the
-   [deployment history](../README.md#production-deployment-history).
+   [deployment history](deployment-history.md).
 
 To roll back, pause or delete the `stock-vision-private` Vercel project; the
 public project and the collector are untouched.
