@@ -45,7 +45,7 @@ Stop and ask if `git status` lists changes that are not yours.
 
 | Fact | Where |
 | --- | --- |
-| Production or hosted Supabase change | A row in the [deployment history](../../../README.md#production-deployment-history) |
+| Production or hosted Supabase change | A row in the [deployment history](../../../tasks/deployment-history.md) |
 | Collector session evidence | The [hosted evidence record](../../../tasks/provider-experiments.md#record-hosted-collector-evidence) |
 | Done or next | The matching checklist in [tasks/](../../../tasks/) |
 
