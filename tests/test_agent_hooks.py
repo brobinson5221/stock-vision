@@ -167,6 +167,11 @@ HOSTED_WRITES = (
     "supabase db query `\r\n  --remote=abc 'delete from t'",
     "vercel --scope dev --prod",
     'gh issue comment 1 -b "# title"; vercel --prod',
+    "npm --prefix frontend exec -- vercel --prod",
+    "pnpm -C frontend exec vercel --prod",
+    "pnpm -w supabase db push",
+    "vercel --token list --prod",
+    "vercel rollback -t status",
 )
 ALLOWED_COMMANDS = (
     'git commit -m "docs: explain supabase db push and vercel --prod"',
@@ -193,6 +198,9 @@ ALLOWED_COMMANDS = (
     "vercel --cwd frontend build --prod",
     "git status # then; vercel --prod",
     "vercel deploy # not --prod",
+    "npm --prefix frontend run build",
+    "vercel --token=abc ls --prod",
+    "vercel --debug build --prod",
 )
 
 
@@ -212,8 +220,18 @@ class HostedTests(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertEqual(shell(f"{command} # hosted-write-approved"), 0)
 
+    def test_override_follows_a_continued_or_quoted_write(self):
+        for command in (
+            "supabase db push \\\n  --remote",
+            'supabase db query --remote=abc "delete\nfrom t"',
+            "cd private\nsupabase db push",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(shell(f"{command} # hosted-write-approved"), 0)
+
     def test_override_covers_one_write_at_the_end(self):
         for command in (
+            "supabase db push\necho done # hosted-write-approved",
             "supabase db push # hosted-write-approved\nvercel --prod",
             "supabase db push && vercel --prod # hosted-write-approved",
             'echo "# hosted-write-approved"; vercel --prod',

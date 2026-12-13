@@ -844,11 +844,11 @@ Open after the reviews of the
 [hosted-write guard](https://github.com/brobinson5221/stock-vision/pull/114)
 at `ebe9dea`. Depends on that PR merging; tick anything it fixes before then.
 
-- [ ] Deny `npm --prefix frontend exec -- vercel --prod`: the hook reads
+- [x] Deny `npm --prefix frontend exec -- vercel --prod`: the hook reads
   `frontend` as the command and allows the deploy (Codex P2). Add a regression test.
-- [ ] Do not read a `vercel` option value, other than one for `--cwd` or
+- [x] Do not read a `vercel` option value, other than one for `--cwd` or
   `--scope`, as a read-only subcommand.
-- [ ] Require the override comment on the write's own line, not at the end of
+- [x] Require the override comment on the write's own line, not at the end of
   the whole call.
 
 ## Task: Approved improvements
