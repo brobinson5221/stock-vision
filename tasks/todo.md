@@ -931,6 +931,12 @@ Wait for the first real snapshot and the owner-only view (Task 10 follow-up).
 - [ ] 36 Backtest a screen against stored history (after 37).
 - [ ] 39 Second price source cross-check on about 20 tickers per sweep.
 
+## Task: Keep the writer password off the screen
+
+Code scanning alert #2; see the [plan](plans/writer-password/plan.md).
+
+- [x] `writer_password.py` never prints the password.
+
 ## Failure-driven work during every task
 
 - [ ] For observed failures, retain the logs and reproduce the cause.
