@@ -7,7 +7,7 @@ is generated, locked, private, or vendored. `tidy` runs after an edit and
 applies the same Ruff and ESLint fixes that pre-commit and CI enforce, reporting
 anything they cannot fix. `hosted` runs before a shell command and exits 2 when
 it would write to the hosted Supabase project or Vercel production, unless the
-command ends with the override comment Ben's approval allows. It stops mistakes,
+write's own line ends with the override comment Ben's approval allows. It stops mistakes,
 not an agent that sets out to get around it.
 """
 
@@ -162,6 +162,14 @@ LAUNCHERS = frozenset(
         "{",
     },
 )
+# Launcher options whose next word is a value, as in `npm --prefix frontend exec`.
+LAUNCHER_VALUE_FLAGS = frozenset(
+    {"--prefix", "--cwd", "--dir", "-C", "--workspace", "-w", "--package", "-p", "--filter", "-F"},
+)
+# Vercel options that take no value, so the word after one can be a subcommand.
+VERCEL_SWITCHES = frozenset(
+    {"--prod", "--yes", "-y", "--debug", "-d", "--no-color", "--force", "-f"},
+)
 SEPARATORS = "();<>|&\n"
 # `"$(...)"` still runs, although the quotes make it one word.
 SUBSTITUTION = re.compile(r"\$\(([^()]*)\)")
@@ -246,15 +254,22 @@ def vercel_write(args: list[str]) -> str | None:
         for previous, arg in itertools.pairwise(["", *args])
         if not arg.startswith("-") and previous not in {"--cwd", "--scope"}
     }
+    # Only these can exempt a command: a word after another option may be its value.
+    subcommands = {
+        arg
+        for previous, arg in itertools.pairwise(["", *args])
+        if arg in words
+        and (not previous.startswith("-") or "=" in previous or previous in VERCEL_SWITCHES)
+    }
     if words & {"promote", "rollback"}:
-        return None if "status" in words else "promote or rollback"
+        return None if "status" in subcommands else "promote or rollback"
     if "redeploy" in words:  # It inherits the old deployment's target, often production.
         return "redeploy"
     targets = flag_values(args, "--target") + flag_values(args, "--environment")
     production = "--prod" in args or "production" in targets
     read_only = {"build", "dev", "env", "inspect", "list", "ls", "logs", "pull"}
     # `deploy build` deploys a folder named build, so `deploy` outranks the exceptions.
-    if production and ("deploy" in words or not words & read_only):
+    if production and ("deploy" in words or not subcommands & read_only):
         return "production deploy"
     return None
 
@@ -264,6 +279,7 @@ def hosted_writes(command: str) -> list[str]:
     checks = {"supabase": supabase_write, "vercel": vercel_write}
     found = []
     for words in shell_commands(command):
+        value = False
         for index, word in enumerate(words):
             name = program_name(word)
             args = words[index + 1 :]
@@ -273,9 +289,17 @@ def hosted_writes(command: str) -> list[str]:
                     if what:
                         found.append(f"{name} {what}")
                 break
-            if not (name in LAUNCHERS or word.startswith(("-", "$")) or "=" in word):
+            if not (value or name in LAUNCHERS or word.startswith(("-", "$")) or "=" in word):
                 break
+            value = word in LAUNCHER_VALUE_FLAGS
     return found
+
+
+def last_line(command: str) -> str:
+    """Return the last shell line, counting continued and quoted text as part of it."""
+    text = command.replace("\r\n", "\n").replace("\\\n", " ").replace("`\n", " ")
+    text = QUOTED_OR_COMMENT.sub(lambda m: m[1].replace("\n", " ") if m[1] else m[0], text)
+    return text.rstrip().rsplit("\n", 1)[-1]
 
 
 def hosted(payload: dict) -> int:
@@ -283,13 +307,14 @@ def hosted(payload: dict) -> int:
     if not isinstance(command, str):
         return 0
     writes = hosted_writes(command)
-    # One approval covers one write, and only as the comment that ends the command.
-    if not writes or (len(writes) == 1 and command.rstrip().endswith(OVERRIDE)):
+    # One approval covers one write, and only as the comment on that write's own line.
+    line = last_line(command)
+    if not writes or (len(writes) == 1 and line.endswith(OVERRIDE) and hosted_writes(line)):
         return 0
     print(
         f"Blocked hosted write: {', '.join(writes)}. Hosted writes need Ben's approval "
-        "(AGENTS.md). After Ben approves it, run that one write by itself, ending with "
-        f"`{OVERRIDE}`.",
+        "(AGENTS.md). After Ben approves it, run that one write by itself, ending its "
+        f"line with `{OVERRIDE}`.",
         file=sys.stderr,
     )
     return BLOCKED_EDIT

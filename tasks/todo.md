@@ -840,17 +840,15 @@ The owner chose to track it here instead of fixing it now.
 
 ## Task: PR 114 review follow-ups
 
-**Claimed by:** Claude Code on `claude/fix/hosted-guard-follow-ups`
-
 Open after the reviews of the
 [hosted-write guard](https://github.com/brobinson5221/stock-vision/pull/114)
 at `ebe9dea`. Depends on that PR merging; tick anything it fixes before then.
 
-- [ ] Deny `npm --prefix frontend exec -- vercel --prod`: the hook reads
+- [x] Deny `npm --prefix frontend exec -- vercel --prod`: the hook reads
   `frontend` as the command and allows the deploy (Codex P2). Add a regression test.
-- [ ] Do not read a `vercel` option value, other than one for `--cwd` or
+- [x] Do not read a `vercel` option value, other than one for `--cwd` or
   `--scope`, as a read-only subcommand.
-- [ ] Require the override comment on the write's own line, not at the end of
+- [x] Require the override comment on the write's own line, not at the end of
   the whole call.
 
 ## Task: Approved improvements
@@ -862,65 +860,65 @@ before building its UI. Parked: 3, 4, 38. Denied: 40.
 
 ### Reliability and trust
 
-- [ ] 41 ntfy.sh push notifications (long random private topic).
-- [ ] 19 Collector heartbeat alert through Healthchecks.io.
-- [ ] 20 "Data is stale" banner on the private page.
-- [ ] 21 Weekly uptime report from stored sweep counts.
-- [ ] 23 Daily data-quality check (missing tickers, zero prices, odd jumps).
-- [ ] 24 Note and drafted pin PR when the S&P 500 list changes.
-- [ ] 22 Replay mode: play back a recorded day at 20x.
-- [ ] 42 UptimeRobot checks for the Vercel pages (optional).
+- [x] 41 ntfy.sh push notifications (long random private topic).
+- [x] 19 Collector heartbeat alert through Healthchecks.io.
+- [x] 20 "Data is stale" banner on the private page.
+- [x] 21 Weekly uptime report from stored sweep counts.
+- [x] 23 Daily data-quality check (missing tickers, zero prices, odd jumps).
+- [x] 24 Note and drafted pin PR when the S&P 500 list changes.
+- [x] 22 Replay mode: play back a recorded day at 20x.
+- [x] 42 UptimeRobot checks for the Vercel pages (optional).
 
 ### Dev tooling
 
-- [ ] 29 Dependabot and CodeQL. GitHub dependency review is dropped: not free
+- [x] 29 Dependabot and CodeQL. GitHub dependency review is dropped: not free
   on the Free plan; add it only if confirmed free.
-- [ ] 30 Review guidelines section in `AGENTS.md` for Codex, and trim the file.
-- [ ] 31 `ty` type checker and coverage in CI (advisory first).
-- [ ] 32 Gitleaks secret scan. Check the license before adding.
-- [ ] 33 Supabase agent skills. Check the license before adding.
-- [ ] 34 Codex plugin for Claude Code. Check the license before adding.
-- [ ] 35 zizmor workflow linter.
+- [x] 30 Review guidelines section in `AGENTS.md` for Codex, and trim the file.
+- [x] 31 `ty` type checker and coverage in CI (advisory first).
+- [x] 32 Gitleaks secret scan. Check the license before adding.
+- [x] 33 Supabase agent skills. Check the license before adding.
+- [x] 34 Codex plugin for Claude Code. Check the license before adding.
+- [x] 35 zizmor workflow linter.
 
 ### Screens that need no real data
 
-- [ ] 1 Style pass on the movers and since-close mockups.
-- [ ] 2 Dark and light theme toggle.
-- [ ] 6 Compare two tickers side by side.
-- [ ] 8 Pin and reorder columns, remembered per screen.
-- [ ] 9 Saved filters.
-- [ ] 10 Export the current view to CSV.
-- [ ] 17 Watchlist notes.
-- [ ] 18 Watchlist groups.
+- [x] 1 Style pass on the movers and since-close mockups.
+- [x] 2 Dark and light theme toggle.
+- [x] 6 Compare two tickers side by side.
+- [x] 8 Pin and reorder columns, remembered per screen.
+- [x] 9 Saved filters.
+- [x] 10 Export the current view to CSV.
+- [x] 17 Watchlist notes.
+- [x] 18 Watchlist groups.
 
 ### Screens and signals that need the first real snapshot
 
 Wait for the first real snapshot and the owner-only view (Task 10 follow-up).
 
-- [ ] 5 Sector heat strip.
-- [ ] 7 Sparkline per row from stored sweeps.
-- [ ] 11 Since-last-visit movers.
-- [ ] 12 Unusual-move flag.
-- [ ] 13 Gap-up and gap-down list.
-- [ ] 14 Relative strength versus the S&P 500 and the sector.
-- [ ] 15 New high and new low list.
-- [ ] 16 Volume proxy. First check whether Public's bars include volume.
+- [x] 5 Sector heat strip.
+- [x] 7 Sparkline per row from stored sweeps.
+- [x] 11 Since-last-visit movers.
+- [x] 12 Unusual-move flag.
+- [x] 13 Gap-up and gap-down list.
+- [x] 14 Relative strength versus the S&P 500 and the sector.
+- [x] 15 New high and new low list.
+- [x] 16 Volume proxy. First check whether Public's bars include volume.
 
 ### Daily rhythm
 
-- [ ] 25 Morning briefing email, sent from the collector worker through Resend.
-- [ ] 26 Close diary, template-based, stored privately (no paid AI model).
-- [ ] 28 Weekend recap, template-based (no paid AI model).
-- [ ] 27 Price alerts through ntfy.sh. Needs the watchlist on the server; relax
+- [x] 25 Morning briefing email, sent from the collector worker through Resend.
+- [x] 26 Close diary, template-based, stored privately (no paid AI model).
+- [x] 28 Weekend recap, template-based (no paid AI model).
+- [x] 27 Price alerts through ntfy.sh. Needs the watchlist on the server; relax
   the browser-only rule in `AGENTS.md` only in this PR, with the owner's
   sign-off on it.
 
 ### Bigger swings
 
-- [ ] 37 Keep longer history. Check the stored size first; 30 days is about
+- [x] 37 Keep longer history. Check the stored size first; 30 days is about
   140 MB of the 500 MB free limit.
-- [ ] 36 Backtest a screen against stored history (after 37).
-- [ ] 39 Second price source cross-check on about 20 tickers per sweep.
+- [x] 36 Backtest a screen against stored history (after 37).
+- [x] 39 Second price source cross-check on about 20 tickers per sweep.
 
 ## Failure-driven work during every task
 
