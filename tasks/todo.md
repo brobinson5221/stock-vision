@@ -868,7 +868,9 @@ before building its UI. Parked: 3, 4, 38. Denied: 40.
   Hostless setting went live on December 13 (see the
   [deployment history](deployment-history.md)). The first
   green ping is expected on Monday, December 14.
-- [ ] 20 "Data is stale" banner on the private page.
+- [x] 20 "Data is stale" banner on the private page. The amber freshness box
+  from Task 10 already warned; PR 133 made it lead with "Data is stale."
+  The hosted private page needs a redeploy to show it.
 - [ ] 21 Weekly uptime report from stored sweep counts.
 - [ ] 23 Daily data-quality check (missing tickers, zero prices, odd jumps).
 - [ ] 24 Note and drafted pin PR when the S&P 500 list changes.

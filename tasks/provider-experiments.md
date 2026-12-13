@@ -328,8 +328,8 @@ no Supabase code (`npm --prefix frontend run check:public-bundle`).
   NYSE calendar in `frontend/src/features/private/nyse_calendar.json`, which a
   test keeps equal to the collector's. From the open, prices from an earlier
   session say so; 12 minutes after the open, or when the latest snapshot is
-  over 12 minutes old, the page warns and names the collector's status for the
-  day. After the close (plus 2 minutes for the last publish) it checks for the
+  over 12 minutes old, the page warns "Data is stale." (a missed start or day
+  also names the collector's status). After the close (plus 2 minutes for the last publish) it checks for the
   3:55 p.m. (12:55 p.m. early close) snapshot. Each price shows its bar end
   time; a bar over 5 minutes older than the cutoff says "older bar"; a missing
   price says "No price" and sorts last. A failed reload keeps the last prices

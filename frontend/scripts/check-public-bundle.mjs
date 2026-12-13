@@ -24,6 +24,7 @@ export const PRIVATE_ONLY = [
   "VITE_SUPABASE",
   "publishable",
   "private_prices",
+  "Data is stale",
 ];
 
 export function listBuildFiles(root) {
