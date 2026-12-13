@@ -873,6 +873,7 @@ before building its UI. Parked: 3, 4, 38. Denied: 40.
 
 - [ ] 29 Dependabot and CodeQL. GitHub dependency review is dropped: not free
   on the Free plan; add it only if confirmed free.
+  **Claimed by:** Claude Code on `claude/ci/dependabot-codeql`
 - [ ] 30 Review guidelines section in `AGENTS.md` for Codex, and trim the file.
 - [ ] 31 `ty` type checker and coverage in CI (advisory first).
 - [ ] 32 Gitleaks secret scan. Check the license before adding.
