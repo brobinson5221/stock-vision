@@ -10,19 +10,24 @@ once, checks its SHA-256 against the table below, and caches the binary.
     python scripts/gitleaks.py history            # every commit on every branch
     python scripts/gitleaks.py dir PATH           # files under PATH, no Git needed
 
-Findings are always redacted so a public CI log never repeats a secret.
+Gitleaks' own output is never shown: its verbose excerpts can include characters
+next to a redacted value, such as a password beside a project reference. The script
+prints only each finding's rule, file, line, and commit, so a public CI log never
+repeats a private value.
 Set `GITLEAKS_BIN` to use another binary, for example in an offline sandbox.
 To bump the version, copy the new `gitleaks_<version>_checksums.txt` values below.
 """
 
 import hashlib
 import io
+import json
 import os
 import platform
 import stat
 import subprocess
 import sys
 import tarfile
+import tempfile
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -42,7 +47,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / ".gitleaks.toml"
 NO_COMMIT = "0" * 40
 USAGE = "usage: gitleaks.py staged | history | commits BASE HEAD | dir PATH"
-COMMON = ["--no-banner", "--redact", "--verbose", "--config", str(CONFIG)]
+COMMON = ["--no-banner", "--redact", "--config", str(CONFIG)]
 
 
 def _platform():
@@ -121,8 +126,26 @@ def build_command(binary, mode, args):
 def main(argv):
     if not argv:
         raise SystemExit(USAGE)
-    command = build_command(ensure_binary(), argv[0], argv[1:])
-    return subprocess.run(command, check=False, cwd=ROOT).returncode  # noqa: S603
+    with tempfile.TemporaryDirectory() as tmp:
+        report = Path(tmp, "report.json")
+        command = build_command(ensure_binary(), argv[0], argv[1:])
+        command += ["--report-format", "json", "--report-path", str(report)]
+        result = subprocess.run(  # noqa: S603
+            command,
+            check=False,
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+        )
+        findings = json.loads(report.read_text(encoding="utf-8")) if report.is_file() else []
+    for finding in findings:
+        where = f"{finding['File']}:{finding['StartLine']}"
+        commit = (finding.get("Commit") or "staged")[:12]
+        print(f"{finding['RuleID']} at {where} (commit {commit})")
+    if result.returncode and not findings:
+        print("Gitleaks failed without findings; run it locally to see why.", file=sys.stderr)
+    print(f"Gitleaks: {len(findings)} finding(s).")
+    return result.returncode
 
 
 if __name__ == "__main__":

@@ -9,6 +9,7 @@ there instead of skipping.
 import json
 import os
 import subprocess
+import sys
 import tempfile
 import tomllib
 import unittest
@@ -128,6 +129,29 @@ class GitleaksRuleTests(unittest.TestCase):
                 (scan_dir / name).write_text(text, encoding="utf-8")
             result, _ = _scan(tmp)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_output_never_repeats_a_private_value(self):
+        try:
+            runner["ensure_binary"]()
+        except SystemExit as error:
+            if REQUIRED:
+                raise
+            self.skipTest(str(error))
+        password = "hunter" + "22xyz"
+        line = f"postgresql://stock_vision_writer.{LETTERS}:{password}@db.example.net:5432/x\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, "notes.md").write_text(line, encoding="utf-8")
+            result = subprocess.run(  # noqa: S603
+                [sys.executable, str(ROOT / "scripts/gitleaks.py"), "dir", tmp],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        shown = result.stdout + result.stderr
+        self.assertEqual(result.returncode, 1, shown)
+        self.assertIn("sv-supabase-project-ref", shown)
+        for private in (password, LETTERS, "stock_vision_writer"):
+            self.assertNotIn(private, shown)
 
 
 if __name__ == "__main__":
