@@ -928,11 +928,9 @@ Wait for the first real snapshot and the owner-only view (Task 10 follow-up).
 
 ## Task: Keep the writer password off the screen
 
-**Claimed by:** Claude on claude/fix/writer-password-clipboard
-
 Code scanning alert #2; see the [plan](plans/writer-password/plan.md).
 
-- [ ] `writer_password.py` hands over the password without printing it.
+- [x] `writer_password.py` never prints the password.
 
 ## Failure-driven work during every task
 
