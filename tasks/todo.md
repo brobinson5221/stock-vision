@@ -898,6 +898,7 @@ before building its UI. Parked: 3, 4, 38. Denied: 40.
 ### Screens that need no real data
 
 - [ ] 1 Style pass on the movers and since-close mockups.
+  **Claimed by:** Claude Code on `claude/style/change-screens`
 - [ ] 2 Dark and light theme toggle.
 - [ ] 6 Compare two tickers side by side.
 - [ ] 8 Pin and reorder columns, remembered per screen.
