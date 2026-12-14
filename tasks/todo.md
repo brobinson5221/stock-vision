@@ -909,6 +909,7 @@ before building its UI. Parked: 3, 4, 38. Denied: 40.
 - [ ] 8 Pin and reorder columns, remembered per screen.
 - [ ] 9 Saved filters.
 - [ ] 10 Export the current view to CSV.
+  **Claimed by:** Claude Code on `claude/feat/csv-export`
 - [ ] 17 Watchlist notes.
 - [x] 18 Watchlist groups, one per watched stock, saved in the browser
   ([plan](plans/screener-extras/plan.md)).
