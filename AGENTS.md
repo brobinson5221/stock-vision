@@ -198,6 +198,10 @@ market hours loses the rest of that day, so ask for it before 9:20 AM or after
 with the owner's approval. Private storage has held real prices since December
 14, so a hosted check reports only counts and times.
 
+An S&P 500 list change also needs its company names and sectors in private
+storage; see
+[Load company names and sectors](tasks/provider-experiments.md#load-company-names-and-sectors).
+
 A weekly audit (Mondays, 8:35 AM ET) compares `tasks/` and the deployment history
 with merged PRs and open branches, and opens a docs-only PR only when it finds
 something stale.

@@ -107,6 +107,8 @@ address must be your Resend account's own, and the `sweep_counts` migration must
 project has it since December 14). A sweep reaches private
 storage about four to five minutes after its bar closes; the first real one did on December 14. Changing a
 Hostless setting redeploys the collector, so do it before 9:20 AM or after 4 PM ET on a trading day.
+`scripts/load_reference.py` writes the SQL that gives the private page its company names and sectors; run it
+at setup and before each S&P 500 change ([runbook](tasks/provider-experiments.md#load-company-names-and-sectors)).
 Set `STOCK_VISION_HEARTBEAT_URL` to a private Healthchecks.io ping URL and the collector pings it after each passing sweep; see the
 [heartbeat alert runbook](tasks/provider-experiments.md#set-up-the-collector-heartbeat-alert).
 The public demo never reads it; the separate

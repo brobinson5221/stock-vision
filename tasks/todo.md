@@ -960,6 +960,12 @@ Code scanning alert #2; see the [plan](plans/writer-password/plan.md).
 
 - [x] `writer_password.py` never prints the password.
 
+## Task: Load company names and sectors
+
+See the [plan](plans/reference-load/plan.md).
+
+- [x] One command turns the saved list into the reference insert, checked against the session's pinned list.
+
 ## Task: PR 151 review follow-ups
 
 - [ ] A group named `All groups` or `No group` looks the same as the built-in
@@ -977,3 +983,11 @@ Code scanning alert #2; see the [plan](plans/writer-password/plan.md).
 - [ ] Add a focused regression test; extend CI only when coverage is missing.
 - [ ] Demonstrate the check fails before the fix and passes after it.
 - [ ] Record unavailable checks honestly; infrastructure outages are not code passes.
+
+## Task: PR 154 review follow-ups
+
+- [ ] Add a Gitleaks rule that blocks a committed reference SQL file, with a test case.
+- [ ] Keep a rerun of an older SQL file from overwriting newer reference rows.
+- [ ] Say in the runbook to copy the SQL as UTF-8, so accented names are not garbled.
+- [ ] Test a non-ASCII name, a space-separated class ticker, and the generated SQL
+  against the disposable Postgres in `tests/integration/test_private_prices_sql.py`.

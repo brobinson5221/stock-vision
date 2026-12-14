@@ -394,6 +394,7 @@ Each task and its status live in the [task checklist](todo.md).
 - PR 134 (replay mode): [follow-ups](todo.md#task-pr-134-review-follow-ups).
 - PR 143 (daily data-quality check): [follow-ups](todo.md#task-pr-143-review-follow-ups).
 - PR 151 (watchlist groups): [follow-ups](todo.md#task-pr-151-review-follow-ups).
+- PR 154 (names and sectors load): [follow-ups](todo.md#task-pr-154-review-follow-ups).
 
 ## Approved improvements
 
