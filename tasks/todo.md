@@ -911,6 +911,7 @@ before building its UI. Parked: 3, 4, 38. Denied: 40.
 - [ ] 10 Export the current view to CSV.
 - [ ] 17 Watchlist notes.
 - [ ] 18 Watchlist groups.
+  **Claimed by:** Claude Code on `claude/feat/watchlist-groups`
 
 ### Screens and signals that need the first real snapshot
 
