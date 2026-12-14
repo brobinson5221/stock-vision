@@ -358,6 +358,12 @@ test("groups watched stocks, filters by group from page two, and keeps them afte
   await page.reload();
   await page.getByRole("button", { name: "My watchlist (51)" }).click();
   await expect(page.getByRole("combobox", { name: "Group for DEMOA" })).toHaveValue("Core");
+  const [download] = await Promise.all([
+    page.waitForEvent("download"), page.getByRole("button", { name: "Export CSV" }).click(),
+  ]);
+  const saved = await readFile(await download.path(), "utf8");
+  expect(saved).toContain("P/E ratio,Group\r\n");
+  expect(saved).toMatch(/\nDEMOA,.*,Core\r\n/);
 
   // Enter on a row that leaves the shown group keeps focus in the watchlist controls.
   await page.getByRole("combobox", { name: "Group", exact: true }).selectOption("g:Core");
@@ -432,4 +438,14 @@ test("exports every row of the filtered, sorted view, not only the page shown", 
   await button.click();
   await expect(page.getByRole("alert")).toHaveText("Unable to export. Please try again.");
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  // A failure still shows when the view changed while the export was loading.
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route(/\/api\/stocks\?/, async (route) => { await held; await route.fulfill({ status: 503 }); }, { times: 1 });
+  await button.click();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await page.getByRole("searchbox").fill("demo");
+  release();
+  await expect(page.getByRole("alert")).toHaveText("Unable to export. Please try again.");
 });

@@ -111,6 +111,7 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
   };
   const groupColumn: RowAction = {
     header: "Group",
+    text: ({ symbol }) => groups[symbol] ?? "",
     render: ({ symbol }) => (
       <GroupInput symbol={symbol} group={groups[symbol] ?? ""}
         onSave={(name, next) => {

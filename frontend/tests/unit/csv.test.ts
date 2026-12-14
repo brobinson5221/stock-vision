@@ -18,6 +18,15 @@ test("a change screen has its own columns, and bar times are added when present"
     "TESTA,-1.5,Synthetic Co,12.5,13,Technology,2026-01-02T15:00:00Z\r\n");
 });
 
+test("adds extra columns that have text, such as the watchlist group, but not button columns", () => {
+  const csv = toCsv([row("TESTA")], undefined, [
+    { header: "Group", render: () => null, text: () => "@later" },
+    { header: "Watchlist", render: () => null },
+  ]);
+  assert.equal(csv.split("\r\n")[0].split(",").at(-1), "Group");
+  assert.equal(csv.split("\r\n")[1].split(",").at(-1), "'@later");
+});
+
 test("reads every page and stops at the limit", async () => {
   const offsets: number[] = [];
   const pages = (total: number) => async (_signal: AbortSignal, query: { offset: number; limit: number }) => {

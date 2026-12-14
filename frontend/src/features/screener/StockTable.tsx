@@ -40,6 +40,8 @@ function ChangeCell({ change }: { change: number | null | undefined }) {
 export interface RowAction {
   header: string;
   render: (stock: ScreenerRow) => ReactNode;
+  /** The column's value in a CSV export; columns of buttons leave it out. */
+  text?: (stock: ScreenerRow) => string;
 }
 
 export default function StockTable({ stocks, sort, busy, onSort, rowActions = [], baselineLabel }: {

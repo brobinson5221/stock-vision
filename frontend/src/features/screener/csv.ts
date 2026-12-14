@@ -2,6 +2,7 @@
 import type { StockQuery } from "./api";
 import type { ScreenerRow } from "./browse";
 import type { FetchPage } from "./Screener";
+import type { RowAction } from "./StockTable";
 
 const columns = [
   { key: "symbol", label: "Symbol", numeric: false },
@@ -50,11 +51,15 @@ function cell(value: string | number | null | undefined): string {
 }
 
 /** Numbers stay unformatted. The bar time is added when any row has one. */
-export function toCsv(rows: readonly ScreenerRow[], baselineLabel?: string): string {
+export function toCsv(rows: readonly ScreenerRow[], baselineLabel?: string, extra: readonly RowAction[] = []): string {
   const shown: { key: keyof ScreenerRow; label: string }[] = [...tableColumns(baselineLabel)];
   if (rows.some((row) => row.bar_end)) shown.push({ key: "bar_end", label: "Bar ended" });
+  const added = extra.filter(({ text }) => text);
   return [
-    shown.map(({ label }) => cell(label)),
-    ...rows.map((row) => shown.map(({ key }) => cell(row[key] as string | number | null | undefined))),
+    [...shown.map(({ label }) => label), ...added.map(({ header }) => header)].map(cell),
+    ...rows.map((row) => [
+      ...shown.map(({ key }) => row[key] as string | number | null | undefined),
+      ...added.map(({ text }) => text!(row)),
+    ].map((value) => cell(value))),
   ].map((line) => `${line.join(",")}\r\n`).join("");
 }

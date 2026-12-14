@@ -119,7 +119,7 @@ use "Group" to show one group; group names stay in the browser too, and removing
 Pressing Enter, Tab, or Shift+Tab on a row that leaves the shown group moves focus back to "My watchlist",
 as does tabbing from that edit to anything else in the table.
 "Export CSV" saves every row of the current view with its filters and sort (up to 2,000), with raw
-numbers and each row's bar time when there is one. The private page's file holds real prices, so keep
+numbers, each row's bar time when there is one, and group names in "My watchlist". The private page's file holds real prices, so keep
 it on your own machine.
 The public demo has the same watchlist over its fictional sample, also in the browser only; its build never includes
 Supabase, sign-in, or private-only text (`check:public-bundle` enforces this).

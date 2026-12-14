@@ -45,8 +45,8 @@ export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload
   const [state, setState] = useState<State>({ status: "loading" });
   const [metadata, setMetadata] = useState<Pick<ScreenerPage, "provenance" | "source_name" | "as_of" | "stale" | "sectors">>();
   const [exporting, setExporting] = useState(false);
-  // Shown only while the query it was about is still the current one.
-  const [exportNote, setExportNote] = useState<{ query: StockQuery; text: string }>();
+  // About the export that was pressed, so it stays even if the view has moved on since.
+  const [exportNote, setExportNote] = useState("");
   const { offset, limit, q, sector } = query;
   const displayedPage = state.status === "ready" || state.status === "loading" ? state.page : undefined;
   const resultRange = displayedPage?.items.length
@@ -100,18 +100,18 @@ export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload
   async function exportCsv() {
     if (exporting) return;
     setExporting(true);
-    setExportNote(undefined);
+    setExportNote("");
     try {
       const { rows, total } = await fetchAllRows(fetchPage, new AbortController().signal, query);
       const link = document.createElement("a");
       // The mark at the start lets spreadsheets read non-English letters.
-      link.href = URL.createObjectURL(new Blob(["\uFEFF", toCsv(rows, baselineLabel)], { type: "text/csv" }));
+      link.href = URL.createObjectURL(new Blob(["\uFEFF", toCsv(rows, baselineLabel, rowActions)], { type: "text/csv" }));
       link.download = "stock-vision.csv";
       link.click();
       URL.revokeObjectURL(link.href);
-      if (rows.length < total) setExportNote({ query, text: `Only the first ${rows.length} of ${total} rows were saved.` });
+      if (rows.length < total) setExportNote(`Only the first ${rows.length} of ${total} rows were saved.`);
     } catch {
-      setExportNote({ query, text: "Unable to export. Please try again." });
+      setExportNote("Unable to export. Please try again.");
     }
     setExporting(false);
   }
@@ -166,7 +166,7 @@ export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload
         disabled={state.status !== "ready" || state.page.total === 0} onClick={exportCsv}>
         Export CSV
       </button>
-      {exportNote?.query === query && <p role="alert">{exportNote.text}</p>}
+      {exportNote && <p role="alert">{exportNote}</p>}
       </div>
       {state.status === "loading" && <p role="status">Loading stocks…</p>}
       {state.status === "error" && (
