@@ -44,6 +44,9 @@ jobs:
       - name: Check formatting
         run: uv run --locked ruff format --check .
 
+      - name: Type check (advisory)
+        run: uv run --locked ty check --exit-zero --output-format concise
+
       - name: Run tests
         run: uv run --locked pytest tests --junitxml=dist/pytest-results.xml
 
@@ -53,6 +56,13 @@ jobs:
         with:
           name: pytest-results
           path: dist/pytest-results.xml
+
+      # A second run, so that coverage can never fail or change the test gate above.
+      - name: Report coverage (advisory)
+        continue-on-error: true
+        run: >-
+          uv run --locked pytest tests -q --cov --cov-report=term
+          --cov-report="markdown-append:$GITHUB_STEP_SUMMARY"
 
       - name: Smoke test the stock benchmark
         run: uv run --locked python scripts/benchmark_stocks.py --smoke

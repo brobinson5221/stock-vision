@@ -216,6 +216,17 @@ uv run --locked pre-commit run --all-files
 uv run --locked python scripts/check_branch.py codex/feat/sample-screener
 ```
 
+Two more checks are advisory, so their results never block a change:
+
+```sh
+uv run --locked ty check
+uv run --locked pytest tests --cov
+```
+
+[ty](https://github.com/astral-sh/ty) reports Python type errors; some older ones
+remain, so compare against the count on `main`. The second command shows test
+coverage of `src/` and `scripts/`. Both are set up in `pyproject.toml`.
+
 ### Secret scan
 
 The repository is public, so [Gitleaks](https://github.com/gitleaks/gitleaks)
@@ -433,7 +444,8 @@ by the type of change in the PR title.
 The [Checks workflow](.github/workflows/checks.yml) runs locked installation,
 Ruff, pytest, and a stock benchmark correctness smoke check on pushes and PRs.
 It also builds and installs a wheel outside the checkout to verify the API
-import and packaged sample data. The frontend job uses Node.js 24 and `npm ci`
+import and packaged sample data. The same job lists type errors and adds a
+coverage table to the run summary; neither one fails the run. The frontend job uses Node.js 24 and `npm ci`
 before linting, checking types, building, and running the Chromium browser
 test. Download the `pytest-results`
 artifact from the workflow run for the JUnit report, including when tests fail.

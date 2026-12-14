@@ -8,6 +8,8 @@ __pycache__/
 # Ruff
 .ruff_cache/
 .pytest_cache/
+.coverage
+.coverage.*
 dist/
 node_modules/
 

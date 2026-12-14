@@ -365,6 +365,11 @@ uv run --locked pytest tests
 uv run --locked pre-commit run --all-files
 ```
 
+`uv run --locked ty check` and `uv run --locked pytest tests --cov` are
+advisory: they never block a change, but don't add new type errors. CI runs both
+(`ty` with `--exit-zero`, coverage in its own `continue-on-error` step, so the
+gating test run stays uninstrumented).
+
 Apply formatting with `uv run ruff format .`. Review hook changes and stage them
 before retrying a commit. Run relevant tests when the project has them; report
 what ran and what could not be checked. Lint success is not a passing test suite.
