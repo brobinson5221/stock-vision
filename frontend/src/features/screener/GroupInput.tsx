@@ -7,7 +7,8 @@ export const GROUP_LIST_ID = "watchlist-group-names";
 export default function GroupInput({ symbol, group, onSave }: {
   symbol: string;
   group: string;
-  onSave: (name: string, focusInRow: boolean) => void;
+  /** `next` says where focus is heading, since a save can remove it. */
+  onSave: (name: string, next: "row" | "table" | "outside") => void;
 }) {
   const [draft, setDraft] = useState(group);
   // Adjusted while rendering, so another tab's change shows without losing focus.
@@ -16,14 +17,15 @@ export default function GroupInput({ symbol, group, onSave }: {
     setSaved(group);
     setDraft(group);
   }
-  const save = (focusInRow: boolean) => {
-    if (draft.trim() !== group) onSave(draft, focusInRow);
+  const save = (input: HTMLInputElement, next: EventTarget | null) => {
+    if (draft.trim() === group) return;
+    const inside = (selector: string) => next instanceof Node && input.closest(selector)?.contains(next);
+    onSave(draft, inside("tr") ? "row" : inside("table") ? "table" : "outside");
   };
   return (
     <input className="group-input" aria-label={`Group for ${symbol}`} list={GROUP_LIST_ID}
       maxLength={GROUP_NAME_LIMIT} value={draft} onChange={(event) => setDraft(event.target.value)}
-      // Tab leaves the field for this row's button, which goes with the row.
-      onBlur={(event) => save(event.currentTarget.closest("tr")?.contains(event.relatedTarget) ?? false)}
-      onKeyDown={(event) => event.key === "Enter" && save(true)} />
+      onBlur={(event) => save(event.currentTarget, event.relatedTarget)}
+      onKeyDown={(event) => event.key === "Enter" && save(event.currentTarget, event.currentTarget)} />
   );
 }

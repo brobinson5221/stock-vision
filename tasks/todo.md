@@ -962,6 +962,8 @@ Code scanning alert #2; see the [plan](plans/writer-password/plan.md).
 
 ## Task: PR 151 review follow-ups
 
+- [ ] A group named `All groups` or `No group` looks the same as the built-in
+  choice in the "Group" list.
 - [ ] Two tabs saving group names at the same instant can lose one: `useStored`
   reads then writes without a cross-tab lock.
 - [ ] Replay tabs don't sync watchlist groups either: `useStored` listens for the

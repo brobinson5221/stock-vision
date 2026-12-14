@@ -113,10 +113,15 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
     header: "Group",
     render: ({ symbol }) => (
       <GroupInput symbol={symbol} group={groups[symbol] ?? ""}
-        onSave={(name, focusInRow) => {
-          // A row that leaves the shown group would take focus with it. Waits for Tab to land first.
+        onSave={(name, next) => {
+          // A row that leaves the shown group would take focus with it.
           const key = name.trim() ? `g:${name.trim()}` : "none";
-          if (focusInRow && group !== "" && key !== group) setTimeout(() => viewButton.current?.focus());
+          // With the group's last stock gone the whole table reloads, taking its sort buttons too.
+          const last = grouped.length === 1;
+          // Waits for Tab to finish moving focus before moving it again.
+          if (group !== "" && key !== group && (next === "row" || last && next === "table")) {
+            setTimeout(() => viewButton.current?.focus());
+          }
           // Another tab may have removed the stock while this row was still on screen.
           const storage = browserStorage();
           if (storage && !saveFailed && !readWatchlist(storage).includes(symbol)) return;
