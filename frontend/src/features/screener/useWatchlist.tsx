@@ -116,10 +116,9 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
         onSave={(name, next) => {
           // A row that leaves the shown group would take focus with it.
           const key = name.trim() ? `g:${name.trim()}` : "none";
-          // With the group's last stock gone the whole table reloads, taking its sort buttons too.
-          const last = grouped.length === 1;
-          // Waits for Tab to finish moving focus before moving it again.
-          if (group !== "" && key !== group && (next === "row" || last && next === "table")) {
+          // Which table controls survive depends on filters and paging, so leaving the table's focus
+          // alone is never safe. Waits for Tab to finish moving focus before moving it again.
+          if (group !== "" && key !== group && next !== "outside") {
             setTimeout(() => viewButton.current?.focus());
           }
           // Another tab may have removed the stock while this row was still on screen.

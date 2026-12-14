@@ -8,7 +8,7 @@ export default function GroupInput({ symbol, group, onSave }: {
   symbol: string;
   group: string;
   /** `next` says where focus is heading, since a save can remove it. */
-  onSave: (name: string, next: "row" | "table" | "outside") => void;
+  onSave: (name: string, next: "table" | "outside") => void;
 }) {
   const [draft, setDraft] = useState(group);
   // Adjusted while rendering, so another tab's change shows without losing focus.
@@ -19,8 +19,7 @@ export default function GroupInput({ symbol, group, onSave }: {
   }
   const save = (input: HTMLInputElement, next: EventTarget | null) => {
     if (draft.trim() === group) return;
-    const inside = (selector: string) => next instanceof Node && input.closest(selector)?.contains(next);
-    onSave(draft, inside("tr") ? "row" : inside("table") ? "table" : "outside");
+    onSave(draft, next instanceof Node && input.closest("table")?.contains(next) ? "table" : "outside");
   };
   return (
     <input className="group-input" aria-label={`Group for ${symbol}`} list={GROUP_LIST_ID}

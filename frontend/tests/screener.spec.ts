@@ -386,10 +386,24 @@ test("groups watched stocks, filters by group from page two, and keeps them afte
   await page.getByRole("combobox", { name: "Group for DEMOA" }).fill("Core");
   await page.getByRole("combobox", { name: "Group for DEMOA" }).press("Enter");
 
+  // Also when a search hides the group's other stocks, so the edit empties the table.
+  await page.getByRole("combobox", { name: "Group for TEST45" }).or(page.getByRole("button", { name: "Next" })).first().waitFor();
+  await page.getByRole("combobox", { name: "Group", exact: true }).selectOption("");
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("combobox", { name: "Group for TEST45" }).fill("Core");
+  await page.getByRole("combobox", { name: "Group for TEST45" }).press("Enter");
+  await page.getByRole("combobox", { name: "Group", exact: true }).selectOption("g:Core");
+  await page.getByRole("searchbox").fill("DEMOA");
+  await expect(page.getByRole("status")).toHaveText("Showing 1–1 of 1 stock.");
+  await page.getByRole("combobox", { name: "Group for DEMOA" }).fill("Later");
+  await page.getByRole("combobox", { name: "Group for DEMOA" }).press("Shift+Tab");
+  await expect(page.getByRole("button", { name: "My watchlist (51)" })).toBeFocused();
+  await page.getByRole("searchbox").fill("");
+
   // Removing the group's only stock falls back to all of them.
   await page.getByRole("combobox", { name: "Group", exact: true }).selectOption("g:Core");
-  await page.getByRole("button", { name: "Remove DEMOA from watchlist" }).click();
+  await page.getByRole("button", { name: "Remove TEST45 from watchlist" }).click();
   await expect(page.getByRole("status")).toHaveText("Showing 1–50 of 50 stocks.");
-  await expect(page.getByRole("combobox", { name: "Group", exact: true })).toHaveCount(0);
-  expect(await page.evaluate(() => localStorage.getItem("stock-vision:watchlist-groups:v1"))).toBe("{}");
+  await expect(page.getByRole("combobox", { name: "Group", exact: true })).toHaveValue("");
+  expect(await page.evaluate(() => localStorage.getItem("stock-vision:watchlist-groups:v1"))).toBe('{"DEMOA":"Later"}');
 });
