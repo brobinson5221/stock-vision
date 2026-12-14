@@ -28,6 +28,8 @@ formatting, and commit style to CI.
 
 ### View and filter state
 
+- Flag a style change in `styles.css` that drops text below WCAG AA contrast or
+  shows a gain or loss by colour alone.
 - Flag a view switch that keeps the page offset, a sort or hidden range filter
   the new view cannot show, or old rows under new headings.
 - Flag a browsing change made in only one of `stocks/service.py` and
