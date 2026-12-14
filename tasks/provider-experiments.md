@@ -324,8 +324,9 @@ uv run --locked python scripts/load_reference.py "C:/private/constituents.csv" "
 The CSV needs `Symbol`, `Security`, and `GICS Sector` columns, as in the
 [DataHub constituents file](https://datahub.io/core/s-and-p-500-companies).
 That file lists current members only, so before a change's session, add a row to
-your copy for each announced addition, with its name and GICS sector from the
-S&P DJI notice.
+your copy for each announced addition the file does not list yet, with its name
+and GICS sector from the S&P DJI notice. A second row for a symbol stops the
+script.
 The list file is the base behind `STOCK_VISION_SP500_SYMBOLS`, and the changes
 file holds the value of `STOCK_VISION_SP500_CHANGES`, or `[]` before any
 change. `--session` is the session the names are for, and `--as-of` is the

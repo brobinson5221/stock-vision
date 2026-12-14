@@ -975,7 +975,7 @@ See the [plan](plans/reference-load/plan.md).
 ## Task: PR 154 review follow-ups
 
 - [ ] Add a Gitleaks rule that blocks a committed reference SQL file, with a test case.
-- [ ] Keep an older CSV from overwriting newer reference rows.
+- [ ] Keep a rerun of an older SQL file from overwriting newer reference rows.
 - [ ] Say in the runbook to copy the SQL as UTF-8, so accented names are not garbled.
 - [ ] Test a non-ASCII name, a space-separated class ticker, and the generated SQL
   against the disposable Postgres in `tests/integration/test_private_prices_sql.py`.
