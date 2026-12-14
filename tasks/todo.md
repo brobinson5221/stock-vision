@@ -897,7 +897,7 @@ before building its UI. Parked: 3, 4, 38. Denied: 40.
 - [x] 32 Gitleaks secret scan (MIT license checked; pre-commit and blocking CI job;
   history was clean, so no advisory phase was needed).
 - [x] 33 Supabase agent skills (MIT), copied into `.agents/skills/`.
-- [ ] 34 Codex plugin for Claude Code. Check the license before adding.
+- [x] 34 Codex plugin for Claude Code (Apache-2.0), declared in the project settings.
 - [ ] 35 zizmor workflow linter.
 
 ### Screens that need no real data
