@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { seriousAccessibilityProblems } from "./axe";
 
@@ -406,4 +407,29 @@ test("groups watched stocks, filters by group from page two, and keeps them afte
   await expect(page.getByRole("status")).toHaveText("Showing 1–50 of 50 stocks.");
   await expect(page.getByRole("combobox", { name: "Group", exact: true })).toHaveValue("");
   expect(await page.evaluate(() => localStorage.getItem("stock-vision:watchlist-groups:v1"))).toBe('{"DEMOA":"Later"}');
+});
+
+test("exports every row of the filtered, sorted view, not only the page shown", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Symbol", exact: true }).click(); // descending
+  await expect(page.getByRole("status")).toHaveText("Showing 1–50 of 51 stocks.");
+  const button = page.getByRole("button", { name: "Export CSV" });
+  const [download] = await Promise.all([page.waitForEvent("download"), button.press("Enter")]);
+  expect(download.suggestedFilename()).toBe("stock-vision.csv");
+  const lines = (await readFile(await download.path(), "utf8")).trimEnd().split("\r\n");
+  expect(lines).toHaveLength(52);
+  expect(lines[0]).toBe("\uFEFFSymbol,Company,Sector,Price (USD),Market cap (USD),P/E ratio");
+  expect(lines[1].startsWith("TEST")).toBe(true);
+  expect(lines[51].startsWith("DEMOA,")).toBe(true);
+  await expect(button).toBeFocused();
+
+  await page.getByRole("searchbox").fill("no such company");
+  await expect(button).toBeDisabled();
+
+  await page.getByRole("searchbox").fill("");
+  await expect(button).toBeEnabled();
+  await page.route(/\/api\/stocks\?/, (route) => route.fulfill({ status: 503 }), { times: 1 });
+  await button.click();
+  await expect(page.getByRole("alert")).toHaveText("Unable to export. Please try again.");
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
 });

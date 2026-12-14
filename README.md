@@ -118,6 +118,9 @@ watchlist of up to 200 tickers in the browser only; use Watch on a row, then "My
 use "Group" to show one group; group names stay in the browser too, and removing a stock drops its group.
 Pressing Enter, Tab, or Shift+Tab on a row that leaves the shown group moves focus back to "My watchlist",
 as does tabbing from that edit to anything else in the table.
+"Export CSV" saves every row of the current view with its filters and sort (up to 2,000), with raw
+numbers and each row's bar time when there is one. The private page's file holds real prices, so keep
+it on your own machine.
 The public demo has the same watchlist over its fictional sample, also in the browser only; its build never includes
 Supabase, sign-in, or private-only text (`check:public-bundle` enforces this).
 The public demo also has "Today's movers" and "Since last close" mockups; the owner approved the look on December 12. Their

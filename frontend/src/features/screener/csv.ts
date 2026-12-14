@@ -1,0 +1,60 @@
+// The table's columns, and the current view as a CSV file. Only type imports, so node can test it.
+import type { StockQuery } from "./api";
+import type { ScreenerRow } from "./browse";
+import type { FetchPage } from "./Screener";
+
+const columns = [
+  { key: "symbol", label: "Symbol", numeric: false },
+  { key: "name", label: "Company", numeric: false },
+  { key: "sector", label: "Sector", numeric: false },
+  { key: "price", label: "Price (USD)", numeric: true },
+  { key: "market_cap", label: "Market cap (USD)", numeric: true },
+  { key: "pe_ratio", label: "P/E ratio", numeric: true },
+] as const;
+
+/** The change screens drop market cap and P/E, and put the change next to the symbol so a phone shows it. */
+export function tableColumns(baselineLabel?: string) {
+  if (!baselineLabel) return columns;
+  const [symbol, name, sector, price] = columns;
+  return [
+    symbol,
+    { key: "change_pct", label: "Change (%)", numeric: true },
+    name,
+    price,
+    { key: "baseline_price", label: baselineLabel, numeric: true },
+    sector,
+  ] as const;
+}
+
+export const EXPORT_LIMIT = 2000;
+
+/** Every row behind the current view, not only the page on screen, up to EXPORT_LIMIT. */
+export async function fetchAllRows(fetchPage: FetchPage, signal: AbortSignal, query: StockQuery) {
+  const rows: ScreenerRow[] = [];
+  let total: number;
+  do {
+    const page = await fetchPage(signal, { ...query, limit: 100, offset: rows.length });
+    total = page.total;
+    if (page.items.length === 0) break;
+    rows.push(...page.items);
+  } while (rows.length < total && rows.length < EXPORT_LIMIT);
+  return { rows, total };
+}
+
+function cell(value: string | number | null | undefined): string {
+  if (value == null) return "";
+  if (typeof value === "number") return String(value);
+  // A spreadsheet would run text that starts like a formula.
+  const text = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+}
+
+/** Numbers stay unformatted. The bar time is added when any row has one. */
+export function toCsv(rows: readonly ScreenerRow[], baselineLabel?: string): string {
+  const shown: { key: keyof ScreenerRow; label: string }[] = [...tableColumns(baselineLabel)];
+  if (rows.some((row) => row.bar_end)) shown.push({ key: "bar_end", label: "Bar ended" });
+  return [
+    shown.map(({ label }) => cell(label)),
+    ...rows.map((row) => shown.map(({ key }) => cell(row[key] as string | number | null | undefined))),
+  ].map((line) => `${line.join(",")}\r\n`).join("");
+}
