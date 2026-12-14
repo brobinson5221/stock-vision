@@ -22,8 +22,14 @@ export default defineConfig(({ command, mode }) => {
     });
     if (command === "build") plugins.push(privatePolicy(url));
   }
+  // Replay answers every Supabase request in the page, so it gets a URL that resolves nowhere.
+  const define = mode === "replay" ? {
+    "import.meta.env.VITE_SUPABASE_URL": JSON.stringify("https://replay.invalid"),
+    "import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY": JSON.stringify("sb_publishable_replay"),
+  } : undefined;
   return {
     plugins,
+    define,
     server: {
       proxy: { "/api": "http://127.0.0.1:8000" },
     },

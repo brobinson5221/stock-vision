@@ -24,6 +24,7 @@ export const PRIVATE_ONLY = [
   "VITE_SUPABASE",
   "publishable",
   "private_prices",
+  "replay.invalid",
   "Data is stale",
 ];
 

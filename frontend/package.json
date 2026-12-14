@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "replay": "vite --mode replay --port 5180 --strictPort --open /replay.html",
     "build": "tsc --noEmit && vite build",
     "build:private": "tsc --noEmit && vite build --mode private",
     "check:public-bundle": "node scripts/check-public-bundle.mjs dist",

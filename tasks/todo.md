@@ -874,7 +874,8 @@ before building its UI. Parked: 3, 4, 38. Denied: 40.
 - [ ] 21 Weekly uptime report from stored sweep counts.
 - [ ] 23 Daily data-quality check (missing tickers, zero prices, odd jumps).
 - [ ] 24 Note and drafted pin PR when the S&P 500 list changes.
-- [ ] 22 Replay mode: play back a recorded day at 20x.
+- [x] 22 Replay mode: `npm --prefix frontend run replay` plays a synthetic day at
+  20x on the private screener ([plan](plans/replay/plan.md)).
 - [ ] 42 UptimeRobot checks for the Vercel pages (optional).
 
 ### Dev tooling
@@ -931,6 +932,11 @@ Wait for the first real snapshot and the owner-only view (Task 10 follow-up).
   140 MB of the 500 MB free limit.
 - [ ] 36 Backtest a screen against stored history (after 37).
 - [ ] 39 Second price source cross-check on about 20 tickers per sweep.
+
+## Task: PR 134 review follow-ups
+
+- [ ] Two replay tabs don't sync their watchlists: `useWatchlist` listens for
+  the real storage key, not the `replay:` one. Only made-up tickers are affected.
 
 ## Task: Keep the writer password off the screen
 
