@@ -719,7 +719,8 @@ def test_session_publishes_only_passing_sweeps_and_never_logs_bars():
 
     assert [slot for slot, _ in published] == [OPEN + INTERVAL, OPEN + 5 * INTERVAL]
     assert all("_bars" not in report for report in reports)
-    assert [report["status"] for report in reports[:-1]] == [
+    assert reports[-2]["sweeps_checked"] == len(published)
+    assert [report["status"] for report in reports[:-2]] == [
         "passed",
         "timeout",
         "missed",
@@ -969,3 +970,51 @@ def test_concurrent_records_stay_one_json_object_per_line(capsys):
     lines = capsys.readouterr().out.splitlines()
     assert len(lines) == 3 * per_writer
     assert all(json.loads(line)["writer"] in "abc" for line in lines)
+
+
+@pytest.mark.parametrize(
+    ("closes", "counts"),
+    [
+        ([10.0, 10.5, 11.0], {"never_priced": 0, "bad_price": 0, "price_jump": 0}),
+        ([10.0, 11.0, 9.9], {"never_priced": 0, "bad_price": 0, "price_jump": 0}),
+        ([10.0, None, 12.0], {"never_priced": 0, "bad_price": 0, "price_jump": 1}),
+        ([10.0, 8.0, 8.0], {"never_priced": 0, "bad_price": 0, "price_jump": 1}),
+        ([None, None, None], {"never_priced": 1, "bad_price": 0, "price_jump": 0}),
+        ([10.0, "bad", 10.0], {"never_priced": 0, "bad_price": 1, "price_jump": 0}),
+    ],
+)
+def test_session_reports_the_days_data_quality_as_counts_only(closes, counts):
+    current = OPEN
+    pending = iter(closes)
+    reports = []
+
+    def advance(seconds):
+        nonlocal current
+        current += timedelta(seconds=seconds)
+
+    def collect(started, _deadline):
+        close = next(pending)
+        value = 10.0 if close == "bad" else close
+        bar = None if value is None else {"bar_start": started.isoformat(), "close": value}
+        advance(160)
+        return {
+            "status": "passed",
+            "_bars": {"SYNTH": bar, "OTHER": {"close": 5.0}},
+            "_bad_close": ["SYNTH"] if close == "bad" else [],
+        }
+
+    module["run_session"](
+        OPEN,
+        OPEN + 4 * INTERVAL,
+        collect,
+        reports.append,
+        clock=lambda: current,
+        wait=advance,
+    )
+
+    assert reports[-2] == {
+        "data_quality": "flagged" if any(counts.values()) else "ok",
+        "sweeps_checked": 3,
+        **counts,
+    }
+    assert "SYNTH" not in str(reports)

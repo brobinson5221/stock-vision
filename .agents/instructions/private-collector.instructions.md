@@ -19,6 +19,9 @@ sweep, from a thread nobody waits for; never log the URL or an exception text. B
 worker on December 13 (the first green ping is pending the first passing sweep on December 14); remove it to stop
 the pings, and follow the [runbook](../../tasks/provider-experiments.md#set-up-the-collector-heartbeat-alert) for the
 check's holiday and early-close pauses.
+Each full session logs one
+[data-quality record](../../tasks/provider-experiments.md#read-the-daily-data-quality-record);
+keep it to counts, with no tickers or prices.
 Record any owner acceptance separately from the automated verdict and
 offline log reconciliation.
 Prepare the private S&P 500 trial file with `scripts/prepare_sp500.py`.

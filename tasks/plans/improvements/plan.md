@@ -40,7 +40,7 @@ the first real snapshot and the owner-only view (the Task 10 follow-up). Groups
 | # | Item | What it does | Cost note |
 | --- | --- | --- | --- |
 | 41 | ntfy.sh | Free push notifications to the phone. Used by 19 and 27. Use a long random topic name, kept private. | Free |
-| 19 | Collector heartbeat alert | The collector pings Healthchecks.io after each good sweep; an email goes out if the pings stop. **Built in PR 119;** it stays off until Ben sets the private URL on Hostless. | Free (20 checks) |
+| 19 | Collector heartbeat alert | The collector pings Healthchecks.io after each good sweep; an email goes out if the pings stop. **Built in PR 119;** the private URL was set on Hostless on December 13. | Free (20 checks) |
 | 20 | "Data is stale" banner | A visible warning on the private page when the latest prices are too old. **Done in PR 133.** | Free |
 | 21 | Weekly uptime report | A weekly message with how many sweeps ran and failed, built from stored sweep counts. | Free |
 | 23 | Daily data-quality check | Flags missing tickers, zero prices, and odd jumps each day. | Free |

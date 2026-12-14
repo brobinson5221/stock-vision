@@ -47,6 +47,9 @@ records aggregate results every five minutes against a fixed cutoff for each
 sweep, even when the collector starts in the following minute.
 Use `--single-sweep` to verify one live sweep with the same aggregate metrics.
 It waits automatically for a completed minute during the session.
+A full session also logs one aggregate
+[data-quality record](tasks/provider-experiments.md#read-the-daily-data-quality-record)
+that flags missing tickers, unusable prices (in the bars its passing sweeps read), and large jumps.
 See the [Windows pilot result](tasks/intraday-pilot-todo.md#task-6--verify-the-live-hostless-pilot)
 for the measured 500-symbol baseline.
 The [cloud collector plan](tasks/intraday-pilot-plan.md) tracks the transition
@@ -109,10 +112,10 @@ Supabase, sign-in, or private-only text (`check:public-bundle` enforces this).
 The public demo also has "Today's movers" and "Since last close" mockups; the owner approved the look on December 12. Their
 comparison prices are made up in the browser; the private page does not have them yet. Switching views
 clears the table until the new rows load. The two change views show only the price range filter and put
-the change next to the symbol in green or red with its sign. The screener looks like a trading desk:
-black, monospace, amber labels, and dense rows. Both builds share the page header and one stylesheet,
-`frontend/src/styles.css`, so a look change reaches the private page too.
-Its other saved screens are a [draft proposal](tasks/private-screens-proposal.md). CI checks that schema against a disposable
+the change next to the symbol in green or red with its sign. The screener looks like a trading desk
+(the style the owner picked): black, monospace, amber labels, and dense rows. Both builds share the page
+header and one stylesheet, `frontend/src/styles.css`, so a look change reaches the private page too.
+Its other saved screens are in an [approved proposal](tasks/private-screens-proposal.md). CI checks that schema against a disposable
 PostgreSQL 17 server whose image is pinned by digest; locally, set `STOCK_VISION_TEST_DATABASE_URL` to an
 administrator URL for a throwaway server to run those tests, or they skip.
 The tests apply the migration as a non-superuser, as hosted Supabase does.

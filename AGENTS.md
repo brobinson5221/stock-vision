@@ -29,7 +29,7 @@ formatting, and commit style to CI.
 ### View and filter state
 
 - Flag a style change in `styles.css` that drops text below WCAG AA contrast or
-  shows a gain or loss by colour alone. The page is dark: give a new
+  shows a gain or loss by colour alone. The page is dark on purpose: give a new
   background an explicit dark colour, including in `private.css`.
 - Flag a view switch that keeps the page offset, a sort or hidden range filter
   the new view cannot show, or old rows under new headings.
@@ -47,6 +47,8 @@ formatting, and commit style to CI.
 
 - Flag a storage or heartbeat call that can delay or stop a sweep, publishing a
   sweep that did not pass, and exception text that can carry a URL or secret.
+- Flag a data-quality record that carries a ticker or price instead of counts,
+  or a change that lets a zero close in a passing sweep's bars go uncounted.
 
 ## Shared agent setup
 

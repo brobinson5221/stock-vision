@@ -568,6 +568,25 @@ reader login was disabled. Hostless showed USD 0.00 spent and forecast for
 the billing cycle after shutdown. The final invoice, recurring writer access,
 and production publication and recovery remain open.
 
+## Read the daily data-quality record
+
+A full session logs one aggregate record just before its final summary:
+
+```json
+{"data_quality": "ok", "sweeps_checked": 77, "never_priced": 0, "bad_price": 0, "price_jump": 0}
+```
+
+`data_quality` is `flagged` when any count is above zero:
+
+- `never_priced`: tickers with no usable bar in any passing sweep.
+- `bad_price`: tickers with a zero or unusable close in any completed bar that day.
+- `price_jump`: tickers that moved more than 10% between two passing sweeps,
+  such as after a halt, big news, a split, or bad data.
+
+Only passing sweeps are checked, the record holds no tickers or prices, and it
+never changes the session verdict. A day with no passing sweep, or a restart
+that skips collection, logs no record.
+
 ## Check an exported collector log
 
 Save the worker's aggregate JSON messages in chronological order as UTF-8

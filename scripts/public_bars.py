@@ -26,6 +26,9 @@ from public_api_sdk import (
 
 
 def completed_bar(rows, cutoff):
+    """Return the day's newest usable bar, noting any zero or unusable close before the cutoff."""
+    latest = None
+    bad_close = False
     for row in reversed(rows):
         try:
             stamp = datetime.fromisoformat(row.timestamp)
@@ -39,11 +42,15 @@ def completed_bar(rows, cutoff):
             stamp.date() == cutoff.date()
             and stamp < cutoff
             and stamp.second == stamp.microsecond == 0
-            and isfinite(close)
-            and close > 0
         ):
-            return {"bar_start": stamp.isoformat(), "close": close}
-    return None
+            if not (isfinite(close) and close > 0):
+                bad_close = True
+            elif latest is None:
+                latest = {"bar_start": stamp.isoformat(), "close": close}
+    # With no usable bar at all, keep only the flag; main() turns it into a missing bar.
+    if bad_close:
+        return (latest or {}) | {"bad_close": True}
+    return latest
 
 
 async def fetch(client, symbol, cutoff):
@@ -139,7 +146,10 @@ def main():
             parser.error("The cutoff must be a completed minute with a UTC offset.")
         cutoff = cutoff.astimezone(UTC)
         bars = asyncio.run(collect(secret, symbols, cutoff))
-        print(json.dumps({"cutoff": cutoff.isoformat(), "bars": bars}, allow_nan=False))
+        bad = [symbol for symbol, bar in bars.items() if bar and bar.pop("bad_close", False)]
+        bars = {symbol: bar or None for symbol, bar in bars.items()}
+        report = {"cutoff": cutoff.isoformat(), "bars": bars} | ({"bad_close": bad} if bad else {})
+        print(json.dumps(report, allow_nan=False))
     except APIError as error:
         message = (
             f"Public returned HTTP {error.status_code}."

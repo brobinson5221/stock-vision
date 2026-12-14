@@ -873,7 +873,10 @@ before building its UI. Parked: 3, 4, 38. Denied: 40.
   Live on the hosted private page since December 14; see the
   [deployment history](deployment-history.md).
 - [ ] 21 Weekly uptime report from stored sweep counts.
-- [ ] 23 Daily data-quality check (missing tickers, zero prices, odd jumps).
+- [x] 23 Daily data-quality check (missing tickers, zero prices, odd jumps). The
+  collector logs one
+  [record of counts](provider-experiments.md#read-the-daily-data-quality-record)
+  per full session. It reaches the hosted worker on its next redeploy.
 - [ ] 24 Note and drafted pin PR when the S&P 500 list changes.
 - [x] 22 Replay mode: `npm --prefix frontend run replay` plays a synthetic day at
   20x on the private screener ([plan](plans/replay/plan.md)).
@@ -897,8 +900,8 @@ before building its UI. Parked: 3, 4, 38. Denied: 40.
 
 ### Screens that need no real data
 
-- [ ] 1 Style pass on the movers and since-close mockups.
-  **Claimed by:** Claude Code on `claude/style/change-screens`
+- [x] 1 Style pass on the movers and since-close mockups. Ben picked the
+  trading desk style from three options.
 - [ ] 2 Dark and light theme toggle.
 - [ ] 6 Compare two tickers side by side.
 - [ ] 8 Pin and reorder columns, remembered per screen.
@@ -940,6 +943,13 @@ Wait for the first real snapshot and the owner-only view (Task 10 follow-up).
 
 - [ ] Two replay tabs don't sync their watchlists: `useWatchlist` listens for
   the real storage key, not the `replay:` one. Only made-up tickers are affected.
+
+## Task: PR 143 review follow-ups
+
+- [ ] A sweep that misses the coverage threshold drops its zero-close flags, so
+  the daily record counts only sweeps that passed.
+- [ ] Bars after the last sweep's cutoff (the last five minutes) are never checked.
+- [ ] A nonnumeric close is skipped without being counted as `bad_price`.
 
 ## Task: Keep the writer password off the screen
 

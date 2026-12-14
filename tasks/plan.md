@@ -392,6 +392,7 @@ Each task and its status live in the [task checklist](todo.md).
 
 - PR 114 (hosted-write guard): [follow-ups](todo.md#task-pr-114-review-follow-ups).
 - PR 134 (replay mode): [follow-ups](todo.md#task-pr-134-review-follow-ups).
+- PR 143 (daily data-quality check): [follow-ups](todo.md#task-pr-143-review-follow-ups).
 
 ## Approved improvements
 
@@ -460,8 +461,9 @@ scheduled ingestion, or cloud deployment in the first version. Choose a licensed
 market-data provider, supported universe, refresh cadence, and hosting target in
 a later plan. No credentials are needed for this sample-data version.
 
-The private screener is the exception for saved screens: its first three are a
-[draft proposal](private-screens-proposal.md) awaiting the owner's review.
+The private screener is the exception for saved screens: its first three are in the
+[proposal](private-screens-proposal.md) the owner approved: watchlist, today's
+movers, and change since the last close.
 
 Review decision: approve or adjust the proposed first filters and PR boundaries.
 Clarify only if individual commits must survive on main rather than in each PR.
