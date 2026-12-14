@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import GroupInput, { GROUP_LIST_ID } from "./GroupInput";
 import type { RowAction } from "./StockTable";
 import { useStored } from "./useStored";
@@ -26,6 +26,7 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
   const [saveFailed, setSaveFailed] = useState(false);
   const [groups, updateGroups, groupSaveFailed] = useStored(GROUPS_KEY, cleanGroups);
   const [picked, setPicked] = useState(""); // "", "none", or "g:<name>"
+  const viewButton = useRef<HTMLButtonElement>(null);
 
   // Other tabs' changes arrive as storage events.
   useEffect(() => {
@@ -59,7 +60,7 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
       <button type="button" aria-pressed={view === "all"} onClick={() => setView("all")}>
         All stocks
       </button>
-      <button type="button" aria-pressed={view === "watchlist"} onClick={() => setView("watchlist")}>
+      <button ref={viewButton} type="button" aria-pressed={view === "watchlist"} onClick={() => setView("watchlist")}>
         My watchlist ({shown})
       </button>
       {extraViews.map(({ id, label }) => (
@@ -112,7 +113,10 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
     header: "Group",
     render: ({ symbol }) => (
       <GroupInput symbol={symbol} group={groups[symbol] ?? ""}
-        onSave={(name) => {
+        onSave={(name, byEnter) => {
+          // Enter on a row that leaves the shown group would drop focus to the page.
+          const key = name.trim() ? `g:${name.trim()}` : "none";
+          if (byEnter && group !== "" && key !== group) viewButton.current?.focus();
           // Another tab may have removed the stock while this row was still on screen.
           const storage = browserStorage();
           if (storage && !saveFailed && !readWatchlist(storage).includes(symbol)) return;

@@ -962,6 +962,8 @@ Code scanning alert #2; see the [plan](plans/writer-password/plan.md).
 
 ## Task: PR 151 review follow-ups
 
+- [ ] Two tabs saving group names at the same instant can lose one: `useStored`
+  reads then writes without a cross-tab lock.
 - [ ] Replay tabs don't sync watchlist groups either: `useStored` listens for the
   real storage key, not the `replay:` one. Only made-up tickers are affected.
 - [ ] Moving the only stock on a later page to another group leaves that page

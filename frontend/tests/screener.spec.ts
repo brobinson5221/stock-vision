@@ -358,6 +358,16 @@ test("groups watched stocks, filters by group from page two, and keeps them afte
   await page.getByRole("button", { name: "My watchlist (51)" }).click();
   await expect(page.getByRole("combobox", { name: "Group for DEMOA" })).toHaveValue("Core");
 
+  // Enter on a row that leaves the shown group keeps focus in the watchlist controls.
+  await page.getByRole("combobox", { name: "Group", exact: true }).selectOption("g:Core");
+  const kept = page.getByRole("combobox", { name: "Group for DEMOA" });
+  await kept.fill("Later");
+  await kept.press("Enter");
+  await expect(page.getByRole("button", { name: "My watchlist (51)" })).toBeFocused();
+  await page.getByRole("combobox", { name: "Group", exact: true }).selectOption("g:Later");
+  await page.getByRole("combobox", { name: "Group for DEMOA" }).fill("Core");
+  await page.getByRole("combobox", { name: "Group for DEMOA" }).press("Enter");
+
   // Removing the group's only stock falls back to all of them.
   await page.getByRole("combobox", { name: "Group", exact: true }).selectOption("g:Core");
   await page.getByRole("button", { name: "Remove DEMOA from watchlist" }).click();
