@@ -1,5 +1,6 @@
 # ruff: noqa: INP001, S101 -- Pytest module.
 import ast
+import json
 from datetime import UTC, datetime
 from functools import partial
 from pathlib import Path
@@ -111,3 +112,44 @@ def test_private_command_uses_sdk_without_exposing_credentials(monkeypatch, caps
         assert exit_code == 1
         assert not captured.out
         assert captured.err.strip() == f"Public returned HTTP {status}."
+
+
+@pytest.mark.parametrize("close", ["0", "-1", "nan"])
+def test_completed_bar_flags_a_newer_unusable_close(close):
+    rows = [
+        SimpleNamespace(timestamp="2026-12-01T14:52:00Z", close="12"),
+        SimpleNamespace(timestamp="2026-12-01T14:53:00Z", close=close),
+    ]
+    result = module["completed_bar"](rows, datetime(2026, 12, 1, 14, 54, tzinfo=UTC))
+    assert result == {"bar_start": "2026-12-01T14:52:00+00:00", "close": 12, "bad_close": True}
+
+
+def test_a_ticker_with_only_unusable_closes_is_missing_but_reported(monkeypatch, capsys):
+    cutoff = datetime(2026, 12, 1, 14, 54, tzinfo=UTC)
+    rows = [SimpleNamespace(timestamp="2026-12-01T14:53:00Z", close="0")]
+    only_bad = module["completed_bar"](rows, cutoff)
+    good = {"bar_start": "2026-12-01T14:53:00+00:00", "close": 12.0}
+
+    async def collect(*_):
+        return {"SYNTH": only_bad, "OTHER": dict(good)}
+
+    monkeypatch.setitem(module["main"].__globals__, "collect", collect)
+    monkeypatch.setenv("PUBLIC_SECRET_KEY", "fixture-only")
+    argv = ["public_bars.py", "SYNTH", "OTHER", "--cutoff", "2026-12-01T14:54:00Z"]
+    monkeypatch.setattr("sys.argv", argv)
+
+    assert module["main"]() == 0
+    assert json.loads(capsys.readouterr().out) == {
+        "cutoff": cutoff.isoformat(),
+        "bars": {"SYNTH": None, "OTHER": good},
+        "bad_close": ["SYNTH"],
+    }
+
+
+def test_completed_bar_flags_an_older_zero_close_behind_a_good_one():
+    rows = [
+        SimpleNamespace(timestamp="2026-12-01T14:52:00Z", close="0"),
+        SimpleNamespace(timestamp="2026-12-01T14:53:00Z", close="12"),
+    ]
+    result = module["completed_bar"](rows, datetime(2026, 12, 1, 14, 54, tzinfo=UTC))
+    assert result == {"bar_start": "2026-12-01T14:53:00+00:00", "close": 12, "bad_close": True}
