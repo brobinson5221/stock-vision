@@ -188,8 +188,9 @@ Set up, in this order, without real prices until step 4 passes:
    (expect `5` and the two timeouts).
 2. Create the owner's user in Authentication, turn off sign-ups, and add the
    user id: `insert into private_prices.owner values ('<user id>');`.
-   Load names and sectors into `private_prices.reference` from the dated
-   private list. Keep the list and user id out of Git.
+   Load names and sectors with
+   [Load company names and sectors](#load-company-names-and-sectors). Keep the
+   user id out of Git.
 3. Give the writer a password. First generate 32 or more letters, digits, `-`
    or `_` in your password manager and save it there. Then run
    `uv run --locked python scripts/writer_password.py` on your own computer and
@@ -308,6 +309,37 @@ version numbers into its migration ledger and point the CLI at it with
 `--remote=<local-db-url>` while using the same private migration directory.
 On December 11 this dry run listed only writer hardening and left the copied
 ledger intact. Repeat the dry run on the hosted connection before deployment.
+
+## Load company names and sectors
+
+The private page shows bare symbols until `private_prices.reference` has a row
+for each one. Run this at storage setup, and before the first session of each
+S&P 500 list change, from an updated `main`:
+
+```sh
+uv run --locked python scripts/load_reference.py \
+  /private/constituents.csv /private/SP500-2026-12-07.txt /private/reference.sql \
+  --changes /private/sp500-changes.json --session 2026-12-21 --as-of 2026-12-18
+```
+
+The CSV needs `Symbol`, `Security`, and `GICS Sector` columns, as in the
+[DataHub constituents file](https://datahub.io/core/s-and-p-500-companies).
+The list file is the base behind `STOCK_VISION_SP500_SYMBOLS`, and the changes
+file holds the value of `STOCK_VISION_SP500_CHANGES`, or `[]` before any
+change. `--session` is the session the names are for, and `--as-of` is the
+CSV's date. The script stops unless that session's list matches the
+collector's pin and every symbol has a name and a sector. Keep all four files
+out of Git.
+
+With the owner's approval, run the file in the Supabase SQL editor. It adds and
+updates rows, so running it twice is safe. After the next published snapshot,
+this count must be `0`:
+
+```sql
+select count(*) from private_prices.snapshot s, jsonb_array_elements(s.rows) r
+where s.cutoff = (select max(cutoff) from private_prices.snapshot)
+  and r->>'symbol' not in (select symbol from private_prices.reference);
+```
 
 ## Deploy the private screener page
 
