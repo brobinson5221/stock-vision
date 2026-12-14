@@ -30,8 +30,9 @@ The script writes nothing and exits 1, printing counts and no tickers, when: the
 session's list fails its checksum; a
 listed symbol is missing from the CSV; two
 CSV rows normalize to the same listed symbol; a name is blank; a sector is blank
-or over 100 characters; a symbol breaks the table's pattern; a column is missing;
-or the date is not `YYYY-MM-DD`.
+or over 100 characters; a column is missing;
+or the CSV cannot be read.
+A date that is not `YYYY-MM-DD` exits 2 from the argument parser.
 
 Rows for removed symbols stay. The page looks names up by the snapshot's symbols,
 so extra rows are never shown.

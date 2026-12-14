@@ -60,11 +60,14 @@ def run(tmp_path, monkeypatch):
 def test_writes_the_session_list_with_quotes_and_class_tickers(run):
     status, sql = run("2026-12-14")
     assert status == 0
-    assert "('AAA','Aaa''s Co','Energy',date '2026-12-10')" in sql
-    assert "('BB-B','Bee','Financials',date '2026-12-10')" in sql
-    assert "'CCC'" in sql
-    assert "'DDD'" not in sql
-    assert "on conflict (symbol) do update" in sql
+    assert sql == (
+        "insert into private_prices.reference (symbol, name, sector, as_of) values\n"
+        "('AAA','Aaa''s Co','Energy',date '2026-12-10'),\n"
+        "('BB-B','Bee','Financials',date '2026-12-10'),\n"
+        "('CCC','Cee','Utilities',date '2026-12-10')\n"
+        "on conflict (symbol) do update\n"
+        "set name = excluded.name, sector = excluded.sector, as_of = excluded.as_of;\n"
+    )
 
 
 def test_applies_a_change_from_its_effective_session(run):

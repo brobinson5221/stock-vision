@@ -153,7 +153,8 @@ On the next session, confirm the opening record's `universe_sha256` matches
 the expected list and the summary passes. To roll back, restore
 `--recurring --stay-alive @pilot`; its setting stays in place. For each later
 S&P DJI change, merge a PR that adds the pin, update the private setting, and
-redeploy before the effective session.
+redeploy before the effective session, and
+[load the new names and sectors](#load-company-names-and-sectors).
 
 ## Publish S&P 500 sweeps to private storage
 
@@ -316,14 +317,15 @@ The private page shows bare symbols until `private_prices.reference` has a row
 for each one. Run this at storage setup, and before the first session of each
 S&P 500 list change, from an updated `main`:
 
-```sh
-uv run --locked python scripts/load_reference.py \
-  /private/constituents.csv /private/SP500-2026-12-07.txt /private/reference.sql \
-  --changes /private/sp500-changes.json --session 2026-12-21 --as-of 2026-12-18
+```powershell
+uv run --locked python scripts/load_reference.py "C:/private/constituents.csv" "C:/private/SP500-2026-12-07.txt" "C:/private/reference-2026-12-21.sql" --changes "C:/private/sp500-changes.json" --session 2026-12-21 --as-of 2026-12-18
 ```
 
 The CSV needs `Symbol`, `Security`, and `GICS Sector` columns, as in the
 [DataHub constituents file](https://datahub.io/core/s-and-p-500-companies).
+That file lists current members only, so before a change's session, add a row to
+your copy for each announced addition, with its name and GICS sector from the
+S&P DJI notice.
 The list file is the base behind `STOCK_VISION_SP500_SYMBOLS`, and the changes
 file holds the value of `STOCK_VISION_SP500_CHANGES`, or `[]` before any
 change. `--session` is the session the names are for, and `--as-of` is the
@@ -332,14 +334,21 @@ collector's pin and every symbol has a name and a sector. Keep all four files
 out of Git.
 
 With the owner's approval, run the file in the Supabase SQL editor. It adds and
-updates rows, so running it twice is safe. After the next published snapshot,
-this count must be `0`:
+updates rows, so running it twice is safe. Then count the `--session` date's
+latest snapshot against the table:
 
 ```sql
-select count(*) from private_prices.snapshot s, jsonb_array_elements(s.rows) r
-where s.cutoff = (select max(cutoff) from private_prices.snapshot)
-  and r->>'symbol' not in (select symbol from private_prices.reference);
+select count(*) as checked,
+  count(*) filter (where r->>'symbol' not in (select symbol from private_prices.reference)) as missing
+from private_prices.snapshot s, jsonb_array_elements(s.rows) r
+where s.cutoff = (
+  select max(cutoff) from private_prices.snapshot where session_date = date '2026-12-21'
+);
 ```
+
+`checked` must equal the row count the script printed and `missing` must be `0`.
+A `checked` of `0` means that date has no snapshot yet, so the check is still
+pending.
 
 ## Deploy the private screener page
 
