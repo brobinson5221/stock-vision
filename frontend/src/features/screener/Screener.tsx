@@ -105,6 +105,7 @@ export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload
         </p>
       ))}
       {toolbar}
+      <div className="filter-panel">
       <div className="stock-filters">
         <div>
           <label htmlFor="stock-search">Symbol or company</label>
@@ -135,6 +136,7 @@ export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload
       }}>
         Reload stocks
       </button>
+      </div>
       {state.status === "loading" && <p role="status">Loading stocks…</p>}
       {state.status === "error" && (
         <p role="alert">Unable to load stocks. Please try reloading.</p>

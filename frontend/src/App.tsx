@@ -8,13 +8,20 @@ const PrivateApp = import.meta.env.MODE === "private"
 
 export default function App() {
   return (
-    <main>
-      <h1>Stock Vision{PrivateApp && " (private)"}</h1>
-      {PrivateApp ? (
-        <Suspense fallback={<p role="status">Loading…</p>}>
-          <PrivateApp />
-        </Suspense>
-      ) : <PublicScreener />}
-    </main>
+    <>
+      <header className="masthead">
+        <div>
+          <h1>Stock Vision{PrivateApp && " (private)"}</h1>
+          <p>Search, filter, and sort stocks.</p>
+        </div>
+      </header>
+      <main>
+        {PrivateApp ? (
+          <Suspense fallback={<p role="status">Loading…</p>}>
+            <PrivateApp />
+          </Suspense>
+        ) : <PublicScreener />}
+      </main>
+    </>
   );
 }

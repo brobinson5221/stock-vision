@@ -61,7 +61,7 @@ way must keep replay working.
 `features/screener/sampleChange.ts` makes up comparison prices for the movers
 and last-close mockups; only `PublicScreener.tsx` may import it. Real versions
 need an owner-only view of stored sweeps. The owner approved the look on
-December 12 and wants to restyle the screens later. A view switch clears the table while
+December 12, and restyles the screens only with their approval of the new look. A view switch clears the table while
 it loads, so rows never show under another view's headings. Those views hide
 and drop the market cap and P/E ranges, so no hidden filter applies.
 The [first screens proposal](../../tasks/private-screens-proposal.md) lists three
