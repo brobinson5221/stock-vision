@@ -898,8 +898,7 @@ before building its UI. Parked: 3, 4, 38. Denied: 40.
   history was clean, so no advisory phase was needed).
 - [ ] 33 Supabase agent skills. Check the license before adding.
 - [ ] 34 Codex plugin for Claude Code. Check the license before adding.
-- [ ] 35 zizmor workflow linter.
-  **Claimed by:** Claude Code on `claude/ci/zizmor`
+- [x] 35 zizmor workflow linter, a step in the Checks job.
 
 ### Screens that need no real data
 

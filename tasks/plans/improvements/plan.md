@@ -58,7 +58,7 @@ the first real snapshot and the owner-only view (the Task 10 follow-up). Groups
 | 32 | Gitleaks | Blocks accidentally committed passwords, ids, and ticker lists (pre-commit and CI). | Free (MIT, verified Dec 13; done) |
 | 33 | Supabase agent skills | Instructions for safer Supabase code. | Free; **license not verified, check before adding** |
 | 34 | Codex plugin for Claude Code | Lets Claude ask Codex for a review before pushing. Do it late. | Uses ChatGPT usage; **license not verified, check before adding** |
-| 35 | zizmor | Finds security mistakes in workflow files. | Free (MIT) |
+| 35 | zizmor | Finds security mistakes in workflow files. | Free (MIT; done) |
 
 ### 3. Screens and look that need no real data
 
