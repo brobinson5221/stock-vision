@@ -202,7 +202,9 @@ must match `stocks/service.py`: change both and the shared cases in
 `features/private/nyse_calendar.json` equal to the collector's calendar. Follow
 the [private page runbook](tasks/provider-experiments.md#deploy-the-private-screener-page).
 The hosted private page is the Vercel Hobby project `stock-vision-private-site`;
-record each change to it in the deployment history.
+record each change to it in the deployment history. It builds only from `main`
+(`git.deploymentEnabled` in its `vercel.json`), so branches that carry that rule get no previews. A branch started before it
+still previews until `main` is merged into it.
 `npm --prefix frontend run replay` plays a synthetic day through the unchanged
 private screener (`src/replay/`, dev server only; it prefixes browser storage
 keys so its made-up tickers never reach the real watchlist). Its data is made up in `replay/day.ts`; never put recorded
