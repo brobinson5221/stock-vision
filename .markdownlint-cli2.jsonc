@@ -1,0 +1,14 @@
+{
+  "config": {
+    "MD013": false, // Line length: prose, tables and links run long on purpose.
+    "MD032": false, // Older task logs put lists straight under their label.
+    "MD041": false // CLAUDE.md is only `@AGENTS.md`; the PR template starts at `##`.
+  },
+  "ignores": [
+    "**/node_modules/**",
+    ".venv/**",
+    ".claude/**", // Generated reviewers and links to .agents/skills.
+    // Skills copied from upstream. The three named here are this project's own.
+    ".agents/skills/!(claim-task|cross-review|record-hosted-event)/**"
+  ]
+}

@@ -12,7 +12,8 @@ Claude Code, Codex, people and CI, on Windows and Linux.
 2. `.markdownlint-cli2.jsonc`: turn off MD013 (long prose and table lines), MD032
    (40 older lists in task logs would need blank lines) and MD041 (`CLAUDE.md`
    must stay `@AGENTS.md`; the PR template starts at `##`). Ignore
-   `.agents/skills/**` (copied from upstream) and `.claude/**` (generated and
+   the copied skills under `.agents/skills` (all but the project-written
+   `claim-task`, `cross-review` and `record-hosted-event`) and `.claude/**` (generated and
    links). Keep every other default.
 3. Fix the real violations by hand: bare `<placeholder>` text that GitHub hides,
    a wrapped line starting with `+` that renders as a list, and a few blank-line

@@ -250,6 +250,17 @@ uv run --locked pytest tests --cov
 
 Both are set up in `pyproject.toml`.
 
+Markdown is linted by
+[markdownlint-cli2](https://github.com/DavidAnson/markdownlint-cli2) (free, MIT)
+as a pre-commit hook and in the Checks job. Its first run downloads the pinned
+version, and it never edits files.
+[.markdownlint-cli2.jsonc](.markdownlint-cli2.jsonc) lists the disabled rules
+and the skipped copied skills. To check every file:
+
+```sh
+uv run --locked pre-commit run markdownlint-cli2 --all-files
+```
+
 ### Secret scan
 
 The repository is public, so [Gitleaks](https://github.com/gitleaks/gitleaks)

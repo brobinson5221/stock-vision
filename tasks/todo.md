@@ -973,11 +973,9 @@ Code scanning alert #2; see the [plan](plans/writer-password/plan.md).
 
 ## Task: Lint Markdown with markdownlint
 
-**Claimed by:** Claude on claude/ci/add-markdownlint
-
 See the [plan](plans/markdownlint/plan.md).
 
-- [ ] Pre-commit and CI run a pinned markdownlint-cli2, and `main` passes it.
+- [x] Pre-commit and CI run a pinned markdownlint-cli2, and `main` passes it.
 
 ## Failure-driven work during every task
 

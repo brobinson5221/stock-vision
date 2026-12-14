@@ -257,6 +257,15 @@ together when dependencies change.
 Keep the vendored Archify Python sources unchanged. Ruff excludes that package
 from project lint and formatting, including when pre-commit passes file paths.
 
+markdownlint-cli2 lints Markdown from pre-commit and the Checks job, for Claude
+Code and Codex alike. `.markdownlint-cli2.jsonc` holds the disabled rules and
+ignored paths: copied skills and `.claude/` are skipped, while the project's own
+skills are linted. A new project-owned skill goes in that exception list. Fix a
+finding rather than disabling its rule. The hook is pinned by commit SHA in
+`.pre-commit-config.yaml`; Dependabot does not bump it, so update it by hand to a
+release at least seven days old. Run it alone with
+`uv run --locked pre-commit run markdownlint-cli2 --all-files`.
+
 Follow the Ruff configuration in `pyproject.toml`. Before submitting changes:
 
 ```sh
