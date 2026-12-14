@@ -7,10 +7,10 @@ privately and show them in the screener. The public Hostless demo and Vercel
 previews stay on `synthetic-sample`. Status: approved by Ben on 2026-12-10 at
 8:30 PM ET. Built and merged: PR A #84 (Dec 10), PR B #88 (Dec 11), and the
 security follow-ups PR #89 (Dec 11). Supabase setup steps 1 to 4 done Dec 10.
-Still to do (as of Dec 11): apply the PR #89 migration in Supabase, add the
-collector's publish setting (step 5) after the Dec 11 close, and create the
-`stock-vision-private` Vercel project. Open follow-up: audit PUBLIC-executable
-functions.
+Hosted setup finished Dec 11 (PR #89 migration, publish setting, private
+Vercel project; see the deployment history). Still open: the real-price
+Chromium check on the first published snapshot. The PUBLIC-executable function
+audit is done and its advisory-lock gap was accepted by the owner.
 
 ## What exists today (checked on origin/main 1b61133)
 
