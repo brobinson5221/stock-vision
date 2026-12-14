@@ -108,3 +108,7 @@ logs `missed` for a late slot, so a silent gap is a log or process problem. Use 
 missed sweep outcomes.
 When checking shutdown, compare alert and deployment timestamps with the
 session window and record the post-close worker measurements.
+
+An S&P 500 list change also needs its company names and sectors in private
+storage; see
+[Load company names and sectors](../../tasks/provider-experiments.md#load-company-names-and-sectors).
