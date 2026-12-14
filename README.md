@@ -606,6 +606,11 @@ The hook catches mistakes; it does not see MCP connector tools, `bash -c`
 strings, or scripts. In Codex, open `/hooks` once after this changes and trust
 the new hook, or Codex skips it.
 
+Claude Code's project settings also declare OpenAI's
+[Codex plugin](https://github.com/openai/codex-plugin-cc) (Apache-2.0, pinned to `v1.0.6`), so Claude can
+ask Codex for a review. Claude Code asks you to install it when you trust the folder. It needs the Codex CLI
+signed in on your machine, and reviews use your ChatGPT usage.
+
 [AGENTS.md](AGENTS.md) routes tasks to the checked-in skills and instructions in
 `.agents/`; matching guidance can be read directly from those repository-relative
 links without personal global copies. Use only the files relevant to the task.
