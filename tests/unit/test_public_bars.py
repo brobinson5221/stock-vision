@@ -1,6 +1,7 @@
 # ruff: noqa: INP001, S101 -- Pytest module.
 import ast
 from datetime import UTC, datetime
+from functools import partial
 from pathlib import Path
 from runpy import run_path
 from types import SimpleNamespace
@@ -65,8 +66,10 @@ def test_private_command_uses_sdk_without_exposing_credentials(monkeypatch, caps
         assert request.url.params["tradingSessionToggle"] == "REGULAR_HOURS"
         if status != 200:  # noqa: PLR2004 -- Parameterized HTTP fixture.
             return httpx.Response(status, json={"message": fake_key})
-        bar = dict.fromkeys(("open", "high", "low", "close", "value"), "12")
-        bar.update(timestamp="2026-12-01T14:53:00Z", volume=0)
+        bar = dict.fromkeys(("open", "high", "low", "close", "value"), "12") | {
+            "timestamp": "2026-12-01T14:53:00Z",
+            "volume": 0,
+        }
         empty = {"expectedBars": 0, "bars": []}
         return httpx.Response(
             200,
@@ -80,9 +83,7 @@ def test_private_command_uses_sdk_without_exposing_credentials(monkeypatch, caps
             },
         )
 
-    def mock_client(**kwargs: object):
-        return client_type(transport=httpx.MockTransport(respond), **kwargs)
-
+    mock_client = partial(client_type, transport=httpx.MockTransport(respond))
     monkeypatch.setattr(httpx, "AsyncClient", mock_client)
     clock = Mock(wraps=datetime, now=lambda _: cutoff)
     monkeypatch.setitem(module["main"].__globals__, "datetime", clock)

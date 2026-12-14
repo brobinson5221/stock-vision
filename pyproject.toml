@@ -87,6 +87,8 @@ exclude = [".agents/skills/archify"]
 [tool.ty.environment]
 # Tests import the scripts by name after adding this folder to sys.path.
 extra-paths = ["scripts"]
+# Check for the deployed platform, so Windows and CI report the same errors.
+python-platform = "linux"
 
 [tool.coverage.run]
 source = ["src", "scripts"]

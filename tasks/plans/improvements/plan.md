@@ -54,7 +54,7 @@ the first real snapshot and the owner-only view (the Task 10 follow-up). Groups
 | --- | --- | --- | --- |
 | 29 | Dependabot and CodeQL | Automatic PRs for outdated or vulnerable packages, plus code scanning. **GitHub dependency review is dropped:** it is not free on the Free plan; add it only if confirmed free. **Done in the PR that adds `.github/dependabot.yml` and `codeql.yml`.** | Free while the repo is public |
 | 30 | Review guidelines in `AGENTS.md` | A short checklist of past mistakes for Codex to look for, and a trim of the long file. **Done; current Codex docs name the section `## Code Review Rules`.** | Free |
-| 31 | `ty` and coverage in CI | A Python type checker and coverage report. Advisory first. **Done; making either one blocking is a later decision.** | Free |
+| 31 | `ty` and coverage in CI | A Python type checker and coverage report. Advisory first. **Done; `ty` now blocks CI, and blocking on coverage is a later decision.** | Free |
 | 32 | Gitleaks | Blocks accidentally committed passwords, ids, and ticker lists (pre-commit and CI). | Free (MIT, verified Dec 13; done) |
 | 33 | Supabase agent skills | Instructions for safer Supabase code. | Free; **license not verified, check before adding** |
 | 34 | Codex plugin for Claude Code | Lets Claude ask Codex for a review before pushing. Do it late. | Uses ChatGPT usage; **license not verified, check before adding** |

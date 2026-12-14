@@ -90,7 +90,7 @@ def test_checker_counts_private_publishes_beside_the_verdict(tmp_path):
         "passed": True,
     }
     source = tmp_path / "worker.jsonl"
-    rows = [header, {"collector_day": "collecting", "date": "2026-12-04"}]
+    rows: list[object] = [header, {"collector_day": "collecting", "date": "2026-12-04"}]
     rows += [*sweeps[:3], *publishes, *sweeps[3:], summary]
     source.write_text("\n".join(map(json.dumps, rows)), encoding="utf-8")
 

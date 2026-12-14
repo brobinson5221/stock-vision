@@ -73,13 +73,12 @@ async def collect(secret, symbols, cutoff):
             await asyncio.sleep(max(0, next_request - time.monotonic()))
             next_request = time.monotonic() + 0.275
 
-    hooks = {"request": [pace_request], "response": [stop_on_throttle]}
     async with (
         httpx.AsyncClient(
             timeout=10,
             follow_redirects=False,
             trust_env=False,
-            event_hooks=hooks,
+            event_hooks={"request": [pace_request], "response": [stop_on_throttle]},
         ) as http,
         AsyncPublicApiClient(
             ApiKeyAuthConfig(secret, validity_minutes=60),
