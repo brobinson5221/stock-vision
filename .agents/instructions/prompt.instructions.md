@@ -6,7 +6,7 @@ Adapted from [Awesome Copilot Prompt](https://awesome-copilot.github.com/instruc
 
 Identify the requested runtime and follow the repository's existing prompt conventions. For Codex instructions, use plain Markdown in AGENTS.md at the requested scope, or a separate instruction file explicitly referenced by AGENTS.md. Separate .instructions.md files are not automatically discovered by Codex. Preserve existing global and repository instructions.
 
-For a reusable standalone prompt, use a descriptive kebab-case Markdown filename at the requested location. Create a skill only when the user requests a skill. When the user explicitly requests a Copilot prompt, use .github/prompts/<action>.prompt.md with supported Copilot frontmatter and validate it for that runtime.
+For a reusable standalone prompt, use a descriptive kebab-case Markdown filename at the requested location. Create a skill only when the user requests a skill. When the user explicitly requests a Copilot prompt, use `.github/prompts/<action>.prompt.md` with supported Copilot frontmatter and validate it for that runtime.
 
 ## Copilot compatibility
 

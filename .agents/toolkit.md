@@ -236,6 +236,7 @@ upstream MIT text already bundled with conventional-branch. Generic examples of
 user/global instruction scopes remain explanatory, not required installation paths.
 No application, global configuration, or existing skill files changed in T3.
 Root AGENTS.md conditional links and routing checks are covered by T4 below; copying instruction files alone is not proof of automatic loading.
+
 ## T4 routing and integration verification
 
 Root [AGENTS.md](../AGENTS.md) conditionally links all 13 instruction topics and
@@ -297,6 +298,5 @@ license/dependencies, preserve local adaptations and support files, validate
 metadata/links and matching-task behavior, then submit a focused PR. No global
 configuration, external tool installation, new agent chat, or application change
 is part of this task. Wait for user merge of toolkit PR #7 before task 6a.
-
 
 Final T4 checks passed: Ruff lint/format, 40 pytest tests, both legacy unittest cases, and pre-commit. The existing upstream httpx TestClient deprecation warning remains without test failures.

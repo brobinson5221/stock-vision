@@ -977,6 +977,12 @@ See the [plan](plans/reference-load/plan.md).
 - [ ] Moving the only stock on a later page to another group leaves that page
   empty, with the usual "Use Previous to return" message, until Previous is pressed.
 
+## Task: Lint Markdown with markdownlint
+
+See the [plan](plans/markdownlint/plan.md).
+
+- [x] Pre-commit and CI run a pinned markdownlint-cli2, and `main` passes it.
+
 ## Failure-driven work during every task
 
 - [ ] For observed failures, retain the logs and reproduce the cause.
