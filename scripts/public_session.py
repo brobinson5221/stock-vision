@@ -447,6 +447,42 @@ def record_day(publisher, day, status):
         )
 
 
+def week_sessions(day, eastern):
+    """Return ``(date, scheduled sweeps)`` for each trading day of ``day``'s week."""
+    monday = day - timedelta(days=day.weekday())
+    found = []
+    for offset in range(WEEKEND_START):
+        current = monday + timedelta(days=offset)
+        if current.year in NYSE_HOLIDAYS and (session := market_session(current, eastern)):
+            found.append((current, (session[1] - session[0]) // INTERVAL - 1))
+    return found
+
+
+def send_weekly_report(publisher, day, closed, deadline, eastern):
+    """After the week's last close, email the stored sweep counts if set up."""
+    sessions = week_sessions(day, eastern)
+    if publisher is None or sessions[-1][0] != day:
+        return
+    from weekly_report import deliver, load_settings, post_email  # noqa: PLC0415 -- Private only.
+
+    if (settings := load_settings()) is None:
+        return
+    while (delay := (closed - now()).total_seconds()) > 0:
+        sleep(min(delay, 60))
+    week = (day - timedelta(days=day.weekday())).isoformat()
+    open_url = build_opener(NoRedirects).open
+    deliver(
+        sessions,
+        publisher.sweep_counts,
+        lambda subject, text: post_email(settings, week, subject, text, open_url),
+        deadline,
+        bounded=storage_call,
+        emit=emit,
+        clock=now,
+        wait=sleep,
+    )
+
+
 def run_market_days(path, manifest, selector="@pilot", publisher=None):
     eastern = ZoneInfo("America/New_York")
     while True:
@@ -473,6 +509,8 @@ def run_market_days(path, manifest, selector="@pilot", publisher=None):
             run_pilot(path, manifest, *session, single_sweep=False, **extra)
 
         next_day = datetime.combine(day + timedelta(days=1), time(), eastern).astimezone(UTC)
+        if session is not None:
+            send_weekly_report(publisher, day, session[1], next_day, eastern)
         while (delay := (next_day - now()).total_seconds()) > 0:
             sleep(min(delay, 60))
 

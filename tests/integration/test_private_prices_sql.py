@@ -132,6 +132,28 @@ def cutoffs(admin):
     return [row[0] for row in admin.run("SELECT cutoff FROM private_prices.snapshot ORDER BY 1")]
 
 
+def test_writer_reads_only_weekly_counts(admin):
+    connection = writer()
+    publish(connection, payload(5))
+    publish(connection, payload(10))
+    connection.run(
+        "SELECT private_prices.record_collector_day(CAST(:day AS date), 'universe_invalid')",
+        day=LATER_DAY,
+    )
+    query = "SELECT private_prices.sweep_counts(CAST(:first AS date), CAST(:last AS date))"
+    day = OPEN.date()
+    counts = json.loads(connection.run(query, first=day, last=day + timedelta(days=4))[0][0])
+    assert counts[day.isoformat()] == {"stored": 2, "status": None}
+    assert counts[LATER_DAY] == {"stored": 0, "status": "universe_invalid"}
+    assert connection.run(query, first="2027-01-04", last="2027-01-08")[0][0] == "{}"
+    connection.close()
+    with pytest.raises(pg8000.exceptions.DatabaseError):
+        admin.run(
+            "SET ROLE authenticated; SELECT private_prices.sweep_counts(now()::date, now()::date)",
+        )
+    admin.run("RESET ROLE")
+
+
 def test_writer_publishes_and_replays_but_cannot_touch_tables(admin):
     connection = writer()
     first = payload(5)
