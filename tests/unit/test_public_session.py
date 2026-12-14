@@ -1,5 +1,6 @@
 # ruff: noqa: INP001, S101 -- Offline scheduling fixtures.
 import json
+import sys
 from datetime import UTC, date, datetime, timedelta
 from hashlib import sha256
 from pathlib import Path
@@ -11,7 +12,9 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-module = run_path(str(Path(__file__).resolve().parents[2] / "scripts/public_session.py"))
+SCRIPTS = Path(__file__).resolve().parents[2] / "scripts"
+sys.path.insert(0, str(SCRIPTS))  # The collector imports its helpers from here.
+module = run_path(str(SCRIPTS / "public_session.py"))
 OPEN = datetime(2026, 12, 2, 14, 30, tzinfo=UTC)
 INTERVAL = timedelta(minutes=5)
 PILOT_ENV = "STOCK_VISION_PILOT_SYMBOLS"

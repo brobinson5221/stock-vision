@@ -48,7 +48,7 @@ formatting, and commit style to CI.
   or a change that lets a zero close in a passing sweep's bars go uncounted.
 
 - Flag report or email code that can log the Resend key, the recipient address,
-  or exception text.
+  or exception text, or that can delay the next session.
 
 ## Shared agent setup
 

@@ -10,7 +10,7 @@ is the only copy. Update them here, in a PR, and nowhere else.
 | [task-8/](task-8/plan.md) | Private real-price screener ([PR B plan](task-8/pr-b-plan.md)) | PRs #84, #88, #89 merged; hosted setup done (see the deployment history); real-price Chromium check open |
 | [ui-tooling/](ui-tooling/plan.md) | Playwright MCP and Plannotator setup | Playwright MCP and axe check merged; screenshot baselines deferred |
 | [improvements/](improvements/plan.md) | Approved improvements list (December 13) | Approved; in progress (see the checklist) |
-| [weekly-report/](weekly-report/plan.md) | Weekly collector report by email (improvements item 21) | In progress |
+| [weekly-report/](weekly-report/plan.md) | Weekly collector report by email (improvements item 21) | Built; hosted setup pending |
 
 S&P 500 snapshot files stay out of Git (ticker lists are private) and remain in
 the shared files folder.

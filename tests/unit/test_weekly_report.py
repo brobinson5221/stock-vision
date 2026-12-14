@@ -1,0 +1,193 @@
+# ruff: noqa: INP001, S101, ARG001, PLR2004 -- Offline report fixtures.
+import io
+import json
+import sys
+from datetime import date, datetime, timedelta
+from email.message import Message
+from pathlib import Path
+from runpy import run_path
+from threading import Event
+from types import SimpleNamespace
+from urllib.error import HTTPError
+from zoneinfo import ZoneInfo
+
+import pytest
+
+SCRIPTS = Path(__file__).resolve().parents[2] / "scripts"
+sys.path.insert(0, str(SCRIPTS))
+import weekly_report  # noqa: E402 -- The script directory holds the report.
+
+session = run_path(str(SCRIPTS / "public_session.py"))
+EASTERN = ZoneInfo("America/New_York")
+SETTINGS = ("test-key", "owner@example.test")
+SESSIONS = [(date(2026, 12, 14), 77), (date(2026, 12, 15), 77)]
+
+
+def test_week_sessions_handles_holidays_and_early_closes():
+    week = session["week_sessions"](date(2026, 12, 24), EASTERN)
+    assert week == [(date(2026, 12, day), 77) for day in (21, 22, 23)] + [(date(2026, 12, 24), 41)]
+
+
+def test_message_has_counts_and_reasons():
+    subject, text = weekly_report.build_message(
+        [*SESSIONS, (date(2026, 12, 16), 77)],
+        {
+            "2026-12-14": {"stored": 75, "status": "collecting"},
+            "2026-12-15": {"stored": 0, "status": "start_window_missed"},
+        },
+    )
+    assert subject == "Stock Vision week of Dec 14: 75 of 231 stored"
+    assert text.splitlines()[:3] == [
+        "Mon Dec 14: 75 of 77 stored",
+        "Tue Dec 15: 0 of 77 stored (start window missed)",
+        "Wed Dec 16: 0 of 77 stored (no collector record)",
+    ]
+
+
+def http_error(code, name=None):
+    body = io.BytesIO(json.dumps({"name": name, "message": "test-key"}).encode())
+    return HTTPError(weekly_report.RESEND_URL, code, "owner@example.test", Message(), body)
+
+
+@pytest.mark.parametrize(
+    ("error", "expected"),
+    [
+        (
+            http_error(409, "invalid_idempotent_request"),
+            {"weekly_report": "already_sent"},
+        ),
+        (
+            http_error(409, "concurrent_idempotent_requests"),
+            {"weekly_report": "failed", "status": 409, "retry": True},
+        ),
+        (http_error(403), {"weekly_report": "failed", "status": 403, "retry": False}),
+        (http_error(429), {"weekly_report": "failed", "status": 429, "retry": True}),
+        (OSError("test-key"), {"weekly_report": "failed"}),
+    ],
+)
+def test_send_errors_carry_no_secret(error, expected):
+    def open_url(_request, *, timeout):
+        assert timeout
+        raise error
+
+    assert weekly_report.post_email(SETTINGS, "2026-12-14", "s", "t", open_url) == expected
+
+
+def test_send_uses_the_weekly_key_and_a_user_agent():
+    sent = []
+
+    def open_url(request, *, timeout):
+        sent.append((request, timeout))
+        return io.BytesIO()
+
+    result = weekly_report.post_email(SETTINGS, "2026-12-14", "subject", "text", open_url)
+    assert result == {"weekly_report": "sent"}
+    request = sent[0][0]
+    assert request.get_header("Idempotency-key") == "stock-vision-week-2026-12-14"
+    assert request.get_header("User-agent")
+    assert json.loads(request.data)["to"] == ["owner@example.test"]
+
+
+def run_delivery(counts, answers, deadline_minutes=60):
+    clock = [datetime(2026, 12, 18, 16, tzinfo=EASTERN)]
+    sent, records = [], []
+
+    def post(subject, text):
+        sent.append((subject, text))
+        return dict(answers.pop(0))
+
+    def wait(seconds):
+        clock[0] += timedelta(seconds=seconds)
+
+    weekly_report.deliver(
+        SESSIONS,
+        lambda _first, _last: counts.pop(0),
+        post,
+        clock[0] + timedelta(minutes=deadline_minutes),
+        bounded=lambda call, _failed: call(),
+        emit=records.append,
+        clock=lambda: clock[0],
+        wait=wait,
+    )
+    return sent, records
+
+
+def test_delivery_retries_a_failed_query_and_keeps_the_same_message():
+    counts = [None, {"2026-12-14": {"stored": 77, "status": "collecting"}}]
+    sent, records = run_delivery(counts, [{"weekly_report": "failed"}, {"weekly_report": "sent"}])
+    assert len(sent) == 2
+    assert sent[0] == sent[1]
+    assert [record["weekly_report"] for record in records] == ["failed", "failed", "sent"]
+
+
+def test_delivery_stops_on_a_hopeless_answer_and_at_the_deadline():
+    refused = {"weekly_report": "failed", "status": 403, "retry": False}
+    sent, records = run_delivery([{}], [refused])
+    assert len(sent) == 1
+    assert records == [{"weekly_report": "failed", "status": 403}]
+    sent, _ = run_delivery([{}], [{"weekly_report": "failed"}] * 3, deadline_minutes=25)
+    assert len(sent) == 3
+
+
+class Publisher(SimpleNamespace):
+    def sweep_counts(self, _first, _last):
+        return {}
+
+
+def run_send(monkeypatch, day, started, open_url):
+    namespace = session["main"].__globals__
+    clock = [datetime.fromisoformat(started)]
+
+    def sleep(seconds):
+        clock[0] += timedelta(seconds=seconds)
+
+    monkeypatch.setitem(namespace, "now", lambda: clock[0])
+    monkeypatch.setitem(namespace, "sleep", sleep)
+    monkeypatch.setitem(namespace, "build_opener", lambda _handler: SimpleNamespace(open=open_url))
+    closed = datetime.combine(day, datetime.min.time(), EASTERN).replace(hour=16)
+    session["send_weekly_report"](Publisher(), day, closed, closed + timedelta(minutes=1), EASTERN)
+    return clock[0], closed
+
+
+@pytest.mark.parametrize("started", ["2026-12-18T09:35:01-05:00", "2026-12-18T15:59:43-05:00"])
+def test_report_waits_for_the_close_of_the_last_session(monkeypatch, capsys, started):
+    monkeypatch.setenv(weekly_report.KEY_ENV, SETTINGS[0])
+    monkeypatch.setenv(weekly_report.EMAIL_ENV, SETTINGS[1])
+    sent_at = []
+
+    def open_url(_request, *, timeout):
+        sent_at.append(session["main"].__globals__["now"]())
+        return io.BytesIO()
+
+    _, closed = run_send(monkeypatch, date(2026, 12, 18), started, open_url)
+    assert sent_at == [closed]
+    output = capsys.readouterr().out
+    assert json.loads(output) == {"weekly_report": "sent"}
+
+
+@pytest.mark.parametrize(("day", "configured"), [(17, True), (18, False)])
+def test_no_report_before_the_last_session_or_without_settings(monkeypatch, day, configured):
+    monkeypatch.delenv(weekly_report.EMAIL_ENV, raising=False)
+    monkeypatch.setenv(weekly_report.KEY_ENV, SETTINGS[0])
+    if configured:
+        monkeypatch.setenv(weekly_report.EMAIL_ENV, SETTINGS[1])
+
+    def open_url(_request, *, timeout):
+        pytest.fail("nothing should be sent")
+
+    run_send(monkeypatch, date(2026, 12, day), "2026-12-17T10:00:00-05:00", open_url)
+
+
+def test_a_stalled_send_does_not_hold_the_collector(monkeypatch, capsys):
+    monkeypatch.setenv(weekly_report.KEY_ENV, SETTINGS[0])
+    monkeypatch.setenv(weekly_report.EMAIL_ENV, SETTINGS[1])
+    monkeypatch.setitem(session["main"].__globals__, "STORAGE_WAIT_SECONDS", 0.05)
+    release = Event()
+
+    def open_url(_request, *, timeout):
+        release.wait(30)
+        return io.BytesIO()
+
+    run_send(monkeypatch, date(2026, 12, 18), "2026-12-18T16:00:00-05:00", open_url)
+    release.set()
+    assert '"reason": "timeout"' in capsys.readouterr().out

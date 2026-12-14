@@ -14,8 +14,14 @@ each trading day. The owner chose email over a phone push.
    NYSE calendar (expected sweeps = session length / 5 minutes - 1, so 77, or 41
    on an early close), and send it with Resend's `POST /emails` over `urllib`,
    sender `onboarding@resend.dev`.
-3. `public_session.py`: `run_market_days` sends the report after the close of
-   the week's last trading session, even if that day's start window was missed.
+3. `public_session.py`: on the week's last trading session, `run_market_days`
+   waits until that session's exchange close before its midnight wait, then sends.
+   This covers a run that finished early, a missed start, and an early close.
+   It builds the message once, then tries to send it every 10 minutes until it
+   succeeds or midnight Eastern, with the same body and key each time. If the
+   counts query fails, it retries on the same schedule. Each query and send
+   runs like the existing storage writes: on a side thread, waited on for at most
+   15 seconds, so a stalled service never delays the next session.
 4. Private settings `STOCK_VISION_REPORT_RESEND_KEY` and
    `STOCK_VISION_REPORT_EMAIL`. Without both, or without the publisher, nothing
    is sent.
@@ -23,19 +29,30 @@ each trading day. The owner chose email over a phone push.
 ## Edge cases
 
 - A holiday Friday: Thursday is the last session.
-- A restart the same evening resends; the `Idempotency-Key`
-  `stock-vision-week-<Monday>` makes Resend drop the duplicate (24 hours).
-- A restart after midnight does not send: that day is no longer a session.
-- The counts query or the email fails or hangs: log `weekly_report: failed`,
-  never the key, address, or exception text, and carry on.
+- A restart the same evening resends with `Idempotency-Key`
+  `stock-vision-week-<Monday>`; Resend drops the duplicate (24 hours).
+- HTTP 409 `concurrent_idempotent_requests` means the first send is still
+  running: retry. `invalid_idempotent_request` means an earlier process used
+  this week's key with another body, so that email went out: log `already_sent`
+  (third plan review; no need to persist the body).
+  The error name is read from the response and never logged with its message.
+- Other 4xx answers except 429 cannot succeed on retry: stop and log the status
+  code.
+- A failed attempt logs `weekly_report: failed` and at most the status code,
+  never the key, address, response body, or exception text.
+- Accepted limit: if the worker is down from the close to midnight, or every
+  attempt fails, that week has no email. A missing Friday email is the signal.
 - Snapshots are kept for 7 days, so a Friday report still sees Monday.
 - A missing sweep means "not stored": it failed, never ran, or could not be
   saved. The message says exactly that.
 
 ## Acceptance
 
-- Unit tests with made-up counts cover the message, holiday and early-close
-  weeks, unset settings, and a failing send that leaks nothing.
+- Unit tests with made-up counts and a fake clock cover the message, holiday and
+  early-close weeks, an early finish and a missed start (no send before close),
+  a failed query and a lost send response (retried with the same body and key),
+  both kinds of 409, a 403, a blocked call that still lets the next
+  session start, unset settings, and logs that leak nothing.
 - The SQL test shows the writer can call the function, cannot read the tables,
   and nobody else can call it.
 - The collector image includes the new script.
@@ -48,4 +65,7 @@ its tests and docs.
 ## Hosted steps (owner approves each)
 
 Apply the migration, create a Resend key with sending access, add both settings
-on Hostless, redeploy the worker, and log it in the deployment history.
+on Hostless, redeploy the worker, and log it in the deployment history. The
+sender `onboarding@resend.dev` delivers only to the Resend account's own address,
+so `STOCK_VISION_REPORT_EMAIL` must be that address. The rollout is accepted when
+the first Friday email arrives.

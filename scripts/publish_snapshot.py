@@ -111,6 +111,15 @@ class Publisher:
             {"reason": result["reason"]} if "reason" in result else {}
         )
 
+    def sweep_counts(self, first, last):
+        """Return stored sweeps and day status by date, or None if unavailable."""
+        result = self._call(
+            "SELECT private_prices.sweep_counts(CAST(:first AS date), CAST(:last AS date))",
+            first=first.isoformat(),
+            last=last.isoformat(),
+        )
+        return json.loads(result["result"]) if "result" in result else None
+
     def _call(self, sql, **params: str):
         import pg8000.exceptions  # noqa: PLC0415 -- Imported with the driver.
 
