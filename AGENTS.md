@@ -205,6 +205,12 @@ The hosted private page is the Vercel Hobby project `stock-vision-private-site`;
 record each change to it in the deployment history. It builds only from `main`
 (`git.deploymentEnabled` in its `vercel.json`), so branches that carry that rule get no previews. A branch started before it
 still previews until `main` is merged into it.
+`npm --prefix frontend run replay` plays a synthetic day through the unchanged
+private screener (`src/replay/`, dev server only; it prefixes browser storage
+keys so its made-up tickers never reach the real watchlist). Its data is made up in `replay/day.ts`; never put recorded
+prices or real ticker lists there. The screen reads time only through `Date.now`
+and `setInterval`, which replay speeds up, so a change that reads time another
+way must keep replay working.
 `features/screener/sampleChange.ts` makes up comparison prices for the movers
 and last-close mockups; only `PublicScreener.tsx` may import it. Real versions
 need an owner-only view of stored sweeps. The owner approved the look on
