@@ -36,7 +36,9 @@ prices warn with a message that starts "Data is stale." (`market.ts`), only when
 the NYSE calendar expects newer ones. The
 watchlist lives only in the browser's `localStorage` and is shared by both builds
 (`features/screener/useWatchlist.tsx`, `watchlist.ts`); the public page gets it
-through `PublicScreener.tsx`. Keep it out of Supabase and the API, and keep the
+through `PublicScreener.tsx`. Keep it out of Supabase and the API, as with its
+groups and other browser settings (`useStored.ts`), keep
+focus on a control when an edit removes its row, and keep the
 page reset (`resetKey`) when the view switches. Client-only features may be
 shared; real prices, Supabase, auth, and `features/private/` styles stay out of
 the public build, and `check:public-bundle` lists the private-only text it must

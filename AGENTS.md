@@ -31,6 +31,8 @@ formatting, and commit style to CI.
 - Flag a style change in `styles.css` that drops text below WCAG AA contrast or
   shows a gain or loss by colour alone. The header text must be true of both builds. The page is dark on purpose: give a new
   background an explicit dark colour, including in `private.css`.
+- Flag a saved browser setting written from a tab's own copy instead of through `useStored`,
+  or one kept for a ticker another tab has removed, and an edit that drops keyboard focus with its row or table, whether Enter, Tab, or Shift+Tab saved it.
 - Flag a view switch that keeps the page offset, a sort or hidden range filter
   the new view cannot show, or old rows under new headings.
 - Flag a browsing change made in only one of `stocks/service.py` and

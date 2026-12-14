@@ -19,7 +19,7 @@ type State =
 
 const snapshotTime = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
 
-export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload, toolbar, rowAction, resetKey, baselineLabel, defaultSort }: {
+export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload, toolbar, rowActions, resetKey, baselineLabel, defaultSort }: {
   /** Loads one page; the public screener calls /api/stocks. */
   fetchPage?: FetchPage;
   /** Replaces the default data source line. */
@@ -28,8 +28,8 @@ export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload
   onReload?: () => void;
   /** Controls shown above the filters, such as the private page's view switch. */
   toolbar?: ReactNode;
-  /** An extra column on every row. */
-  rowAction?: RowAction;
+  /** Extra last columns on every row. */
+  rowActions?: readonly RowAction[];
   /** Goes back to the first page when this changes, keeping the search, filters, and sort. */
   resetKey?: string;
   /** Turns the table into a change screen; see StockTable. */
@@ -150,7 +150,7 @@ export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload
           )}
         </>}
       {displayedPage && displayedPage.items.length > 0 && (
-        <StockTable stocks={displayedPage.items} sort={query} busy={state.status === "loading"} rowAction={rowAction}
+        <StockTable stocks={displayedPage.items} sort={query} busy={state.status === "loading"} rowActions={rowActions}
           baselineLabel={baselineLabel}
           onSort={(sortBy) => changeQuery({
             ...query,

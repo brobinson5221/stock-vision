@@ -52,3 +52,31 @@ export function addToWatchlist(symbols: readonly string[], symbol: string): stri
 export function removeFromWatchlist(symbols: readonly string[], symbol: string): string[] {
   return symbols.filter((item) => item !== symbol);
 }
+
+// Watchlist groups: at most one short name per watched ticker, saved apart from the watchlist.
+export const GROUPS_KEY = "stock-vision:watchlist-groups:v1";
+export const GROUP_NAME_LIMIT = 30;
+
+export type Groups = Record<string, string>;
+
+/** Keeps only valid tickers with a non-empty name, up to the watchlist limit. */
+export function cleanGroups(value: unknown): Groups {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  return Object.fromEntries(Object.entries(value)
+    .flatMap(([symbol, name]) => {
+      const short = typeof name === "string" ? name.trim().slice(0, GROUP_NAME_LIMIT).trim() : "";
+      return SYMBOL.test(symbol) && short ? [[symbol, short] as const] : [];
+    })
+    .slice(0, WATCHLIST_LIMIT));
+}
+
+/** An empty name takes the ticker out of its group. */
+export function setGroup(groups: Groups, symbol: string, name: string): Groups {
+  const rest = Object.fromEntries(Object.entries(groups).filter(([key]) => key !== symbol));
+  return cleanGroups({ ...rest, [symbol]: name });
+}
+
+/** The names in use by these tickers, sorted. */
+export function groupNames(groups: Groups, symbols: readonly string[]): string[] {
+  return [...new Set(symbols.flatMap((symbol) => groups[symbol] ?? []))].sort((a, b) => a.localeCompare(b));
+}

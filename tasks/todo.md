@@ -910,7 +910,8 @@ before building its UI. Parked: 3, 4, 38. Denied: 40.
 - [ ] 9 Saved filters.
 - [ ] 10 Export the current view to CSV.
 - [ ] 17 Watchlist notes.
-- [ ] 18 Watchlist groups.
+- [x] 18 Watchlist groups, one per watched stock, saved in the browser
+  ([plan](plans/screener-extras/plan.md)).
 
 ### Screens and signals that need the first real snapshot
 
@@ -958,6 +959,17 @@ The first real snapshot arrived on December 14. Wait for the owner-only view (Ta
 Code scanning alert #2; see the [plan](plans/writer-password/plan.md).
 
 - [x] `writer_password.py` never prints the password.
+
+## Task: PR 151 review follow-ups
+
+- [ ] A group named `All groups` or `No group` looks the same as the built-in
+  choice in the "Group" list.
+- [ ] Two tabs saving group names at the same instant can lose one: `useStored`
+  reads then writes without a cross-tab lock.
+- [ ] Replay tabs don't sync watchlist groups either: `useStored` listens for the
+  real storage key, not the `replay:` one. Only made-up tickers are affected.
+- [ ] Moving the only stock on a later page to another group leaves that page
+  empty, with the usual "Use Previous to return" message, until Previous is pressed.
 
 ## Failure-driven work during every task
 

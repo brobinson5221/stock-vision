@@ -333,3 +333,77 @@ test("mocks up the movers and last-close screens with sample comparison prices",
   await expect(minimumCap).toHaveValue("");
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
+
+test("groups watched stocks, filters by group from page two, and keeps them after reload", async ({ page }) => {
+  await page.goto("/");
+  const all = await (await page.request.get("/api/stocks?limit=100")).json();
+  await page.evaluate((symbols) => localStorage.setItem("stock-vision:watchlist:v1", JSON.stringify(symbols)),
+    all.items.map((stock: { symbol: string }) => stock.symbol));
+  await page.reload();
+  await page.getByRole("button", { name: "My watchlist (51)" }).click();
+
+  const first = page.getByRole("combobox", { name: "Group for DEMOA" });
+  await first.fill("Core");
+  await first.press("Enter");
+  await expect(first).toBeFocused();
+
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByRole("rowheader")).toHaveText("TEST45");
+  const filter = page.getByRole("combobox", { name: "Group", exact: true });
+  await filter.selectOption("g:Core");
+  await expect(page.getByRole("rowheader")).toHaveText("DEMOA");
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.reload();
+  await page.getByRole("button", { name: "My watchlist (51)" }).click();
+  await expect(page.getByRole("combobox", { name: "Group for DEMOA" })).toHaveValue("Core");
+
+  // Enter on a row that leaves the shown group keeps focus in the watchlist controls.
+  await page.getByRole("combobox", { name: "Group", exact: true }).selectOption("g:Core");
+  const kept = page.getByRole("combobox", { name: "Group for DEMOA" });
+  await kept.fill("Later");
+  await kept.press("Enter");
+  await expect(page.getByRole("button", { name: "My watchlist (51)" })).toBeFocused();
+  await page.getByRole("combobox", { name: "Group", exact: true }).selectOption("g:Later");
+  await page.getByRole("combobox", { name: "Group for DEMOA" }).fill("Core");
+  await page.getByRole("combobox", { name: "Group for DEMOA" }).press("Enter");
+
+  // So does Tab, which would otherwise land on the leaving row's own button.
+  await page.getByRole("combobox", { name: "Group", exact: true }).selectOption("g:Core");
+  await page.getByRole("combobox", { name: "Group for DEMOA" }).fill("Later");
+  await page.getByRole("combobox", { name: "Group for DEMOA" }).press("Tab");
+  await expect(page.getByRole("button", { name: "My watchlist (51)" })).toBeFocused();
+  await page.getByRole("combobox", { name: "Group", exact: true }).selectOption("g:Later");
+  await page.getByRole("combobox", { name: "Group for DEMOA" }).fill("Core");
+  await page.getByRole("combobox", { name: "Group for DEMOA" }).press("Enter");
+
+  // And Shift+Tab onto a sort button, which goes when the group's only stock leaves it.
+  await page.getByRole("combobox", { name: "Group", exact: true }).selectOption("g:Core");
+  await page.getByRole("combobox", { name: "Group for DEMOA" }).fill("Later");
+  await page.getByRole("combobox", { name: "Group for DEMOA" }).press("Shift+Tab");
+  await expect(page.getByRole("button", { name: "My watchlist (51)" })).toBeFocused();
+  await page.getByRole("combobox", { name: "Group", exact: true }).selectOption("g:Later");
+  await page.getByRole("combobox", { name: "Group for DEMOA" }).fill("Core");
+  await page.getByRole("combobox", { name: "Group for DEMOA" }).press("Enter");
+
+  // Also when a search hides the group's other stocks, so the edit empties the table.
+  await page.getByRole("combobox", { name: "Group for TEST45" }).or(page.getByRole("button", { name: "Next" })).first().waitFor();
+  await page.getByRole("combobox", { name: "Group", exact: true }).selectOption("");
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("combobox", { name: "Group for TEST45" }).fill("Core");
+  await page.getByRole("combobox", { name: "Group for TEST45" }).press("Enter");
+  await page.getByRole("combobox", { name: "Group", exact: true }).selectOption("g:Core");
+  await page.getByRole("searchbox").fill("DEMOA");
+  await expect(page.getByRole("status")).toHaveText("Showing 1–1 of 1 stock.");
+  await page.getByRole("combobox", { name: "Group for DEMOA" }).fill("Later");
+  await page.getByRole("combobox", { name: "Group for DEMOA" }).press("Shift+Tab");
+  await expect(page.getByRole("button", { name: "My watchlist (51)" })).toBeFocused();
+  await page.getByRole("searchbox").fill("");
+
+  // Removing the group's only stock falls back to all of them.
+  await page.getByRole("combobox", { name: "Group", exact: true }).selectOption("g:Core");
+  await page.getByRole("button", { name: "Remove TEST45 from watchlist" }).click();
+  await expect(page.getByRole("status")).toHaveText("Showing 1–50 of 50 stocks.");
+  await expect(page.getByRole("combobox", { name: "Group", exact: true })).toHaveValue("");
+  expect(await page.evaluate(() => localStorage.getItem("stock-vision:watchlist-groups:v1"))).toBe('{"DEMOA":"Later"}');
+});

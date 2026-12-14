@@ -63,12 +63,12 @@ export interface RowAction {
   render: (stock: ScreenerRow) => ReactNode;
 }
 
-export default function StockTable({ stocks, sort, busy, onSort, rowAction, baselineLabel }: {
+export default function StockTable({ stocks, sort, busy, onSort, rowActions = [], baselineLabel }: {
   stocks: readonly ScreenerRow[];
   sort: StockSort;
   busy: boolean;
   onSort: (key: StockSort["sortBy"]) => void;
-  rowAction?: RowAction;
+  rowActions?: readonly RowAction[];
   /** Shows the comparison and change columns under this heading. */
   baselineLabel?: string;
 }) {
@@ -86,7 +86,7 @@ export default function StockTable({ stocks, sort, busy, onSort, rowAction, base
                 </button>
               </th>
             ))}
-            {rowAction && <th scope="col">{rowAction.header}</th>}
+            {rowActions.map(({ header }) => <th key={header} scope="col">{header}</th>)}
           </tr>
         </thead>
         <tbody>
@@ -106,7 +106,7 @@ export default function StockTable({ stocks, sort, busy, onSort, rowAction, base
                 <td className="numeric">{stock.market_cap === null ? "Unavailable" : usd.format(stock.market_cap)}</td>
                 <td className="numeric">{stock.pe_ratio === null ? "Unavailable" : ratio.format(stock.pe_ratio)}</td>
               </>}
-              {rowAction && <td>{rowAction.render(stock)}</td>}
+              {rowActions.map(({ header, render }) => <td key={header}>{render(stock)}</td>)}
             </tr>
           ))}
         </tbody>
