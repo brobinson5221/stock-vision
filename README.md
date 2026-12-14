@@ -445,7 +445,8 @@ The [Checks workflow](.github/workflows/checks.yml) runs locked installation,
 Ruff, pytest, and a stock benchmark correctness smoke check on pushes and PRs.
 It also builds and installs a wheel outside the checkout to verify the API
 import and packaged sample data. The same job lists type errors and adds a
-coverage table to the run summary; neither one fails the run. The frontend job uses Node.js 24 and `npm ci`
+coverage table to the run summary; neither one fails the run, and the coverage
+step stops after three minutes. The frontend job uses Node.js 24 and `npm ci`
 before linting, checking types, building, and running the Chromium browser
 test. Download the `pytest-results`
 artifact from the workflow run for the JUnit report, including when tests fail.
