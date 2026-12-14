@@ -69,7 +69,8 @@ def main() -> int:
     if end > latest:
         parser.error("The requested bar has not closed yet.")
 
-    from yfinance import download  # noqa: PLC0415 -- Only the standalone probe needs yfinance.
+    # Only the standalone probe installs yfinance.
+    from yfinance import download  # noqa: PLC0415  # ty: ignore[import-not-found]
 
     symbols = tuple(dict.fromkeys(symbol.upper() for symbol in args.symbols))
     report = collect(symbols, end, download)
