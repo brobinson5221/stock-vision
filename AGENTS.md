@@ -45,7 +45,7 @@ formatting, and commit style to CI.
 - Flag a storage or heartbeat call that can delay or stop a sweep, publishing a
   sweep that did not pass, and exception text that can carry a URL or secret.
 - Flag a data-quality record that carries a ticker or price instead of counts,
-  or a change that loses a zero close before it is counted.
+  or a change that lets a zero close go uncounted, even an older bar's.
 
 ## Shared agent setup
 

@@ -26,6 +26,8 @@ from public_api_sdk import (
 
 
 def completed_bar(rows, cutoff):
+    """Return the day's newest usable bar, noting any zero or unusable close before the cutoff."""
+    latest = None
     bad_close = False
     for row in reversed(rows):
         try:
@@ -41,13 +43,14 @@ def completed_bar(rows, cutoff):
             and stamp < cutoff
             and stamp.second == stamp.microsecond == 0
         ):
-            if isfinite(close) and close > 0:
-                bar = {"bar_start": stamp.isoformat(), "close": close}
-                # The day's quality check counts a newer zero or unusable close that was skipped.
-                return bar | {"bad_close": True} if bad_close else bar
-            bad_close = True
+            if not (isfinite(close) and close > 0):
+                bad_close = True
+            elif latest is None:
+                latest = {"bar_start": stamp.isoformat(), "close": close}
     # With no usable bar at all, keep only the flag; main() turns it into a missing bar.
-    return {"bad_close": True} if bad_close else None
+    if bad_close:
+        return (latest or {}) | {"bad_close": True}
+    return latest
 
 
 async def fetch(client, symbol, cutoff):

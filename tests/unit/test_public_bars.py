@@ -144,3 +144,12 @@ def test_a_ticker_with_only_unusable_closes_is_missing_but_reported(monkeypatch,
         "bars": {"SYNTH": None, "OTHER": good},
         "bad_close": ["SYNTH"],
     }
+
+
+def test_completed_bar_flags_an_older_zero_close_behind_a_good_one():
+    rows = [
+        SimpleNamespace(timestamp="2026-12-01T14:52:00Z", close="0"),
+        SimpleNamespace(timestamp="2026-12-01T14:53:00Z", close="12"),
+    ]
+    result = module["completed_bar"](rows, datetime(2026, 12, 1, 14, 54, tzinfo=UTC))
+    assert result == {"bar_start": "2026-12-01T14:53:00+00:00", "close": 12, "bad_close": True}

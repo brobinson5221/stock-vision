@@ -579,7 +579,7 @@ A full session logs one aggregate record just before its final summary:
 `data_quality` is `flagged` when any count is above zero:
 
 - `never_priced`: tickers with no usable bar in any passing sweep.
-- `bad_price`: tickers where a newer zero or unusable close was skipped.
+- `bad_price`: tickers with a zero or unusable close in any completed bar that day.
 - `price_jump`: tickers that moved more than 10% between two passing sweeps,
   such as after a halt, big news, a split, or bad data.
 
