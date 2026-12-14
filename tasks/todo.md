@@ -884,7 +884,8 @@ before building its UI. Parked: 3, 4, 38. Denied: 40.
   on the Free plan; add it only if confirmed free. Config and workflow added; the owner still
   turns on Dependabot alerts and security updates and sets code scanning to
   Advanced in Settings > Code security, then checks the first Monday PRs.
-- [ ] 30 Review guidelines section in `AGENTS.md` for Codex, and trim the file.
+- [x] 30 Code review rules in `AGENTS.md` for Codex, and a trim of the file to
+  under Codex's 32 KiB default instruction limit.
 - [ ] 31 `ty` type checker and coverage in CI (advisory first).
 - [x] 32 Gitleaks secret scan (MIT license checked; pre-commit and blocking CI job;
   history was clean, so no advisory phase was needed).

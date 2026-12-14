@@ -4,6 +4,47 @@ This file is the shared rulebook for every coding agent in this repository.
 Codex reads it directly, and Claude Code reads it through `CLAUDE.md`, which
 only imports `@AGENTS.md`. Put new rules here, not in `CLAUDE.md`.
 
+## Code Review Rules
+
+Codex's GitHub review follows this section. Report only what a normal,
+documented run hits, as in step 6 of
+[Working with another agent](#working-with-another-agent). Leave lint,
+formatting, and commit style to CI.
+
+### Public and private boundary
+
+- Flag real prices, owner ids, passwords, connection strings, Supabase or
+  Hostless identifiers, or ticker lists that reach Git, the public build or demo,
+  logs, or error text. Safe path: synthetic values and private settings.
+- Flag public code that imports `features/private/`, any importer of
+  `sampleChange.ts` other than `PublicScreener.tsx`, and a new private-only
+  string missing from `check:public-bundle`.
+
+### Stale and superseded responses
+
+- Flag a load that can overwrite newer data, or report an old failure after a
+  newer success. Safe path: an abort signal or a newest-request id.
+- Flag a freshness label that stops aging while the store is unreachable.
+
+### View and filter state
+
+- Flag a view switch that keeps the page offset, a sort or hidden range filter
+  the new view cannot show, or old rows under new headings.
+- Flag a browsing change made in only one of `stocks/service.py` and
+  `browse.ts`, or without a shared case in `tests/fixtures/browse_cases.json`.
+
+### Shell-command hooks
+
+- In `scripts/agent_hooks.py`, check launcher forms such as
+  `npm --prefix frontend exec --` and `npx package@version`, option values that
+  come before the command, and chained commands. Each handled form needs a case
+  in `tests/test_agent_hooks.py`.
+
+### Collector and storage
+
+- Flag a storage or heartbeat call that can delay or stop a sweep, publishing a
+  sweep that did not pass, and exception text that can carry a URL or secret.
+
 ## Shared agent setup
 
 | What | Source of truth | How each tool finds it |
@@ -155,178 +196,13 @@ The [review and verification plan](tasks/plan.md#review-and-verification-work)
 sets the order for the hosted evidence, PR template, labels, and routing work.
 For an explicit collector reviewer trial, use the [offline evaluation](tasks/provider-experiments.md#evaluate-the-collector-reviewer).
 
-### Public sample app
+Before changing or reviewing the code, read the rules for its area. They are
+part of this file:
 
-Start with the [sample launch steps](README.md#run-the-sample-api) and
-[frontend verification](README.md#verify-the-frontend). The API entry point
-is `src/stock_vision/main.py`, and `frontend/src/App.tsx` composes the page.
-Use the [hosted preview checks](README.md#review-a-hosted-preview) after
-changing the Vercel proxy or deployed sample API.
-For a production change, record the live revision, smoke result, and rollback
-target in the [deployment history](tasks/deployment-history.md).
-That includes a migration applied to the hosted Supabase project; name the
-migration file in place of a revision.
-
-Routes delegate ordering and pagination to `stocks/service.py`, using the
-injectable sample source. Frontend API validation and request state live in
-`features/screener/`. Preserve cancellation and stale-result guards.
-Keep `--mode private` on the private `vite preview` command in `frontend/playwright.config.ts`; Vite 8.4
-blocks a second preview with the same project and mode. (`--bypass-lock` is unknown to Vite 8.3.)
-Keep the axe accessibility tests in `frontend/tests/` passing; extend them
-(`tests/axe.ts` holds the shared check) when a page or state is added, and keep
-a control's accessible name starting with its visible text.
-Preserve the sample data boundary. The offline API tests exercise it with
-a separate private snapshot fixture.
-
-The private screener is a second build of the same frontend
-(`npm --prefix frontend run build:private`, deployed from
-`frontend/private-site/`). Its code lives in `features/private/` and loads only
-through the `MODE === "private"` dynamic import, so the public bundle carries no
-Supabase code; keep `check:public-bundle` passing. It reads the owner-only views
-with the publishable key after TOTP (`aal2`) and never through `/api`. Only
-the newest reload may update its data, like the public stale-result guard. Old
-prices warn with a message that starts "Data is stale." (`market.ts`), only when
-the NYSE calendar expects newer ones. The
-watchlist lives only in the browser's `localStorage` and is shared by both builds
-(`features/screener/useWatchlist.tsx`, `watchlist.ts`); the public page gets it
-through `PublicScreener.tsx`. Keep it out of Supabase and the API, and keep the
-page reset (`resetKey`) when the view switches. Client-only features may be
-shared; real prices, Supabase, auth, and `features/private/` styles stay out of
-the public build, and `check:public-bundle` lists the private-only text it must
-never contain (extend that list with any new private-only string). Keep
-`private-site/vercel.json` free of rewrites and its CSP in step with
-`private-site/policy.ts`. `vite.config.ts` imports that file, so the Dockerfile
-copies it too. Browsing runs in `features/screener/browse.ts`, which
-must match `stocks/service.py`: change both and the shared cases in
-`tests/fixtures/browse_cases.json` together. Keep
-`features/private/nyse_calendar.json` equal to the collector's calendar. Follow
-the [private page runbook](tasks/provider-experiments.md#deploy-the-private-screener-page).
-The hosted private page is the Vercel Hobby project `stock-vision-private-site`;
-record each change to it in the deployment history. It builds only from `main`
-(`git.deploymentEnabled` in its `vercel.json`), so branches that carry that rule get no previews. A branch started before it
-still previews until `main` is merged into it.
-`npm --prefix frontend run replay` plays a synthetic day through the unchanged
-private screener (`src/replay/`, dev server only; it prefixes browser storage
-keys so its made-up tickers never reach the real watchlist). Its data is made up in `replay/day.ts`; never put recorded
-prices or real ticker lists there. The screen reads time only through `Date.now`
-and `setInterval`, which replay speeds up, so a change that reads time another
-way must keep replay working.
-`features/screener/sampleChange.ts` makes up comparison prices for the movers
-and last-close mockups; only `PublicScreener.tsx` may import it. Real versions
-need an owner-only view of stored sweeps. The owner approved the look on
-December 12 and wants to restyle the screens later. A view switch clears the table while
-it loads, so rows never show under another view's headings. Those views hide
-and drop the market cap and P/E ranges, so no hidden filter applies.
-The [first screens proposal](tasks/private-screens-proposal.md) lists three
-screens. The owner chose the watchlist first; build each other screen only
-after he approves it.
-The owner approved a longer improvements list on December 13; see the
-[improvements plan](tasks/plans/improvements/plan.md) and its
-[checklist](tasks/todo.md#task-approved-improvements). Claim each item as its
-own task, and keep real prices off the public demo. Only the PR that builds
-price alerts (item 27) may relax the browser-only watchlist rule, with the
-owner's sign-off on that PR.
-
-### Private collector
-
-The entry point is `scripts/public_session.py`. Use the
-[provider runbook](tasks/provider-experiments.md) for local sessions, hosted
-validation, recurring collection, and offline verification. Follow the
-[cloud plan](tasks/intraday-pilot-plan.md) and [pilot checklist](tasks/intraday-pilot-todo.md)
-for rollout decisions, acceptance criteria, and observed results.
-The recurring Hostless worker has run `@sp500` since December 10; `@pilot` is
-the rollback. The December 11 session left 11 slots with no log
-record; treat them as evidence gaps. Publishing has been on since the evening
-of December 11; remove `STOCK_VISION_PUBLISH_DSN` to stop it. Record each production collector change in the
-[deployment history](tasks/deployment-history.md).
-The optional private `STOCK_VISION_HEARTBEAT_URL` makes the collector ping Healthchecks.io after each passing
-sweep, from a thread nobody waits for; never log the URL or an exception text. Ben set it on the Hostless
-worker on December 13 (the first green ping is pending the first passing sweep on December 14); remove it to stop
-the pings, and follow the [runbook](tasks/provider-experiments.md#set-up-the-collector-heartbeat-alert) for the
-check's holiday and early-close pauses.
-Record any owner acceptance separately from the automated verdict and
-offline log reconciliation.
-Prepare the private S&P 500 trial file with `scripts/prepare_sp500.py`.
-Use the pinned date and checksum in the provider runbook. Verify malformed
-equity rows and output write failures leave the destination untouched.
-Recurring mode accepts `@pilot` or `@sp500`. For `@sp500`, the runner rebuilds
-each session's list from the pinned base setting and the dated private
-`STOCK_VISION_SP500_CHANGES` setting, and checks it against the checksum in
-`SP500_CHANGE_PINS` for that date. Add each new S&P DJI change as a pin in code
-and as an entry in the private setting together; keep ticker lists out of Git.
-A session whose list misses its pin logs `universe_invalid` and makes no
-Public calls. Verify the two universe sizes independently. Before each
-change's effective session, merge its pin, update the private setting, and
-redeploy, then confirm that session's opening `universe_sha256`.
-Use the December 9 trial evidence in the provider runbook as the S&P 500
-baseline. Plan the 604-symbol capacity test (Task 9) with the
-[trial plan](tasks/intraday-pilot-plan.md#604-symbol-trial-plan): it runs
-for one fixed session on the existing worker and never publishes. Its
-December 11 step 0 projection (about 326 seconds at 604 symbols) skipped that
-trial day; do not run it unless the owner reopens it.
-Use `scripts/refresh_sp500.py` for offline validation and preserve its
-verified membership file on a persistent private path. The hosted refresh
-is deferred since PR #83; if it is revived, verify the upstream feed,
-pre-market refresh, and fallback on Hostless first, and check the
-[rollout prerequisites](tasks/intraday-pilot-plan.md#hosted-sp-500-refresh-prerequisites)
-against the current account plan before provisioning storage.
-Keep a candidate feed's publication or check timestamp separate from index
-membership's effective trading session.
-Refresh with `--session` and a dated `--changes` notice so announced
-additions stay out of the list until their effective session. Notices must
-keep every change recorded in the output's `.changes.json` history; keep that
-file with the verified list, and back up, restore, or move the two files together. Treat exit
-code 3 (`stale_fallback`) as degraded membership, never as a clean list. Keep
-a session-managed list away from the dateless command, and pair each
-`--record` snapshot with separate evidence of the upstream check.
-Use the private storage test as database evidence. Before the collector
-writes to private storage, verify the worker's own restricted connection and
-restart recovery.
-Use `Dockerfile.storage-probe` only for the synthetic connectivity test.
-Keep its expiring login out of source control and the recurring collector.
-Use the December 10 probe result as evidence for read-only restart recovery.
-Verify recurring write and recovery behavior with the production runner.
-
-Publishing to private storage follows the
-[private storage runbook](tasks/provider-experiments.md#publish-sp-500-sweeps-to-private-storage).
-Follow the [CLI preview steps](tasks/provider-experiments.md#preview-hosted-supabase-migrations)
-when comparing hosted migration history. A local preview verifies migration
-selection. Check hosted CLI access separately and remove any temporary preview
-login after the check. Keep link state and credentials local.
-On the owner's PC, run the Supabase CLI as `npx supabase@3.6.0`, use
-`db query --read-only` for hosted reads, and treat `migration list --remote`
-and `db push` as hosted writes. The Vercel CLI is installed globally.
-After applying a migration in the SQL editor, record it in the hosted ledger
-with the owner's approval.
-Only passing `@sp500` sweeps publish, only through
-`private_prices.publish_snapshot`, and only when `STOCK_VISION_PUBLISH_DSN`
-is set. Change the schema in a new file under `supabase/migrations/` and
-extend `tests/integration/test_private_prices_sql.py`, which CI runs against
-a disposable PostgreSQL service whose image is pinned by digest; change the
-digest only on purpose, in its own commit. That test migrates as a non-superuser
-role, like hosted Supabase, and fails on any migration warning; keep it that
-way. Set the writer's password only through `scripts/writer_password.py`, so
-SQL never carries the plain password and the script never prints it (it reads
-the password at a hidden prompt), and keep the database's check that
-refuses a cutoff more than five minutes ahead. Keep the writer role's
-connection limit and server-side timeouts from
-`20261211120000_writer_hardening.sql` (the timeouts are session defaults,
-not a hard limit; the writer can run only the two publish functions, and the
-built-in `pg_advisory_lock` family stays open to it, a risk the owner
-accepted on December 12), and keep tickers and prices out of SQL error text. Run storage writes through
-`storage_call` in `scripts/public_session.py` so a hang or error never delays or stops a sweep. Keep the owner's user id,
-the writer password, and ticker lists out of Git.
-Keep provider calls out of CI and report only aggregates. Pass the runner's
-cutoff to the collector so both processes use the same completed bar minute.
-Verify the card-free resource allowance before creating hosted resources.
-Use the [hosted evidence record](tasks/provider-experiments.md#record-hosted-collector-evidence)
-to document the automated verdict, any manual acceptance, and pending checks.
-Record absent log entries as evidence gaps; the
-[December 11 gap analysis](tasks/plans/sweep-gaps/analysis.md) shows the scheduler
-logs `missed` for a late slot, so a silent gap is a log or process problem. Use `missed` for worker-reported
-missed sweep outcomes.
-When checking shutdown, compare alert and deployment timestamps with the
-session window and record the post-close worker measurements.
+- [Screener and public sample app](.agents/instructions/screener.instructions.md):
+  the API, `frontend/`, and both deployed pages.
+- [Private collector and storage](.agents/instructions/private-collector.instructions.md):
+  the collector, private storage, `supabase/`, and their runbooks.
 
 ## Setup and dependencies
 
