@@ -966,6 +966,11 @@ See the [plan](plans/reference-load/plan.md).
 
 - [x] One command turns the saved list into the reference insert, checked against the session's pinned list.
 
+## Task: PR 156 review follow-ups
+
+- [ ] "Export CSV" stays enabled on an emptied later page ("No stocks on this
+  page"), where it saves the whole view.
+
 ## Task: PR 151 review follow-ups
 
 - [ ] A group named `All groups` or `No group` looks the same as the built-in
