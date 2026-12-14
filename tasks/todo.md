@@ -873,12 +873,12 @@ before building its UI. Parked: 3, 4, 38. Denied: 40.
   Live on the hosted private page since December 14; see the
   [deployment history](deployment-history.md).
 - [x] 21 Weekly uptime report from stored sweep counts, by email
-  ([plan](plans/weekly-report/plan.md)). Merged code sends nothing until the
-  owner applies the migration, adds the two private settings, and redeploys.
+  ([plan](plans/weekly-report/plan.md)). Switched on December 14
+  ([history](deployment-history.md)); the first email is due Friday, December 18.
 - [x] 23 Daily data-quality check (missing tickers, zero prices, odd jumps). The
   collector logs one
   [record of counts](provider-experiments.md#read-the-daily-data-quality-record)
-  per full session. It reaches the hosted worker on its next redeploy.
+  per full session. It reached the hosted worker on December 14.
 - [ ] 24 Note and drafted pin PR when the S&P 500 list changes.
 - [x] 22 Replay mode: `npm --prefix frontend run replay` plays a synthetic day at
   20x on the private screener ([plan](plans/replay/plan.md)).
