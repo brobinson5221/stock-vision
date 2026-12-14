@@ -1,0 +1,63 @@
+// The synthetic trading day behind replay mode. Every symbol, name and price is made up.
+import { easternInstant } from "../features/private/market.ts";
+
+export const SESSION = "2026-12-11";
+const PREVIOUS = "2026-12-10";
+const MINUTE = 60_000;
+const SWEEP = 5 * MINUTE;
+const SWEEPS = 78; // 9:35 to 16:00.
+const PUBLISH_DELAY = 40_000;
+/** Cutoffs in this Eastern window are never published, so the stale warnings show. */
+const OUTAGE = [easternInstant(SESSION, 11, 0), easternInstant(SESSION, 11, 45)];
+const MISSING = 7;
+
+const SECTORS = ["Energy", "Financials", "Health Care", "Industrials", "Information Technology"];
+const stocks = Array.from({ length: 60 }, (_, index) => ({
+  symbol: `SYN${String(index + 1).padStart(2, "0")}`,
+  name: `Synthetic Company ${index + 1}`,
+  sector: SECTORS[index % SECTORS.length],
+}));
+
+/** A wavy made-up price; `step` counts sweeps from the previous session's open. */
+function price(index: number, step: number): number {
+  const base = 20 + ((index * 37) % 400);
+  const jump = index % 17 === 3 && step >= SWEEPS + 24 ? 0.06 : 0;
+  const wave = 0.012 * Math.sin(step / 9 + index) + 0.003 * Math.sin(step * 1.7 + index * 3);
+  return Math.round(base * (1 + wave + jump) * 100) / 100;
+}
+
+function snapshot(date: string, sweep: number) {
+  const open = easternInstant(date, 9, 30);
+  const cutoff = open + sweep * SWEEP;
+  const step = sweep + (date === SESSION ? SWEEPS : 0);
+  const rows = stocks.map(({ symbol }, index) => {
+    if (index === MISSING) return { symbol, close: null, bar_end: null };
+    // A few quiet stocks trade less often, so their bar is older than the cutoff.
+    const lag = (index === 5 || index === 18) && cutoff - 8 * MINUTE > open ? 8 * MINUTE : 0;
+    return { symbol, close: price(index, step), bar_end: new Date(cutoff - lag).toISOString() };
+  });
+  return {
+    session_date: date,
+    session_open: new Date(open).toISOString(),
+    session_close: new Date(easternInstant(date, 16, 0)).toISOString(),
+    cutoff: new Date(cutoff).toISOString(),
+    published_at: new Date(cutoff + PUBLISH_DELAY).toISOString(),
+    symbol_count: rows.length,
+    fresh: rows.filter((row) => row.bar_end === new Date(cutoff).toISOString()).length,
+    missing: 1,
+    rows,
+  };
+}
+
+/** What the three owner-only views would return at a simulated instant. */
+export function replayViews(now: number) {
+  const open = easternInstant(SESSION, 9, 30);
+  let sweep = Math.min(SWEEPS, Math.floor((now - PUBLISH_DELAY - open) / SWEEP));
+  while (sweep > 0 && open + sweep * SWEEP >= OUTAGE[0] && open + sweep * SWEEP < OUTAGE[1]) sweep -= 1;
+  return {
+    latest_private_snapshot: [sweep > 0 ? snapshot(SESSION, sweep) : snapshot(PREVIOUS, SWEEPS)],
+    private_reference: stocks,
+    private_collector_days: [PREVIOUS, ...(now >= open ? [SESSION] : [])]
+      .map((session_date) => ({ session_date, status: "collecting" })),
+  };
+}

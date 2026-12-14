@@ -874,7 +874,8 @@ before building its UI. Parked: 3, 4, 38. Denied: 40.
 - [ ] 21 Weekly uptime report from stored sweep counts.
 - [ ] 23 Daily data-quality check (missing tickers, zero prices, odd jumps).
 - [ ] 24 Note and drafted pin PR when the S&P 500 list changes.
-- [ ] 22 Replay mode: play back a recorded day at 20x.
+- [x] 22 Replay mode: `npm --prefix frontend run replay` plays a synthetic day at
+  20x on the private screener ([plan](plans/replay/plan.md)).
 - [ ] 42 UptimeRobot checks for the Vercel pages (optional).
 
 ### Dev tooling
@@ -883,7 +884,8 @@ before building its UI. Parked: 3, 4, 38. Denied: 40.
   on the Free plan; add it only if confirmed free. Config and workflow added; the owner still
   turns on Dependabot alerts and security updates and sets code scanning to
   Advanced in Settings > Code security, then checks the first Monday PRs.
-- [ ] 30 Review guidelines section in `AGENTS.md` for Codex, and trim the file.
+- [x] 30 Code review rules in `AGENTS.md` for Codex, and a trim of the file to
+  under Codex's 32 KiB default instruction limit.
 - [x] 31 `ty` type checker and coverage in CI (advisory first).
 - [x] 32 Gitleaks secret scan (MIT license checked; pre-commit and blocking CI job;
   history was clean, so no advisory phase was needed).
@@ -930,6 +932,11 @@ Wait for the first real snapshot and the owner-only view (Task 10 follow-up).
   140 MB of the 500 MB free limit.
 - [ ] 36 Backtest a screen against stored history (after 37).
 - [ ] 39 Second price source cross-check on about 20 tickers per sweep.
+
+## Task: PR 134 review follow-ups
+
+- [ ] Two replay tabs don't sync their watchlists: `useWatchlist` listens for
+  the real storage key, not the `replay:` one. Only made-up tickers are affected.
 
 ## Task: Keep the writer password off the screen
 

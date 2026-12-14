@@ -334,6 +334,25 @@ the active heading to reverse the order. Sorting keeps your filters and returns
 to the first page. Heading buttons also work with Enter or Space. Press Ctrl+C in each
 terminal to stop the services.
 
+## Replay a market day
+
+To try the private screener while the market is closed, run:
+
+```sh
+npm --prefix frontend run replay
+```
+
+It opens [the replay page](http://localhost:5180/replay.html): the private
+screener over a made-up day (60 `SYN` stocks) at 20 times real speed, so a new
+snapshot arrives about every 15 seconds. It needs no sign-in, API, or Supabase
+project, and it sends nothing to one. The page runs the private screen's own
+loading, validation, and freshness code. Add `?at=10:55` to start at an Eastern
+time, or `?speed=60` to change the speed. Nothing is published from 11:00 to
+11:45, so the stale warning shows. Replay is a development server page only;
+neither deployed build contains it. Its watchlist is saved apart from your
+real one. Movers and since-last-close are still sample-data
+mockups on the public page, so replay does not cover them.
+
 ## Verify the frontend
 
 From the repository root, run:
@@ -375,7 +394,7 @@ check finds only what a tool can see, so it does not replace trying the page
 with a keyboard. The row buttons are named "Watch SYMBOL" so the spoken name
 starts with the visible word.
 
-Leave ports 8000, 4173, and 4174 free. Playwright starts and stops the sample
+Leave ports 8000, 4173, 4174, and 4175 free. Playwright starts and stops the sample
 API, the public Vite preview, and a private build on port 4174 that points at a
 fake Supabase project answered by the tests. The private preview runs with `--mode private`, because Vite 8.4 refuses a second
 preview process with the same project and mode, and the two previews start together. The private tests cover sign-in,
@@ -385,7 +404,8 @@ prices, sign-out, and that the page never calls `/api` or
 breaks its CSP. The suite extends the sample to 51 rows to exercise real pagination,
 combined filters, range validation, keyboard sorting, and page reset. It also
 tests recovery from an HTTP 503 and from a page that becomes out of range,
-plus cancellation of a superseded search.
+plus cancellation of a superseded search. A replay test runs the development
+server on port 4175 and checks that nothing leaves the machine.
 Failed runs retain `trace.zip`
 under `dist/e2e-results/`. CI uploads available traces as `browser-failure-traces`.
 
@@ -528,7 +548,11 @@ its [checklist](tasks/todo.md#task-approved-improvements) tracks each item.
 ## Repository agent guidance
 
 Codex and Claude Code share one set of rules. [AGENTS.md](AGENTS.md) is the
-source of truth, and [CLAUDE.md](CLAUDE.md) only imports it. Skills live in
+source of truth, and [CLAUDE.md](CLAUDE.md) only imports it. Its `Code Review
+Rules` section tells Codex's GitHub review what to flag, and the area rules for
+the [screener](.agents/instructions/screener.instructions.md) and the
+[collector](.agents/instructions/private-collector.instructions.md) sit in linked
+files so that `AGENTS.md` stays under Codex's 32 KiB default limit. Skills live in
 `.agents/skills/`, which Codex scans; `.claude/skills/` holds symlinks to the
 same folders for Claude Code. Reviewer agents are defined once in
 `.codex/agents/` and copied to `.claude/agents/` with

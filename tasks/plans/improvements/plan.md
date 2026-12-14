@@ -45,7 +45,7 @@ the first real snapshot and the owner-only view (the Task 10 follow-up). Groups
 | 21 | Weekly uptime report | A weekly message with how many sweeps ran and failed, built from stored sweep counts. | Free |
 | 23 | Daily data-quality check | Flags missing tickers, zero prices, and odd jumps each day. | Free |
 | 24 | S&P 500 change note | When the list changes, note it and draft the pin PR. Keep ticker lists out of Git. | Free |
-| 22 | Replay mode | Record a full day of sweeps and play it back at 20x, so screens can be tested when the market is closed. Do it before the screens in groups 3 and 4 so they can use it. | Free |
+| 22 | Replay mode | Record a full day of sweeps and play it back at 20x, so screens can be tested when the market is closed. Do it before the screens in groups 3 and 4 so they can use it. **Done in PR 134 with a generated synthetic day; no real sweeps are recorded.** | Free |
 | 42 | UptimeRobot | Checks the Vercel pages every 5 minutes. Optional. | Free (5-minute checks) |
 
 ### 2. Dev tooling (any time, independent)
@@ -53,7 +53,7 @@ the first real snapshot and the owner-only view (the Task 10 follow-up). Groups
 | # | Item | What it does | Cost note |
 | --- | --- | --- | --- |
 | 29 | Dependabot and CodeQL | Automatic PRs for outdated or vulnerable packages, plus code scanning. **GitHub dependency review is dropped:** it is not free on the Free plan; add it only if confirmed free. **Done in the PR that adds `.github/dependabot.yml` and `codeql.yml`.** | Free while the repo is public |
-| 30 | Review guidelines in `AGENTS.md` | A short checklist of past mistakes for Codex to look for, and a trim of the long file. | Free |
+| 30 | Review guidelines in `AGENTS.md` | A short checklist of past mistakes for Codex to look for, and a trim of the long file. **Done; current Codex docs name the section `## Code Review Rules`.** | Free |
 | 31 | `ty` and coverage in CI | A Python type checker and coverage report. Advisory first. **Done; making either one blocking is a later decision.** | Free |
 | 32 | Gitleaks | Blocks accidentally committed passwords, ids, and ticker lists (pre-commit and CI). | Free (MIT, verified Dec 13; done) |
 | 33 | Supabase agent skills | Instructions for safer Supabase code. | Free; **license not verified, check before adding** |
