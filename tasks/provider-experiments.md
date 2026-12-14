@@ -292,7 +292,8 @@ temporary `postgres` login role on the hosted project, which is a hosted write.
 
 A migration applied in the SQL editor is not added to the ledger, so record it
 there with the owner's approval before the next `db push`, or the CLI applies it
-again. `20261211120000_writer_hardening.sql` was recorded on December 12.
+again. `20261211120000_writer_hardening.sql` was recorded on December 12, and `20261214000000_sweep_counts.sql` on
+December 14.
 
 The hosted ledger includes two December 9 synthetic probe migrations whose
 versions are absent from the checkout. Reconcile those files in a private

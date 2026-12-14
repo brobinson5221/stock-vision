@@ -103,7 +103,9 @@ once its private setting exists; see
 [private storage](tasks/provider-experiments.md#publish-sp-500-sweeps-to-private-storage).
 Set `STOCK_VISION_REPORT_RESEND_KEY` and `STOCK_VISION_REPORT_EMAIL` privately to get an email after the week's last
 close with how many sweeps were stored each day, counts only ([plan](tasks/plans/weekly-report/plan.md)). The email
-address must be your Resend account's own, and the `sweep_counts` migration must be applied first.
+address must be your Resend account's own, and the `sweep_counts` migration must be applied first (the hosted
+project has it since December 14). Changing a
+Hostless setting redeploys the collector, so do it before 9:20 AM or after 4 PM ET on a trading day.
 Set `STOCK_VISION_HEARTBEAT_URL` to a private Healthchecks.io ping URL and the collector pings it after each passing sweep; see the
 [heartbeat alert runbook](tasks/provider-experiments.md#set-up-the-collector-heartbeat-alert).
 The public demo never reads it; the separate
