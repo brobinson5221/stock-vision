@@ -62,6 +62,7 @@ formatting, and commit style to CI.
 | Reviewer agents | `.codex/agents/<name>.toml` | Codex loads the TOML; `scripts/sync_claude_agents.py` generates `.claude/agents/<name>.md`. |
 | Instructions | `.agents/instructions/` | Both read the linked files from the tables below. |
 | Setup | `scripts/setup.sh` | Codex's local environment and Claude Code's cloud session-start hook both run it. |
+| Codex review from Claude Code | `.claude/settings.json` declares the `codex@openai-codex` plugin, pinned. A session ending in the same checkout stops a running review. | Claude Code only; Codex is the reviewer. |
 | MCP servers | `.mcp.json` and `.codex/config.toml` | Claude Code reads `.mcp.json`; Codex reads `.codex/config.toml` in a trusted project. Keep both lists the same. |
 | Edit and shell hooks | `scripts/agent_hooks.py` | Claude Code registers it in `.claude/settings.json`; Codex registers it in `.codex/hooks.json` for `apply_patch` and `Bash` in a trusted project. |
 
