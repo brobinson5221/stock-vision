@@ -867,7 +867,7 @@ before building its UI. Parked: 3, 4, 38. Denied: 40.
 - [x] 19 Collector heartbeat alert through Healthchecks.io. Merged in PR 119; the
   Hostless setting went live on December 13 (see the
   [deployment history](deployment-history.md)). The collector sent
-  its first ping on December 14; the owner has yet to confirm the check is green.
+  its first ping on December 14; the owner confirmed the check is green.
 - [x] 20 "Data is stale" banner on the private page. The amber freshness box
   from Task 10 already warned; PR 133 made it lead with "Data is stale."
   Live on the hosted private page since December 14; see the
