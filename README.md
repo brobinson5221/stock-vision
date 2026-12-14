@@ -107,7 +107,8 @@ once its private setting exists; see
 Set `STOCK_VISION_REPORT_RESEND_KEY` and `STOCK_VISION_REPORT_EMAIL` privately to get an email after the week's last
 close with how many sweeps were stored each day, counts only ([plan](tasks/plans/weekly-report/plan.md)). The email
 address must be your Resend account's own, and the `sweep_counts` migration must be applied first (the hosted
-project has it since December 14). Changing a
+project has it since December 14). A sweep reaches private
+storage about four to five minutes after its bar closes; the first real one did on December 14. Changing a
 Hostless setting redeploys the collector, so do it before 9:20 AM or after 4 PM ET on a trading day.
 Set `STOCK_VISION_HEARTBEAT_URL` to a private Healthchecks.io ping URL and the collector pings it after each passing sweep; see the
 [heartbeat alert runbook](tasks/provider-experiments.md#set-up-the-collector-heartbeat-alert).
@@ -238,6 +239,7 @@ which checks for Linux so every machine reports the same errors:
 
 ```sh
 uv run --locked ty check
+uv run --locked zizmor --offline .github
 ```
 
 Test coverage of `src/` and `scripts/` is advisory and never blocks a change:
@@ -504,7 +506,9 @@ The [CodeQL workflow](.github/workflows/codeql.yml) scans Python and
 TypeScript on pushes and PRs to `main` and every Monday. Results show under
 Security > Code scanning and are advisory; nothing requires them to merge.
 Both are free only while the repository is public. GitHub dependency review is
-not used because it is not free on the Free plan. Turn on Dependabot alerts
+not used because it is not free on the Free plan. [zizmor](https://docs.zizmor.sh/) checks the
+workflows for security mistakes in the Checks job, and Dependabot waits seven days after a release before it
+proposes a version update. Turn on Dependabot alerts
 and security updates, and set code scanning to Advanced (not Default setup),
 under Settings > Code security; the files alone do not enable them.
 

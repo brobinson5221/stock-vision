@@ -29,6 +29,7 @@ dev = [
     "pytest-cov>=7.1.0",
     "ruff>=0.17.7",
     "ty>=1.4.0",
+    "zizmor>=1.33.1",
 ]
 
 [tool.ruff]

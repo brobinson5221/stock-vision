@@ -195,7 +195,8 @@ through these steps and runs only when asked.
 Changing a Hostless setting redeploys the collector worker, and a restart during
 market hours loses the rest of that day, so ask for it before 9:20 AM or after
 4 PM ET. Record a migration applied in the SQL editor in the hosted ledger too,
-with the owner's approval.
+with the owner's approval. Private storage has held real prices since December
+14, so a hosted check reports only counts and times.
 
 A weekly audit (Mondays, 8:35 AM ET) compares `tasks/` and the deployment history
 with merged PRs and open branches, and opens a docs-only PR only when it finds
@@ -227,7 +228,9 @@ Run commands from the repository root. Use uv and follow the Python version in
 Keep npm's lockfile with frontend dependency changes. `npm audit` was clean on
 2026-12-13; record any new warning in [the task checklist](tasks/todo.md).
 Dependabot (`.github/dependabot.yml`) covers `/frontend` npm, root uv, and
-GitHub Actions weekly, with minor and patch bumps grouped. Keep its commit
+GitHub Actions weekly, with minor and patch bumps grouped and a seven-day
+cooldown. zizmor checks the workflows in the Checks job; pin each new action to a
+commit. Keep its commit
 prefixes Conventional and the `dependabot/<ecosystem>/` branch allowance in
 `scripts/check_branch.py` in step with its ecosystems. Merge a Dependabot PR
 only after its checks pass, like any other PR. CodeQL (`.github/workflows/codeql.yml`)
@@ -260,6 +263,7 @@ Follow the Ruff configuration in `pyproject.toml`. Before submitting changes:
 uv run --locked ruff check .
 uv run --locked ruff format --check .
 uv run --locked ty check
+uv run --locked zizmor --offline .github
 uv run --locked pytest tests
 uv run --locked pre-commit run --all-files
 ```
