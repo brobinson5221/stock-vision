@@ -866,8 +866,8 @@ before building its UI. Parked: 3, 4, 38. Denied: 40.
 - [ ] 41 ntfy.sh push notifications (long random private topic).
 - [x] 19 Collector heartbeat alert through Healthchecks.io. Merged in PR 119; the
   Hostless setting went live on December 13 (see the
-  [deployment history](deployment-history.md)). The first
-  green ping is expected on Monday, December 14.
+  [deployment history](deployment-history.md)). The collector sent
+  its first ping on December 14; the owner confirmed the check is green.
 - [x] 20 "Data is stale" banner on the private page. The amber freshness box
   from Task 10 already warned; PR 133 made it lead with "Data is stale."
   Live on the hosted private page since December 14; see the
@@ -914,7 +914,7 @@ before building its UI. Parked: 3, 4, 38. Denied: 40.
 
 ### Screens and signals that need the first real snapshot
 
-Wait for the first real snapshot and the owner-only view (Task 10 follow-up).
+The first real snapshot arrived on December 14. Wait for the owner-only view (Task 10 follow-up).
 
 - [ ] 5 Sector heat strip.
 - [ ] 7 Sparkline per row from stored sweeps.

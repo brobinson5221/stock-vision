@@ -193,7 +193,8 @@ through these steps and runs only when asked.
 Changing a Hostless setting redeploys the collector worker, and a restart during
 market hours loses the rest of that day, so ask for it before 9:20 AM or after
 4 PM ET. Record a migration applied in the SQL editor in the hosted ledger too,
-with the owner's approval.
+with the owner's approval. Private storage has held real prices since December
+14, so a hosted check reports only counts and times.
 
 A weekly audit (Mondays, 8:35 AM ET) compares `tasks/` and the deployment history
 with merged PRs and open branches, and opens a docs-only PR only when it finds
