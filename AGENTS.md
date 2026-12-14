@@ -243,14 +243,16 @@ Follow the Ruff configuration in `pyproject.toml`. Before submitting changes:
 ```sh
 uv run --locked ruff check .
 uv run --locked ruff format --check .
+uv run --locked ty check
 uv run --locked pytest tests
 uv run --locked pre-commit run --all-files
 ```
 
-`uv run --locked ty check` and `uv run --locked pytest tests --cov` are
-advisory: they never block a change, but don't add new type errors. CI runs both
-(`ty` with `--exit-zero`, coverage in its own `continue-on-error` step with a
-three-minute limit, so the gating test run stays uninstrumented).
+A `ty` type error fails CI. Fix the type; where code is wrong on purpose, use one
+`# ty: ignore[rule]` with its reason. `ty` checks for Linux on every machine.
+`uv run --locked pytest tests --cov` is advisory: CI runs it in its own
+`continue-on-error` step with a three-minute limit, so the gating test run stays
+uninstrumented.
 
 Apply formatting with `uv run ruff format .`. Review hook changes and stage them
 before retrying a commit. Run relevant tests when the project has them; report

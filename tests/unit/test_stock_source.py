@@ -19,7 +19,7 @@ def test_sample_source_is_valid_and_immutable():
     assert any(stock.pe_ratio is None for stock in dataset.items)
     assert any(stock.market_cap is None for stock in dataset.items)
     with pytest.raises(ValidationError, match="frozen"):
-        dataset.items[0].price = 1
+        dataset.items[0].price = 1  # ty: ignore[invalid-assignment] -- The write must fail.
 
 
 def test_concurrent_sample_loads_share_one_snapshot(monkeypatch):

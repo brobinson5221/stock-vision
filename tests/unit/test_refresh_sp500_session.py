@@ -46,7 +46,7 @@ def files(tmp_path):
     return paths
 
 
-def refresh(files, session, source_date=None, capsys=None):
+def refresh(files, session, source_date=None, *, capsys):
     argv = [
         str(files["candidate.json"]),
         str(files["provider.txt"]),
@@ -226,10 +226,10 @@ def test_weekend_effective_date_applies_to_next_session(files, capsys):
 
 
 @pytest.mark.parametrize("collision", ["notice.json", "candidate.json", "provider.txt"])
-def test_output_must_differ_from_every_input(files, collision):
+def test_output_must_differ_from_every_input(files, collision, capsys):
     files["verified.json"] = files[collision]
     with pytest.raises(SystemExit):
-        refresh(files, FRIDAY)
+        refresh(files, FRIDAY, capsys=capsys)
     with pytest.raises(ValueError, match="separate"):
         module["refresh_session"](
             files["candidate.json"],

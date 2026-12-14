@@ -886,7 +886,8 @@ before building its UI. Parked: 3, 4, 38. Denied: 40.
   Advanced in Settings > Code security, then checks the first Monday PRs.
 - [x] 30 Code review rules in `AGENTS.md` for Codex, and a trim of the file to
   under Codex's 32 KiB default instruction limit.
-- [x] 31 `ty` type checker and coverage in CI (advisory first).
+- [x] 31 `ty` type checker and coverage in CI (advisory first). The existing type
+  errors are fixed and `ty` now blocks CI; coverage stays advisory.
 - [x] 32 Gitleaks secret scan (MIT license checked; pre-commit and blocking CI job;
   history was clean, so no advisory phase was needed).
 - [ ] 33 Supabase agent skills. Check the license before adding.

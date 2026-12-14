@@ -24,7 +24,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import publish_snapshot  # noqa: E402 -- The script directory holds the publisher.
 import writer_password  # noqa: E402
 
-ADMIN_URL = getenv("STOCK_VISION_TEST_DATABASE_URL")
+ADMIN_URL = getenv("STOCK_VISION_TEST_DATABASE_URL", "")
 # CI always provides the server, so a missing URL there fails instead of skipping.
 pytestmark = pytest.mark.skipif(
     not ADMIN_URL and not getenv("CI"),

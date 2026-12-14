@@ -216,16 +216,20 @@ uv run --locked pre-commit run --all-files
 uv run --locked python scripts/check_branch.py codex/feat/sample-screener
 ```
 
-Two more checks are advisory, so their results never block a change:
+CI also fails on a Python type error from [ty](https://github.com/astral-sh/ty),
+which checks for Linux so every machine reports the same errors:
 
 ```sh
 uv run --locked ty check
+```
+
+Test coverage of `src/` and `scripts/` is advisory and never blocks a change:
+
+```sh
 uv run --locked pytest tests --cov
 ```
 
-[ty](https://github.com/astral-sh/ty) reports Python type errors; some older ones
-remain, so compare against the count on `main`. The second command shows test
-coverage of `src/` and `scripts/`. Both are set up in `pyproject.toml`.
+Both are set up in `pyproject.toml`.
 
 ### Secret scan
 

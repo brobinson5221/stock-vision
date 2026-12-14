@@ -321,7 +321,7 @@ def test_sweep_distinguishes_exact_fresh_stale_and_missing_bars():
         OPEN - timedelta(days=1),
     ]
     bars = {str(i): {"bar_start": stamp.isoformat()} for i, stamp in enumerate(starts)}
-    bars.update(dict.fromkeys(map(str, range(len(starts), 500))))
+    bars = bars | dict.fromkeys(map(str, range(len(starts), 500)))
     payload = {"cutoff": started.isoformat(), "bars": bars}
 
     assert module["measure"](payload, started, finished, OPEN, set(bars)) == {
