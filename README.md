@@ -157,9 +157,12 @@ is skipped.
 The [Hostless demo](https://stock-vision.hostless.app/) serves the frontend and
 FastAPI from the root Docker image. Vercel builds the `frontend` directory with
 the Vite preset, Node.js 24, `npm ci`, and `npm run build`, then serves `dist`.
-The preview forwards `/api/*` to Hostless using `frontend/vercel.json`.
+Vercel forwards `/api/*` to Hostless using `frontend/vercel.json`. Both Vercel
+projects build only from `main`, so a branch push makes no preview. When you
+need one, run `vercel deploy --project stock-vision` from the repository root;
+the flag keeps a checkout linked to the private project from deploying that one.
 
-Open the Vercel preview for the PR commit you want to review. Confirm the stock
+Open the manual Vercel preview for the PR commit you want to review. Confirm the stock
 table loads, try a search or a sector filter, and check `/api/health` for
 `{"status":"ok"}`.
 
@@ -384,7 +387,7 @@ npm --prefix frontend run test:e2e
 `check:public-bundle` fails if the public build contains Supabase code, sign-in code, or any other private-only text listed in `scripts/check-public-bundle.mjs`.
 `vite.config.ts` loads the private build's checks from
 `frontend/private-site/policy.ts`, so the Docker image copies that file as well.
-The private Vercel project builds only from `main`; branch pushes make no
+Both Vercel projects build only from `main`; branch pushes make no
 preview, which saves the Hobby deployment limit. Vercel reads this from the
 pushed branch, so merge `main` into older branches to stop their previews.
 `test:unit` runs Node's test runner on the browser-side browsing, calendar,

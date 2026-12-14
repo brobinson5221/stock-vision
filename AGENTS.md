@@ -310,6 +310,9 @@ outside the checkout when changing packaging; never add source-path overrides.
 For runtime changes, build the image and run `scripts/smoke_container.py`
 against the published localhost port using the [Docker runbook](README.md#run-with-docker).
 
+Vercel builds only from `main`, so a PR has no preview until one is made by
+hand with the [preview steps](README.md#review-a-hosted-preview).
+
 Gitleaks guards the public repository against private details. `.gitleaks.toml`
 extends the default rules with patterns for Supabase and Hostless identifiers,
 connection strings with passwords, the writer password, the owner's user id,
