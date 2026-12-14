@@ -12,7 +12,7 @@ export default function App() {
       <header className="masthead">
         <div>
           <h1>Stock Vision{PrivateApp && " (private)"}</h1>
-          <p>Find the stocks that moved, then compare them side by side.</p>
+          <p>Search, filter, and sort stocks.</p>
         </div>
       </header>
       <main>

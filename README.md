@@ -114,7 +114,7 @@ comparison prices are made up in the browser; the private page does not have the
 clears the table until the new rows load. The two change views show only the price range filter and put
 the change next to the symbol in green or red with its sign. The screener looks like a trading desk
 (the style the owner picked): black, monospace, amber labels, and dense rows. Both builds share the page
-header and one stylesheet, `frontend/src/styles.css`, so a look change reaches the private page too.
+header, which says only what both builds do, and one stylesheet, `frontend/src/styles.css`, so a look change reaches the private page too.
 Its other saved screens are in an [approved proposal](tasks/private-screens-proposal.md). CI checks that schema against a disposable
 PostgreSQL 17 server whose image is pinned by digest; locally, set `STOCK_VISION_TEST_DATABASE_URL` to an
 administrator URL for a throwaway server to run those tests, or they skip.
