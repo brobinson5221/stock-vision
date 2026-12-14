@@ -105,7 +105,10 @@ def database():
 
 @pytest.fixture
 def admin(database):
-    database.run("TRUNCATE private_prices.snapshot, private_prices.collector_day")
+    database.run(
+        "TRUNCATE private_prices.snapshot, private_prices.collector_day,"
+        " private_prices.fundamentals",
+    )
     return database
 
 
@@ -152,6 +155,40 @@ def test_writer_reads_only_weekly_counts(admin):
             "SET ROLE authenticated; SELECT private_prices.sweep_counts(now()::date, now()::date)",
         )
     admin.run("RESET ROLE")
+
+
+def fundamentals_row(symbol, **values: object):
+    empty = dict.fromkeys(
+        ("market_cap", "pe_ratio", "eps", "dividend_yield", "week52_high", "week52_low"),
+    )
+    return {"symbol": symbol} | empty | values
+
+
+def test_writer_replaces_fundamentals_and_reads_only_tickers(admin):
+    connection = writer()
+    assert connection.run("SELECT private_prices.snapshot_symbols()")[0][0] == "[]"
+    publish(connection, payload(5))
+    symbols = json.loads(connection.run("SELECT private_prices.snapshot_symbols()")[0][0])
+    assert symbols == ["AAPL", "MSFT"]
+    query = "SELECT private_prices.publish_fundamentals(CAST(:body AS jsonb))"
+    first = [fundamentals_row("AAPL", market_cap=10, pe_ratio=-2), fundamentals_row("MSFT")]
+    assert connection.run(query, body=json.dumps(first))[0][0] == "published"
+    assert connection.run(query, body=json.dumps(first[1:]))[0][0] == "published"
+    for bad in (
+        [],
+        first[::-1],
+        [first[0], first[0]],
+        [fundamentals_row("AAPL", market_cap=0)],
+        [fundamentals_row("AAPL", pe_ratio="1")],
+        [fundamentals_row("AAPL") | {"extra": 1}],
+    ):
+        with pytest.raises(pg8000.exceptions.DatabaseError, match="invalid") as error:
+            connection.run(query, body=json.dumps(bad))
+        assert "AAPL" not in str(error.value)
+    with pytest.raises(pg8000.exceptions.DatabaseError, match="permission denied"):
+        connection.run("SELECT * FROM private_prices.fundamentals")
+    connection.close()
+    assert admin.run("SELECT symbol FROM private_prices.fundamentals") == [["MSFT"]]
 
 
 def test_writer_publishes_and_replays_but_cannot_touch_tables(admin):
@@ -342,11 +379,16 @@ def test_only_the_owner_with_mfa_reads_private_rows(admin):
         "SELECT private_prices.record_collector_day(CAST(:day AS date), 'collecting')",
         day=DAY,
     )
+    connection.run(
+        "SELECT private_prices.publish_fundamentals(CAST(:body AS jsonb))",
+        body=json.dumps([fundamentals_row("AAPL")]),
+    )
     connection.close()
     admin.run(
         "INSERT INTO private_prices.reference VALUES ('AAPL', 'Apple', 'Technology', '2026-12-07')",
     )
     views = ("latest_private_snapshot", "private_reference", "private_collector_days")
+    views += ("private_fundamentals",)
 
     def visible(role, claims, names=views):
         admin.run("BEGIN")
@@ -363,9 +405,9 @@ def test_only_the_owner_with_mfa_reads_private_rows(admin):
     for view in views:
         with pytest.raises(pg8000.exceptions.DatabaseError, match="permission denied"):
             visible("anon", "{}", (view,))
-    assert visible("authenticated", claims(OWNER, "aal1")) == [0, 0, 0]
-    assert visible("authenticated", claims(OTHER, "aal2")) == [0, 0, 0]
-    assert visible("authenticated", claims(OWNER, "aal2")) == [1, 1, 1]
+    assert visible("authenticated", claims(OWNER, "aal1")) == [0, 0, 0, 0]
+    assert visible("authenticated", claims(OTHER, "aal2")) == [0, 0, 0, 0]
+    assert visible("authenticated", claims(OWNER, "aal2")) == [1, 1, 1, 1]
     for function in ("publish_snapshot(CAST('{}' AS jsonb))", "record_collector_day(NULL, NULL)"):
         admin.run("BEGIN")
         try:

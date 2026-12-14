@@ -8,17 +8,22 @@ import { useWatchlist } from "../screener/useWatchlist";
 
 const RELOAD_MS = 60_000;
 const CLOCK_MS = 30_000;
+// Covers a long weekend; older than this means the daily fetch has stopped.
+const OLD_FUNDAMENTALS_MS = 4 * 86_400_000;
 
 async function loadPrivateData(): Promise<PrivateData> {
-  const [snapshot, reference, days] = await Promise.all([
+  const [snapshot, reference, days, fundamentals] = await Promise.all([
     supabase.from("latest_private_snapshot").select(
       "session_date, session_open, session_close, cutoff, symbol_count, fresh, missing, published_at, rows",
     ).maybeSingle(),
     supabase.from("private_reference").select("symbol, name, sector"),
     supabase.from("private_collector_days").select("session_date, status"),
+    supabase.from("private_fundamentals").select("symbol, market_cap, pe_ratio, fetched_at"),
   ]);
   for (const result of [snapshot, reference, days]) if (result.error) throw result.error;
-  return buildPrivateData(snapshot.data, reference.data, days.data);
+  return buildPrivateData(
+    snapshot.data, reference.data, days.data, fundamentals.error ? null : fundamentals.data,
+  );
 }
 
 /** The owner's S&P 500 screener, browsed in the browser from the latest private snapshot. */
@@ -102,6 +107,13 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
 
   const freshness = describeFreshness(now, data.snapshot, data.days);
   const snapshot = data.snapshot;
+  const fetched = data.fundamentals?.fetched_at;
+  const oldFundamentals = fetched != null && now - Date.parse(fetched) > OLD_FUNDAMENTALS_MS;
+  const fundamentalsNote = !data.fundamentals
+    ? "Market cap and P/E are unavailable right now."
+    : fetched
+    ? `Market cap and P/E from Finnhub, fetched ${formatDay(easternDate(Date.parse(fetched)))}.`
+    : "Market cap and P/E have not been loaded yet.";
   const sourceNote = (
     <div className="private-source">
       <p>
@@ -114,6 +126,9 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       </p>
       <p className={freshness.stale ? "freshness warning" : "freshness"} role={freshness.stale ? "alert" : undefined}>
         {freshness.message}
+      </p>
+      <p className={oldFundamentals ? "freshness warning" : undefined}>
+        {fundamentalsNote}{oldFundamentals ? " These values are old; the daily fetch may have stopped." : ""}
       </p>
       {!snapshot && data.referenceCount === 0 && (
         <p>No private data is visible to this account yet. The owner account sees data once the stock list and the first snapshot are loaded.</p>

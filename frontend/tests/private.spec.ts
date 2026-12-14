@@ -46,7 +46,7 @@ const reference = [
 interface Fake {
   aal: "aal1" | "aal2";
   factors: object[];
-  data: { snapshot: object | null; reference: object[]; days: object[] };
+  data: { snapshot: object | null; reference: object[]; days: object[]; fundamentals?: object[] };
   storeDown: boolean;
   /** When set, snapshot requests wait for this before answering. */
   hold?: Promise<void>;
@@ -102,6 +102,12 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
       }
       if (view === "private_reference") return json(route, fake.data.reference);
       if (view === "private_collector_days") return json(route, fake.data.days);
+      // Left unset, the view answers like a project without the migration.
+      if (view === "private_fundamentals") {
+        return fake.data.fundamentals
+          ? json(route, fake.data.fundamentals)
+          : json(route, { message: "relation does not exist" }, 404);
+      }
     }
     return json(route, { message: `Unexpected ${call}` }, 500);
   });
@@ -356,4 +362,20 @@ test("has no serious accessibility problems on the sign-in form or the prices ta
 
   await page.setViewportSize({ width: 320, height: 720 });
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
+});
+
+test("shows market cap and P/E with their date, and keeps prices without them", async ({ page }) => {
+  const fundamentals = [{ symbol: "AAPL", market_cap: 3_000_000_000_000, pe_ratio: 31.25, fetched_at: "2026-12-10T22:00:00Z" }];
+  const fake = await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], fundamentals } });
+  await open(page);
+  await signIn(page);
+  const apple = page.getByRole("row", { name: /AAPL/ });
+  await expect(apple).toContainText("$3,000,000,000,000.00");
+  await expect(apple).toContainText("31.25");
+  await expect(page.getByText("Market cap and P/E from Finnhub, fetched Thu, Dec 10, 2026.")).toBeVisible();
+
+  fake.data.fundamentals = undefined;
+  await page.reload();
+  await expect(page.getByText("Market cap and P/E are unavailable right now.")).toBeVisible();
+  await expect(apple).toContainText("$190.25");
 });

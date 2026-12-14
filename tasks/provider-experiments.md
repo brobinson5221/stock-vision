@@ -309,6 +309,45 @@ version numbers into its migration ledger and point the CLI at it with
 On December 11 this dry run listed only writer hardening and left the copied
 ledger intact. Repeat the dry run on the hosted connection before deployment.
 
+## Load market cap and P/E from Finnhub
+
+`scripts/publish_fundamentals.py` replaces `private_prices.fundamentals` once a
+day from [Finnhub's free plan](https://finnhub.io/terms-of-service). That plan
+is for one non-professional person, forbids sharing the data, and requires
+deleting it when the account ends. It runs on the owner's Windows PC, never on
+Hostless or in CI.
+
+1. Apply `20261215000000_private_fundamentals.sql` outside market hours, with
+   the owner's approval, and record it in the hosted ledger. Do this before
+   merging the page change.
+2. Create a Finnhub account and save its key at the hidden prompt:
+   `uv run keyring set stock-vision.finnhub.io finnhub-api`.
+3. Save the writer's connection string, the same value as the worker's
+   `STOCK_VISION_PUBLISH_DSN`:
+   `uv run keyring set stock-vision.supabase writer-dsn`.
+4. Download the Supabase root certificate named in `Dockerfile.collector` to a
+   private folder and check its SHA-256 against the one there:
+   `curl.exe -o $HOME\supabase-root.crt <URL from Dockerfile.collector>`, then
+   `Get-FileHash $HOME\supabase-root.crt`.
+5. Run it once from the repository folder. It takes about ten minutes and
+   prints counts only:
+   `uv run --locked python scripts/publish_fundamentals.py --ca $HOME\supabase-root.crt`.
+6. Schedule it on weekdays after the close (5:00 PM here assumes an Eastern
+   clock), from a PowerShell prompt in the repository folder:
+
+   ```powershell
+   $action = New-ScheduledTaskAction -Execute (Get-Command uv).Source -WorkingDirectory $PWD -Argument "run --locked python scripts/publish_fundamentals.py --ca `"$HOME\supabase-root.crt`""
+   $trigger = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday,Tuesday,Wednesday,Thursday,Friday -At 5pm
+   Register-ScheduledTask StockVisionFundamentals -Action $action -Trigger $trigger -Settings (New-ScheduledTaskSettingsSet -StartWhenAvailable)
+   ```
+
+It publishes nothing, and keeps the old values, when fewer than 90% of symbols
+answer or fewer than half have a market cap or half a P/E. The page warns when
+the values are more than four days old; check the task's last result and that
+the folder's checked-out branch still has the script. To stop, run
+`Unregister-ScheduledTask StockVisionFundamentals` and, if the account ends,
+`delete from private_prices.fundamentals;` in the SQL editor.
+
 ## Deploy the private screener page
 
 The private page is a second static build of `frontend/` that reads the three

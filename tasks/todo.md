@@ -973,6 +973,6 @@ Code scanning alert #2; see the [plan](plans/writer-password/plan.md).
 Approved by the owner on December 14. P/E and market cap on the private page
 from Finnhub's free plan; see the [plan](plans/fundamentals/plan.md).
 
-- [ ] Storage, daily fetch script and page columns, with tests and runbook.
+- [x] Storage, daily fetch script and page columns, with tests and runbook.
 - [ ] Owner: save the Finnhub key and writer connection string, and schedule the fetch.
 - [ ] Apply the migration (owner approval) before merging.

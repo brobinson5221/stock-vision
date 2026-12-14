@@ -115,3 +115,17 @@ for (const [name, change] of [
 test("rejects an unknown collector status", () => {
   assert.throws(() => buildPrivateData(null, [], [{ session_date: "2026-12-11", status: "ok" }]), InvalidPrivateData);
 });
+
+test("fundamentals fill their columns, and a bad or missing view keeps the prices", () => {
+  const row = { symbol: "AAA", market_cap: 5_000_000, pe_ratio: -3, fetched_at: "2026-12-11T22:00:00Z" };
+  const data = buildPrivateData(view, [], [], [row]);
+  assert.deepEqual([data.rows[0].market_cap, data.rows[0].pe_ratio], [5_000_000, -3]);
+  assert.deepEqual([data.rows[1].market_cap, data.rows[1].pe_ratio], [null, null]);
+  assert.equal(data.fundamentals?.fetched_at, row.fetched_at);
+  for (const bad of [null, [{ ...row, pe_ratio: "3" }], [{ ...row, fetched_at: "no" }]]) {
+    const result = buildPrivateData(view, [], [], bad);
+    assert.equal(result.fundamentals, null);
+    assert.equal(result.rows[0].price, 10.5);
+    assert.equal(result.rows[0].pe_ratio, null);
+  }
+});

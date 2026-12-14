@@ -17,7 +17,7 @@ market cap because nothing collects them.
 
 ## Steps
 
-1. Migration `20261214000000_private_fundamentals.sql`:
+1. Migration `20261215000000_private_fundamentals.sql`:
    - `private_prices.fundamentals` (symbol primary key; nullable `market_cap`
      in USD, `pe_ratio`, `eps`, `dividend_yield`, `week52_high`, `week52_low`;
      `fetched_at`), RLS on, owner-only select like `reference`.
@@ -44,8 +44,9 @@ market cap because nothing collects them.
 - A symbol Finnhub does not know, or a company with losses (no P/E), stores
   nulls and shows "Unavailable".
 - HTTP 429: wait 60 seconds and retry. 401 or 403: stop at once, publish nothing.
-- Fewer than 90% of symbols answered, or fewer than 50% have a market cap:
-  publish nothing, exit nonzero, keep yesterday's table.
+- Publish nothing, exit nonzero and keep yesterday's table when fewer than 90%
+  of symbols answered, fewer than 50% have a market cap, or fewer than 50% have a
+  P/E. Each floor applies on its own.
 - Finnhub reports market cap in millions; store USD.
 - Non-finite numbers, and a market cap or price range at or below zero, become
   null. A negative EPS or P/E is kept.
