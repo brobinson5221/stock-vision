@@ -62,6 +62,7 @@ formatting, and commit style to CI.
 | Reviewer agents | `.codex/agents/<name>.toml` | Codex loads the TOML; `scripts/sync_claude_agents.py` generates `.claude/agents/<name>.md`. |
 | Instructions | `.agents/instructions/` | Both read the linked files from the tables below. |
 | Setup | `scripts/setup.sh` | Codex's local environment and Claude Code's cloud session-start hook both run it. |
+| Codex review from Claude Code | `.claude/settings.json` declares the `codex@openai-codex` plugin, pinned. A session ending in the same checkout stops a running review. | Claude Code only; Codex is the reviewer. |
 | MCP servers | `.mcp.json` and `.codex/config.toml` | Claude Code reads `.mcp.json`; Codex reads `.codex/config.toml` in a trusted project. Keep both lists the same. |
 | Edit and shell hooks | `scripts/agent_hooks.py` | Claude Code registers it in `.claude/settings.json`; Codex registers it in `.codex/hooks.json` for `apply_patch` and `Bash` in a trusted project. |
 
@@ -451,6 +452,8 @@ authorization. Global copies are not required.
 | React component implementation or review | [react-best-practices](.agents/skills/react-best-practices/SKILL.md); apply React/Vite-relevant rules |
 | Debug a browser flow interactively | [playwright](.agents/skills/playwright/SKILL.md); use the frontend verification guide for automated tests |
 | Configure or troubleshoot dependency updates in GitHub | [dependabot](.agents/skills/dependabot/SKILL.md) |
+| Supabase products, CLI, or MCP work | [supabase](.agents/skills/supabase/SKILL.md); hosted writes still need the owner's approval |
+| SQL, schema, or migration changes | [supabase-postgres-best-practices](.agents/skills/supabase-postgres-best-practices/SKILL.md) |
 | Create or refresh README | [create-readme](.agents/skills/create-readme/SKILL.md) |
 | Create a requested system or workflow diagram | [archify](.agents/skills/archify/SKILL.md) |
 | Visualize a requested branch diff or pull request | [archify-pr](.agents/skills/archify-pr/SKILL.md) |

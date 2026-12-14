@@ -267,6 +267,22 @@ Automatic discovery, implicit selection, and behavior in a fresh Codex session
 remain untested. Verify those in a fresh session for this checkout before
 claiming them; direct entrypoint links remain available for explicit use.
 
+## Supabase agent skills
+
+`supabase` and `supabase-postgres-best-practices` are unchanged copies from
+[supabase/agent-skills](https://github.com/supabase/agent-skills) at commit
+`c9be0e931b7930f7d02126d04774d904c381e7d7`, MIT License (in each package). Added December 14, 2026.
+The `supabase` skill tells the agent to read Supabase's changelog and documentation over the
+network, and offers to file feedback as a public GitHub issue only after asking.
+The root `AGENTS.md` rules take priority over both.
+
+## Codex plugin for Claude Code
+
+`.claude/settings.json` declares [openai/codex-plugin-cc](https://github.com/openai/codex-plugin-cc)
+`v1.0.6` (Apache-2.0, checked December 14, 2026). Nothing is copied into this repository. The plugin
+brings its own session hooks and an optional stop-time review gate, which stays off. To update, change
+the pinned tag after reading the changes.
+
 ## Claude Code access
 
 Claude Code reads the same packages through relative symlinks in

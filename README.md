@@ -211,7 +211,8 @@ point. Agent hook registration and trust are local setup steps.
 
 The [agent toolkit](.agents/toolkit.md) includes project copies of Archify and
 Archify PR, plus skills for interactive browser debugging, Dependabot, refactor
-planning, and repairing references after file moves.
+planning, and repairing references after file moves. It also has Supabase's two
+agent skills for Supabase and Postgres work.
 
 Start a branch from updated `main` using `<agent>/<type>/<description>`, where
 `<agent>` is `codex` or `claude`, for example `codex/feat/sample-screener` or
@@ -608,6 +609,13 @@ write, the agent reruns that one write by itself, ending its line with
 The hook catches mistakes; it does not see MCP connector tools, `bash -c`
 strings, or scripts. In Codex, open `/hooks` once after this changes and trust
 the new hook, or Codex skips it.
+
+Claude Code's project settings also declare OpenAI's
+[Codex plugin](https://github.com/openai/codex-plugin-cc) (Apache-2.0, pinned to `v1.0.6`), so Claude can
+ask Codex for a review. It needs Node.js 18.18 or later on `PATH` and the Codex CLI signed in, and reviews
+use your ChatGPT usage. If `/codex:review` is missing, run `/plugin install codex@openai-codex` and then
+`/reload-plugins`. The pinned release shares one Codex process per checkout and stops it when any Claude
+Code session there ends, so don't close another session in the same folder while a review runs.
 
 [AGENTS.md](AGENTS.md) routes tasks to the checked-in skills and instructions in
 `.agents/`; matching guidance can be read directly from those repository-relative
