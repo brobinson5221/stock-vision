@@ -301,9 +301,8 @@ Hostless and Vercel paths on the sample dataset.
   Done on December 11: the writer hardening migration (PR 89) was applied and
   runbook step 5 is on (see the deployment history). The first
   `@sp500` snapshot was published on December 14 (see the deployment history).
-  Pending: the stale label in the Chromium
-  check below, and loading names and sectors into the empty
-  `private_prices.reference` table (runbook step 2).
+  Names and sectors were loaded the same
+  day (runbook step 2). Pending: the stale label in the Chromium check below.
 - [x] Record the verified base migration in the hosted migration history and
   preserve both probe entries. See the
   [deployment history](deployment-history.md).
