@@ -43,9 +43,9 @@ body { margin: 0; }
 }
 .masthead p { margin: 0.375rem 0 0; color: #c3d3e0; }
 main { padding: 0 1rem 3rem; }
-/* The first card rides up over the masthead. */
+/* The first card rides up over the masthead; replay has none, so nothing moves there. */
+.masthead + main > section { margin-block-start: -3rem; }
 main > section {
-  margin-block-start: -3rem;
   padding: 1.25rem;
   background: var(--surface);
   border-radius: 1rem;

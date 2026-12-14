@@ -30,7 +30,8 @@ formatting, and commit style to CI.
 
 - Flag a style change in `styles.css` that drops text below WCAG AA contrast or
   shows a gain or loss by colour alone. The change bar and header mark are CSS,
-  so the private page's content security policy needs no new source.
+  so the private page's content security policy needs no new source. Replay
+  imports the stylesheet without the header, so header-relative rules need `.masthead`.
 - Flag a view switch that keeps the page offset, a sort or hidden range filter
   the new view cannot show, or old rows under new headings.
 - Flag a browsing change made in only one of `stocks/service.py` and

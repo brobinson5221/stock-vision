@@ -111,7 +111,7 @@ comparison prices are made up in the browser; the private page does not have the
 clears the table until the new rows load. The two change views show only the price range filter and put
 the change next to the symbol, with a green or red bar under the signed figure that grows with the move
 (full at 5%). Both builds share the page header and one stylesheet, `frontend/src/styles.css`, so a look
-change reaches the private page too.
+change reaches the private page too. Replay has no header, so its card sits below the simulated clock.
 Its other saved screens are a [draft proposal](tasks/private-screens-proposal.md). CI checks that schema against a disposable
 PostgreSQL 17 server whose image is pinned by digest; locally, set `STOCK_VISION_TEST_DATABASE_URL` to an
 administrator URL for a throwaway server to run those tests, or they skip.
