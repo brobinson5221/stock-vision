@@ -60,6 +60,8 @@ jobs:
       # A second run, so that coverage can never fail or change the test gate above.
       - name: Report coverage (advisory)
         continue-on-error: true
+        # A hung run stops here instead of using up the job timeout.
+        timeout-minutes: 3
         run: >-
           uv run --locked pytest tests -q --cov --cov-report=term
           --cov-report="markdown-append:$GITHUB_STEP_SUMMARY"
