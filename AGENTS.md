@@ -47,6 +47,9 @@ formatting, and commit style to CI.
 - Flag a data-quality record that carries a ticker or price instead of counts,
   or a change that lets a zero close in a passing sweep's bars go uncounted.
 
+- Flag report or email code that can log the Resend key, the recipient address,
+  or exception text.
+
 ## Shared agent setup
 
 | What | Source of truth | How each tool finds it |

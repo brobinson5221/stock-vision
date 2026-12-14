@@ -872,7 +872,9 @@ before building its UI. Parked: 3, 4, 38. Denied: 40.
   from Task 10 already warned; PR 133 made it lead with "Data is stale."
   Live on the hosted private page since December 14; see the
   [deployment history](deployment-history.md).
-- [ ] 21 Weekly uptime report from stored sweep counts.
+- [ ] 21 Weekly uptime report from stored sweep counts, by email
+  ([plan](plans/weekly-report/plan.md)).
+  **Claimed by:** Claude Code on `claude/feat/weekly-collector-report`
 - [x] 23 Daily data-quality check (missing tickers, zero prices, odd jumps). The
   collector logs one
   [record of counts](provider-experiments.md#read-the-daily-data-quality-record)

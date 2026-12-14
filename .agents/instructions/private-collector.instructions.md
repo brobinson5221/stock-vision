@@ -14,6 +14,7 @@ the rollback. The December 11 session left 11 slots with no log
 record; treat them as evidence gaps. Publishing has been on since the evening
 of December 11; remove `STOCK_VISION_PUBLISH_DSN` to stop it. Record each production collector change in the
 [deployment history](../../tasks/deployment-history.md).
+A weekly email report is planned in `tasks/plans/weekly-report/plan.md`.
 The optional private `STOCK_VISION_HEARTBEAT_URL` makes the collector ping Healthchecks.io after each passing
 sweep, from a thread nobody waits for; never log the URL or an exception text. Ben set it on the Hostless
 worker on December 13 (the first green ping is pending the first passing sweep on December 14); remove it to stop
