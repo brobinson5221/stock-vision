@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { StockSort } from "./api";
 import type { ScreenerRow } from "./browse";
 
@@ -49,14 +49,9 @@ const changeColumns = (baselineLabel: string) => {
   ] as const;
 };
 
-// A move this large fills the bar behind the figure; bigger moves stay full.
-const FULL_BAR_PERCENT = 5;
-
 function ChangeCell({ change }: { change: number | null | undefined }) {
-  // React sets a custom property through the DOM, which the private page's style-src allows.
-  const bar = change ? { "--move": `${Math.min(Math.abs(change) / FULL_BAR_PERCENT, 1) * 100}%` } : undefined;
   return (
-    <td className={`numeric${change ? (change > 0 ? " gain" : " loss") : ""}`} style={bar as CSSProperties}>
+    <td className={`numeric${change ? (change > 0 ? " gain" : " loss") : ""}`}>
       {change == null ? "Unavailable" : `${percent.format(change)}%`}
     </td>
   );
