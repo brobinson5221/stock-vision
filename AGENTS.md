@@ -449,6 +449,8 @@ authorization. Global copies are not required.
 | React component implementation or review | [react-best-practices](.agents/skills/react-best-practices/SKILL.md); apply React/Vite-relevant rules |
 | Debug a browser flow interactively | [playwright](.agents/skills/playwright/SKILL.md); use the frontend verification guide for automated tests |
 | Configure or troubleshoot dependency updates in GitHub | [dependabot](.agents/skills/dependabot/SKILL.md) |
+| Supabase products, CLI, or MCP work | [supabase](.agents/skills/supabase/SKILL.md); hosted writes still need the owner's approval |
+| SQL, schema, or migration changes | [supabase-postgres-best-practices](.agents/skills/supabase-postgres-best-practices/SKILL.md) |
 | Create or refresh README | [create-readme](.agents/skills/create-readme/SKILL.md) |
 | Create a requested system or workflow diagram | [archify](.agents/skills/archify/SKILL.md) |
 | Visualize a requested branch diff or pull request | [archify-pr](.agents/skills/archify-pr/SKILL.md) |

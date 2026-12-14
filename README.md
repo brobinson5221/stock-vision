@@ -211,7 +211,8 @@ point. Agent hook registration and trust are local setup steps.
 
 The [agent toolkit](.agents/toolkit.md) includes project copies of Archify and
 Archify PR, plus skills for interactive browser debugging, Dependabot, refactor
-planning, and repairing references after file moves.
+planning, and repairing references after file moves. It also has Supabase's two
+agent skills for Supabase and Postgres work.
 
 Start a branch from updated `main` using `<agent>/<type>/<description>`, where
 `<agent>` is `codex` or `claude`, for example `codex/feat/sample-screener` or
