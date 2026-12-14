@@ -333,3 +333,35 @@ test("mocks up the movers and last-close screens with sample comparison prices",
   await expect(minimumCap).toHaveValue("");
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
+
+test("groups watched stocks, filters by group from page two, and keeps them after reload", async ({ page }) => {
+  await page.goto("/");
+  const all = await (await page.request.get("/api/stocks?limit=100")).json();
+  await page.evaluate((symbols) => localStorage.setItem("stock-vision:watchlist:v1", JSON.stringify(symbols)),
+    all.items.map((stock: { symbol: string }) => stock.symbol));
+  await page.reload();
+  await page.getByRole("button", { name: "My watchlist (51)" }).click();
+
+  const first = page.getByRole("combobox", { name: "Group for DEMOA" });
+  await first.fill("Core");
+  await first.press("Enter");
+  await expect(first).toBeFocused();
+
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByRole("rowheader")).toHaveText("TEST45");
+  const filter = page.getByRole("combobox", { name: "Group", exact: true });
+  await filter.selectOption("g:Core");
+  await expect(page.getByRole("rowheader")).toHaveText("DEMOA");
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.reload();
+  await page.getByRole("button", { name: "My watchlist (51)" }).click();
+  await expect(page.getByRole("combobox", { name: "Group for DEMOA" })).toHaveValue("Core");
+
+  // Removing the group's only stock falls back to all of them.
+  await page.getByRole("combobox", { name: "Group", exact: true }).selectOption("g:Core");
+  await page.getByRole("button", { name: "Remove DEMOA from watchlist" }).click();
+  await expect(page.getByRole("status")).toHaveText("Showing 1–50 of 50 stocks.");
+  await expect(page.getByRole("combobox", { name: "Group", exact: true })).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem("stock-vision:watchlist-groups:v1"))).toBe("{}");
+});
