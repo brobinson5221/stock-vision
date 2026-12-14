@@ -136,12 +136,15 @@ def test_writer_reads_only_weekly_counts(admin):
     connection = writer()
     publish(connection, payload(5))
     publish(connection, payload(10))
-    connection.run("SELECT private_prices.record_collector_day('2026-12-03', 'universe_invalid')")
+    connection.run(
+        "SELECT private_prices.record_collector_day(CAST(:day AS date), 'universe_invalid')",
+        day=LATER_DAY,
+    )
     query = "SELECT private_prices.sweep_counts(CAST(:first AS date), CAST(:last AS date))"
     day = OPEN.date()
     counts = json.loads(connection.run(query, first=day, last=day + timedelta(days=4))[0][0])
     assert counts[day.isoformat()] == {"stored": 2, "status": None}
-    assert counts["2026-12-03"] == {"stored": 0, "status": "universe_invalid"}
+    assert counts[LATER_DAY] == {"stored": 0, "status": "universe_invalid"}
     assert connection.run(query, first="2027-01-04", last="2027-01-08")[0][0] == "{}"
     connection.close()
     with pytest.raises(pg8000.exceptions.DatabaseError):
