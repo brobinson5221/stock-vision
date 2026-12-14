@@ -943,6 +943,13 @@ Wait for the first real snapshot and the owner-only view (Task 10 follow-up).
 - [ ] Two replay tabs don't sync their watchlists: `useWatchlist` listens for
   the real storage key, not the `replay:` one. Only made-up tickers are affected.
 
+## Task: PR 143 review follow-ups
+
+- [ ] A sweep that misses the coverage threshold drops its zero-close flags, so
+  the daily record counts only sweeps that passed.
+- [ ] Bars after the last sweep's cutoff (the last five minutes) are never checked.
+- [ ] A nonnumeric close is skipped without being counted as `bad_price`.
+
 ## Task: Keep the writer password off the screen
 
 Code scanning alert #2; see the [plan](plans/writer-password/plan.md).
