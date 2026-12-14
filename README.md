@@ -608,8 +608,10 @@ the new hook, or Codex skips it.
 
 Claude Code's project settings also declare OpenAI's
 [Codex plugin](https://github.com/openai/codex-plugin-cc) (Apache-2.0, pinned to `v1.0.6`), so Claude can
-ask Codex for a review. Claude Code asks you to install it when you trust the folder. It needs the Codex CLI
-signed in on your machine, and reviews use your ChatGPT usage.
+ask Codex for a review. It needs Node.js 18.18 or later on `PATH` and the Codex CLI signed in, and reviews
+use your ChatGPT usage. If `/codex:review` is missing, run `/plugin install codex@openai-codex` and then
+`/reload-plugins`. The pinned release shares one Codex process per checkout and stops it when any Claude
+Code session there ends, so don't close another session in the same folder while a review runs.
 
 [AGENTS.md](AGENTS.md) routes tasks to the checked-in skills and instructions in
 `.agents/`; matching guidance can be read directly from those repository-relative
