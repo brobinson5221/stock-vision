@@ -173,7 +173,10 @@ def test_writer_replaces_fundamentals_and_reads_only_tickers(admin):
     query = "SELECT private_prices.publish_fundamentals(CAST(:body AS jsonb))"
     first = [fundamentals_row("AAPL", market_cap=10, pe_ratio=-2), fundamentals_row("MSFT")]
     assert connection.run(query, body=json.dumps(first))[0][0] == "published"
-    assert connection.run(query, body=json.dumps(first[1:]))[0][0] == "published"
+    # Left out means unanswered: the row stays. Off the snapshot means dropped.
+    later = [first[1], fundamentals_row("ZZZ")]
+    assert connection.run(query, body=json.dumps(later))[0][0] == "published"
+    assert connection.run(query, body=json.dumps([first[1]]))[0][0] == "published"
     for bad in (
         [],
         first[::-1],
@@ -188,7 +191,8 @@ def test_writer_replaces_fundamentals_and_reads_only_tickers(admin):
     with pytest.raises(pg8000.exceptions.DatabaseError, match="permission denied"):
         connection.run("SELECT * FROM private_prices.fundamentals")
     connection.close()
-    assert admin.run("SELECT symbol FROM private_prices.fundamentals") == [["MSFT"]]
+    stored = admin.run("SELECT symbol, pe_ratio FROM private_prices.fundamentals ORDER BY 1")
+    assert stored == [["AAPL", -2], ["MSFT", None]]
 
 
 def test_writer_publishes_and_replays_but_cannot_touch_tables(admin):

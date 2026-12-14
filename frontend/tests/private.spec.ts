@@ -50,6 +50,7 @@ interface Fake {
   storeDown: boolean;
   /** When set, snapshot requests wait for this before answering. */
   hold?: Promise<void>;
+  holdFundamentals?: Promise<void>;
   calls: string[];
 }
 
@@ -104,6 +105,7 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
       if (view === "private_collector_days") return json(route, fake.data.days);
       // Left unset, the view answers like a project without the migration.
       if (view === "private_fundamentals") {
+        if (fake.holdFundamentals) await fake.holdFundamentals;
         return fake.data.fundamentals
           ? json(route, fake.data.fundamentals)
           : json(route, { message: "relation does not exist" }, 404);
@@ -378,4 +380,12 @@ test("shows market cap and P/E with their date, and keeps prices without them", 
   await page.reload();
   await expect(page.getByText("Market cap and P/E are unavailable right now.")).toBeVisible();
   await expect(apple).toContainText("$190.25");
+});
+
+test("a stalled fundamentals request never holds back prices", async ({ page }) => {
+  await fakeSupabase(page, { aal: "aal2", holdFundamentals: new Promise(() => {}) });
+  await open(page);
+  await signIn(page);
+  await expect(page.getByRole("row", { name: /AAPL/ })).toContainText("$190.25");
+  await expect(page.getByText("Loading market cap and P/E…")).toBeVisible();
 });

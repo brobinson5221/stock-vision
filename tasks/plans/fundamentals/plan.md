@@ -24,7 +24,7 @@ market cap because nothing collects them.
    - View `public.private_fundamentals` (`security_invoker`), select for
      `authenticated` only.
    - `private_prices.publish_fundamentals(jsonb)`: validates the payload and
-     replaces the whole table in one transaction.
+     upserts the answered symbols and drops those no longer in the snapshot.
    - `private_prices.snapshot_symbols()`: tickers of the newest snapshot.
    - Both functions are `security definer`, owned by
      `stock_vision_publish_owner`, executable only by `stock_vision_writer`.

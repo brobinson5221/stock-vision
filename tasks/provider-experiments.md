@@ -311,7 +311,7 @@ ledger intact. Repeat the dry run on the hosted connection before deployment.
 
 ## Load market cap and P/E from Finnhub
 
-`scripts/publish_fundamentals.py` replaces `private_prices.fundamentals` once a
+`scripts/publish_fundamentals.py` updates `private_prices.fundamentals` once a
 day from [Finnhub's free plan](https://finnhub.io/terms-of-service). That plan
 is for one non-professional person, forbids sharing the data, and requires
 deleting it when the account ends. It runs on the owner's Windows PC, never on
@@ -342,8 +342,9 @@ Hostless or in CI.
    ```
 
 It publishes nothing, and keeps the old values, when fewer than 90% of symbols
-answer or fewer than half have a market cap or half a P/E. The page warns when
-the values are more than four days old; check the task's last result and that
+answer or fewer than half have a market cap or half a P/E. A stock Finnhub did
+not answer for keeps its last values and date. The page shows the oldest date,
+warns when the values are more than four days old; if so, check the task's last result and that
 the folder's checked-out branch still has the script. To stop, run
 `Unregister-ScheduledTask StockVisionFundamentals` and, if the account ends,
 `delete from private_prices.fundamentals;` in the SQL editor.

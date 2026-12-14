@@ -1,5 +1,5 @@
 -- Market cap, P/E and related figures for the owner-only screener. The writer
--- replaces the whole table and reads back only the newest snapshot's tickers.
+-- upserts rows and reads back only the newest snapshot's tickers.
 -- Apply outside market hours.
 begin;
 
@@ -14,7 +14,7 @@ create table private_prices.fundamentals (
     fetched_at timestamptz not null default now()
 );
 alter table private_prices.fundamentals enable row level security;
-grant select, insert, delete on private_prices.fundamentals to stock_vision_publish_owner;
+grant select, insert, update, delete on private_prices.fundamentals to stock_vision_publish_owner;
 create policy publish_owner_fundamentals on private_prices.fundamentals
     to stock_vision_publish_owner using (true) with check (true);
 grant select on private_prices.fundamentals to authenticated;
@@ -81,7 +81,13 @@ begin
         end if;
     end loop;
 
-    delete from private_prices.fundamentals where true;
+    -- A symbol left out of the payload (Finnhub did not answer) keeps its row and
+    -- date; only symbols that left the newest snapshot are dropped.
+    delete from private_prices.fundamentals where symbol not in (
+        select entry ->> 'symbol'
+        from (select rows from private_prices.snapshot order by cutoff desc limit 1) as newest,
+            jsonb_array_elements(newest.rows) as entry
+    );
     insert into private_prices.fundamentals (
         symbol, market_cap, pe_ratio, eps, dividend_yield, week52_high, week52_low
     )
@@ -89,7 +95,11 @@ begin
     from jsonb_to_recordset(payload) as entry(
         symbol text, market_cap numeric, pe_ratio numeric, eps numeric,
         dividend_yield numeric, week52_high numeric, week52_low numeric
-    );
+    )
+    on conflict (symbol) do update set market_cap = excluded.market_cap,
+        pe_ratio = excluded.pe_ratio, eps = excluded.eps,
+        dividend_yield = excluded.dividend_yield, week52_high = excluded.week52_high,
+        week52_low = excluded.week52_low, fetched_at = now();
     return 'published';
 end;
 $$;

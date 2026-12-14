@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { browseRows } from "../screener/browse";
 import Screener, { type FetchPage } from "../screener/Screener";
 import { supabase } from "./client";
-import { buildPrivateData, type PrivateData } from "./data";
+import { buildPrivateData, withFundamentals, type PrivateData } from "./data";
 import { describeFreshness, easternDate, formatDay, formatTime } from "./market";
 import { useWatchlist } from "../screener/useWatchlist";
 
@@ -12,23 +12,23 @@ const CLOCK_MS = 30_000;
 const OLD_FUNDAMENTALS_MS = 4 * 86_400_000;
 
 async function loadPrivateData(): Promise<PrivateData> {
-  const [snapshot, reference, days, fundamentals] = await Promise.all([
+  const [snapshot, reference, days] = await Promise.all([
     supabase.from("latest_private_snapshot").select(
       "session_date, session_open, session_close, cutoff, symbol_count, fresh, missing, published_at, rows",
     ).maybeSingle(),
     supabase.from("private_reference").select("symbol, name, sector"),
     supabase.from("private_collector_days").select("session_date, status"),
-    supabase.from("private_fundamentals").select("symbol, market_cap, pe_ratio, fetched_at"),
   ]);
   for (const result of [snapshot, reference, days]) if (result.error) throw result.error;
-  return buildPrivateData(
-    snapshot.data, reference.data, days.data, fundamentals.error ? null : fundamentals.data,
-  );
+  return buildPrivateData(snapshot.data, reference.data, days.data);
 }
 
 /** The owner's S&P 500 screener, browsed in the browser from the latest private snapshot. */
 export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
-  const [data, setData] = useState<PrivateData>();
+  const [prices, setData] = useState<PrivateData>();
+  // Loaded on its own so a slow or missing view never holds back prices.
+  const [fundamentals, setFundamentals] = useState<unknown>();
+  const data = useMemo(() => prices && withFundamentals(prices, fundamentals === undefined ? [] : fundamentals), [prices, fundamentals]);
   const [failedAt, setFailedAt] = useState<number>();
   const [now, setNow] = useState(() => Date.now());
 
@@ -49,6 +49,14 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       },
       () => {
         if (id === latestReload.current) setFailedAt(Date.now());
+      },
+    );
+    supabase.from("private_fundamentals").select("symbol, market_cap, pe_ratio, fetched_at").then(
+      (result) => {
+        if (id === latestReload.current) setFundamentals(result.error ? null : result.data);
+      },
+      () => {
+        if (id === latestReload.current) setFundamentals(null);
       },
     );
   }, []);
@@ -109,7 +117,9 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
   const snapshot = data.snapshot;
   const fetched = data.fundamentals?.fetched_at;
   const oldFundamentals = fetched != null && now - Date.parse(fetched) > OLD_FUNDAMENTALS_MS;
-  const fundamentalsNote = !data.fundamentals
+  const fundamentalsNote = fundamentals === undefined
+    ? "Loading market cap and P/E…"
+    : !data.fundamentals
     ? "Market cap and P/E are unavailable right now."
     : fetched
     ? `Market cap and P/E from Finnhub, fetched ${formatDay(easternDate(Date.parse(fetched)))}.`

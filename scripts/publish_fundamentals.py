@@ -1,5 +1,5 @@
 # ruff: noqa: INP001 -- Standalone private job run on the owner's PC.
-"""Fetch Finnhub fundamentals and replace the owner-only table. Prints counts only."""
+"""Fetch Finnhub fundamentals into the owner-only table. Prints counts only."""
 
 import argparse
 import json
@@ -61,18 +61,18 @@ def fetch(client, symbol, sleep):
 
 
 def collect(client, symbols, sleep=time.sleep):
-    """Return rows to publish, or None when too little came back to replace the table."""
-    rows, answered = [], 0
+    """Return the answered symbols' rows, or None when too little came back to publish."""
+    rows = []
     for symbol in sorted(symbols):
         metric = fetch(client, symbol, sleep)
-        answered += metric is not None
-        rows.append(to_row(symbol, metric or {}))
+        if metric is not None:
+            rows.append(to_row(symbol, metric))
     counts = {column: sum(row[column] is not None for row in rows) for column in FIELDS}
-    print(json.dumps({"symbols": len(rows), "answered": answered, "with_value": counts}))
+    print(json.dumps({"symbols": len(symbols), "answered": len(rows), "with_value": counts}))
     enough = (
-        answered >= 0.9 * len(rows)
-        and counts["market_cap"] >= 0.5 * len(rows)
-        and counts["pe_ratio"] >= 0.5 * len(rows)
+        len(rows) >= 0.9 * len(symbols)
+        and counts["market_cap"] >= 0.5 * len(symbols)
+        and counts["pe_ratio"] >= 0.5 * len(symbols)
     )
     return rows if rows and enough else None
 

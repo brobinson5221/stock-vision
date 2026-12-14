@@ -72,3 +72,14 @@ def test_refused_key_stops_at_once(status):
     with pytest.raises(PermissionError):
         run(handler)
     assert len(calls) == 1
+
+
+def test_an_unanswered_symbol_is_left_out_so_its_stored_row_stays():
+    symbols = [f"S{index:02}" for index in range(20)]
+
+    def handler(request):
+        if request.url.params["symbol"] == "S00":
+            return httpx.Response(500)
+        return httpx.Response(200, json={"metric": FULL})
+
+    assert [row["symbol"] for row in run(handler, symbols)] == symbols[1:]

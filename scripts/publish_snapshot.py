@@ -126,7 +126,7 @@ class Publisher:
         return json.loads(result["result"]) if "result" in result else None
 
     def publish_fundamentals(self, rows):
-        """Replace the stored fundamentals; return 'published' or a failure reason."""
+        """Store the answered symbols' fundamentals; return 'published' or a failure reason."""
         result = self._call(
             "SELECT private_prices.publish_fundamentals(CAST(:payload AS jsonb))",
             payload=json.dumps(rows, allow_nan=False),
