@@ -899,6 +899,7 @@ before building its UI. Parked: 3, 4, 38. Denied: 40.
 - [ ] 33 Supabase agent skills. Check the license before adding.
 - [ ] 34 Codex plugin for Claude Code. Check the license before adding.
 - [ ] 35 zizmor workflow linter.
+  **Claimed by:** Claude Code on `claude/ci/zizmor`
 
 ### Screens that need no real data
 
