@@ -104,7 +104,8 @@ once its private setting exists; see
 Set `STOCK_VISION_REPORT_RESEND_KEY` and `STOCK_VISION_REPORT_EMAIL` privately to get an email after the week's last
 close with how many sweeps were stored each day, counts only ([plan](tasks/plans/weekly-report/plan.md)). The email
 address must be your Resend account's own, and the `sweep_counts` migration must be applied first (the hosted
-project has it since December 14). Changing a
+project has it since December 14). A sweep reaches private
+storage about four to five minutes after its bar closes; the first real one did on December 14. Changing a
 Hostless setting redeploys the collector, so do it before 9:20 AM or after 4 PM ET on a trading day.
 `scripts/load_reference.py` writes the SQL that gives the private page its company names and sectors; run it
 at setup and before each S&P 500 change ([runbook](tasks/provider-experiments.md#load-company-names-and-sectors)).
@@ -113,7 +114,10 @@ Set `STOCK_VISION_HEARTBEAT_URL` to a private Healthchecks.io ping URL and the c
 The public demo never reads it; the separate
 [private screener page](tasks/provider-experiments.md#deploy-the-private-screener-page)
 does, after the owner signs in with a password and a TOTP code. The page keeps a
-watchlist of up to 200 tickers in the browser only; use Watch on a row, then "My watchlist" (switching views returns to page one).
+watchlist of up to 200 tickers in the browser only; use Watch on a row, then "My watchlist" (switching views returns to page one). In that view, type a group name on a row and
+use "Group" to show one group; group names stay in the browser too, and removing a stock drops its group.
+Pressing Enter, Tab, or Shift+Tab on a row that leaves the shown group moves focus back to "My watchlist",
+as does tabbing from that edit to anything else in the table.
 The public demo has the same watchlist over its fictional sample, also in the browser only; its build never includes
 Supabase, sign-in, or private-only text (`check:public-bundle` enforces this).
 The public demo also has "Today's movers" and "Since last close" mockups; the owner approved the look on December 12. Their

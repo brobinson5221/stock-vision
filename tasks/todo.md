@@ -866,8 +866,8 @@ before building its UI. Parked: 3, 4, 38. Denied: 40.
 - [ ] 41 ntfy.sh push notifications (long random private topic).
 - [x] 19 Collector heartbeat alert through Healthchecks.io. Merged in PR 119; the
   Hostless setting went live on December 13 (see the
-  [deployment history](deployment-history.md)). The first
-  green ping is expected on Monday, December 14.
+  [deployment history](deployment-history.md)). The collector sent
+  its first ping on December 14; the owner confirmed the check is green.
 - [x] 20 "Data is stale" banner on the private page. The amber freshness box
   from Task 10 already warned; PR 133 made it lead with "Data is stale."
   Live on the hosted private page since December 14; see the
@@ -910,11 +910,12 @@ before building its UI. Parked: 3, 4, 38. Denied: 40.
 - [ ] 9 Saved filters.
 - [ ] 10 Export the current view to CSV.
 - [ ] 17 Watchlist notes.
-- [ ] 18 Watchlist groups.
+- [x] 18 Watchlist groups, one per watched stock, saved in the browser
+  ([plan](plans/screener-extras/plan.md)).
 
 ### Screens and signals that need the first real snapshot
 
-Wait for the first real snapshot and the owner-only view (Task 10 follow-up).
+The first real snapshot arrived on December 14. Wait for the owner-only view (Task 10 follow-up).
 
 - [ ] 5 Sector heat strip.
 - [ ] 7 Sparkline per row from stored sweeps.
@@ -964,6 +965,17 @@ Code scanning alert #2; see the [plan](plans/writer-password/plan.md).
 See the [plan](plans/reference-load/plan.md).
 
 - [x] One command turns the saved list into the reference insert, checked against the session's pinned list.
+
+## Task: PR 151 review follow-ups
+
+- [ ] A group named `All groups` or `No group` looks the same as the built-in
+  choice in the "Group" list.
+- [ ] Two tabs saving group names at the same instant can lose one: `useStored`
+  reads then writes without a cross-tab lock.
+- [ ] Replay tabs don't sync watchlist groups either: `useStored` listens for the
+  real storage key, not the `replay:` one. Only made-up tickers are affected.
+- [ ] Moving the only stock on a later page to another group leaves that page
+  empty, with the usual "Use Previous to return" message, until Previous is pressed.
 
 ## Failure-driven work during every task
 

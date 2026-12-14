@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  addToWatchlist, browserStorage, cleanWatchlist, readWatchlist, removeFromWatchlist, saveWatchlist, WATCHLIST_KEY, WATCHLIST_LIMIT,
+  addToWatchlist, browserStorage, cleanGroups, cleanWatchlist, groupNames, readWatchlist, removeFromWatchlist, saveWatchlist,
+  setGroup, WATCHLIST_KEY, WATCHLIST_LIMIT,
 } from "../../src/features/screener/watchlist.ts";
 
 function memory(initial?: string) {
@@ -54,4 +55,13 @@ test("storage that throws when looked up gives no storage, not a crash", () => {
   assert.equal(browserStorage(blocked), undefined);
   assert.deepEqual(readWatchlist(browserStorage(blocked)), []);
   assert.equal(saveWatchlist(browserStorage(blocked), ["AAPL"]), false);
+});
+
+test("groups keep valid tickers with a short name, and an empty name removes one", () => {
+  const groups = cleanGroups({ AAPL: "  Tech  ", "bad ticker": "x", MSFT: "", NVDA: 7, TSLA: "y".repeat(40) });
+  assert.deepEqual(groups, { AAPL: "Tech", TSLA: "y".repeat(30) });
+  assert.deepEqual(cleanGroups(["AAPL"]), {});
+  assert.deepEqual(setGroup(groups, "TSLA", ""), { AAPL: "Tech" });
+  assert.deepEqual(setGroup(groups, "AAPL", "Core"), { AAPL: "Core", TSLA: "y".repeat(30) });
+  assert.deepEqual(groupNames({ AAPL: "b", MSFT: "a", IBM: "c" }, ["AAPL", "MSFT"]), ["a", "b"]);
 });

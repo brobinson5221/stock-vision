@@ -26,11 +26,11 @@ async function fetchEveryRow(signal: AbortSignal, query: Parameters<typeof fetch
  * The movers and last-close views are mockups with made-up comparison prices.
  */
 export default function PublicScreener() {
-  const { watchlist, view, toolbar, rowAction } = useWatchlist(undefined, CHANGE_SCREENS);
+  const { grouped, view, toolbar, rowActions, resetKey } = useWatchlist(undefined, CHANGE_SCREENS);
   const changeScreen = CHANGE_SCREENS.find((screen) => screen.id === view);
 
   // Only the watchlist view depends on the saved tickers; a Watch press must not reload the others.
-  const onlyWatched = view === "watchlist" ? watchlist : undefined;
+  const onlyWatched = view === "watchlist" ? grouped : undefined;
 
   const fetchPage = useCallback<FetchPage>(async (signal, query) => {
     if (view === "all") return fetchStocks(signal, query);
@@ -43,6 +43,6 @@ export default function PublicScreener() {
     return { ...meta, ...page, sectors: meta.sectors, limit: query.limit, offset: query.offset };
   }, [view, onlyWatched, changeScreen]);
 
-  return <Screener fetchPage={fetchPage} toolbar={toolbar} rowAction={rowAction} resetKey={view}
+  return <Screener fetchPage={fetchPage} toolbar={toolbar} rowActions={rowActions} resetKey={resetKey}
     baselineLabel={changeScreen?.baselineLabel} defaultSort={changeScreen && BIGGEST_FIRST} />;
 }

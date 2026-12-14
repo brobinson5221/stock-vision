@@ -1,7 +1,10 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import GroupInput, { GROUP_LIST_ID } from "./GroupInput";
 import type { RowAction } from "./StockTable";
+import { useStored } from "./useStored";
 import {
-  addToWatchlist, browserStorage, readWatchlist, removeFromWatchlist, saveWatchlist, WATCHLIST_KEY, WATCHLIST_LIMIT,
+  addToWatchlist, browserStorage, cleanGroups, groupNames, GROUPS_KEY, readWatchlist, removeFromWatchlist,
+  saveWatchlist, setGroup, WATCHLIST_KEY, WATCHLIST_LIMIT,
 } from "./watchlist";
 
 /** An extra view button with a line explaining it, such as a sample change screen. */
@@ -21,6 +24,9 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
   const [watchlist, setWatchlist] = useState(() => readWatchlist(browserStorage()));
   const [view, setView] = useState("all");
   const [saveFailed, setSaveFailed] = useState(false);
+  const [groups, updateGroups, groupSaveFailed] = useStored(GROUPS_KEY, cleanGroups);
+  const [picked, setPicked] = useState(""); // "", "none", or "g:<name>"
+  const viewButton = useRef<HTMLButtonElement>(null);
 
   // Other tabs' changes arrive as storage events.
   useEffect(() => {
@@ -39,12 +45,22 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
   const watched = new Set(watchlist);
   const shown = known ? known.filter((symbol) => watched.has(symbol)).length : watchlist.length;
 
+  const names = groupNames(groups, watchlist);
+  // A group that lost its last stock falls back to all of them.
+  const ungrouped = watchlist.some((symbol) => !groups[symbol]);
+  const group = picked === "none" && ungrouped && names.length > 0 ||
+    names.some((name) => picked === `g:${name}`) ? picked : "";
+  if (group !== picked) setPicked(group);
+  const grouped = useMemo(() => group === "" ? watchlist
+    : watchlist.filter((symbol) => (groups[symbol] ? `g:${groups[symbol]}` : "none") === group),
+  [watchlist, groups, group]);
+
   const toolbar: ReactNode = (
     <div className="watchlist-bar" role="group" aria-label="Stocks to show">
       <button type="button" aria-pressed={view === "all"} onClick={() => setView("all")}>
         All stocks
       </button>
-      <button type="button" aria-pressed={view === "watchlist"} onClick={() => setView("watchlist")}>
+      <button ref={viewButton} type="button" aria-pressed={view === "watchlist"} onClick={() => setView("watchlist")}>
         My watchlist ({shown})
       </button>
       {extraViews.map(({ id, label }) => (
@@ -52,21 +68,37 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
           {label}
         </button>
       ))}
+      {view === "watchlist" && <>
+        {names.length > 0 && (
+          <label className="group-filter">
+            Group{" "}
+            <select value={group} onChange={(event) => setPicked(event.target.value)}>
+              <option value="">All groups</option>
+              {names.map((name) => <option key={name} value={`g:${name}`}>{name}</option>)}
+              {ungrouped && <option value="none">No group</option>}
+            </select>
+          </label>
+        )}
+        <datalist id={GROUP_LIST_ID}>{names.map((name) => <option key={name} value={name} />)}</datalist>
+      </>}
       {extraViews.map(({ id, note }) => view === id && <p key={id}>{note}</p>)}
       {view === "watchlist" && shown === 0 && (
         <p role="status">Your watchlist is empty. Choose All stocks and press Watch on a row to add it.</p>
       )}
-      {saveFailed && (
+      {(saveFailed || groupSaveFailed) && (
         <p role="alert">This browser wouldn't save your watchlist. It will reset when you reload.</p>
       )}
     </div>
   );
 
-  const rowAction: RowAction = {
+  const watchColumn: RowAction = {
     header: "Watchlist",
     render: ({ symbol }) => watched.has(symbol) ? (
       <button type="button" aria-label={`Remove ${symbol} from watchlist`}
-        onClick={() => change(removeFromWatchlist(watchlist, symbol))}>
+        onClick={() => {
+          change(removeFromWatchlist(watchlist, symbol));
+          updateGroups((current) => setGroup(current, symbol, ""));
+        }}>
         Remove
       </button>
     ) : (
@@ -77,6 +109,32 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
       </button>
     ),
   };
+  const groupColumn: RowAction = {
+    header: "Group",
+    render: ({ symbol }) => (
+      <GroupInput symbol={symbol} group={groups[symbol] ?? ""}
+        onSave={(name, next) => {
+          // A row that leaves the shown group would take focus with it.
+          const key = name.trim() ? `g:${name.trim()}` : "none";
+          // Which table controls survive depends on filters and paging, so leaving the table's focus
+          // alone is never safe. Waits for Tab to finish moving focus before moving it again.
+          if (group !== "" && key !== group && next !== "outside") {
+            setTimeout(() => viewButton.current?.focus());
+          }
+          // Another tab may have removed the stock while this row was still on screen.
+          const storage = browserStorage();
+          if (storage && !saveFailed && !readWatchlist(storage).includes(symbol)) return;
+          updateGroups((current) => setGroup(current, symbol, name));
+        }} />
+    ),
+  };
 
-  return { watchlist, watched, view, toolbar, rowAction };
+  return {
+    watchlist, watched, view, toolbar,
+    /** The watched tickers to show, narrowed to the picked group. */
+    grouped,
+    /** Changes when the table should go back to its first page. */
+    resetKey: view === "watchlist" ? `watchlist:${group}` : view,
+    rowActions: view === "watchlist" ? [groupColumn, watchColumn] : [watchColumn],
+  };
 }
