@@ -960,6 +960,13 @@ Code scanning alert #2; see the [plan](plans/writer-password/plan.md).
 
 - [x] `writer_password.py` never prints the password.
 
+## Task: PR 151 review follow-ups
+
+- [ ] Replay tabs don't sync watchlist groups either: `useStored` listens for the
+  real storage key, not the `replay:` one. Only made-up tickers are affected.
+- [ ] Moving the only stock on a later page to another group leaves that page
+  empty, with the usual "Use Previous to return" message, until Previous is pressed.
+
 ## Failure-driven work during every task
 
 - [ ] For observed failures, retain the logs and reproduce the cause.

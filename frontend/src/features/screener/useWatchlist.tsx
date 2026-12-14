@@ -46,7 +46,8 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
 
   const names = groupNames(groups, watchlist);
   // A group that lost its last stock falls back to all of them.
-  const group = picked === "none" && watchlist.some((symbol) => !groups[symbol]) && names.length > 0 ||
+  const ungrouped = watchlist.some((symbol) => !groups[symbol]);
+  const group = picked === "none" && ungrouped && names.length > 0 ||
     names.some((name) => picked === `g:${name}`) ? picked : "";
   if (group !== picked) setPicked(group);
   const grouped = useMemo(() => group === "" ? watchlist
@@ -73,7 +74,7 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
             <select value={group} onChange={(event) => setPicked(event.target.value)}>
               <option value="">All groups</option>
               {names.map((name) => <option key={name} value={`g:${name}`}>{name}</option>)}
-              <option value="none">No group</option>
+              {ungrouped && <option value="none">No group</option>}
             </select>
           </label>
         )}
@@ -111,7 +112,12 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
     header: "Group",
     render: ({ symbol }) => (
       <GroupInput symbol={symbol} group={groups[symbol] ?? ""}
-        onSave={(name) => updateGroups((current) => setGroup(current, symbol, name))} />
+        onSave={(name) => {
+          // Another tab may have removed the stock while this row was still on screen.
+          const storage = browserStorage();
+          if (storage && !saveFailed && !readWatchlist(storage).includes(symbol)) return;
+          updateGroups((current) => setGroup(current, symbol, name));
+        }} />
     ),
   };
 
