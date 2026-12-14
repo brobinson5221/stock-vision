@@ -335,20 +335,21 @@ out of Git.
 
 With the owner's approval, run the file in the Supabase SQL editor. It adds and
 updates rows, so running it twice is safe. Then count the `--session` date's
-latest snapshot against the table:
+latest snapshot against the table, using the `universe_sha256` the script printed:
 
 ```sql
 select count(*) as checked,
   count(*) filter (where r->>'symbol' not in (select symbol from private_prices.reference)) as missing
 from private_prices.snapshot s, jsonb_array_elements(s.rows) r
 where s.cutoff = (
-  select max(cutoff) from private_prices.snapshot where session_date = date '2026-12-21'
+  select max(cutoff) from private_prices.snapshot
+  where session_date = date '2026-12-21' and universe_sha256 = '<printed universe_sha256>'
 );
 ```
 
 `checked` must equal the row count the script printed and `missing` must be `0`.
-A `checked` of `0` means that date has no snapshot yet, so the check is still
-pending.
+A `checked` of `0` means that date has no snapshot of that list yet, so the check
+is still pending.
 
 ## Deploy the private screener page
 

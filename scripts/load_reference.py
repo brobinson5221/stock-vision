@@ -7,6 +7,7 @@ import os
 import re
 import sys
 from datetime import date
+from hashlib import sha256
 from pathlib import Path
 
 import public_session as session
@@ -24,6 +25,10 @@ def read_companies(path, symbols):
             raise ValueError(message)
         wanted, companies = set(symbols), {}
         for row in rows:
+            # DictReader files extra fields under None: usually an unquoted comma in a name.
+            if None in row:
+                message = "A row has more fields than the header. Quote names that contain commas."
+                raise ValueError(message)
             symbol, name, sector = ((row[column] or "").strip() for column in COLUMNS)
             symbol = re.sub(r"[ .]", "-", symbol)
             if symbol not in wanted:
@@ -47,7 +52,7 @@ def session_symbols(base_path, changes_path, day):
     if manifest is None:
         message = "The list does not match the pin for that session."
         raise ValueError(message)
-    return manifest.decode("ascii").split()
+    return manifest.decode("ascii").split(), sha256(manifest).hexdigest()
 
 
 def quote(text):
@@ -77,14 +82,14 @@ def main(argv=None):
     parser.add_argument("--as-of", type=date.fromisoformat, required=True, help="Date of the CSV")
     args = parser.parse_args(argv)
     try:
-        symbols = session_symbols(args.base, args.changes, args.session)
+        symbols, universe = session_symbols(args.base, args.changes, args.session)
         sql = reference_sql(symbols, read_companies(args.companies, symbols), args.as_of)
         with args.output.open("x", encoding="utf-8") as file:
             file.write(sql)
     except (OSError, ValueError, csv.Error) as error:
         print(error, file=sys.stderr)
         return 1
-    print(f"Wrote {len(symbols)} rows.")
+    print(f"Wrote {len(symbols)} rows for universe_sha256 {universe}.")
     return 0
 
 

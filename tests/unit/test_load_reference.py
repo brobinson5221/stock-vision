@@ -102,3 +102,14 @@ def test_never_overwrites_an_existing_file(run, tmp_path):
     options += ["--session", "2026-12-14", "--as-of", "2026-12-10"]
     assert load_reference.main(args + options) == 1
     assert (tmp_path / "reference.sql").read_text(encoding="utf-8") == "keep"
+
+
+def test_refuses_a_row_with_an_unquoted_comma(run):
+    status, sql = run("2026-12-14", csv_text=CSV.replace("CCC,Cee,", "CCC,Cee, Inc.,"))
+    assert (status, sql) == (1, None)
+
+
+def test_prints_the_universe_checksum(run, capsys):
+    run("2026-12-14")
+    expected = load_reference.session.SP500_SHA256
+    assert capsys.readouterr().out.endswith(f"Wrote 3 rows for universe_sha256 {expected}.\n")
