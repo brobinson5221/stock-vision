@@ -113,10 +113,10 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
     header: "Group",
     render: ({ symbol }) => (
       <GroupInput symbol={symbol} group={groups[symbol] ?? ""}
-        onSave={(name, byEnter) => {
-          // Enter on a row that leaves the shown group would drop focus to the page.
+        onSave={(name, focusInRow) => {
+          // A row that leaves the shown group would take focus with it. Waits for Tab to land first.
           const key = name.trim() ? `g:${name.trim()}` : "none";
-          if (byEnter && group !== "" && key !== group) viewButton.current?.focus();
+          if (focusInRow && group !== "" && key !== group) setTimeout(() => viewButton.current?.focus());
           // Another tab may have removed the stock while this row was still on screen.
           const storage = browserStorage();
           if (storage && !saveFailed && !readWatchlist(storage).includes(symbol)) return;

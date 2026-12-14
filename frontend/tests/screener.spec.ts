@@ -368,6 +368,15 @@ test("groups watched stocks, filters by group from page two, and keeps them afte
   await page.getByRole("combobox", { name: "Group for DEMOA" }).fill("Core");
   await page.getByRole("combobox", { name: "Group for DEMOA" }).press("Enter");
 
+  // So does Tab, which would otherwise land on the leaving row's own button.
+  await page.getByRole("combobox", { name: "Group", exact: true }).selectOption("g:Core");
+  await page.getByRole("combobox", { name: "Group for DEMOA" }).fill("Later");
+  await page.getByRole("combobox", { name: "Group for DEMOA" }).press("Tab");
+  await expect(page.getByRole("button", { name: "My watchlist (51)" })).toBeFocused();
+  await page.getByRole("combobox", { name: "Group", exact: true }).selectOption("g:Later");
+  await page.getByRole("combobox", { name: "Group for DEMOA" }).fill("Core");
+  await page.getByRole("combobox", { name: "Group for DEMOA" }).press("Enter");
+
   // Removing the group's only stock falls back to all of them.
   await page.getByRole("combobox", { name: "Group", exact: true }).selectOption("g:Core");
   await page.getByRole("button", { name: "Remove DEMOA from watchlist" }).click();
