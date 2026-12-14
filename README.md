@@ -235,6 +235,7 @@ which checks for Linux so every machine reports the same errors:
 
 ```sh
 uv run --locked ty check
+uv run --locked zizmor --offline .github
 ```
 
 Test coverage of `src/` and `scripts/` is advisory and never blocks a change:
@@ -501,7 +502,9 @@ The [CodeQL workflow](.github/workflows/codeql.yml) scans Python and
 TypeScript on pushes and PRs to `main` and every Monday. Results show under
 Security > Code scanning and are advisory; nothing requires them to merge.
 Both are free only while the repository is public. GitHub dependency review is
-not used because it is not free on the Free plan. Turn on Dependabot alerts
+not used because it is not free on the Free plan. [zizmor](https://docs.zizmor.sh/) checks the
+workflows for security mistakes in the Checks job, and Dependabot waits seven days after a release before it
+proposes a version update. Turn on Dependabot alerts
 and security updates, and set code scanning to Advanced (not Default setup),
 under Settings > Code security; the files alone do not enable them.
 

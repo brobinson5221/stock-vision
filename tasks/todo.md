@@ -898,7 +898,7 @@ before building its UI. Parked: 3, 4, 38. Denied: 40.
   history was clean, so no advisory phase was needed).
 - [x] 33 Supabase agent skills (MIT), copied into `.agents/skills/`.
 - [x] 34 Codex plugin for Claude Code (Apache-2.0), declared in the project settings.
-- [ ] 35 zizmor workflow linter.
+- [x] 35 zizmor workflow linter, a step in the Checks job.
 
 ### Screens that need no real data
 
