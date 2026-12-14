@@ -46,7 +46,8 @@ def completed_bar(rows, cutoff):
                 # The day's quality check counts a newer zero or unusable close that was skipped.
                 return bar | {"bad_close": True} if bad_close else bar
             bad_close = True
-    return None
+    # With no usable bar at all, keep only the flag; main() turns it into a missing bar.
+    return {"bad_close": True} if bad_close else None
 
 
 async def fetch(client, symbol, cutoff):
@@ -142,7 +143,10 @@ def main():
             parser.error("The cutoff must be a completed minute with a UTC offset.")
         cutoff = cutoff.astimezone(UTC)
         bars = asyncio.run(collect(secret, symbols, cutoff))
-        print(json.dumps({"cutoff": cutoff.isoformat(), "bars": bars}, allow_nan=False))
+        bad = [symbol for symbol, bar in bars.items() if bar and bar.pop("bad_close", False)]
+        bars = {symbol: bar or None for symbol, bar in bars.items()}
+        report = {"cutoff": cutoff.isoformat(), "bars": bars} | ({"bad_close": bad} if bad else {})
+        print(json.dumps(report, allow_nan=False))
     except APIError as error:
         message = (
             f"Public returned HTTP {error.status_code}."

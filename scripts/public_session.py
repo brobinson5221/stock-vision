@@ -270,6 +270,7 @@ def sweep(manifest_path, started, deadline, opened, expected_symbols):
         if report["status"] == "passed":
             # Kept in memory for the private publisher; never written to the log.
             report["_bars"] = payload["bars"]
+            report["_bad_close"] = payload.get("bad_close", [])
         return report
     if result.stderr.strip() == "Public returned HTTP 429.":
         return {"status": "throttled"}
@@ -277,14 +278,13 @@ def sweep(manifest_path, started, deadline, opened, expected_symbols):
 
 
 def check_prices(bars, last_close, flagged):
-    """Note this sweep's unusable closes and jumps; last_close also records every ticker asked."""
+    """Note this sweep's large jumps; last_close also records every ticker asked."""
     for symbol, bar in bars.items():
         previous = last_close.setdefault(symbol, None)
         if bar is None:
             continue
-        if bar.get("bad_close"):
-            flagged["bad_price"].add(symbol)
-        if previous and abs(bar["close"] / previous - 1) > PRICE_JUMP_LIMIT:
+        # Rounded so that an exact 10% move is not pushed over the limit by float error.
+        if previous and round(abs(bar["close"] / previous - 1), 9) > PRICE_JUMP_LIMIT:
             flagged["price_jump"].add(symbol)
         last_close[symbol] = bar["close"]
 
@@ -345,6 +345,7 @@ def run_session(  # noqa: PLR0913 -- Inject time for offline scheduling tests.
             )
             sustained_throttling = consecutive_throttles >= THROTTLE_LIMIT
         bars = report.pop("_bars", None)
+        bad_closes = report.pop("_bad_close", [])
         counts[report["status"]] += 1
         emit(report)
         if ping is not None and report["status"] == "passed":
@@ -354,6 +355,7 @@ def run_session(  # noqa: PLR0913 -- Inject time for offline scheduling tests.
         if bars is not None and report["status"] == "passed":
             checked += 1
             check_prices(bars, last_close, flagged)
+            flagged["bad_price"].update(bad_closes)
         scheduled += INTERVAL
     if checked:
         emit(quality_report(checked, last_close, flagged))
@@ -644,6 +646,7 @@ def run_pilot(path, manifest, opened, closed, *, single_sweep, publisher=None): 
             return 1
         report = sweep(path, started, deadline, opened, expected_symbols)
         report.pop("_bars", None)
+        report.pop("_bad_close", None)
         finished = now()
         if finished > deadline and report["status"] == "passed":
             report["status"] = "timeout"

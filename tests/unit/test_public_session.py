@@ -976,6 +976,7 @@ def test_concurrent_records_stay_one_json_object_per_line(capsys):
     ("closes", "counts"),
     [
         ([10.0, 10.5, 11.0], {"never_priced": 0, "bad_price": 0, "price_jump": 0}),
+        ([10.0, 11.0, 9.9], {"never_priced": 0, "bad_price": 0, "price_jump": 0}),
         ([10.0, None, 12.0], {"never_priced": 0, "bad_price": 0, "price_jump": 1}),
         ([10.0, 8.0, 8.0], {"never_priced": 0, "bad_price": 0, "price_jump": 1}),
         ([None, None, None], {"never_priced": 1, "bad_price": 0, "price_jump": 0}),
@@ -993,10 +994,14 @@ def test_session_reports_the_days_data_quality_as_counts_only(closes, counts):
 
     def collect(started, _deadline):
         close = next(pending)
-        fields = {"close": 10.0, "bad_close": True} if close == "bad" else {"close": close}
-        bar = None if close is None else {"bar_start": started.isoformat(), **fields}
+        value = 10.0 if close == "bad" else close
+        bar = None if value is None else {"bar_start": started.isoformat(), "close": value}
         advance(160)
-        return {"status": "passed", "_bars": {"SYNTH": bar, "OTHER": {"close": 5.0}}}
+        return {
+            "status": "passed",
+            "_bars": {"SYNTH": bar, "OTHER": {"close": 5.0}},
+            "_bad_close": ["SYNTH"] if close == "bad" else [],
+        }
 
     module["run_session"](
         OPEN,
