@@ -56,7 +56,7 @@ the first real snapshot and the owner-only view (the Task 10 follow-up). Groups
 | 30 | Review guidelines in `AGENTS.md` | A short checklist of past mistakes for Codex to look for, and a trim of the long file. **Done; current Codex docs name the section `## Code Review Rules`.** | Free |
 | 31 | `ty` and coverage in CI | A Python type checker and coverage report. Advisory first. **Done; `ty` now blocks CI, and blocking on coverage is a later decision.** | Free |
 | 32 | Gitleaks | Blocks accidentally committed passwords, ids, and ticker lists (pre-commit and CI). | Free (MIT, verified Dec 13; done) |
-| 33 | Supabase agent skills | Instructions for safer Supabase code. | Free; **license not verified, check before adding** |
+| 33 | Supabase agent skills | Instructions for safer Supabase code. | Free (MIT, verified Dec 14; done) |
 | 34 | Codex plugin for Claude Code | Lets Claude ask Codex for a review before pushing. Do it late. | Uses ChatGPT usage; **license not verified, check before adding** |
 | 35 | zizmor | Finds security mistakes in workflow files. | Free (MIT) |
 
