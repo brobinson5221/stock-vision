@@ -8,7 +8,7 @@ Start with the [sample launch steps](../../README.md#run-the-sample-api) and
 is `src/stock_vision/main.py`, and `frontend/src/App.tsx` composes the page.
 Use the [hosted preview checks](../../README.md#review-a-hosted-preview) after
 changing the Vercel proxy or deployed sample API. Vercel builds only from
-`main`, so make that preview by hand with `vercel deploy`.
+`main`, so make that preview by hand as the preview checks describe.
 For a production change, record the live revision, smoke result, and rollback
 target in the [deployment history](../../tasks/deployment-history.md).
 That includes a migration applied to the hosted Supabase project; name the

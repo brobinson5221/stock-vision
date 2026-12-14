@@ -158,8 +158,9 @@ The [Hostless demo](https://stock-vision.hostless.app/) serves the frontend and
 FastAPI from the root Docker image. Vercel builds the `frontend` directory with
 the Vite preset, Node.js 24, `npm ci`, and `npm run build`, then serves `dist`.
 Vercel forwards `/api/*` to Hostless using `frontend/vercel.json`. Both Vercel
-projects build only from `main`, so a branch push makes no preview; run
-`vercel deploy` from a checkout when you need one.
+projects build only from `main`, so a branch push makes no preview. When you
+need one, run `vercel deploy --project stock-vision` from the repository root;
+the flag keeps a checkout linked to the private project from deploying that one.
 
 Open the manual Vercel preview for the PR commit you want to review. Confirm the stock
 table loads, try a search or a sector filter, and check `/api/health` for
