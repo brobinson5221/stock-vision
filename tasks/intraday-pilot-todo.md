@@ -299,9 +299,9 @@ Hostless and Vercel paths on the sample dataset.
   private-window checks passed on December 11 (see the
   [deployment history](deployment-history.md)).
   Done on December 11: the writer hardening migration (PR 89) was applied and
-  runbook step 5 is on (see the deployment history). Pending: the first
-  published `@sp500` snapshot on Monday's first passing sweep, then the Chromium
-  check below on real data.
+  runbook step 5 is on (see the deployment history). The first
+  `@sp500` snapshot was published on December 14 (see the deployment history).
+  Pending: the Chromium check below on real data.
 - [x] Record the verified base migration in the hosted migration history and
   preserve both probe entries. See the
   [deployment history](deployment-history.md).
@@ -330,7 +330,7 @@ Hostless and Vercel paths on the sample dataset.
   Bump the pinned CI PostgreSQL digest by hand when 17-alpine gets a fix.
 - [ ] Verify price timestamps, unavailable rows, and stale states in Chromium.
   PR B's Playwright suite checks these against a mocked Supabase project;
-  the hosted check on real data waits for the first published snapshot.
+  the hosted check on real data needs the owner present to sign in.
   Run pytest, frontend lint/build, Chromium, and runtime smoke checks. Compare
   a sample of completed bars with an independent feed and record gaps.
 
