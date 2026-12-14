@@ -959,6 +959,14 @@ Code scanning alert #2; see the [plan](plans/writer-password/plan.md).
 
 - [x] `writer_password.py` never prints the password.
 
+## Task: Load company names and sectors
+
+**Claimed by:** Claude on claude/feat/reference-load
+
+See the [plan](plans/reference-load/plan.md).
+
+- [ ] One command turns the saved list into the reference insert, checked against the session's pinned list.
+
 ## Failure-driven work during every task
 
 - [ ] For observed failures, retain the logs and reproduce the cause.
