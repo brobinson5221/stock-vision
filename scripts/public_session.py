@@ -25,6 +25,8 @@ UNIVERSE_SIZE = 500
 MIN_FRESH_PERCENT = 95
 MIN_PASS_PERCENT = 95
 THROTTLE_LIMIT = 2
+# A larger move between two passing sweeps is rare for an S&P 500 stock, so it is worth a look.
+PRICE_JUMP_LIMIT = 0.10
 # A storage call gets the publisher's 10-second budget plus slack, then sweeps go on.
 STORAGE_WAIT_SECONDS = 15
 
@@ -274,6 +276,33 @@ def sweep(manifest_path, started, deadline, opened, expected_symbols):
     return {"status": "collector_error"}
 
 
+def check_prices(bars, last_close, flagged):
+    """Note this sweep's unusable closes and jumps; last_close also records every ticker asked."""
+    for symbol, bar in bars.items():
+        previous = last_close.setdefault(symbol, None)
+        if bar is None:
+            continue
+        if bar.get("bad_close"):
+            flagged["bad_price"].add(symbol)
+        if previous and abs(bar["close"] / previous - 1) > PRICE_JUMP_LIMIT:
+            flagged["price_jump"].add(symbol)
+        last_close[symbol] = bar["close"]
+
+
+def quality_report(sweeps, last_close, flagged):
+    """Summarize the day as counts only, so logs never carry tickers or prices."""
+    counts = {
+        "never_priced": sum(close is None for close in last_close.values()),
+        "bad_price": len(flagged["bad_price"]),
+        "price_jump": len(flagged["price_jump"]),
+    }
+    return {
+        "data_quality": "flagged" if any(counts.values()) else "ok",
+        "sweeps_checked": sweeps,
+        **counts,
+    }
+
+
 def run_session(  # noqa: PLR0913 -- Inject time for offline scheduling tests.
     opened,
     closed,
@@ -289,6 +318,9 @@ def run_session(  # noqa: PLR0913 -- Inject time for offline scheduling tests.
     counts = Counter()
     consecutive_throttles = 0
     sustained_throttling = False
+    checked = 0
+    last_close = {}
+    flagged = {"bad_price": set(), "price_jump": set()}
     while scheduled < closed:
         while (delay := (scheduled - clock()).total_seconds()) > 0:
             wait(min(delay, 60))
@@ -319,7 +351,12 @@ def run_session(  # noqa: PLR0913 -- Inject time for offline scheduling tests.
             ping()
         if after is not None and bars is not None and report["status"] == "passed":
             after(report, bars)
+        if bars is not None and report["status"] == "passed":
+            checked += 1
+            check_prices(bars, last_close, flagged)
         scheduled += INTERVAL
+    if checked:
+        emit(quality_report(checked, last_close, flagged))
     total = counts.total()
     passed = counts["passed"] * 100 >= MIN_PASS_PERCENT * total and not sustained_throttling
     emit(

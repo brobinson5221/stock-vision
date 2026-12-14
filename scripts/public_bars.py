@@ -26,6 +26,7 @@ from public_api_sdk import (
 
 
 def completed_bar(rows, cutoff):
+    bad_close = False
     for row in reversed(rows):
         try:
             stamp = datetime.fromisoformat(row.timestamp)
@@ -39,10 +40,12 @@ def completed_bar(rows, cutoff):
             stamp.date() == cutoff.date()
             and stamp < cutoff
             and stamp.second == stamp.microsecond == 0
-            and isfinite(close)
-            and close > 0
         ):
-            return {"bar_start": stamp.isoformat(), "close": close}
+            if isfinite(close) and close > 0:
+                bar = {"bar_start": stamp.isoformat(), "close": close}
+                # The day's quality check counts a newer zero or unusable close that was skipped.
+                return bar | {"bad_close": True} if bad_close else bar
+            bad_close = True
     return None
 
 

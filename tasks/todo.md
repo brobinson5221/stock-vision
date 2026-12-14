@@ -873,8 +873,10 @@ before building its UI. Parked: 3, 4, 38. Denied: 40.
   Live on the hosted private page since December 14; see the
   [deployment history](deployment-history.md).
 - [ ] 21 Weekly uptime report from stored sweep counts.
-- [ ] 23 Daily data-quality check (missing tickers, zero prices, odd jumps).
-  **Claimed by:** Claude Code on `claude/feat/daily-data-quality`
+- [x] 23 Daily data-quality check (missing tickers, zero prices, odd jumps). The
+  collector logs one
+  [record of counts](provider-experiments.md#read-the-daily-data-quality-record)
+  per full session. It reaches the hosted worker on its next redeploy.
 - [ ] 24 Note and drafted pin PR when the S&P 500 list changes.
 - [x] 22 Replay mode: `npm --prefix frontend run replay` plays a synthetic day at
   20x on the private screener ([plan](plans/replay/plan.md)).
