@@ -878,7 +878,8 @@ before building its UI. Parked: 3, 4, 38. Denied: 40.
 - [x] 23 Daily data-quality check (missing tickers, zero prices, odd jumps). The
   collector logs one
   [record of counts](provider-experiments.md#read-the-daily-data-quality-record)
-  per full session. It reached the hosted worker on December 14.
+  per full session. It reached the hosted worker on December 14, and logged its
+  first record that day (see the [deployment history](deployment-history.md)).
 - [ ] 24 Note and drafted pin PR when the S&P 500 list changes.
 - [x] 22 Replay mode: `npm --prefix frontend run replay` plays a synthetic day at
   20x on the private screener ([plan](plans/replay/plan.md)).
