@@ -908,7 +908,7 @@ before building its UI. Parked: 3, 4, 38. Denied: 40.
 - [ ] 6 Compare two tickers side by side.
 - [ ] 8 Pin and reorder columns, remembered per screen.
 - [ ] 9 Saved filters.
-- [ ] 10 Export the current view to CSV.
+- [x] 10 Export the current view to CSV.
 - [ ] 17 Watchlist notes.
 - [x] 18 Watchlist groups, one per watched stock, saved in the browser
   ([plan](plans/screener-extras/plan.md)).
@@ -965,6 +965,11 @@ Code scanning alert #2; see the [plan](plans/writer-password/plan.md).
 See the [plan](plans/reference-load/plan.md).
 
 - [x] One command turns the saved list into the reference insert, checked against the session's pinned list.
+
+## Task: PR 156 review follow-ups
+
+- [ ] "Export CSV" stays enabled on an emptied later page ("No stocks on this
+  page"), where it saves the whole view.
 
 ## Task: PR 151 review follow-ups
 

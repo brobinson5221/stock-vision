@@ -75,3 +75,7 @@ The owner approved a longer improvements list on December 13; see the
 own task, and keep real prices off the public demo. Only the PR that builds
 price alerts (item 27) may relax the browser-only watchlist rule, with the
 owner's sign-off on that PR.
+
+CSV export (`features/screener/csv.ts`, which also holds the table's columns) covers
+the whole current view, not only the page on screen. Keep the leading apostrophe on text
+that starts like a spreadsheet formula.
