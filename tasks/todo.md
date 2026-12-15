@@ -878,7 +878,8 @@ before building its UI. Parked: 3, 4, 38. Denied: 40.
 - [x] 23 Daily data-quality check (missing tickers, zero prices, odd jumps). The
   collector logs one
   [record of counts](provider-experiments.md#read-the-daily-data-quality-record)
-  per full session. It reached the hosted worker on December 14.
+  per full session. It reached the hosted worker on December 14, and logged its
+  first record that day (see the [deployment history](deployment-history.md)).
 - [ ] 24 Note and drafted pin PR when the S&P 500 list changes.
 - [x] 22 Replay mode: `npm --prefix frontend run replay` plays a synthetic day at
   20x on the private screener ([plan](plans/replay/plan.md)).
@@ -908,9 +909,10 @@ before building its UI. Parked: 3, 4, 38. Denied: 40.
 - [ ] 6 Compare two tickers side by side.
 - [ ] 8 Pin and reorder columns, remembered per screen.
 - [ ] 9 Saved filters.
-- [ ] 10 Export the current view to CSV.
+- [x] 10 Export the current view to CSV.
 - [ ] 17 Watchlist notes.
-- [ ] 18 Watchlist groups.
+- [x] 18 Watchlist groups, one per watched stock, saved in the browser
+  ([plan](plans/screener-extras/plan.md)).
 
 ### Screens and signals that need the first real snapshot
 
@@ -959,6 +961,34 @@ Code scanning alert #2; see the [plan](plans/writer-password/plan.md).
 
 - [x] `writer_password.py` never prints the password.
 
+## Task: Load company names and sectors
+
+See the [plan](plans/reference-load/plan.md).
+
+- [x] One command turns the saved list into the reference insert, checked against the session's pinned list.
+
+## Task: PR 156 review follow-ups
+
+- [ ] "Export CSV" stays enabled on an emptied later page ("No stocks on this
+  page"), where it saves the whole view.
+
+## Task: PR 151 review follow-ups
+
+- [ ] A group named `All groups` or `No group` looks the same as the built-in
+  choice in the "Group" list.
+- [ ] Two tabs saving group names at the same instant can lose one: `useStored`
+  reads then writes without a cross-tab lock.
+- [ ] Replay tabs don't sync watchlist groups either: `useStored` listens for the
+  real storage key, not the `replay:` one. Only made-up tickers are affected.
+- [ ] Moving the only stock on a later page to another group leaves that page
+  empty, with the usual "Use Previous to return" message, until Previous is pressed.
+
+## Task: Lint Markdown with markdownlint
+
+See the [plan](plans/markdownlint/plan.md).
+
+- [x] Pre-commit and CI run a pinned markdownlint-cli2, and `main` passes it.
+
 ## Failure-driven work during every task
 
 - [ ] For observed failures, retain the logs and reproduce the cause.
@@ -975,4 +1005,12 @@ from Finnhub's free plan; see the [plan](plans/fundamentals/plan.md).
 
 - [x] Storage, daily fetch script and page columns, with tests and runbook.
 - [ ] Owner: save the Finnhub key and writer connection string, and schedule the fetch.
-- [ ] Apply the migration (owner approval) before merging.
+- [x] Apply the migration (owner approval) before merging.
+
+## Task: PR 154 review follow-ups
+
+- [ ] Add a Gitleaks rule that blocks a committed reference SQL file, with a test case.
+- [ ] Keep a rerun of an older SQL file from overwriting newer reference rows.
+- [ ] Say in the runbook to copy the SQL as UTF-8, so accented names are not garbled.
+- [ ] Test a non-ASCII name, a space-separated class ticker, and the generated SQL
+  against the disposable Postgres in `tests/integration/test_private_prices_sql.py`.

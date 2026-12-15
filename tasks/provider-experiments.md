@@ -153,7 +153,8 @@ On the next session, confirm the opening record's `universe_sha256` matches
 the expected list and the summary passes. To roll back, restore
 `--recurring --stay-alive @pilot`; its setting stays in place. For each later
 S&P DJI change, merge a PR that adds the pin, update the private setting, and
-redeploy before the effective session.
+redeploy before the effective session, and
+[load the new names and sectors](#load-company-names-and-sectors).
 
 ## Publish S&P 500 sweeps to private storage
 
@@ -188,8 +189,9 @@ Set up, in this order, without real prices until step 4 passes:
    (expect `5` and the two timeouts).
 2. Create the owner's user in Authentication, turn off sign-ups, and add the
    user id: `insert into private_prices.owner values ('<user id>');`.
-   Load names and sectors into `private_prices.reference` from the dated
-   private list. Keep the list and user id out of Git.
+   Load names and sectors with
+   [Load company names and sectors](#load-company-names-and-sectors). Keep the
+   user id out of Git.
 3. Give the writer a password. First generate 32 or more letters, digits, `-`
    or `_` in your password manager and save it there. Then run
    `uv run --locked python scripts/writer_password.py` on your own computer and
@@ -348,6 +350,47 @@ warns when the values are more than four days old; if so, check the task's last 
 the folder's checked-out branch still has the script. To stop, run
 `Unregister-ScheduledTask StockVisionFundamentals` and, if the account ends,
 `delete from private_prices.fundamentals;` in the SQL editor.
+
+## Load company names and sectors
+
+The private page shows bare symbols until `private_prices.reference` has a row
+for each one. Run this at storage setup, and before the first session of each
+S&P 500 list change, from an updated `main`:
+
+```powershell
+uv run --locked python scripts/load_reference.py "C:/private/constituents.csv" "C:/private/SP500-2026-12-07.txt" "C:/private/reference-2026-12-21.sql" --changes "C:/private/sp500-changes.json" --session 2026-12-21 --as-of 2026-12-18
+```
+
+The CSV needs `Symbol`, `Security`, and `GICS Sector` columns, as in the
+[DataHub constituents file](https://datahub.io/core/s-and-p-500-companies).
+That file lists current members only, so before a change's session, add a row to
+your copy for each announced addition the file does not list yet, with its name
+and GICS sector from the S&P DJI notice. A second row for a symbol stops the
+script.
+The list file is the base behind `STOCK_VISION_SP500_SYMBOLS`, and the changes
+file holds the value of `STOCK_VISION_SP500_CHANGES`, or `[]` before any
+change. `--session` is the session the names are for, and `--as-of` is the
+CSV's date. The script stops unless that session's list matches the
+collector's pin and every symbol has a name and a sector. Keep all four files
+out of Git.
+
+With the owner's approval, run the file in the Supabase SQL editor. It adds and
+updates rows, so running it twice is safe. Then count the `--session` date's
+latest snapshot against the table, using the `universe_sha256` the script printed:
+
+```sql
+select count(*) as checked,
+  count(*) filter (where r->>'symbol' not in (select symbol from private_prices.reference)) as missing
+from private_prices.snapshot s, jsonb_array_elements(s.rows) r
+where s.cutoff = (
+  select max(cutoff) from private_prices.snapshot
+  where session_date = date '2026-12-21' and universe_sha256 = '<printed universe_sha256>'
+);
+```
+
+`checked` must equal the row count the script printed and `missing` must be `0`.
+A `checked` of `0` means that date has no snapshot of that list yet, so the check
+is still pending.
 
 ## Deploy the private screener page
 

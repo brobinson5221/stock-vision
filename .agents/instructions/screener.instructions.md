@@ -38,7 +38,9 @@ and P/E come from the optional `private_fundamentals` view: a missing or invalid
 view hides those values, never the prices. The
 watchlist lives only in the browser's `localStorage` and is shared by both builds
 (`features/screener/useWatchlist.tsx`, `watchlist.ts`); the public page gets it
-through `PublicScreener.tsx`. Keep it out of Supabase and the API, and keep the
+through `PublicScreener.tsx`. Keep it out of Supabase and the API, as with its
+groups and other browser settings (`useStored.ts`), keep
+focus on a control when an edit removes its row, and keep the
 page reset (`resetKey`) when the view switches. Client-only features may be
 shared; real prices, Supabase, auth, and `features/private/` styles stay out of
 the public build, and `check:public-bundle` lists the private-only text it must
@@ -75,3 +77,7 @@ The owner approved a longer improvements list on December 13; see the
 own task, and keep real prices off the public demo. Only the PR that builds
 price alerts (item 27) may relax the browser-only watchlist rule, with the
 owner's sign-off on that PR.
+
+CSV export (`features/screener/csv.ts`, which also holds the table's columns) covers
+the whole current view, not only the page on screen. Keep the leading apostrophe on text
+that starts like a spreadsheet formula.

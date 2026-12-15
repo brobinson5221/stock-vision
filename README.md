@@ -108,14 +108,23 @@ Set `STOCK_VISION_REPORT_RESEND_KEY` and `STOCK_VISION_REPORT_EMAIL` privately t
 close with how many sweeps were stored each day, counts only ([plan](tasks/plans/weekly-report/plan.md)). The email
 address must be your Resend account's own, and the `sweep_counts` migration must be applied first (the hosted
 project has it since December 14). A sweep reaches private
-storage about four to five minutes after its bar closes; the first real one did on December 14. Changing a
+storage about four to five minutes after its bar closes; the first real one did on December 14, when 76 of 77 sweeps were stored
+and the private page's stale label was checked. Changing a
 Hostless setting redeploys the collector, so do it before 9:20 AM or after 4 PM ET on a trading day.
+`scripts/load_reference.py` writes the SQL that gives the private page its company names and sectors; run it
+at setup and before each S&P 500 change ([runbook](tasks/provider-experiments.md#load-company-names-and-sectors)).
 Set `STOCK_VISION_HEARTBEAT_URL` to a private Healthchecks.io ping URL and the collector pings it after each passing sweep; see the
 [heartbeat alert runbook](tasks/provider-experiments.md#set-up-the-collector-heartbeat-alert).
 The public demo never reads it; the separate
 [private screener page](tasks/provider-experiments.md#deploy-the-private-screener-page)
 does, after the owner signs in with a password and a TOTP code. The page keeps a
-watchlist of up to 200 tickers in the browser only; use Watch on a row, then "My watchlist" (switching views returns to page one).
+watchlist of up to 200 tickers in the browser only; use Watch on a row, then "My watchlist" (switching views returns to page one). In that view, type a group name on a row and
+use "Group" to show one group; group names stay in the browser too, and removing a stock drops its group.
+Pressing Enter, Tab, or Shift+Tab on a row that leaves the shown group moves focus back to "My watchlist",
+as does tabbing from that edit to anything else in the table.
+"Export CSV" saves every row of the current view with its filters and sort (up to 2,000), with raw
+numbers, each row's bar time when there is one, and group names in "My watchlist". The private page's file holds real prices, so keep
+it on your own machine. A known gap is listed in the [task checklist](tasks/todo.md#task-pr-156-review-follow-ups).
 The public demo has the same watchlist over its fictional sample, also in the browser only; its build never includes
 Supabase, sign-in, or private-only text (`check:public-bundle` enforces this).
 The public demo also has "Today's movers" and "Since last close" mockups; the owner approved the look on December 12. Their
@@ -249,6 +258,17 @@ uv run --locked pytest tests --cov
 ```
 
 Both are set up in `pyproject.toml`.
+
+Markdown is linted by
+[markdownlint-cli2](https://github.com/DavidAnson/markdownlint-cli2) (free, MIT)
+as a pre-commit hook and in the Checks job. Its first run downloads the pinned
+version, and it never edits files.
+[.markdownlint-cli2.jsonc](.markdownlint-cli2.jsonc) lists the disabled rules
+and the skipped copied skills. To check every file:
+
+```sh
+uv run --locked pre-commit run markdownlint-cli2 --all-files
+```
 
 ### Secret scan
 

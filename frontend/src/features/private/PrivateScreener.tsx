@@ -34,7 +34,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
 
   const latestReload = useRef(0);
 
-  const { watchlist, view, toolbar, rowAction } = useWatchlist(data?.rows.map((row) => row.symbol) ?? []);
+  const { grouped, view, toolbar, rowActions, resetKey } = useWatchlist(data?.rows.map((row) => row.symbol) ?? []);
 
   const reload = useCallback(() => {
     // Only the newest reload may update the page, so a slow older response can't
@@ -81,7 +81,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
 
   const fetchPage = useCallback<FetchPage>(async (_signal, query) => {
     const all = data?.rows ?? [];
-    const rows = view === "watchlist" ? all.filter((row) => new Set(watchlist).has(row.symbol)) : all;
+    const rows = view === "watchlist" ? all.filter((row) => new Set(grouped).has(row.symbol)) : all;
     const page = browseRows(rows, query);
     return {
       ...page,
@@ -93,7 +93,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       stale: null,
       currency: "USD",
     };
-  }, [data, watchlist, view]);
+  }, [data, grouped, view]);
 
   const unavailable = failedAt !== undefined && (
     <p role="alert">
@@ -148,5 +148,5 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
     </div>
   );
 
-  return <Screener fetchPage={fetchPage} sourceNote={sourceNote} onReload={reload} toolbar={toolbar} rowAction={rowAction} resetKey={view} />;
+  return <Screener fetchPage={fetchPage} sourceNote={sourceNote} onReload={reload} toolbar={toolbar} rowActions={rowActions} resetKey={resetKey} />;
 }

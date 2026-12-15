@@ -1,6 +1,13 @@
 default_install_hook_types: [pre-commit, commit-msg]
 
 repos:
+  # Settings and ignored paths are in .markdownlint-cli2.jsonc. Bump the SHA by hand.
+  - repo: https://github.com/DavidAnson/markdownlint-cli2
+    rev: d4df4cec471ce155946474590d7b95920f623ccb # v0.24.2
+    hooks:
+      - id: markdownlint-cli2
+        stages: [pre-commit]
+
   - repo: local
     hooks:
       - id: private-files

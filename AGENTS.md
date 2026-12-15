@@ -31,6 +31,10 @@ formatting, and commit style to CI.
 - Flag a style change in `styles.css` that drops text below WCAG AA contrast or
   shows a gain or loss by colour alone. The header text must be true of both builds. The page is dark on purpose: give a new
   background an explicit dark colour, including in `private.css`.
+- Flag a saved browser setting written from a tab's own copy instead of through `useStored`,
+  or one kept for a ticker another tab has removed, and an edit that drops keyboard focus with its row or table, whether Enter, Tab, or Shift+Tab saved it.
+- Flag a CSV export that drops the view's filters, sort, or a text column it shows, or writes text a
+  spreadsheet would run. Known gaps are in the task checklist, not new findings.
 - Flag a view switch that keeps the page offset, a sort or hidden range filter
   the new view cannot show, or old rows under new headings.
 - Flag a browsing change made in only one of `stocks/service.py` and
@@ -196,7 +200,13 @@ Changing a Hostless setting redeploys the collector worker, and a restart during
 market hours loses the rest of that day, so ask for it before 9:20 AM or after
 4 PM ET. Record a migration applied in the SQL editor in the hosted ledger too,
 with the owner's approval. Private storage has held real prices since December
-14, so a hosted check reports only counts and times.
+14, so a hosted check reports only counts and times. Its first full session ran
+sweeps close to the 300-second limit (see the deployment history). To check the
+hosted stale label outside market hours, move only the browser's `Date.now`.
+
+An S&P 500 list change also needs its company names and sectors in private
+storage; see
+[Load company names and sectors](tasks/provider-experiments.md#load-company-names-and-sectors).
 
 A weekly audit (Mondays, 8:35 AM ET) compares `tasks/` and the deployment history
 with merged PRs and open branches, and opens a docs-only PR only when it finds
@@ -256,6 +266,15 @@ together when dependencies change.
 
 Keep the vendored Archify Python sources unchanged. Ruff excludes that package
 from project lint and formatting, including when pre-commit passes file paths.
+
+markdownlint-cli2 lints Markdown from pre-commit and the Checks job, for Claude
+Code and Codex alike. `.markdownlint-cli2.jsonc` holds the disabled rules and
+ignored paths: copied skills and `.claude/` are skipped, while the project's own
+skills are linted. A new project-owned skill goes in that exception list. Fix a
+finding rather than disabling its rule. The hook is pinned by commit SHA in
+`.pre-commit-config.yaml`; Dependabot does not bump it, so update it by hand to a
+release at least seven days old. Run it alone with
+`uv run --locked pre-commit run markdownlint-cli2 --all-files`.
 
 Follow the Ruff configuration in `pyproject.toml`. Before submitting changes:
 

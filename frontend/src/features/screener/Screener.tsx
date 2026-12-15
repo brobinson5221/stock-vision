@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { fetchStocks, StockRangeError, type StockPage, type StockQuery, type StockSort } from "./api";
 import type { ScreenerRow } from "./browse";
+import { fetchAllRows, toCsv } from "./csv";
 import RangeFilters from "./RangeFilters";
 import StockTable, { type RowAction } from "./StockTable";
 
@@ -19,7 +20,7 @@ type State =
 
 const snapshotTime = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
 
-export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload, toolbar, rowAction, resetKey, baselineLabel, defaultSort }: {
+export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload, toolbar, rowActions, resetKey, baselineLabel, defaultSort }: {
   /** Loads one page; the public screener calls /api/stocks. */
   fetchPage?: FetchPage;
   /** Replaces the default data source line. */
@@ -28,8 +29,8 @@ export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload
   onReload?: () => void;
   /** Controls shown above the filters, such as the private page's view switch. */
   toolbar?: ReactNode;
-  /** An extra column on every row. */
-  rowAction?: RowAction;
+  /** Extra last columns on every row. */
+  rowActions?: readonly RowAction[];
   /** Goes back to the first page when this changes, keeping the search, filters, and sort. */
   resetKey?: string;
   /** Turns the table into a change screen; see StockTable. */
@@ -43,6 +44,9 @@ export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload
   });
   const [state, setState] = useState<State>({ status: "loading" });
   const [metadata, setMetadata] = useState<Pick<ScreenerPage, "provenance" | "source_name" | "as_of" | "stale" | "sectors">>();
+  const [exporting, setExporting] = useState(false);
+  // About the export that was pressed, so it stays even if the view has moved on since.
+  const [exportNote, setExportNote] = useState("");
   const { offset, limit, q, sector } = query;
   const displayedPage = state.status === "ready" || state.status === "loading" ? state.page : undefined;
   const resultRange = displayedPage?.items.length
@@ -92,6 +96,26 @@ export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload
     return () => controller.abort();
   }, [attempt, fetchPage, query]);
 
+  // Keeps the view it started with: fetchPage, query, and columns are the ones at the press.
+  async function exportCsv() {
+    if (exporting) return;
+    setExporting(true);
+    setExportNote("");
+    try {
+      const { rows, total } = await fetchAllRows(fetchPage, new AbortController().signal, query);
+      const link = document.createElement("a");
+      // The mark at the start lets spreadsheets read non-English letters.
+      link.href = URL.createObjectURL(new Blob(["\uFEFF", toCsv(rows, baselineLabel, rowActions)], { type: "text/csv" }));
+      link.download = "stock-vision.csv";
+      link.click();
+      URL.revokeObjectURL(link.href);
+      if (rows.length < total) setExportNote(`Only the first ${rows.length} of ${total} rows were saved.`);
+    } catch {
+      setExportNote("Unable to export. Please try again.");
+    }
+    setExporting(false);
+  }
+
   return (
     <section aria-labelledby="stocks-heading">
       <h2 id="stocks-heading">Stocks</h2>
@@ -136,6 +160,13 @@ export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload
       }}>
         Reload stocks
       </button>
+      {" "}
+      {/* aria-disabled while working, so the pressed button keeps keyboard focus. */}
+      <button type="button" aria-disabled={exporting}
+        disabled={state.status !== "ready" || state.page.total === 0} onClick={exportCsv}>
+        Export CSV
+      </button>
+      {exportNote && <p role="alert">{exportNote}</p>}
       </div>
       {state.status === "loading" && <p role="status">Loading stocks…</p>}
       {state.status === "error" && (
@@ -150,7 +181,7 @@ export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload
           )}
         </>}
       {displayedPage && displayedPage.items.length > 0 && (
-        <StockTable stocks={displayedPage.items} sort={query} busy={state.status === "loading"} rowAction={rowAction}
+        <StockTable stocks={displayedPage.items} sort={query} busy={state.status === "loading"} rowActions={rowActions}
           baselineLabel={baselineLabel}
           onSort={(sortBy) => changeQuery({
             ...query,

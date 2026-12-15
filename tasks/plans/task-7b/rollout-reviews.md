@@ -1,6 +1,7 @@
 # Rollout plan reviews
 
 ## Round 1: Codex adversarial review of v1 (2026-12-10)
+
 Verdict: needs-attention. 4 high, 2 medium, 2 should-fix.
 1. The Dec notice expires before a January rollout. Fixed: a weekly Friday notice run, and an expired notice gives a degraded day.
 2. The converter's row count lets a short list pass and lower its own threshold. Fixed: the candidate must equal the saved list plus the notice's changes, and the count comes from the saved list.
@@ -11,6 +12,7 @@ Verdict: needs-attention. 4 high, 2 medium, 2 should-fix.
 Should-fix items, both done: an 8:50 a.m. re-check, and a restart-before-9:35 test.
 
 ## Round 2: Codex out of usage, so Claude self-reviewed v2 once (Ben's rule)
+
 All 6 round-1 findings were verified fixed.
 - Blocker: the hosted refresh never defined its expected source_date, so DataHub's update date (which lags) would cause fallback every day. Fixed: source_date is the dataset's update date, accepted within a window, with a test for an unchanged fresh export.
 - Should-fix 1: the notice role could write the list row. Fixed: the notice gets its own table and role.

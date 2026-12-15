@@ -61,7 +61,7 @@ All three are `security_invoker` views; RLS returns rows only to Ben's user at
   reference (missing reference: ticker as name, "Unclassified" sector).
 - Reload every 60 s while the tab is visible and on "Reload stocks". A failed
   reload keeps the last good data and shows "Private data is unavailable right
-  now (last error <time> ET)". No fallback to synthetic data.
+  now (last error `<time>` ET)". No fallback to synthetic data.
 - `Screener` takes a `fetchPage` prop (default: today's `/api/stocks`
   fetch). The private page passes a local browser that mirrors
   `stocks/service.py`: same filters, ranges (422 rules become
@@ -85,9 +85,9 @@ All three are `security_invoker` views; RLS returns rows only to Ben's user at
     (`start_window_missed`, `universe_invalid`, `collecting`, none).
   - now - cutoff > 10 min: "Latest snapshot is N minutes old".
 - Outside a session: expected = most recent completed session.
-  Final slot on that date: "Last intraday snapshot, <day, date> <time> ET".
-  Earlier cutoff that day: "Collection stopped early at <time> on <date>".
-  Older date: "Latest data is from <date>, not <expected date>".
+  Final slot on that date: "Last intraday snapshot, <day, date> `<time>` ET".
+  Earlier cutoff that day: "Collection stopped early at `<time>` on `<date>`".
+  Older date: "Latest data is from `<date>`, not `<expected date>`".
   Year missing from the calendar: "Market calendar unavailable", stale.
 - No snapshot: "No private snapshot has been published yet."
 - Per row: price with its bar end time (visible text in a tooltip plus

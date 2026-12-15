@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { seriousAccessibilityProblems } from "./axe";
 
@@ -332,4 +333,119 @@ test("mocks up the movers and last-close screens with sample comparison prices",
   await expect(page.getByRole("columnheader", { name: "P/E ratio" })).toBeVisible();
   await expect(minimumCap).toHaveValue("");
   await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
+test("groups watched stocks, filters by group from page two, and keeps them after reload", async ({ page }) => {
+  await page.goto("/");
+  const all = await (await page.request.get("/api/stocks?limit=100")).json();
+  await page.evaluate((symbols) => localStorage.setItem("stock-vision:watchlist:v1", JSON.stringify(symbols)),
+    all.items.map((stock: { symbol: string }) => stock.symbol));
+  await page.reload();
+  await page.getByRole("button", { name: "My watchlist (51)" }).click();
+
+  const first = page.getByRole("combobox", { name: "Group for DEMOA" });
+  await first.fill("Core");
+  await first.press("Enter");
+  await expect(first).toBeFocused();
+
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByRole("rowheader")).toHaveText("TEST45");
+  const filter = page.getByRole("combobox", { name: "Group", exact: true });
+  await filter.selectOption("g:Core");
+  await expect(page.getByRole("rowheader")).toHaveText("DEMOA");
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.reload();
+  await page.getByRole("button", { name: "My watchlist (51)" }).click();
+  await expect(page.getByRole("combobox", { name: "Group for DEMOA" })).toHaveValue("Core");
+  const [download] = await Promise.all([
+    page.waitForEvent("download"), page.getByRole("button", { name: "Export CSV" }).click(),
+  ]);
+  const saved = await readFile(await download.path(), "utf8");
+  expect(saved).toContain("P/E ratio,Group\r\n");
+  expect(saved).toMatch(/\nDEMOA,.*,Core\r\n/);
+
+  // Enter on a row that leaves the shown group keeps focus in the watchlist controls.
+  await page.getByRole("combobox", { name: "Group", exact: true }).selectOption("g:Core");
+  const kept = page.getByRole("combobox", { name: "Group for DEMOA" });
+  await kept.fill("Later");
+  await kept.press("Enter");
+  await expect(page.getByRole("button", { name: "My watchlist (51)" })).toBeFocused();
+  await page.getByRole("combobox", { name: "Group", exact: true }).selectOption("g:Later");
+  await page.getByRole("combobox", { name: "Group for DEMOA" }).fill("Core");
+  await page.getByRole("combobox", { name: "Group for DEMOA" }).press("Enter");
+
+  // So does Tab, which would otherwise land on the leaving row's own button.
+  await page.getByRole("combobox", { name: "Group", exact: true }).selectOption("g:Core");
+  await page.getByRole("combobox", { name: "Group for DEMOA" }).fill("Later");
+  await page.getByRole("combobox", { name: "Group for DEMOA" }).press("Tab");
+  await expect(page.getByRole("button", { name: "My watchlist (51)" })).toBeFocused();
+  await page.getByRole("combobox", { name: "Group", exact: true }).selectOption("g:Later");
+  await page.getByRole("combobox", { name: "Group for DEMOA" }).fill("Core");
+  await page.getByRole("combobox", { name: "Group for DEMOA" }).press("Enter");
+
+  // And Shift+Tab onto a sort button, which goes when the group's only stock leaves it.
+  await page.getByRole("combobox", { name: "Group", exact: true }).selectOption("g:Core");
+  await page.getByRole("combobox", { name: "Group for DEMOA" }).fill("Later");
+  await page.getByRole("combobox", { name: "Group for DEMOA" }).press("Shift+Tab");
+  await expect(page.getByRole("button", { name: "My watchlist (51)" })).toBeFocused();
+  await page.getByRole("combobox", { name: "Group", exact: true }).selectOption("g:Later");
+  await page.getByRole("combobox", { name: "Group for DEMOA" }).fill("Core");
+  await page.getByRole("combobox", { name: "Group for DEMOA" }).press("Enter");
+
+  // Also when a search hides the group's other stocks, so the edit empties the table.
+  await page.getByRole("combobox", { name: "Group for TEST45" }).or(page.getByRole("button", { name: "Next" })).first().waitFor();
+  await page.getByRole("combobox", { name: "Group", exact: true }).selectOption("");
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("combobox", { name: "Group for TEST45" }).fill("Core");
+  await page.getByRole("combobox", { name: "Group for TEST45" }).press("Enter");
+  await page.getByRole("combobox", { name: "Group", exact: true }).selectOption("g:Core");
+  await page.getByRole("searchbox").fill("DEMOA");
+  await expect(page.getByRole("status")).toHaveText("Showing 1–1 of 1 stock.");
+  await page.getByRole("combobox", { name: "Group for DEMOA" }).fill("Later");
+  await page.getByRole("combobox", { name: "Group for DEMOA" }).press("Shift+Tab");
+  await expect(page.getByRole("button", { name: "My watchlist (51)" })).toBeFocused();
+  await page.getByRole("searchbox").fill("");
+
+  // Removing the group's only stock falls back to all of them.
+  await page.getByRole("combobox", { name: "Group", exact: true }).selectOption("g:Core");
+  await page.getByRole("button", { name: "Remove TEST45 from watchlist" }).click();
+  await expect(page.getByRole("status")).toHaveText("Showing 1–50 of 50 stocks.");
+  await expect(page.getByRole("combobox", { name: "Group", exact: true })).toHaveValue("");
+  expect(await page.evaluate(() => localStorage.getItem("stock-vision:watchlist-groups:v1"))).toBe('{"DEMOA":"Later"}');
+});
+
+test("exports every row of the filtered, sorted view, not only the page shown", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Symbol", exact: true }).click(); // descending
+  await expect(page.getByRole("status")).toHaveText("Showing 1–50 of 51 stocks.");
+  const button = page.getByRole("button", { name: "Export CSV" });
+  const [download] = await Promise.all([page.waitForEvent("download"), button.press("Enter")]);
+  expect(download.suggestedFilename()).toBe("stock-vision.csv");
+  const lines = (await readFile(await download.path(), "utf8")).trimEnd().split("\r\n");
+  expect(lines).toHaveLength(52);
+  expect(lines[0]).toBe("\uFEFFSymbol,Company,Sector,Price (USD),Market cap (USD),P/E ratio");
+  expect(lines[1].startsWith("TEST")).toBe(true);
+  expect(lines[51].startsWith("DEMOA,")).toBe(true);
+  await expect(button).toBeFocused();
+
+  await page.getByRole("searchbox").fill("no such company");
+  await expect(button).toBeDisabled();
+
+  await page.getByRole("searchbox").fill("");
+  await expect(button).toBeEnabled();
+  await page.route(/\/api\/stocks\?/, (route) => route.fulfill({ status: 503 }), { times: 1 });
+  await button.click();
+  await expect(page.getByRole("alert")).toHaveText("Unable to export. Please try again.");
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  // A failure still shows when the view changed while the export was loading.
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route(/\/api\/stocks\?/, async (route) => { await held; await route.fulfill({ status: 503 }); }, { times: 1 });
+  await button.click();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await page.getByRole("searchbox").fill("demo");
+  release();
+  await expect(page.getByRole("alert")).toHaveText("Unable to export. Please try again.");
 });

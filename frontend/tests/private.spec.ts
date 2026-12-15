@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { seriousAccessibilityProblems } from "./axe";
 
@@ -169,6 +170,14 @@ test("signs in with a password and code, shows bar times, and signs out", async 
   await expect(table.getByRole("rowheader")).toHaveText(["MSFT", "AAPL", "ZZZZ"]);
   await page.getByRole("textbox", { name: "Minimum" }).first().fill("0");
   await expect(table.getByRole("rowheader")).toHaveText(["MSFT", "AAPL"]);
+
+  // The export keeps the filter and sort, adds bar times, and stays inside the page's CSP.
+  const [download] = await Promise.all([
+    page.waitForEvent("download"), page.getByRole("button", { name: "Export CSV" }).click(),
+  ]);
+  const lines = (await readFile(await download.path(), "utf8")).trimEnd().split("\r\n");
+  expect(lines[0]).toContain(",Bar ended");
+  expect(lines.slice(1).map((line) => line.split(",")[0])).toEqual(["MSFT", "AAPL"]);
 
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain("refresh-aal");
   expect(await page.evaluate(() => JSON.stringify(sessionStorage))).toContain("refresh-aal2");

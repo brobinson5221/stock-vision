@@ -167,7 +167,7 @@ file that pytest and the frontend tests both run.
   Eastern time>." plus "Published <published_at>".
 - The page never calls a snapshot "closing": the last regular sweep's cutoff
   is 3:55 p.m. (12:55 p.m. on early closes), not the close. Labels say "Last
-  intraday snapshot, <weekday, date> <time> ET".
+  intraday snapshot, <weekday, date> `<time>` ET".
 - The page works out the expected session itself, from a shared
   `nyse_calendar.json` (holidays and early closes) that `public_session.py`
   also loads, with a test that both read the same file. It does not trust the
@@ -178,8 +178,8 @@ file that pytest and the frontend tests both run.
   today (worker restarted late)") and keeps the old timestamp visible.
 - Outside a session: no warning only if the latest snapshot is from the most
   recent completed session and its cutoff is that session's final slot.
-  Otherwise "Collection stopped early at <time> on <date>" or "Latest data is
-  from <date>, not <expected date>". A year missing from the calendar shows
+  Otherwise "Collection stopped early at `<time>` on `<date>`" or "Latest data is
+  from `<date>`, not `<expected date>`". A year missing from the calendar shows
   "Market calendar unavailable" and treats data as stale.
 - Per row: price shows its own bar end time in a tooltip and accessible text.
   A bar older than 5 minutes before the cutoff is marked "older bar"; a null
@@ -274,8 +274,8 @@ login. The public demo is never touched, so it needs no rollback.
 ## Commit checkpoints and PR boundaries
 
 - PR A, `claude/feat/publish-private-snapshots`: commit 1 claim line; commit 2
-  migration + SQL tests + CI service container; commit 3 collector publish step
-  + Python tests + log checker; README and AGENTS.md updated in each feature
+  migration + SQL tests + CI service container; commit 3 collector publish step +
+  Python tests + log checker; README and AGENTS.md updated in each feature
   commit. Reviewers: data-engineering, collector, architecture.
 - PR B, `claude/feat/private-screener-page`: commit 1 claim; commit 2 source
   interface + shared browse cases; commit 3 private page, sign-in and states +

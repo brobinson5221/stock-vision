@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { StockSort } from "./api";
 import type { ScreenerRow } from "./browse";
+import { tableColumns } from "./csv";
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const ratio = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
@@ -27,28 +28,6 @@ const percent = new Intl.NumberFormat("en-US", {
   minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero",
 });
 
-const columns = [
-  { key: "symbol", label: "Symbol", numeric: false },
-  { key: "name", label: "Company", numeric: false },
-  { key: "sector", label: "Sector", numeric: false },
-  { key: "price", label: "Price (USD)", numeric: true },
-  { key: "market_cap", label: "Market cap (USD)", numeric: true },
-  { key: "pe_ratio", label: "P/E ratio", numeric: true },
-] as const;
-
-// The change screens drop market cap and P/E, and put the change next to the symbol so a phone shows it.
-const changeColumns = (baselineLabel: string) => {
-  const [symbol, name, sector, price] = columns;
-  return [
-    symbol,
-    { key: "change_pct", label: "Change (%)", numeric: true },
-    name,
-    price,
-    { key: "baseline_price", label: baselineLabel, numeric: true },
-    sector,
-  ] as const;
-};
-
 function ChangeCell({ change }: { change: number | null | undefined }) {
   return (
     <td className={`numeric${change ? (change > 0 ? " gain" : " loss") : ""}`}>
@@ -61,14 +40,16 @@ function ChangeCell({ change }: { change: number | null | undefined }) {
 export interface RowAction {
   header: string;
   render: (stock: ScreenerRow) => ReactNode;
+  /** The column's value in a CSV export; columns of buttons leave it out. */
+  text?: (stock: ScreenerRow) => string;
 }
 
-export default function StockTable({ stocks, sort, busy, onSort, rowAction, baselineLabel }: {
+export default function StockTable({ stocks, sort, busy, onSort, rowActions = [], baselineLabel }: {
   stocks: readonly ScreenerRow[];
   sort: StockSort;
   busy: boolean;
   onSort: (key: StockSort["sortBy"]) => void;
-  rowAction?: RowAction;
+  rowActions?: readonly RowAction[];
   /** Shows the comparison and change columns under this heading. */
   baselineLabel?: string;
 }) {
@@ -78,7 +59,7 @@ export default function StockTable({ stocks, sort, busy, onSort, rowAction, base
         <caption id="stock-table-caption">Stock results · Amounts in USD</caption>
         <thead>
           <tr>
-            {(baselineLabel ? changeColumns(baselineLabel) : columns).map(({ key, label, numeric }) => (
+            {tableColumns(baselineLabel).map(({ key, label, numeric }) => (
               <th key={key} scope="col" className={numeric ? "numeric" : undefined}
                 aria-sort={sort.sortBy === key ? (sort.sortDir === "asc" ? "ascending" : "descending") : undefined}>
                 <button className="table-sort" type="button" onClick={() => onSort(key)}>
@@ -86,7 +67,7 @@ export default function StockTable({ stocks, sort, busy, onSort, rowAction, base
                 </button>
               </th>
             ))}
-            {rowAction && <th scope="col">{rowAction.header}</th>}
+            {rowActions.map(({ header }) => <th key={header} scope="col">{header}</th>)}
           </tr>
         </thead>
         <tbody>
@@ -106,7 +87,7 @@ export default function StockTable({ stocks, sort, busy, onSort, rowAction, base
                 <td className="numeric">{stock.market_cap === null ? "Unavailable" : usd.format(stock.market_cap)}</td>
                 <td className="numeric">{stock.pe_ratio === null ? "Unavailable" : ratio.format(stock.pe_ratio)}</td>
               </>}
-              {rowAction && <td>{rowAction.render(stock)}</td>}
+              {rowActions.map(({ header, render }) => <td key={header}>{render(stock)}</td>)}
             </tr>
           ))}
         </tbody>
