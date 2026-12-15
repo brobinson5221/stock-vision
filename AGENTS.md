@@ -197,7 +197,8 @@ market hours loses the rest of that day, so ask for it before 9:20 AM or after
 4 PM ET. Record a migration applied in the SQL editor in the hosted ledger too,
 with the owner's approval. Private storage has held real prices since December
 14, so a hosted check reports only counts and times. Its first full session ran
-sweeps close to the 300-second limit (see the deployment history).
+sweeps close to the 300-second limit (see the deployment history). To check the
+hosted stale label outside market hours, move only the browser's `Date.now`.
 
 An S&P 500 list change also needs its company names and sectors in private
 storage; see

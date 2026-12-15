@@ -302,7 +302,7 @@ Hostless and Vercel paths on the sample dataset.
   runbook step 5 is on (see the deployment history). The first
   `@sp500` snapshot was published on December 14 (see the deployment history).
   Names and sectors were loaded the same
-  day (runbook step 2). Pending: the stale label in the Chromium check below.
+  day (runbook step 2). The stale label was checked that evening.
 - [x] Record the verified base migration in the hosted migration history and
   preserve both probe entries. See the
   [deployment history](deployment-history.md).
@@ -329,11 +329,11 @@ Hostless and Vercel paths on the sample dataset.
   session can lower its `statement_timeout`. Mitigation: rotate the writer
   password with `scripts/writer_password.py` if it leaks.
   Bump the pinned CI PostgreSQL digest by hand when 17-alpine gets a fix.
-- [ ] Verify price timestamps, unavailable rows, and stale states in Chromium.
+- [x] Verify price timestamps, unavailable rows, and stale states in Chromium.
   PR B's Playwright suite checks these against a mocked Supabase project;
   on December 14 timestamps, unavailable rows,
-  and a five-stock comparison passed on real data. The stale state is still
-  unchecked there.
+  and a five-stock comparison passed on real data. The stale label was checked
+  there that evening by moving only the browser's clock forward.
   Run pytest, frontend lint/build, Chromium, and runtime smoke checks. Compare
   a sample of completed bars with an independent feed and record gaps.
 
