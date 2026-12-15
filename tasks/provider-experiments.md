@@ -335,13 +335,16 @@ Hostless or in CI.
    prints counts only:
    `uv run --locked python scripts/publish_fundamentals.py --ca $HOME\supabase-root.crt`.
 6. Schedule it on weekdays after the close (5:00 PM here assumes an Eastern
-   clock), from a PowerShell prompt in the repository folder:
+   clock). The task uses its own copy of `main`, so switching branches in your
+   working folder cannot break it:
 
    ```powershell
-   $line = "--headless cmd.exe /c `"`"$((Get-Command uv).Source)`" run --locked python scripts/publish_fundamentals.py --ca `"$HOME\supabase-root.crt`" > `"$HOME\stock-vision-fundamentals.log`" 2>&1`""
-   $action = New-ScheduledTaskAction -Execute conhost.exe -WorkingDirectory $PWD -Argument $line
+   git clone --single-branch --branch main https://github.com/brobinson5221/stock-vision.git "$HOME\stock-vision-fetch"
+   $dir = "$HOME\stock-vision-fetch"; $git = (Get-Command git).Source; $uv = (Get-Command uv).Source
+   $pull = New-ScheduledTaskAction -Execute conhost.exe -WorkingDirectory $dir -Argument "--headless `"$git`" pull --ff-only -q"
+   $run = New-ScheduledTaskAction -Execute conhost.exe -WorkingDirectory $dir -Argument "--headless cmd.exe /c `"`"$uv`" run --locked python scripts/publish_fundamentals.py --ca `"$HOME\supabase-root.crt`" > `"$HOME\stock-vision-fundamentals.log`" 2>&1`""
    $trigger = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday,Tuesday,Wednesday,Thursday,Friday -At 5pm
-   Register-ScheduledTask StockVisionFundamentals -Action $action -Trigger $trigger -Settings (New-ScheduledTaskSettingsSet -StartWhenAvailable)
+   Register-ScheduledTask StockVisionFundamentals -Action $pull, $run -Trigger $trigger -Settings (New-ScheduledTaskSettingsSet -StartWhenAvailable)
    ```
 
    The task runs hidden, because closing its console window stops the fetch,
@@ -353,7 +356,7 @@ It publishes nothing, and keeps the old values, when fewer than 90% of symbols
 answer or fewer than half have a market cap or half a P/E. A stock Finnhub did
 not answer for keeps its last values and date. The page shows the oldest date,
 warns when the values are more than four days old; if so, check the log, the
-task's last result, and that the folder's checked-out branch still has the script. To stop, run
+task's last result, and that `stock-vision-fetch` is still on a clean `main`. To stop, run
 `Unregister-ScheduledTask StockVisionFundamentals` and, if the account ends,
 `delete from private_prices.fundamentals;` in the SQL editor.
 

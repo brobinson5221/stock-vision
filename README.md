@@ -38,7 +38,7 @@ to exercise snapshot publication and recovery. The screener shows the source,
 bar timestamp, and a stale label when a published snapshot has expired. The
 private page starts its warning with "Data is stale." when prices are older than
 the NYSE session calendar expects. Its market cap and P/E come from Finnhub,
-loaded on weekdays at 5 PM ET by a hidden task on the owner's PC; follow the
+loaded on weekdays at 5 PM ET by a hidden task on the owner's PC that runs its own copy of `main`; follow the
 [fundamentals runbook](tasks/provider-experiments.md#load-market-cap-and-pe-from-finnhub).
 See the
 [pilot runbook](tasks/provider-experiments.md) to fetch real one-minute bars
