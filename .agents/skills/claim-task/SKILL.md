@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Claim a task
 
-Follow [Working with another agent](../../../AGENTS.md#working-with-another-agent).
+Follow [Working with another agent](../../instructions/collaboration.instructions.md).
 A claim is a pushed branch plus a draft PR that names the task. It is how Codex
 and Claude Code avoid doing the same work. Because it pushes, neither agent
 starts it on its own: `disable-model-invocation` covers Claude Code

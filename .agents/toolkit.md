@@ -5,6 +5,8 @@ packages and 13 instruction files are copied and routed from root AGENTS.md.
 The four existing skills are unchanged. Local path/metadata checks and routing
 walkthroughs passed. Fresh-session automatic discovery/selection is unverified;
 no new Codex session was started for this task. Application code is unchanged.
+Since December 14, `AGENTS.md` links these files through the
+[guidance index](instructions/guidance-index.instructions.md).
 This inventory is not an independent security audit of all reference documents.
 
 ## Archify packages
