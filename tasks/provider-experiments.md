@@ -338,16 +338,22 @@ Hostless or in CI.
    clock), from a PowerShell prompt in the repository folder:
 
    ```powershell
-   $action = New-ScheduledTaskAction -Execute (Get-Command uv).Source -WorkingDirectory $PWD -Argument "run --locked python scripts/publish_fundamentals.py --ca `"$HOME\supabase-root.crt`""
+   $line = "--headless cmd.exe /c `"`"$((Get-Command uv).Source)`" run --locked python scripts/publish_fundamentals.py --ca `"$HOME\supabase-root.crt`" > `"$HOME\stock-vision-fundamentals.log`" 2>&1`""
+   $action = New-ScheduledTaskAction -Execute conhost.exe -WorkingDirectory $PWD -Argument $line
    $trigger = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday,Tuesday,Wednesday,Thursday,Friday -At 5pm
    Register-ScheduledTask StockVisionFundamentals -Action $action -Trigger $trigger -Settings (New-ScheduledTaskSettingsSet -StartWhenAvailable)
    ```
 
+   The task runs hidden, because closing its console window stops the fetch,
+   and writes the counts to `stock-vision-fundamentals.log` in your user folder.
+   It runs only while you are signed in, and sleep pauses a run until the PC
+   wakes.
+
 It publishes nothing, and keeps the old values, when fewer than 90% of symbols
 answer or fewer than half have a market cap or half a P/E. A stock Finnhub did
 not answer for keeps its last values and date. The page shows the oldest date,
-warns when the values are more than four days old; if so, check the task's last result and that
-the folder's checked-out branch still has the script. To stop, run
+warns when the values are more than four days old; if so, check the log, the
+task's last result, and that the folder's checked-out branch still has the script. To stop, run
 `Unregister-ScheduledTask StockVisionFundamentals` and, if the account ends,
 `delete from private_prices.fundamentals;` in the SQL editor.
 
