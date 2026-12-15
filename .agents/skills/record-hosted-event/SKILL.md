@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Record a hosted event
 
-[Keeping plans and checklists current](../../../AGENTS.md#keeping-plans-and-checklists-current)
+[Keeping plans and checklists current](../../instructions/records.instructions.md)
 requires this after any event that is not a PR, such as Supabase, Hostless, or
 Vercel setup, a deploy, a collector switch, a branch cleanup, or an owner
 acceptance. Because this skill pushes, neither agent starts it on its own:

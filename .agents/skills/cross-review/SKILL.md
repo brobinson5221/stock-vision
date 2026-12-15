@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Cross-review a pull request
 
-Follow step 6 of [Working with another agent](../../../AGENTS.md#working-with-another-agent).
+Follow step 6 of [Working with another agent](../../instructions/collaboration.instructions.md).
 Review changes authored by the other agent. Both agents push under the
 owner's GitHub account and cannot approve, so the review is a
 PR comment. Because it posts to GitHub, neither agent starts it on its own:
@@ -18,7 +18,7 @@ after a review, review the new head again (step 1 onward) before the owner
 merges, and say which commit you reviewed. When Codex is the reviewer, the
 author requests it in a PR comment with `@codex review`. Each repeat counts
 as a round toward the limit of three in step 6 of
-[Working with another agent](../../../AGENTS.md#working-with-another-agent).
+[Working with another agent](../../instructions/collaboration.instructions.md).
 
 ## 1. Load the PR
 
