@@ -112,3 +112,10 @@ session window and record the post-close worker measurements.
 An S&P 500 list change also needs its company names and sectors in private
 storage; see
 [Load company names and sectors](../../tasks/provider-experiments.md#load-company-names-and-sectors).
+
+Market cap and P/E load from Finnhub through `scripts/publish_fundamentals.py`
+on the owner's PC, not the worker; follow the
+[fundamentals runbook](../../tasks/provider-experiments.md#load-market-cap-and-pe-from-finnhub).
+The writer may also run `snapshot_symbols` and `publish_fundamentals`, and still
+reads no table. Finnhub data is personal use only: keep it out of Git, logs, and
+the public build.

@@ -996,6 +996,17 @@ See the [plan](plans/markdownlint/plan.md).
 - [ ] Demonstrate the check fails before the fix and passes after it.
 - [ ] Record unavailable checks honestly; infrastructure outages are not code passes.
 
+## Task: Private fundamentals
+
+**Claimed by:** Claude on `claude/feat/private-fundamentals`
+
+Approved by the owner on December 14. P/E and market cap on the private page
+from Finnhub's free plan; see the [plan](plans/fundamentals/plan.md).
+
+- [x] Storage, daily fetch script and page columns, with tests and runbook.
+- [ ] Owner: save the Finnhub key and writer connection string, and schedule the fetch.
+- [x] Apply the migration (owner approval) before merging.
+
 ## Task: PR 154 review follow-ups
 
 - [ ] Add a Gitleaks rule that blocks a committed reference SQL file, with a test case.

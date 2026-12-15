@@ -37,7 +37,10 @@ The [private intraday pilot](tasks/intraday-pilot-plan.md) uses offline fixtures
 to exercise snapshot publication and recovery. The screener shows the source,
 bar timestamp, and a stale label when a published snapshot has expired. The
 private page starts its warning with "Data is stale." when prices are older than
-the NYSE session calendar expects. See the
+the NYSE session calendar expects. Its market cap and P/E come from Finnhub,
+loaded once a day from the owner's PC; follow the
+[fundamentals runbook](tasks/provider-experiments.md#load-market-cap-and-pe-from-finnhub).
+See the
 [pilot runbook](tasks/provider-experiments.md) to fetch real one-minute bars
 locally with the Public Python SDK and Windows Credential Manager. The
 [pilot checklist](tasks/intraday-pilot-todo.md) tracks the 500-stock SDK trial

@@ -1,13 +1,15 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { browseRows } from "../screener/browse";
 import Screener, { type FetchPage } from "../screener/Screener";
 import { supabase } from "./client";
-import { buildPrivateData, type PrivateData } from "./data";
+import { buildPrivateData, withFundamentals, type PrivateData } from "./data";
 import { describeFreshness, easternDate, formatDay, formatTime } from "./market";
 import { useWatchlist } from "../screener/useWatchlist";
 
 const RELOAD_MS = 60_000;
 const CLOCK_MS = 30_000;
+// Covers a long weekend; older than this means the daily fetch has stopped.
+const OLD_FUNDAMENTALS_MS = 4 * 86_400_000;
 
 async function loadPrivateData(): Promise<PrivateData> {
   const [snapshot, reference, days] = await Promise.all([
@@ -23,7 +25,10 @@ async function loadPrivateData(): Promise<PrivateData> {
 
 /** The owner's S&P 500 screener, browsed in the browser from the latest private snapshot. */
 export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
-  const [data, setData] = useState<PrivateData>();
+  const [prices, setData] = useState<PrivateData>();
+  // Loaded on its own so a slow or missing view never holds back prices.
+  const [fundamentals, setFundamentals] = useState<unknown>();
+  const data = useMemo(() => prices && withFundamentals(prices, fundamentals === undefined ? [] : fundamentals), [prices, fundamentals]);
   const [failedAt, setFailedAt] = useState<number>();
   const [now, setNow] = useState(() => Date.now());
 
@@ -44,6 +49,14 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       },
       () => {
         if (id === latestReload.current) setFailedAt(Date.now());
+      },
+    );
+    supabase.from("private_fundamentals").select("symbol, market_cap, pe_ratio, fetched_at").then(
+      (result) => {
+        if (id === latestReload.current) setFundamentals(result.error ? null : result.data);
+      },
+      () => {
+        if (id === latestReload.current) setFundamentals(null);
       },
     );
   }, []);
@@ -102,6 +115,15 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
 
   const freshness = describeFreshness(now, data.snapshot, data.days);
   const snapshot = data.snapshot;
+  const fetched = data.fundamentals?.fetched_at;
+  const oldFundamentals = fetched != null && now - Date.parse(fetched) > OLD_FUNDAMENTALS_MS;
+  const fundamentalsNote = fundamentals === undefined
+    ? "Loading market cap and P/E…"
+    : !data.fundamentals
+    ? "Market cap and P/E are unavailable right now."
+    : fetched
+    ? `Market cap and P/E from Finnhub, fetched ${formatDay(easternDate(Date.parse(fetched)))}.`
+    : "Market cap and P/E have not been loaded yet.";
   const sourceNote = (
     <div className="private-source">
       <p>
@@ -114,6 +136,9 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       </p>
       <p className={freshness.stale ? "freshness warning" : "freshness"} role={freshness.stale ? "alert" : undefined}>
         {freshness.message}
+      </p>
+      <p className={oldFundamentals ? "freshness warning" : undefined}>
+        {fundamentalsNote}{oldFundamentals ? " These values are old; the daily fetch may have stopped." : ""}
       </p>
       {!snapshot && data.referenceCount === 0 && (
         <p>No private data is visible to this account yet. The owner account sees data once the stock list and the first snapshot are loaded.</p>

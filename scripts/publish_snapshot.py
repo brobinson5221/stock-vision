@@ -120,6 +120,19 @@ class Publisher:
         )
         return json.loads(result["result"]) if "result" in result else None
 
+    def snapshot_symbols(self):
+        """Return the newest snapshot's tickers, or None if unavailable."""
+        result = self._call("SELECT private_prices.snapshot_symbols()")
+        return json.loads(result["result"]) if "result" in result else None
+
+    def publish_fundamentals(self, rows):
+        """Store the answered symbols' fundamentals; return 'published' or a failure reason."""
+        result = self._call(
+            "SELECT private_prices.publish_fundamentals(CAST(:payload AS jsonb))",
+            payload=json.dumps(rows, allow_nan=False),
+        )
+        return result.get("result") or result.get("reason", "failed")
+
     def _call(self, sql, **params: str):
         import pg8000.exceptions  # noqa: PLC0415 -- Imported with the driver.
 

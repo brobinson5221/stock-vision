@@ -26,6 +26,8 @@ export const PRIVATE_ONLY = [
   "private_prices",
   "replay.invalid",
   "Data is stale",
+  "private_fundamentals",
+  "Finnhub",
 ];
 
 export function listBuildFiles(root) {

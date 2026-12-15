@@ -17,11 +17,18 @@ export interface ReferenceRow {
   sector: string;
 }
 
+export interface Fundamentals {
+  rows: Map<string, { market_cap: number | null; pe_ratio: number | null }>;
+  fetched_at: string | null;
+}
+
 export interface PrivateData {
   snapshot: PrivateSnapshot | null;
   rows: ScreenerRow[];
   days: CollectorDay[];
   referenceCount: number;
+  /** Null when the view could not be read; prices still show. */
+  fundamentals: Fundamentals | null;
 }
 
 export class InvalidPrivateData extends Error {}
@@ -97,8 +104,40 @@ function checkDays(values: unknown): CollectorDay[] {
   });
 }
 
-/** Checks the three views' results and joins prices with names and sectors. */
-export function buildPrivateData(snapshotValue: unknown, referenceValue: unknown, daysValue: unknown): PrivateData {
+// Fundamentals are optional: anything unexpected hides them instead of hiding prices.
+function readFundamentals(values: unknown): Fundamentals | null {
+  if (!Array.isArray(values)) return null;
+  const optional = (value: unknown) => value === null || (typeof value === "number" && Number.isFinite(value));
+  const rows: Fundamentals["rows"] = new Map();
+  let oldest: string | null = null;
+  for (const value of values as unknown[]) {
+    if (!isRecord(value) || typeof value.symbol !== "string" || !optional(value.market_cap) ||
+      !optional(value.pe_ratio) || typeof value.fetched_at !== "string" ||
+      !Number.isFinite(Date.parse(value.fetched_at))) return null;
+    rows.set(value.symbol, {
+      market_cap: value.market_cap as number | null,
+      pe_ratio: value.pe_ratio as number | null,
+    });
+    if (oldest === null || Date.parse(value.fetched_at) < Date.parse(oldest)) oldest = value.fetched_at;
+  }
+  return { rows, fetched_at: oldest };
+}
+
+/** Fills market cap and P/E into already loaded data. */
+export function withFundamentals(data: PrivateData, values: unknown): PrivateData {
+  const fundamentals = readFundamentals(values);
+  const rows = data.rows.map((row) => ({
+    ...row,
+    market_cap: fundamentals?.rows.get(row.symbol)?.market_cap ?? null,
+    pe_ratio: fundamentals?.rows.get(row.symbol)?.pe_ratio ?? null,
+  }));
+  return { ...data, rows, fundamentals };
+}
+
+/** Checks the views' results and joins prices with names, sectors and fundamentals. */
+export function buildPrivateData(
+  snapshotValue: unknown, referenceValue: unknown, daysValue: unknown, fundamentalsValue: unknown = [],
+): PrivateData {
   const snapshot = snapshotValue === null ? null : checkSnapshot(snapshotValue);
   const reference = new Map(checkReference(referenceValue).map((row) => [row.symbol, row]));
   const days = checkDays(daysValue);
@@ -116,5 +155,5 @@ export function buildPrivateData(snapshotValue: unknown, referenceValue: unknown
       older_bar: bar_end !== null && Date.parse(bar_end) < cutoff - OLDER_BAR,
     };
   });
-  return { snapshot, rows, days, referenceCount: reference.size };
+  return withFundamentals({ snapshot, rows, days, referenceCount: reference.size, fundamentals: null }, fundamentalsValue);
 }
