@@ -998,13 +998,11 @@ See the [plan](plans/markdownlint/plan.md).
 
 ## Task: Private fundamentals
 
-**Claimed by:** Claude on `claude/feat/private-fundamentals`
-
 Approved by the owner on December 14. P/E and market cap on the private page
 from Finnhub's free plan; see the [plan](plans/fundamentals/plan.md).
 
 - [x] Storage, daily fetch script and page columns, with tests and runbook.
-- [ ] Owner: save the Finnhub key and writer connection string, and schedule the fetch.
+- [x] Owner: save the Finnhub key and writer connection string, and schedule the fetch.
 - [x] Apply the migration (owner approval) before merging.
 
 ## Task: PR 154 review follow-ups

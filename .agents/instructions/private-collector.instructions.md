@@ -114,7 +114,9 @@ storage; see
 [Load company names and sectors](../../tasks/provider-experiments.md#load-company-names-and-sectors).
 
 Market cap and P/E load from Finnhub through `scripts/publish_fundamentals.py`
-on the owner's PC, not the worker; follow the
+on the owner's PC, not the worker, from the `StockVisionFundamentals` scheduled
+task, which updates and runs its own `main` clone in `stock-vision-fetch` in the
+owner's user folder; never work in that clone. Follow the
 [fundamentals runbook](../../tasks/provider-experiments.md#load-market-cap-and-pe-from-finnhub).
 The writer may also run `snapshot_symbols` and `publish_fundamentals`, and still
 reads no table. Finnhub data is personal use only: keep it out of Git, logs, and
