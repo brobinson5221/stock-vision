@@ -1,14 +1,13 @@
 # Tooling and validation
 
-Project rules moved from [AGENTS.md](../../AGENTS.md), and binding the same way.
-Read them before fixing a bug, adding behavior, or changing dependencies, packaging, lint, tests, or CI.
+Part of [AGENTS.md](../../AGENTS.md) and binding the same way.
 
 ## Setup and dependencies
 
 Run commands from the repository root. Use uv and follow the Python version in
 `.python-version` and `project.requires-python`.
-Keep npm's lockfile with frontend dependency changes. `npm audit` was clean on
-2026-12-13; record any new warning in [the task checklist](../../tasks/todo.md).
+Keep npm's lockfile with frontend dependency changes. Record any new `npm audit`
+warning in [the task checklist](../../tasks/todo.md).
 Dependabot (`.github/dependabot.yml`) covers `/frontend` npm, root uv, and
 GitHub Actions weekly, with minor and patch bumps grouped and a seven-day
 cooldown. zizmor checks the workflows in the Checks job; pin each new action to a
@@ -20,13 +19,10 @@ is advisory; do not add dependency review, which is not free on the Free plan.
 Keep `.editorconfig` in step with `[tool.ruff]` in `pyproject.toml`: 100-column
 Python lines, 4-space Python, TOML and SQL, 2-space everything else, and LF
 endings. The frontend has no Prettier, so ESLint and `.editorconfig` set its style.
-Keep Python tests in `tests/`. Create modules when the task introduces behavior.
+Keep Python tests in `tests/`.
 
-```sh
-./scripts/setup.sh
-```
-
-The script runs `uv sync --locked`, installs the pre-commit hooks, and runs
+`./scripts/setup.sh` runs `uv sync --locked`, installs the pre-commit hooks, and
+runs
 `npm --prefix frontend ci` when Node.js 24 or newer is available. Change
 dependency setup in that script so every person and agent gets the same steps.
 
@@ -48,16 +44,8 @@ finding rather than disabling its rule. The hook is pinned by commit SHA in
 release at least seven days old. Run it alone with
 `uv run --locked pre-commit run markdownlint-cli2 --all-files`.
 
-Follow the Ruff configuration in `pyproject.toml`. Before submitting changes:
-
-```sh
-uv run --locked ruff check .
-uv run --locked ruff format --check .
-uv run --locked ty check
-uv run --locked zizmor --offline .github
-uv run --locked pytest tests
-uv run --locked pre-commit run --all-files
-```
+Follow the Ruff configuration in `pyproject.toml`, and run the
+[validation commands](../../AGENTS.md#validation) before submitting changes.
 
 A `ty` type error fails CI. Fix the type; where code is wrong on purpose, use one
 `# ty: ignore[rule]` with its reason. `ty` checks for Linux on every machine.
@@ -66,7 +54,7 @@ A `ty` type error fails CI. Fix the type; where code is wrong on purpose, use on
 uninstrumented.
 
 Apply formatting with `uv run ruff format .`. Review hook changes and stage them
-before retrying a commit. Run relevant tests when the project has them; report
+before retrying a commit. Run relevant tests; report
 what ran and what could not be checked. Lint success is not a passing test suite.
 
 ## Build and packaging

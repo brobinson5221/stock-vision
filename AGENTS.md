@@ -84,7 +84,7 @@ formatting, and commit style to CI.
 ## Read before you start
 
 Open each file that matches the task, before doing that work. These files are part
-of this file.
+of this file. State a rule in one place and link to it.
 
 | Before you | Read |
 | --- | --- |

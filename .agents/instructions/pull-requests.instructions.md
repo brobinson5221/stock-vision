@@ -1,11 +1,10 @@
 # Commits and pull requests
 
-Project rules moved from [AGENTS.md](../../AGENTS.md), and binding the same way.
-Read them before branching, committing, or opening or updating a PR.
+Part of [AGENTS.md](../../AGENTS.md) and binding the same way.
 
 Work on a `<agent>/<type>/<lowercase-kebab-description>` feature branch, where
-`<agent>` is `codex` for Codex and `claude` for Claude Code. Preserve
-unrelated user edits, and submit changes through pull requests. Validate branch
+`<agent>` is `codex` for Codex and `claude` for Claude Code. Start it from
+freshly fetched `origin/main`. Preserve unrelated user edits, and submit changes through pull requests. Validate branch
 names with `uv run --locked python scripts/check_branch.py BRANCH`.
 Push, create PRs, and merge only within the user's authorization.
 
@@ -45,8 +44,7 @@ and documentation their own commits when they stand alone.
 Claim each task before opening its PR, as described in
 [Working with another agent](collaboration.instructions.md). Use the repository
 `pr` skill to write the PR body and `create-pr` to publish the branch, open the PR, and verify CI on the latest
-commit. Review the scoped diff with `ponytail-review`. Leave merging to the
-user. Start every branch from freshly fetched `origin/main`. Avoid stacked PRs.
+commit. Review the scoped diff with `ponytail-review`. Avoid stacked PRs.
 
 Vercel builds only from `main`, so a PR has no preview until one is made by
 hand with the [preview steps](../../README.md#review-a-hosted-preview).

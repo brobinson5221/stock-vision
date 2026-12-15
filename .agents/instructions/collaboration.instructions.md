@@ -1,7 +1,6 @@
 # Working with another agent
 
-Project rules moved from [AGENTS.md](../../AGENTS.md), and binding the same way.
-Read them before claiming a task, reviewing a PR, or handing work over.
+Part of [AGENTS.md](../../AGENTS.md) and binding the same way.
 
 Codex (in the Codex app or ChatGPT) and Claude Code both work in this
 repository for the same owner. Neither tool sees the other's chat history, so
