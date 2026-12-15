@@ -12,7 +12,7 @@ is the only copy. Update them here, in a PR, and nowhere else.
 | [improvements/](improvements/plan.md) | Approved improvements list (December 13) | Approved; in progress (see the checklist) |
 | [screener-extras/](screener-extras/plan.md) | Watchlist groups, CSV export, themes, columns, saved filters (items 18, 10, 2, 8, 9) | In progress |
 | [weekly-report/](weekly-report/plan.md) | Weekly collector report by email (improvements item 21) | Switched on; first email pending |
-| [agents-md-trim/](agents-md-trim/plan.md) | Shorter AGENTS.md with a rule map and trial result | Move in review; tightening not started |
+| [agents-md-trim/](agents-md-trim/plan.md) | Shorter AGENTS.md with a rule map and trial result | Moved (PR #158) and tightened; size test not started |
 
 S&P 500 snapshot files stay out of Git (ticker lists are private) and remain in
 the shared files folder.

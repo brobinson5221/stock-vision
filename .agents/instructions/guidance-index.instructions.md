@@ -1,7 +1,6 @@
 # Repository-local guidance
 
-Project rules moved from [AGENTS.md](../../AGENTS.md), and binding the same way.
-Read the matching row's file when your task matches it.
+Part of [AGENTS.md](../../AGENTS.md) and binding the same way.
 
 For Impeccable frontend work, use [PRODUCT.md](../../PRODUCT.md) as the product brief
 and follow the shared code-first setting. Keep hook registration, consent, and

@@ -596,7 +596,8 @@ the [screener](.agents/instructions/screener.instructions.md) and the
 [collector](.agents/instructions/private-collector.instructions.md) sit in linked
 files so that `AGENTS.md` stays under Codex's 32 KiB default limit. `AGENTS.md`
 itself holds only what every session needs; its "Read before you start" table
-links the rest, which agents open when the task calls for it. Skills live in
+links the rest, which agents open when the task calls for it. Each rule is
+stated in one place. Skills live in
 `.agents/skills/`, which Codex scans; `.claude/skills/` holds symlinks to the
 same folders for Claude Code. Reviewer agents are defined once in
 `.codex/agents/` and copied to `.claude/agents/` with

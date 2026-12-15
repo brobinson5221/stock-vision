@@ -36,4 +36,5 @@ because the scratch copies were not trusted folders.
 
 ## Not done
 
-Merging repeated rules, dropping stale lines, and a size test are follow-ups.
+A later PR merged repeated rules and dropped stale lines. A size test is still a
+follow-up.

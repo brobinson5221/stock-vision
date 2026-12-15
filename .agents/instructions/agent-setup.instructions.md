@@ -1,7 +1,6 @@
 # Shared agent setup
 
-Project rules moved from [AGENTS.md](../../AGENTS.md), and binding the same way.
-Read them before changing skills, reviewers, hooks, MCP servers, or agent instructions, or using a project MCP server.
+Part of [AGENTS.md](../../AGENTS.md) and binding the same way.
 
 | What | Source of truth | How each tool finds it |
 | --- | --- | --- |
@@ -26,11 +25,8 @@ imports and variables instead of deleting them, since a later edit may use them.
 The `hosted` hook denies hosted writes from a shell: `supabase db push`,
 `migration repair`, `config push`, remote `migration list`, `migration up`,
 `down`, `squash`, `db reset`, and `db query` without `--read-only`, plus Vercel
-production deploys, `redeploy`, `promote`, and `rollback`. After Ben approves
-one of them, run that one write by itself, ending its line with
-`# hosted-write-approved`; never add it
-without his approval. The hook does not see MCP connector tools, `bash -c`
-strings, or scripts, so the approval rule still applies there. Codex runs a new
+production deploys, `redeploy`, `promote`, and `rollback`. The approval steps,
+and what the hook cannot see, are under [Always](../../AGENTS.md#always). Codex runs a new
 or changed hook only after you trust it in `/hooks`.
 Change the protected list in `scripts/agent_hooks.py` with its tests in
 `tests/test_agent_hooks.py`. Add new automation for both tools, and keep a
@@ -45,5 +41,4 @@ and errors behind the [hosted preview checks](../../README.md#review-a-hosted-pr
 The Playwright server (`@playwright/mcp`, pinned) drives a browser for UI work:
 use it to look at the running app, and keep `frontend/tests/` as the checks CI runs.
 It starts in an isolated profile, so never use it on a site that needs a login.
-It has been confirmed in both tools on the owner's Windows PC with plain `npx`.
 See the [UI tooling plan](../../tasks/plans/ui-tooling/plan.md).

@@ -1,7 +1,6 @@
 # Plans, checklists, and records
 
-Project rules moved from [AGENTS.md](../../AGENTS.md), and binding the same way.
-Read them before changing anything in `tasks/`, or after a deploy, migration, setting change, or acceptance.
+Part of [AGENTS.md](../../AGENTS.md) and binding the same way.
 
 A fact has one home. Link to it from everywhere else instead of copying it.
 
@@ -28,11 +27,9 @@ Codex review. The
 [record-hosted-event](../skills/record-hosted-event/SKILL.md) skill walks
 through these steps and runs only when asked.
 
-Changing a Hostless setting redeploys the collector worker, and a restart during
-market hours loses the rest of that day, so ask for it before 9:20 AM or after
-4 PM ET. Record a migration applied in the SQL editor in the hosted ledger too,
-with the owner's approval. Private storage has held real prices since December
-14, so a hosted check reports only counts and times. Its first full session ran
+A Hostless restart during market hours loses the rest of that day. Record a
+migration applied in the SQL editor in the hosted ledger too, with the owner's
+approval. The collector's first full session ran
 sweeps close to the 300-second limit (see the deployment history). To check the
 hosted stale label outside market hours, move only the browser's `Date.now`.
 
