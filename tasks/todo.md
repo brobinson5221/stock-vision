@@ -906,6 +906,7 @@ before building its UI. Parked: 3, 4, 38. Denied: 40.
 - [x] 1 Style pass on the movers and since-close mockups. Ben picked the
   trading desk style from three options.
 - [ ] 2 Dark and light theme toggle.
+  **Claimed by:** Claude Code on `claude/feat/light-theme`
 - [ ] 6 Compare two tickers side by side.
 - [ ] 8 Pin and reorder columns, remembered per screen.
 - [ ] 9 Saved filters.
