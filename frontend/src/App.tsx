@@ -1,5 +1,6 @@
 import { lazy, Suspense } from "react";
 import PublicScreener from "./features/screener/PublicScreener";
+import ThemeButton from "./ThemeButton";
 
 // Only the private build (vite --mode private) includes the Supabase code.
 const PrivateApp = import.meta.env.MODE === "private"
@@ -13,6 +14,7 @@ export default function App() {
         <div>
           <h1>Stock Vision{PrivateApp && " (private)"}</h1>
           <p>Search, filter, and sort stocks.</p>
+          <ThemeButton />
         </div>
       </header>
       <main>

@@ -29,8 +29,8 @@ formatting, and commit style to CI.
 ### View and filter state
 
 - Flag a style change in `styles.css` that drops text below WCAG AA contrast or
-  shows a gain or loss by colour alone. The header text must be true of both builds. The page is dark on purpose: give a new
-  background an explicit dark colour, including in `private.css`.
+  shows a gain or loss by colour alone. The header text must be true of both builds. The page is dark by default with a light theme:
+  give a new colour a variable with a value for both, including in `private.css`.
 - Flag a saved browser setting written from a tab's own copy instead of through `useStored`,
   or one kept for a ticker another tab has removed, and an edit that drops keyboard focus with its row or table, whether Enter, Tab, or Shift+Tab saved it.
 - Flag a CSV export that drops the view's filters, sort, or a text column it shows, or writes text a
