@@ -913,6 +913,8 @@ before building its UI. Parked: 3, 4, 38. Denied: 40.
 - [ ] 17 Watchlist notes.
 - [x] 18 Watchlist groups, one per watched stock, saved in the browser
   ([plan](plans/screener-extras/plan.md)).
+- [ ] 36 Market board redesign ([plan](plans/market-board/plan.md)).
+  **Claimed by:** Claude Code on `claude/feat/market-board`
 
 ### Screens and signals that need the first real snapshot
 
