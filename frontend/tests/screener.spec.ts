@@ -499,6 +499,8 @@ test("moves and pins columns by keyboard, per screen, and keeps them after reloa
   const before = (await pinned.boundingBox())!.x;
   await page.locator(".table-scroll").evaluate((element) => element.scrollTo({ left: 400 }));
   expect((await pinned.boundingBox())!.x).toBeCloseTo(before, 0);
+  // Only the last column that stays put carries the edge line.
+  await expect(page.locator("thead th[data-edge]")).toHaveText("P/E ratio");
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
 
   // Sorting and the export follow the new order.
@@ -516,9 +518,11 @@ test("moves and pins columns by keyboard, per screen, and keeps them after reloa
   await page.setViewportSize({ width: 320, height: 720 });
   await page.getByRole("button", { name: "All stocks" }).click();
   await expect(headers.nth(1)).toHaveCSS("position", "static");
+  await expect(page.locator("thead th[data-edge]")).toHaveText("Symbol"); // the phone unsticks the pins
   await page.getByText("Columns", { exact: true }).click();
   await page.getByRole("button", { name: "Reset columns" }).click();
   await expect(headers.nth(1)).toHaveText("Company");
+  await expect(page.locator("[data-edge]")).toHaveCount(0);
 });
 
 test("unsticks a pinned column that would leave no room to scroll", async ({ page }) => {

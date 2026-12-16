@@ -68,6 +68,7 @@ function usePinnedPositions(pinned: number) {
     const place = () => {
       let start = 0;
       let fits = true;
+      let edge = 0;
       for (let index = 0; index <= pinned; index++) {
         const width = table.rows[0].cells[index].offsetWidth;
         fits &&= index === 0 || start + width <= scroller.clientWidth * PINNED_SHARE;
@@ -76,6 +77,12 @@ function usePinnedPositions(pinned: number) {
           row.cells[index].style.insetInlineStart = `${start}px`;
         }
         if (fits) start += width;
+        // Not the style just set: a narrow screen's stylesheet also unsticks pins.
+        if (getComputedStyle(table.rows[0].cells[index]).position === "sticky") edge = index;
+      }
+      // A line where the other columns slide underneath.
+      for (const row of table.rows) {
+        [...row.cells].forEach((cell, index) => cell.toggleAttribute("data-edge", pinned > 0 && index === edge));
       }
       // Keeps a focused control from scrolling in underneath the pinned columns.
       scroller.style.scrollPaddingInlineStart = pinned ? `${start}px` : "";
