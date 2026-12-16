@@ -35,6 +35,7 @@ formatting, and commit style to CI.
   or one kept for a ticker another tab has removed, and an edit that drops keyboard focus with its row or table, whether Enter, Tab, or Shift+Tab saved it.
 - Flag a CSV export that drops the view's filters, sort, or a text column it shows, or writes text a
   spreadsheet would run. Known gaps are in the task checklist, not new findings.
+- Flag a saved column layout that can hide a column or move Symbol from first.
 - Flag a view switch that keeps the page offset, a sort or hidden range filter
   the new view cannot show, or old rows under new headings.
 - Flag a browsing change made in only one of `stocks/service.py` and

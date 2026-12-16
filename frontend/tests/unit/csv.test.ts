@@ -1,25 +1,25 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { ScreenerRow } from "../../src/features/screener/browse.ts";
-import { EXPORT_LIMIT, fetchAllRows, toCsv } from "../../src/features/screener/csv.ts";
+import { arrange, cleanLayouts, EXPORT_LIMIT, fetchAllRows, tableColumns, toCsv } from "../../src/features/screener/csv.ts";
 
 const row = (symbol: string, extra: Partial<ScreenerRow> = {}): ScreenerRow =>
   ({ symbol, name: "Synthetic Co", sector: "Technology", price: 12.5, market_cap: null, pe_ratio: -3, ...extra });
 
 test("writes raw numbers, blanks, quotes, and defuses formulas", () => {
-  const csv = toCsv([row("TESTA", { name: 'Comma, "quote" Co', sector: "=1+1" })]);
+  const csv = toCsv([row("TESTA", { name: 'Comma, "quote" Co', sector: "=1+1" })], tableColumns());
   assert.equal(csv, "Symbol,Company,Sector,Price (USD),Market cap (USD),P/E ratio\r\n" +
     'TESTA,"Comma, ""quote"" Co",\'=1+1,12.5,,-3\r\n');
 });
 
 test("a change screen has its own columns, and bar times are added when present", () => {
-  const csv = toCsv([row("TESTA", { change_pct: -1.5, baseline_price: 13, bar_end: "2026-01-02T15:00:00Z" })], "Before");
+  const csv = toCsv([row("TESTA", { change_pct: -1.5, baseline_price: 13, bar_end: "2026-01-02T15:00:00Z" })], tableColumns("Before"));
   assert.equal(csv, "Symbol,Change (%),Company,Price (USD),Before,Sector,Bar ended\r\n" +
     "TESTA,-1.5,Synthetic Co,12.5,13,Technology,2026-01-02T15:00:00Z\r\n");
 });
 
 test("adds extra columns that have text, such as the watchlist group, but not button columns", () => {
-  const csv = toCsv([row("TESTA")], undefined, [
+  const csv = toCsv([row("TESTA")], tableColumns(), [
     { header: "Group", render: () => null, text: () => "@later" },
     { header: "Watchlist", render: () => null },
   ]);
@@ -41,4 +41,14 @@ test("reads every page and stops at the limit", async () => {
   const cut = await fetchAllRows(pages(EXPORT_LIMIT + 500), signal, query);
   assert.deepEqual([cut.rows.length, cut.total], [EXPORT_LIMIT, EXPORT_LIMIT + 500]);
   assert.equal((await fetchAllRows(pages(0), signal, query)).rows.length, 0);
+});
+
+test("orders and pins columns, ignoring unknown names and keeping new ones", () => {
+  const keys = (layout?: unknown) => arrange(tableColumns(), cleanLayouts({ s: layout }).s).columns.map(({ key }) => key);
+  assert.deepEqual(keys(), ["symbol", "name", "sector", "price", "market_cap", "pe_ratio"]);
+  assert.deepEqual(keys({ order: ["pe_ratio", "gone", "name"], pinned: ["price", "symbol", "gone"] }),
+    ["symbol", "price", "pe_ratio", "name", "sector", "market_cap"]);
+  assert.equal(arrange(tableColumns(), { order: [], pinned: ["name", "sector", "price"] }).pinned, 2);
+  assert.deepEqual(keys({ order: 3, pinned: null }), keys());
+  assert.deepEqual(cleanLayouts("junk"), {});
 });

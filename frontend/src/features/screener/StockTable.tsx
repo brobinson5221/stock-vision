@@ -1,7 +1,7 @@
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import type { StockSort } from "./api";
 import type { ScreenerRow } from "./browse";
-import { tableColumns } from "./csv";
+import type { Column } from "./csv";
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const ratio = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
@@ -9,12 +9,12 @@ const barTime = new Intl.DateTimeFormat("en-US", {
   month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York",
 });
 
-function PriceCell({ stock }: { stock: ScreenerRow }) {
-  if (stock.price === null) return <td className="numeric">No price</td>;
-  if (!stock.bar_end) return <td className="numeric">{usd.format(stock.price)}</td>;
+function PriceCell({ stock, className }: { stock: ScreenerRow; className: string }) {
+  if (stock.price === null) return <td className={className}>No price</td>;
+  if (!stock.bar_end) return <td className={className}>{usd.format(stock.price)}</td>;
   const ended = `${barTime.format(new Date(stock.bar_end))} ET`;
   return (
-    <td className="numeric" title={`Bar ended ${ended}${stock.older_bar ? ", more than 5 minutes before the snapshot" : ""}`}>
+    <td className={className} title={`Bar ended ${ended}${stock.older_bar ? ", more than 5 minutes before the snapshot" : ""}`}>
       {usd.format(stock.price)}
       <span className="bar-time">
         Bar ended <time dateTime={stock.bar_end}>{ended}</time>
@@ -28,12 +28,54 @@ const percent = new Intl.NumberFormat("en-US", {
   minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero",
 });
 
-function ChangeCell({ change }: { change: number | null | undefined }) {
+function ChangeCell({ change, className }: { change: number | null | undefined; className: string }) {
   return (
-    <td className={`numeric${change ? (change > 0 ? " gain" : " loss") : ""}`}>
+    <td className={`${className}${change ? (change > 0 ? " gain" : " loss") : ""}`}>
       {change == null ? "Unavailable" : `${percent.format(change)}%`}
     </td>
   );
+}
+
+function Cell({ column, stock, pinned }: {
+  column: Exclude<Column["key"], "symbol">;
+  stock: ScreenerRow;
+  pinned: boolean;
+}) {
+  const pin = pinned ? " pinned" : "";
+  const number = `numeric${pin}`;
+  const usdOr = (value: number | null | undefined, missing: string) =>
+    <td className={number}>{value == null ? missing : usd.format(value)}</td>;
+  switch (column) {
+    case "change_pct": return <ChangeCell change={stock.change_pct} className={number} />;
+    case "price": return <PriceCell stock={stock} className={number} />;
+    case "baseline_price": return usdOr(stock.baseline_price, "No price");
+    case "market_cap": return usdOr(stock.market_cap, "Unavailable");
+    case "pe_ratio":
+      return <td className={number}>{stock.pe_ratio === null ? "Unavailable" : ratio.format(stock.pe_ratio)}</td>;
+    default: return <td className={pinned ? "pinned" : undefined}>{stock[column]}</td>;
+  }
+}
+
+/** Sets where each pinned column sticks: after the widths of those before it. */
+function usePinnedPositions(pinned: number) {
+  const ref = useRef<HTMLTableElement>(null);
+  useLayoutEffect(() => {
+    const table = ref.current!;
+    const place = () => {
+      let start = 0;
+      for (let index = 0; index <= pinned; index++) {
+        for (const row of table.rows) row.cells[index].style.insetInlineStart = `${start}px`;
+        start += table.rows[0].cells[index].offsetWidth;
+      }
+      // Keeps a focused control from scrolling in underneath the pinned columns.
+      table.parentElement!.style.scrollPaddingInlineStart = pinned ? `${start}px` : "";
+    };
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(table);
+    return () => observer.disconnect();
+  });
+  return ref;
 }
 
 /** An extra last column, such as the private page's Watch button. */
@@ -44,23 +86,29 @@ export interface RowAction {
   text?: (stock: ScreenerRow) => string;
 }
 
-export default function StockTable({ stocks, sort, busy, onSort, rowActions = [], baselineLabel }: {
+export default function StockTable({ stocks, sort, busy, onSort, rowActions = [], columns, pinned }: {
   stocks: readonly ScreenerRow[];
   sort: StockSort;
   busy: boolean;
   onSort: (key: StockSort["sortBy"]) => void;
   rowActions?: readonly RowAction[];
-  /** Shows the comparison and change columns under this heading. */
-  baselineLabel?: string;
+  /** In display order, Symbol first. */
+  columns: readonly Column[];
+  /** How many columns after Symbol stay in view when scrolling sideways. */
+  pinned: number;
 }) {
+  const ref = usePinnedPositions(pinned);
+  const [, ...movable] = columns;
+  const classes = (index: number, numeric: boolean) =>
+    [numeric && "numeric", index <= pinned && "pinned"].filter(Boolean).join(" ") || undefined;
   return (
     <div className="table-scroll" tabIndex={0} role="region" aria-labelledby="stock-table-caption">
-      <table aria-busy={busy}>
+      <table ref={ref} aria-busy={busy}>
         <caption id="stock-table-caption">Stock results · Amounts in USD</caption>
         <thead>
           <tr>
-            {tableColumns(baselineLabel).map(({ key, label, numeric }) => (
-              <th key={key} scope="col" className={numeric ? "numeric" : undefined}
+            {columns.map(({ key, label, numeric }, index) => (
+              <th key={key} scope="col" className={classes(index, numeric)}
                 aria-sort={sort.sortBy === key ? (sort.sortDir === "asc" ? "ascending" : "descending") : undefined}>
                 <button className="table-sort" type="button" onClick={() => onSort(key)}>
                   {label}<span className="sort-indicator" aria-hidden="true" />
@@ -73,20 +121,10 @@ export default function StockTable({ stocks, sort, busy, onSort, rowActions = []
         <tbody>
           {stocks.map((stock) => (
             <tr key={stock.symbol}>
-              <th scope="row">{stock.symbol}</th>
-              {baselineLabel ? <>
-                <ChangeCell change={stock.change_pct} />
-                <td>{stock.name}</td>
-                <PriceCell stock={stock} />
-                <td className="numeric">{stock.baseline_price == null ? "No price" : usd.format(stock.baseline_price)}</td>
-                <td>{stock.sector}</td>
-              </> : <>
-                <td>{stock.name}</td>
-                <td>{stock.sector}</td>
-                <PriceCell stock={stock} />
-                <td className="numeric">{stock.market_cap === null ? "Unavailable" : usd.format(stock.market_cap)}</td>
-                <td className="numeric">{stock.pe_ratio === null ? "Unavailable" : ratio.format(stock.pe_ratio)}</td>
-              </>}
+              <th scope="row" className="pinned">{stock.symbol}</th>
+              {movable.map(({ key }, index) => (
+                <Cell key={key} column={key as Exclude<Column["key"], "symbol">} stock={stock} pinned={index < pinned} />
+              ))}
               {rowActions.map(({ header, render }) => <td key={header}>{render(stock)}</td>)}
             </tr>
           ))}

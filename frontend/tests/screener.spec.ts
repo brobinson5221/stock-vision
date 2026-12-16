@@ -472,3 +472,48 @@ test("switches to a readable light theme and remembers it", async ({ page }) => 
   await toggle.click();
   expect(await background()).toBe("rgb(0, 0, 0)");
 });
+
+test("moves and pins columns by keyboard, per screen, and keeps them after reload", async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 720 });
+  await page.goto("/");
+  const headers = page.locator("thead th");
+  await expect(headers.first()).toBeVisible();
+  await page.getByText("Columns", { exact: true }).press("Enter");
+
+  const left = page.getByRole("button", { name: "Move left: Price (USD)" });
+  await left.press("Enter");
+  await expect(left).toBeFocused();
+  await left.press("Enter");
+  await expect(left).toHaveAttribute("aria-disabled", "true");
+  await expect(left).toBeFocused();
+  const pin = page.getByRole("button", { name: "Pin: P/E ratio" });
+  await pin.press("Enter");
+  await expect(pin).toBeFocused();
+  await expect(headers).toHaveText(["Symbol", "P/E ratio", "Price (USD)", "Company", "Sector", "Market cap (USD)", "Watchlist"]);
+
+  // Pinned columns stay put when the table scrolls sideways.
+  const pinned = page.locator("tbody tr").first().locator(".pinned").nth(1);
+  const before = (await pinned.boundingBox())!.x;
+  await page.locator(".table-scroll").evaluate((element) => element.scrollTo({ left: 400 }));
+  expect((await pinned.boundingBox())!.x).toBeCloseTo(before, 0);
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  // Sorting and the export follow the new order.
+  await page.getByRole("button", { name: "Price (USD)", exact: true }).click();
+  const [download] = await Promise.all([
+    page.waitForEvent("download"), page.getByRole("button", { name: "Export CSV" }).click(),
+  ]);
+  expect(await readFile(await download.path(), "utf8")).toContain("Symbol,P/E ratio,Price (USD),Company");
+
+  await page.reload();
+  await expect(headers).toHaveText(["Symbol", "P/E ratio", "Price (USD)", "Company", "Sector", "Market cap (USD)", "Watchlist"]);
+  await page.getByRole("button", { name: "Today’s movers" }).click();
+  await expect(headers.nth(1)).toHaveText("Change (%)");
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.getByRole("button", { name: "All stocks" }).click();
+  await expect(headers.nth(1)).toHaveCSS("position", "static");
+  await page.getByText("Columns", { exact: true }).click();
+  await page.getByRole("button", { name: "Reset columns" }).click();
+  await expect(headers.nth(1)).toHaveText("Company");
+});

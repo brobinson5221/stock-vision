@@ -27,6 +27,35 @@ export function tableColumns(baselineLabel?: string) {
   ] as const;
 }
 
+export type Column = ReturnType<typeof tableColumns>[number];
+export interface Layout { order: string[]; pinned: string[] }
+export type Layouts = Record<string, Layout>;
+
+export const COLUMNS_KEY = "stock-vision:columns:v1";
+export const PIN_LIMIT = 2;
+
+/** Drops anything that isn't a screen's order and pinned column names. */
+export function cleanLayouts(value: unknown): Layouts {
+  if (!value || typeof value !== "object") return {};
+  const names = (list: unknown) => Array.isArray(list)
+    ? [...new Set(list.filter((key): key is string => typeof key === "string"))] : [];
+  return Object.fromEntries(Object.entries(value).map(([screen, layout]) =>
+    [screen, { order: names(layout?.order), pinned: names(layout?.pinned) }]));
+}
+
+/** Symbol, then the pinned columns, then the rest. Unknown names are ignored, new columns go last. */
+export function arrange(columns: readonly Column[], layout?: Layout) {
+  const [symbol, ...movable] = columns;
+  const place = (column: Column) => {
+    const index = layout?.order.indexOf(column.key) ?? -1;
+    return index < 0 ? Number.MAX_SAFE_INTEGER : index;
+  };
+  const sorted = movable.sort((a, b) => place(a) - place(b));
+  const pinned = sorted.filter(({ key }) => layout?.pinned.includes(key)).slice(0, PIN_LIMIT);
+  const rest = sorted.filter((column) => !pinned.includes(column));
+  return { columns: [symbol, ...pinned, ...rest], pinned: pinned.length };
+}
+
 export const EXPORT_LIMIT = 2000;
 
 /** Every row behind the current view, not only the page on screen, up to EXPORT_LIMIT. */
@@ -51,8 +80,8 @@ function cell(value: string | number | null | undefined): string {
 }
 
 /** Numbers stay unformatted. The bar time is added when any row has one. */
-export function toCsv(rows: readonly ScreenerRow[], baselineLabel?: string, extra: readonly RowAction[] = []): string {
-  const shown: { key: keyof ScreenerRow; label: string }[] = [...tableColumns(baselineLabel)];
+export function toCsv(rows: readonly ScreenerRow[], columns: readonly Column[], extra: readonly RowAction[] = []): string {
+  const shown: { key: keyof ScreenerRow; label: string }[] = [...columns];
   if (rows.some((row) => row.bar_end)) shown.push({ key: "bar_end", label: "Bar ended" });
   const added = extra.filter(({ text }) => text);
   return [

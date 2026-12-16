@@ -123,6 +123,9 @@ use "Group" to show one group; group names stay in the browser too, and removing
 Pressing Enter, Tab, or Shift+Tab on a row that leaves the shown group moves focus back to "My watchlist",
 as does tabbing from that edit to anything else in the table.
 The "Light theme" button in the header switches from the dark look, and the browser remembers it.
+Open "Columns" above the table to move columns or pin up to two beside Symbol; pins are off on a
+phone-width screen. The browser remembers the layout for the standard table and each change screen,
+and the CSV export follows it.
 "Export CSV" saves every row of the current view with its filters and sort (up to 2,000), with raw
 numbers, each row's bar time when there is one, and group names in "My watchlist". The private page's file holds real prices, so keep
 it on your own machine. A known gap is listed in the [task checklist](tasks/todo.md#task-pr-156-review-follow-ups).
