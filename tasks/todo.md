@@ -909,6 +909,7 @@ before building its UI. Parked: 3, 4, 38. Denied: 40.
 - [ ] 6 Compare two tickers side by side.
 - [x] 8 Pin and reorder columns, remembered per screen.
 - [ ] 9 Saved filters.
+  **Claimed by:** Claude Code on `claude/feat/saved-filters`
 - [x] 10 Export the current view to CSV.
 - [ ] 17 Watchlist notes.
 - [x] 18 Watchlist groups, one per watched stock, saved in the browser
