@@ -24,12 +24,18 @@ export default function SavedFilters({ query, onApply }: {
       announce("Type a name first.");
       return;
     }
-    if (filters.length >= FILTER_LIMIT && !filters.some((saved) => saved.name === entry)) {
+    const { q, sector, ranges, sortBy, sortDir } = query;
+    // Judged on the list update() hands over: another tab may have filled the last place.
+    let kept = false;
+    update((current) => {
+      const next = saveFilter(current, { name: entry, q, sector, ranges, sortBy, sortDir });
+      kept = next.some((saved) => saved.name === entry);
+      return next;
+    });
+    if (!kept) {
       announce(`You have ${FILTER_LIMIT} saved filters. Delete one first.`);
       return;
     }
-    const { q, sector, ranges, sortBy, sortDir } = query;
-    update((current) => saveFilter(current, { name: entry, q, sector, ranges, sortBy, sortDir }));
     setName("");
     announce(`Saved ${entry}.`);
   }

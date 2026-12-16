@@ -582,3 +582,17 @@ test("saves, applies, and deletes filters across screens and keeps them after re
   await expect(page.getByRole("button", { name: "Apply: Movers" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Apply: Large" })).toHaveCount(0);
 });
+
+test("says so when another tab has filled the last saved filter", async ({ page }) => {
+  await page.goto("/");
+  await page.getByText("Saved filters", { exact: true }).click();
+  // Written by this page itself, so no storage event tells the panel, as before one arrives.
+  await page.evaluate(() => localStorage.setItem("stock-vision:filters:v1",
+    JSON.stringify(Array.from({ length: 20 }, (_, index) => ({ name: `f${index}` })))));
+  const name = page.getByLabel("Name", { exact: true });
+  await name.fill("One more");
+  await name.press("Enter");
+  await expect(page.locator(".saved-filters").getByRole("status"))
+    .toHaveText("You have 20 saved filters. Delete one first.");
+  await expect(name).toHaveValue("One more");
+});
