@@ -483,7 +483,10 @@ test("moves and pins columns by keyboard, per screen, and keeps them after reloa
   const left = page.getByRole("button", { name: "Move left: Price (USD)" });
   await left.press("Enter");
   await expect(left).toBeFocused();
+  const announced = page.locator(".columns-panel [aria-live]");
+  await expect(announced).toHaveText("Price (USD) moved left, now column 3.");
   await left.press("Enter");
+  await expect(announced).toHaveText("Price (USD) moved left, now column 2.");
   await expect(left).toHaveAttribute("aria-disabled", "true");
   await expect(left).toBeFocused();
   const pin = page.getByRole("button", { name: "Pin: P/E ratio" });
@@ -516,4 +519,19 @@ test("moves and pins columns by keyboard, per screen, and keeps them after reloa
   await page.getByText("Columns", { exact: true }).click();
   await page.getByRole("button", { name: "Reset columns" }).click();
   await expect(headers.nth(1)).toHaveText("Company");
+});
+
+test("unsticks a pinned column that would leave no room to scroll", async ({ page }) => {
+  await page.setViewportSize({ width: 645, height: 720 });
+  await page.goto("/");
+  const headers = page.locator("thead th");
+  await expect(headers.first()).toBeVisible();
+  await page.getByText("Columns", { exact: true }).click();
+  await page.getByRole("button", { name: "Pin: Company" }).click();
+  await page.getByRole("button", { name: "Pin: Market cap (USD)" }).click();
+  await expect(headers.nth(1)).toHaveCSS("position", "sticky");
+  await expect(headers.nth(2)).toHaveCSS("position", "static");
+  // A wider window has room for both again.
+  await page.setViewportSize({ width: 1200, height: 720 });
+  await expect(headers.nth(2)).toHaveCSS("position", "sticky");
 });

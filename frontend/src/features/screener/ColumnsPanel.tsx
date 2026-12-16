@@ -42,7 +42,7 @@ export default function ColumnsPanel({ columns, layout, onChange }: {
   return (
     <details className="columns-panel">
       <summary>Columns</summary>
-      <p>Symbol stays first. Up to {PIN_LIMIT} more can be pinned beside it on wide screens.</p>
+      <p>Symbol stays first. Up to {PIN_LIMIT} more can be pinned beside it, as far as the screen has room.</p>
       <ul>
         {movable.map(({ key, label }, index) => {
           const isPinned = index < shown.pinned;
@@ -53,11 +53,11 @@ export default function ColumnsPanel({ columns, layout, onChange }: {
             <li key={key}>
               <span>{label}</span>
               <button type="button" aria-label={`Move left: ${label}`} aria-disabled={first}
-                onClick={(event) => update(event, `${label} moved left.`, move(key, -1))}>
+                onClick={(event) => update(event, `${label} moved left, now column ${index + 1}.`, move(key, -1))}>
                 Move left
               </button>
               <button type="button" aria-label={`Move right: ${label}`} aria-disabled={last}
-                onClick={(event) => update(event, `${label} moved right.`, move(key, 1))}>
+                onClick={(event) => update(event, `${label} moved right, now column ${index + 3}.`, move(key, 1))}>
                 Move right
               </button>
               <button type="button" aria-label={`Pin: ${label}`} aria-pressed={isPinned}

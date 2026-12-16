@@ -56,23 +56,34 @@ function Cell({ column, stock, pinned }: {
   }
 }
 
-/** Sets where each pinned column sticks: after the widths of those before it. */
+// The most of the table's width that Symbol and the pinned columns may cover.
+const PINNED_SHARE = 0.6;
+
+/** Sets where each pinned column sticks, and unsticks those that would leave no room to scroll. */
 function usePinnedPositions(pinned: number) {
   const ref = useRef<HTMLTableElement>(null);
   useLayoutEffect(() => {
     const table = ref.current!;
+    const scroller = table.parentElement!;
     const place = () => {
       let start = 0;
+      let fits = true;
       for (let index = 0; index <= pinned; index++) {
-        for (const row of table.rows) row.cells[index].style.insetInlineStart = `${start}px`;
-        start += table.rows[0].cells[index].offsetWidth;
+        const width = table.rows[0].cells[index].offsetWidth;
+        fits &&= index === 0 || start + width <= scroller.clientWidth * PINNED_SHARE;
+        for (const row of table.rows) {
+          row.cells[index].style.position = fits ? "" : "static";
+          row.cells[index].style.insetInlineStart = `${start}px`;
+        }
+        if (fits) start += width;
       }
       // Keeps a focused control from scrolling in underneath the pinned columns.
-      table.parentElement!.style.scrollPaddingInlineStart = pinned ? `${start}px` : "";
+      scroller.style.scrollPaddingInlineStart = pinned ? `${start}px` : "";
     };
     place();
     const observer = new ResizeObserver(place);
     observer.observe(table);
+    observer.observe(scroller); // The table has a minimum width, so it alone misses a narrower window.
     return () => observer.disconnect();
   });
   return ref;
