@@ -1,4 +1,4 @@
-# ruff: noqa: INP001 -- Standalone private job run on the owner's PC.
+# ruff: noqa: INP001 -- Standalone private job, run by the collector or by hand.
 """Fetch Finnhub fundamentals into the owner-only table. Prints counts only."""
 
 import argparse
@@ -25,6 +25,11 @@ FIELDS = {
     "week52_low": ("52WeekLow", 1),
 }
 POSITIVE = ("market_cap", "week52_high", "week52_low")
+MESSAGES = {
+    "no_tickers": "No snapshot tickers are available.",
+    "key_refused": "Finnhub refused the API key.",
+    "too_little_data": "Too little data came back; the stored values were kept.",
+}
 
 
 def to_row(symbol, metric):
@@ -60,10 +65,12 @@ def fetch(client, symbol, sleep):
     return None
 
 
-def collect(client, symbols, sleep=time.sleep):
+def collect(client, symbols, sleep=time.sleep, deadline=None, clock=time.monotonic):
     """Return the answered symbols' rows, or None when too little came back to publish."""
     rows = []
     for symbol in sorted(symbols):
+        if deadline is not None and clock() >= deadline:
+            break
         metric = fetch(client, symbol, sleep)
         if metric is not None:
             rows.append(to_row(symbol, metric))
@@ -87,6 +94,24 @@ def secret(env, service, user):
     return WinVaultKeyring().get_password(service, user)
 
 
+def run(key, publisher, deadline=None):
+    """Fetch and publish the snapshot tickers' metrics; return a fixed result word."""
+    symbols = publisher.snapshot_symbols()
+    if not symbols:
+        return "no_tickers"
+    with httpx.Client(
+        headers={"X-Finnhub-Token": key},
+        timeout=10,
+        follow_redirects=False,
+        trust_env=False,
+    ) as client:
+        try:
+            rows = collect(client, symbols, deadline=deadline)
+        except PermissionError:
+            return "key_refused"
+    return "too_little_data" if rows is None else publisher.publish_fundamentals(rows)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ca", help="Supabase root certificate file")
@@ -96,29 +121,14 @@ def main():
     if not key or not dsn:
         parser.error("Save the Finnhub key and writer connection string first (see the runbook).")
     try:
-        publisher = Publisher(connector(dsn, args.ca))
-        symbols = publisher.snapshot_symbols()
-        if not symbols:
-            print("No snapshot tickers are available.", file=sys.stderr)
-            return 1
-        with httpx.Client(
-            headers={"X-Finnhub-Token": key},
-            timeout=10,
-            follow_redirects=False,
-            trust_env=False,
-        ) as client:
-            rows = collect(client, symbols)
-    except PermissionError as error:
-        print(error, file=sys.stderr)
-        return 1
+        result = run(key, Publisher(connector(dsn, args.ca)))
     except OSError, ValueError:
         # Never echo exception text: it can carry the connection string.
         print("Check the certificate file and connection string.", file=sys.stderr)
         return 1
-    if rows is None:
-        print("Too little data came back; the stored values were kept.", file=sys.stderr)
+    if result in MESSAGES:
+        print(MESSAGES[result], file=sys.stderr)
         return 1
-    result = publisher.publish_fundamentals(rows)
     print(json.dumps({"publish": result}))
     return int(result != "published")
 

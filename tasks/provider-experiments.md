@@ -316,8 +316,26 @@ ledger intact. Repeat the dry run on the hosted connection before deployment.
 `scripts/publish_fundamentals.py` updates `private_prices.fundamentals` once a
 day from [Finnhub's free plan](https://finnhub.io/terms-of-service). That plan
 is for one non-professional person, forbids sharing the data, and requires
-deleting it when the account ends. It runs on the owner's Windows PC, never on
-Hostless or in CI.
+deleting it when the account ends. The hosted collector runs it after each
+trading day's close; it never runs in CI.
+
+### Run it on the collector
+
+Set `FINNHUB_API_KEY` in the Hostless worker's private settings, after 4 PM ET
+because the change redeploys the worker. A worker started after the close
+fetches right away. The fetch stops after 30 minutes and logs
+`{"fundamentals": "published", "date": "..."}` when it worked; any other word
+there means the stored values were kept, and the next trading day tries again.
+Remove the setting to stop it.
+
+After the first `published` record from the worker, remove the PC task and its
+clone, if set up:
+
+```powershell
+Unregister-ScheduledTask StockVisionFundamentals -Confirm:$false; Remove-Item -Recurse -Force "$HOME\stock-vision-fetch", "$HOME\stock-vision-fundamentals.log"
+```
+
+### Run it on the owner's PC instead
 
 1. Apply `20261215000000_private_fundamentals.sql` outside market hours, with
    the owner's approval, and record it in the hosted ledger. Do this before

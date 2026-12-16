@@ -1012,3 +1012,14 @@ from Finnhub's free plan; see the [plan](plans/fundamentals/plan.md).
 - [ ] Say in the runbook to copy the SQL as UTF-8, so accented names are not garbled.
 - [ ] Test a non-ASCII name, a space-separated class ticker, and the generated SQL
   against the disposable Postgres in `tests/integration/test_private_prices_sql.py`.
+
+## Task: Hosted fundamentals fetch
+
+Claimed-by: Claude, `claude/feat/hosted-fundamentals`.
+
+Approved by the owner on December 16; see the [plan](plans/hosted-fundamentals/plan.md).
+
+- [x] The collector fetches after the close when `FINNHUB_API_KEY` is set
+- [ ] Owner: set the key in Hostless after 4 PM ET
+- [ ] First hosted `published` record, then remove the PC task
+
