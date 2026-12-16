@@ -472,3 +472,70 @@ test("switches to a readable light theme and remembers it", async ({ page }) => 
   await toggle.click();
   expect(await background()).toBe("rgb(0, 0, 0)");
 });
+
+test("moves and pins columns by keyboard, per screen, and keeps them after reload", async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 720 });
+  await page.goto("/");
+  const headers = page.locator("thead th");
+  await expect(headers.first()).toBeVisible();
+  await page.getByText("Columns", { exact: true }).press("Enter");
+
+  const left = page.getByRole("button", { name: "Move left: Price (USD)" });
+  await left.press("Enter");
+  await expect(left).toBeFocused();
+  const announced = page.locator(".columns-panel [aria-live]");
+  await expect(announced).toHaveText("Price (USD) moved left, now column 3.");
+  await left.press("Enter");
+  await expect(announced).toHaveText("Price (USD) moved left, now column 2.");
+  await expect(left).toHaveAttribute("aria-disabled", "true");
+  await expect(left).toBeFocused();
+  const pin = page.getByRole("button", { name: "Pin: P/E ratio" });
+  await pin.press("Enter");
+  await expect(pin).toBeFocused();
+  await expect(headers).toHaveText(["Symbol", "P/E ratio", "Price (USD)", "Company", "Sector", "Market cap (USD)", "Watchlist"]);
+
+  // Pinned columns stay put when the table scrolls sideways.
+  const pinned = page.locator("tbody tr").first().locator(".pinned").nth(1);
+  const before = (await pinned.boundingBox())!.x;
+  await page.locator(".table-scroll").evaluate((element) => element.scrollTo({ left: 400 }));
+  expect((await pinned.boundingBox())!.x).toBeCloseTo(before, 0);
+  // Only the last column that stays put carries the edge line.
+  await expect(page.locator("thead th[data-edge]")).toHaveText("P/E ratio");
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  // Sorting and the export follow the new order.
+  await page.getByRole("button", { name: "Price (USD)", exact: true }).click();
+  const [download] = await Promise.all([
+    page.waitForEvent("download"), page.getByRole("button", { name: "Export CSV" }).click(),
+  ]);
+  expect(await readFile(await download.path(), "utf8")).toContain("Symbol,P/E ratio,Price (USD),Company");
+
+  await page.reload();
+  await expect(headers).toHaveText(["Symbol", "P/E ratio", "Price (USD)", "Company", "Sector", "Market cap (USD)", "Watchlist"]);
+  await page.getByRole("button", { name: "Today’s movers" }).click();
+  await expect(headers.nth(1)).toHaveText("Change (%)");
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.getByRole("button", { name: "All stocks" }).click();
+  await expect(headers.nth(1)).toHaveCSS("position", "static");
+  await expect(page.locator("thead th[data-edge]")).toHaveText("Symbol"); // the phone unsticks the pins
+  await page.getByText("Columns", { exact: true }).click();
+  await page.getByRole("button", { name: "Reset columns" }).click();
+  await expect(headers.nth(1)).toHaveText("Company");
+  await expect(page.locator("[data-edge]")).toHaveCount(0);
+});
+
+test("unsticks a pinned column that would leave no room to scroll", async ({ page }) => {
+  await page.setViewportSize({ width: 645, height: 720 });
+  await page.goto("/");
+  const headers = page.locator("thead th");
+  await expect(headers.first()).toBeVisible();
+  await page.getByText("Columns", { exact: true }).click();
+  await page.getByRole("button", { name: "Pin: Company" }).click();
+  await page.getByRole("button", { name: "Pin: Market cap (USD)" }).click();
+  await expect(headers.nth(1)).toHaveCSS("position", "sticky");
+  await expect(headers.nth(2)).toHaveCSS("position", "static");
+  // A wider window has room for both again.
+  await page.setViewportSize({ width: 1200, height: 720 });
+  await expect(headers.nth(2)).toHaveCSS("position", "sticky");
+});

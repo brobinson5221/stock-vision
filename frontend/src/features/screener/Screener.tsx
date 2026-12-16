@@ -1,9 +1,11 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { fetchStocks, StockRangeError, type StockPage, type StockQuery, type StockSort } from "./api";
 import type { ScreenerRow } from "./browse";
-import { fetchAllRows, toCsv } from "./csv";
+import ColumnsPanel from "./ColumnsPanel";
+import { arrange, cleanLayouts, COLUMNS_KEY, fetchAllRows, tableColumns, toCsv } from "./csv";
 import RangeFilters from "./RangeFilters";
 import StockTable, { type RowAction } from "./StockTable";
+import { useStored } from "./useStored";
 
 /** A page of rows; the private page's rows may lack a price. */
 export interface ScreenerPage extends Omit<StockPage, "items"> {
@@ -48,6 +50,10 @@ export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload
   // About the export that was pressed, so it stays even if the view has moved on since.
   const [exportNote, setExportNote] = useState("");
   const { offset, limit, q, sector } = query;
+  // The standard table and each change screen keep their own column order and pins.
+  const [layouts, updateLayouts, layoutSaveFailed] = useStored(COLUMNS_KEY, cleanLayouts);
+  const screen = baselineLabel ?? "standard";
+  const { columns, pinned } = arrange(tableColumns(baselineLabel), layouts[screen]);
   const displayedPage = state.status === "ready" || state.status === "loading" ? state.page : undefined;
   const resultRange = displayedPage?.items.length
     ? `${displayedPage.offset + 1}–${displayedPage.offset + displayedPage.items.length}`
@@ -105,7 +111,7 @@ export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload
       const { rows, total } = await fetchAllRows(fetchPage, new AbortController().signal, query);
       const link = document.createElement("a");
       // The mark at the start lets spreadsheets read non-English letters.
-      link.href = URL.createObjectURL(new Blob(["\uFEFF", toCsv(rows, baselineLabel, rowActions)], { type: "text/csv" }));
+      link.href = URL.createObjectURL(new Blob(["\uFEFF", toCsv(rows, columns, rowActions)], { type: "text/csv" }));
       link.download = "stock-vision.csv";
       link.click();
       URL.revokeObjectURL(link.href);
@@ -167,6 +173,13 @@ export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload
         Export CSV
       </button>
       {exportNote && <p role="alert">{exportNote}</p>}
+      <ColumnsPanel columns={tableColumns(baselineLabel)} layout={layouts[screen]}
+        onChange={(change) => updateLayouts((current) => {
+          const next = change(current[screen]);
+          const others = Object.fromEntries(Object.entries(current).filter(([key]) => key !== screen));
+          return next ? { ...others, [screen]: next } : others;
+        })} />
+      {layoutSaveFailed && <p role="alert">This browser wouldn't save your columns.</p>}
       </div>
       {state.status === "loading" && <p role="status">Loading stocks…</p>}
       {state.status === "error" && (
@@ -182,7 +195,7 @@ export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload
         </>}
       {displayedPage && displayedPage.items.length > 0 && (
         <StockTable stocks={displayedPage.items} sort={query} busy={state.status === "loading"} rowActions={rowActions}
-          baselineLabel={baselineLabel}
+          columns={columns} pinned={pinned}
           onSort={(sortBy) => changeQuery({
             ...query,
             offset: 0,

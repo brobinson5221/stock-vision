@@ -81,6 +81,9 @@ owner's sign-off on that PR.
 The header's "Light theme" button (`ThemeButton.tsx`) sets `data-theme` on the page. Dark is the
 default. Colours are variables in `styles.css`; give each one a value for both themes.
 
+Column order and pins (`ColumnsPanel.tsx`, `arrange` in `csv.ts`) are saved per screen. Symbol stays
+first, pinned columns never cover more than the table can spare, and a new column must appear for someone with an older saved layout.
+
 CSV export (`features/screener/csv.ts`, which also holds the table's columns) covers
 the whole current view, not only the page on screen. Keep the leading apostrophe on text
 that starts like a spreadsheet formula.
