@@ -1021,3 +1021,32 @@ def test_session_reports_the_days_data_quality_as_counts_only(closes, counts):
         **counts,
     }
     assert "SYNTH" not in str(reports)
+
+
+@pytest.mark.parametrize(
+    ("key", "outcome", "logged"),
+    [("", "published", None), ("k", "published", "published"), ("k", RuntimeError, "error")],
+)
+def test_fundamentals_run_only_with_a_key_and_never_raise(
+    monkeypatch,
+    capsys,
+    key,
+    outcome,
+    logged,
+):
+    namespace = module["main"].__globals__
+
+    def run(*_args):
+        if outcome is RuntimeError:
+            raise RuntimeError(key)
+        return outcome
+
+    monkeypatch.setitem(sys.modules, "publish_fundamentals", SimpleNamespace(run=run))
+    monkeypatch.setenv("FINNHUB_API_KEY", key)
+    monkeypatch.setitem(namespace, "now", lambda: OPEN)
+
+    module["load_fundamentals"](RecordingPublisher(), OPEN.date(), OPEN)
+
+    records = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    expected = [] if logged is None else [{"fundamentals": logged, "date": str(OPEN.date())}]
+    assert records == expected

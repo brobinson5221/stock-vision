@@ -83,3 +83,16 @@ def test_an_unanswered_symbol_is_left_out_so_its_stored_row_stays():
         return httpx.Response(200, json={"metric": FULL})
 
     assert [row["symbol"] for row in run(handler, symbols)] == symbols[1:]
+
+
+def test_deadline_stops_the_fetch():
+    ticks = iter([0, 100])
+    with client(lambda _request: httpx.Response(200, json={"metric": FULL})) as http:
+        rows = publish_fundamentals.collect(
+            http,
+            ("AAA", "BBB"),
+            [].append,
+            deadline=50,
+            clock=lambda: next(ticks),
+        )
+    assert rows is None

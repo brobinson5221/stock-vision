@@ -15,7 +15,7 @@ from os import getenv
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Event, Lock, Thread
-from time import sleep
+from time import monotonic, sleep
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 from zoneinfo import ZoneInfo
 
@@ -50,6 +50,9 @@ SP500_CHANGES_ENV = "STOCK_VISION_SP500_CHANGES"
 PUBLISH_DSN_ENV = "STOCK_VISION_PUBLISH_DSN"
 HEARTBEAT_ENV = "STOCK_VISION_HEARTBEAT_URL"
 HEARTBEAT_TIMEOUT_SECONDS = 5
+FINNHUB_ENV = "FINNHUB_API_KEY"
+# A late restart or a throttled provider must never run into the next open.
+FUNDAMENTALS_SECONDS = 1800
 # Checksum of the whole list from each announced index change's effective session on.
 # Add a pin here and the change to the private setting together for each S&P DJI notice.
 SP500_CHANGE_PINS = {
@@ -483,6 +486,22 @@ def send_weekly_report(publisher, day, closed, deadline, eastern):
     )
 
 
+def load_fundamentals(publisher, day, closed):
+    """After the close, fetch market cap and P/E once if the private key is set."""
+    key = (getenv(FINNHUB_ENV) or "").strip()
+    if publisher is None or not key:
+        return
+    while (delay := (closed - now()).total_seconds()) > 0:
+        sleep(min(delay, 60))
+    try:
+        from publish_fundamentals import run  # noqa: PLC0415 -- Private only.
+
+        result = run(key, publisher, monotonic() + FUNDAMENTALS_SECONDS)
+    except Exception:  # noqa: BLE001 -- A fetch problem must never stop collection.
+        result = "error"  # Never log the exception: it may carry the key or DSN.
+    emit({"fundamentals": result, "date": day.isoformat()})
+
+
 def run_market_days(path, manifest, selector="@pilot", publisher=None):
     eastern = ZoneInfo("America/New_York")
     while True:
@@ -511,6 +530,7 @@ def run_market_days(path, manifest, selector="@pilot", publisher=None):
         next_day = datetime.combine(day + timedelta(days=1), time(), eastern).astimezone(UTC)
         if session is not None:
             send_weekly_report(publisher, day, session[1], next_day, eastern)
+            load_fundamentals(publisher, day, session[1])
         while (delay := (next_day - now()).total_seconds()) > 0:
             sleep(min(delay, 60))
 
