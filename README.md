@@ -127,6 +127,8 @@ The "Light theme" button in the header switches from the dark look, and the brow
 Open "Columns" above the table to move columns or pin up to two beside Symbol; a pin holds only
 while it fits, and pins are off on a phone-width screen. The browser remembers the layout for the standard table and each change screen,
 and the CSV export follows it.
+"Saved filters" keeps the current search, sector, ranges, and sort under a name, up to 20, in this
+browser. Applying one on a change screen drops the market cap and P/E ranges.
 "Export CSV" saves every row of the current view with its filters and sort (up to 2,000), with raw
 numbers, each row's bar time when there is one, and group names in "My watchlist". The private page's file holds real prices, so keep
 it on your own machine. A known gap is listed in the [task checklist](tasks/todo.md#task-pr-156-review-follow-ups).

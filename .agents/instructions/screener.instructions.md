@@ -84,6 +84,9 @@ default. Colours are variables in `styles.css`; give each one a value for both t
 Column order and pins (`ColumnsPanel.tsx`, `arrange` in `csv.ts`) are saved per screen. Symbol stays
 first, pinned columns never cover more than the table can spare, and a new column must appear for someone with an older saved layout.
 
+Saved filters (`filters.ts`) are applied by the same rules as a view switch (`applyFilter`): no
+range or sort the screen cannot show.
+
 CSV export (`features/screener/csv.ts`, which also holds the table's columns) covers
 the whole current view, not only the page on screen. Keep the leading apostrophe on text
 that starts like a spreadsheet formula.

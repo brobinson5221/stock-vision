@@ -539,3 +539,78 @@ test("unsticks a pinned column that would leave no room to scroll", async ({ pag
   await page.setViewportSize({ width: 1200, height: 720 });
   await expect(headers.nth(2)).toHaveCSS("position", "sticky");
 });
+
+test("saves, applies, and deletes filters across screens and keeps them after reload", async ({ page }) => {
+  await page.goto("/");
+  const search = page.getByLabel("Symbol or company");
+  const minimumCap = page.getByRole("group", { name: "Market cap (USD)" }).getByLabel("Minimum");
+  const sorted = page.locator("th[aria-sort]");
+  await search.fill("Demo");
+  await minimumCap.fill("1");
+  await page.getByRole("button", { name: "P/E ratio", exact: true }).click();
+  await page.getByText("Saved filters", { exact: true }).press("Enter");
+  const name = page.getByLabel("Name", { exact: true });
+  await name.fill("Large");
+  await name.press("Enter");
+  await expect(page.getByRole("button", { name: "Apply: Large" })).toBeVisible();
+
+  // A change screen has no market cap, so its range and a sort it cannot show are dropped.
+  await page.getByRole("button", { name: "Today’s movers" }).click();
+  await search.fill("");
+  await page.getByRole("button", { name: "Apply: Large" }).click();
+  await expect(search).toHaveValue("Demo");
+  await expect(sorted).toHaveText("Change (%)");
+  await expect(page.getByText(/^Showing 1–/)).toBeVisible();
+  await name.fill("Movers");
+  await page.getByRole("button", { name: "Save filter" }).click();
+
+  // Back on the standard table, a change sort falls back to symbol order.
+  await page.reload();
+  await page.getByText("Saved filters", { exact: true }).click();
+  await page.getByRole("button", { name: "Apply: Movers" }).click();
+  await expect(sorted).toHaveText("Symbol");
+  await expect(sorted).toHaveAttribute("aria-sort", "ascending");
+  await page.getByRole("button", { name: "Apply: Large" }).click();
+  await expect(minimumCap).toHaveValue("1");
+  await expect(sorted).toHaveText("P/E ratio");
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.getByRole("button", { name: "Delete: Large" }).press("Enter");
+  await expect(name).toBeFocused();
+  await page.reload();
+  await page.getByText("Saved filters", { exact: true }).click();
+  await expect(page.getByRole("button", { name: "Apply: Movers" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Apply: Large" })).toHaveCount(0);
+});
+
+test("says so when another tab has filled the last saved filter", async ({ page }) => {
+  await page.goto("/");
+  await page.getByText("Saved filters", { exact: true }).click();
+  // Written by this page itself, so no storage event tells the panel, as before one arrives.
+  await page.evaluate(() => localStorage.setItem("stock-vision:filters:v1",
+    JSON.stringify(Array.from({ length: 20 }, (_, index) => ({ name: `f${index}` })))));
+  const name = page.getByLabel("Name", { exact: true });
+  await name.fill("One more");
+  await name.press("Enter");
+  await expect(page.locator(".saved-filters").getByRole("status"))
+    .toHaveText("You have 20 saved filters. Delete one first.");
+  await expect(name).toHaveValue("One more");
+});
+
+test("does not claim a filter was saved when the browser refuses to keep it", async ({ page }) => {
+  await page.addInitScript(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException("full", "QuotaExceededError");
+    };
+  });
+  await page.goto("/");
+  await page.getByText("Saved filters", { exact: true }).click();
+  const name = page.getByLabel("Name", { exact: true });
+  await name.fill("Mine");
+  await name.press("Enter");
+  const note = page.locator(".saved-filters").getByRole("status");
+  await expect(note).toHaveText("Mine is kept for this visit only.");
+  await expect(page.getByRole("alert")).toHaveText("This browser wouldn't save your filters.");
+  await page.getByRole("button", { name: "Delete: Mine" }).click();
+  await expect(note).toHaveText("Mine is deleted for this visit only.");
+});

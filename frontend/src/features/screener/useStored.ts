@@ -41,6 +41,7 @@ export function useStored<T>(key: string, clean: (value: unknown) => T) {
       failed.current = true;
     }
     setSaveFailed(failed.current);
+    return !failed.current; // Whether it will still be there after a reload.
   }, [key, read]);
 
   return [value, update, saveFailed] as const;

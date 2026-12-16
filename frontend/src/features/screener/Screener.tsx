@@ -4,6 +4,8 @@ import type { ScreenerRow } from "./browse";
 import ColumnsPanel from "./ColumnsPanel";
 import { arrange, cleanLayouts, COLUMNS_KEY, fetchAllRows, tableColumns, toCsv } from "./csv";
 import RangeFilters from "./RangeFilters";
+import SavedFilters from "./SavedFilters";
+import { applyFilter } from "./filters";
 import StockTable, { type RowAction } from "./StockTable";
 import { useStored } from "./useStored";
 
@@ -180,6 +182,9 @@ export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload
           return next ? { ...others, [screen]: next } : others;
         })} />
       {layoutSaveFailed && <p role="alert">This browser wouldn't save your columns.</p>}
+      <SavedFilters query={query} onApply={(saved) => changeQuery(applyFilter(query, saved, {
+        columns: tableColumns(baselineLabel), changeScreen: baselineLabel !== undefined, fallback: defaultSort,
+      }))} />
       </div>
       {state.status === "loading" && <p role="status">Loading stocks…</p>}
       {state.status === "error" && (
