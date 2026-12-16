@@ -1,5 +1,6 @@
 # ruff: noqa: INP001, S101 -- Pytest module.
 import ast
+import asyncio
 import json
 from datetime import UTC, datetime
 from functools import partial
@@ -153,3 +154,42 @@ def test_completed_bar_flags_an_older_zero_close_behind_a_good_one():
     ]
     result = module["completed_bar"](rows, datetime(2026, 12, 1, 14, 54, tzinfo=UTC))
     assert result == {"bar_start": "2026-12-01T14:53:00+00:00", "close": 12, "bad_close": True}
+
+
+def test_slow_answers_do_not_hold_back_later_requests(monkeypatch):
+    fetch_all = module["fetch_all"]
+    started = []
+    symbols = [f"ROW{i}" for i in range(12)]
+
+    async def run():
+        release = asyncio.Event()
+
+        async def fetch(_client, symbol, _cutoff):
+            started.append(symbol)
+            if len(started) == len(symbols):
+                release.set()
+            await release.wait()
+
+        monkeypatch.setitem(fetch_all.__globals__, "fetch", fetch)
+        return await asyncio.wait_for(fetch_all(None, symbols, None), 1)
+
+    assert list(asyncio.run(run())) == started
+
+
+def test_first_failure_cancels_the_unfinished_requests(monkeypatch):
+    fetch_all = module["fetch_all"]
+    cancelled = []
+
+    async def fetch(_client, symbol, _cutoff):
+        if symbol == "BAD":
+            raise ValueError(symbol)
+        try:
+            await asyncio.sleep(60)
+        except asyncio.CancelledError:
+            cancelled.append(symbol)
+            raise
+
+    monkeypatch.setitem(fetch_all.__globals__, "fetch", fetch)
+    with pytest.raises(ValueError, match="BAD"):
+        asyncio.run(fetch_all(None, ["AAA", "BBB", "BAD"], None))
+    assert cancelled == ["AAA", "BBB"]
