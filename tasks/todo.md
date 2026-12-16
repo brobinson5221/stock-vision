@@ -1015,13 +1015,11 @@ from Finnhub's free plan; see the [plan](plans/fundamentals/plan.md).
 
 ## Task: Hosted fundamentals fetch
 
-Claimed-by: Claude, `claude/feat/hosted-fundamentals`.
-
 Approved by the owner on December 16; see the [plan](plans/hosted-fundamentals/plan.md).
 
 - [x] The collector fetches after the close when `FINNHUB_API_KEY` is set
-- [ ] Owner: set the key in Hostless after 4 PM ET
-- [ ] First hosted `published` record, then remove the PC task
+- [x] Owner: set the key in Hostless outside market hours
+- [x] First hosted fetch confirmed in the database, then the PC task removed
 
 ## Task: Slow price sweeps
 

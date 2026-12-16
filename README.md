@@ -39,7 +39,7 @@ bar timestamp, and a stale label when a published snapshot has expired. The
 private page starts its warning with "Data is stale." when prices are older than
 the NYSE session calendar expects. A sweep's price requests overlap, at a fixed
 rate, to stay inside five minutes. Its market cap and P/E come from Finnhub,
-loaded by the hosted collector after each trading day's close; follow the
+loaded by the hosted collector after each trading day's close (first on December 16); follow the
 [fundamentals runbook](tasks/provider-experiments.md#load-market-cap-and-pe-from-finnhub).
 See the
 [pilot runbook](tasks/provider-experiments.md) to fetch real one-minute bars
