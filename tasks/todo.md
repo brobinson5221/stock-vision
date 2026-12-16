@@ -1022,4 +1022,3 @@ Approved by the owner on December 16; see the [plan](plans/hosted-fundamentals/p
 - [x] The collector fetches after the close when `FINNHUB_API_KEY` is set
 - [ ] Owner: set the key in Hostless after 4 PM ET
 - [ ] First hosted `published` record, then remove the PC task
-

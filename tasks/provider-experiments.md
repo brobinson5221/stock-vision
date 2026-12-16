@@ -323,7 +323,7 @@ trading day's close; it never runs in CI.
 
 Set `FINNHUB_API_KEY` in the Hostless worker's private settings, after 4 PM ET
 because the change redeploys the worker. A worker started after the close
-fetches right away. The fetch stops after 30 minutes and logs
+fetches right away. The fetch stops asking Finnhub after 30 minutes and logs
 `{"fundamentals": "published", "date": "..."}` when it worked; any other word
 there means the stored values were kept, and the next trading day tries again.
 Remove the setting to stop it.
