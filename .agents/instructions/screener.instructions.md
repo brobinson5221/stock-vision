@@ -78,6 +78,9 @@ own task, and keep real prices off the public demo. Only the PR that builds
 price alerts (item 27) may relax the browser-only watchlist rule, with the
 owner's sign-off on that PR.
 
+The header's "Light theme" button (`ThemeButton.tsx`) sets `data-theme` on the page. Dark is the
+default. Colours are variables in `styles.css`; give each one a value for both themes.
+
 CSV export (`features/screener/csv.ts`, which also holds the table's columns) covers
 the whole current view, not only the page on screen. Keep the leading apostrophe on text
 that starts like a spreadsheet formula.

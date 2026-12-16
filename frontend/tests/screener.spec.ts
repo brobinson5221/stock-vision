@@ -449,3 +449,26 @@ test("exports every row of the filtered, sorted view, not only the page shown", 
   release();
   await expect(page.getByRole("alert")).toHaveText("Unable to export. Please try again.");
 });
+
+test("switches to a readable light theme and remembers it", async ({ page }) => {
+  await page.goto("/");
+  const toggle = page.getByRole("button", { name: "Light theme" });
+  const background = () => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  expect(await background()).toBe("rgb(0, 0, 0)");
+  await toggle.press("Enter");
+  expect(await background()).toBe("rgb(255, 255, 255)");
+
+  await page.reload();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  expect(await background()).toBe("rgb(255, 255, 255)");
+  await page.getByRole("button", { name: "Watch DEMOA" }).click();
+  for (const view of ["My watchlist (1)", "Today’s movers"]) {
+    await page.getByRole("button", { name: view }).click();
+    await expect(page.getByRole("table")).toBeVisible();
+    await page.getByRole("row").nth(1).hover();
+    expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  }
+  await toggle.click();
+  expect(await background()).toBe("rgb(0, 0, 0)");
+});

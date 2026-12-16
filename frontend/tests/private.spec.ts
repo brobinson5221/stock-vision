@@ -304,6 +304,11 @@ test("keeps the last prices and marks them stale while the store is down", async
   fake.storeDown = false;
   await page.getByRole("button", { name: "Reload stocks" }).click();
   await expect(page.getByText("Private data is unavailable right now", { exact: false })).toHaveCount(0);
+
+  // The stale warning stays readable in the light theme.
+  await page.getByRole("button", { name: "Light theme" }).click();
+  await expect(page.getByRole("alert").first()).toBeVisible();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
 });
 
 test("labels yesterday's prices at the open and explains a missed start", async ({ page }) => {
