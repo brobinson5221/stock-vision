@@ -27,7 +27,7 @@ export default function SavedFilters({ query, onApply }: {
     const { q, sector, ranges, sortBy, sortDir } = query;
     // Judged on the list update() hands over: another tab may have filled the last place.
     let kept = false;
-    update((current) => {
+    const stored = update((current) => {
       const next = saveFilter(current, { name: entry, q, sector, ranges, sortBy, sortDir });
       kept = next.some((saved) => saved.name === entry);
       return next;
@@ -37,7 +37,7 @@ export default function SavedFilters({ query, onApply }: {
       return;
     }
     setName("");
-    announce(`Saved ${entry}.`);
+    announce(stored ? `Saved ${entry}.` : `${entry} is kept for this visit only.`);
   }
 
   return (
@@ -65,8 +65,8 @@ export default function SavedFilters({ query, onApply }: {
                 Apply
               </button>
               <button type="button" aria-label={`Delete: ${saved.name}`} onClick={() => {
-                update((current) => current.filter((other) => other.name !== saved.name));
-                announce(`Deleted ${saved.name}.`);
+                const stored = update((current) => current.filter((other) => other.name !== saved.name));
+                announce(stored ? `Deleted ${saved.name}.` : `${saved.name} is deleted for this visit only.`);
                 nameInput.current?.focus(); // The pressed button goes with its row.
               }}>
                 Delete

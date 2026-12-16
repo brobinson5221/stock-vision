@@ -596,3 +596,21 @@ test("says so when another tab has filled the last saved filter", async ({ page 
     .toHaveText("You have 20 saved filters. Delete one first.");
   await expect(name).toHaveValue("One more");
 });
+
+test("does not claim a filter was saved when the browser refuses to keep it", async ({ page }) => {
+  await page.addInitScript(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException("full", "QuotaExceededError");
+    };
+  });
+  await page.goto("/");
+  await page.getByText("Saved filters", { exact: true }).click();
+  const name = page.getByLabel("Name", { exact: true });
+  await name.fill("Mine");
+  await name.press("Enter");
+  const note = page.locator(".saved-filters").getByRole("status");
+  await expect(note).toHaveText("Mine is kept for this visit only.");
+  await expect(page.getByRole("alert")).toHaveText("This browser wouldn't save your filters.");
+  await page.getByRole("button", { name: "Delete: Mine" }).click();
+  await expect(note).toHaveText("Mine is deleted for this visit only.");
+});
