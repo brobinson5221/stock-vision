@@ -39,5 +39,6 @@ dark navy board with the day's biggest movers as tiles above a dense table.
 
 - Browser tests cover the tiles (order, signs, labels, hidden on other views, failed fetch), the
   filter count, and axe in both themes on wide and phone widths.
-- Existing tests pass, changed only where a control moved inside "Filters".
+- Existing tests pass, changed only where a control moved inside "Filters" or where they assert the
+  old page colours.
 - The owner has approved screenshots of the dark and light board before merge.
