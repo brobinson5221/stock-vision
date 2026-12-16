@@ -151,13 +151,15 @@ tbody th { font-weight: 700; color: var(--symbol); }
 [data-edge] { box-shadow: inset -2px 0 0 var(--border); }
 /* On a phone, pinned columns would cover the table, so only Symbol stays. */
 @media (max-width: 40rem) { .pinned:not(:first-child) { position: static; } }
-.columns-panel summary { cursor: pointer; padding-block: 0.375rem; }
-.columns-panel[open] { flex-basis: 100%; }
-.columns-panel ul { margin: 0 0 0.5rem; padding: 0; list-style: none; }
-.columns-panel li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; margin-block-end: 0.25rem; }
-.columns-panel li > span { min-inline-size: 15rem; }
-.columns-panel button[aria-disabled="true"] { color: var(--off-text); border-color: var(--off-border); cursor: default; }
-.columns-panel button[aria-pressed="true"] { background: var(--fill); border-color: var(--fill); color: #000; }
+.panel summary { cursor: pointer; padding-block: 0.375rem; }
+.panel[open] { flex-basis: 100%; }
+.panel ul { margin: 0 0 0.5rem; padding: 0; list-style: none; }
+.panel li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; margin-block-end: 0.25rem; }
+.panel li > span { min-inline-size: 15rem; overflow-wrap: anywhere; }
+.panel form { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; margin-block-end: 0.5rem; }
+.panel .note:empty { margin: 0; }
+.panel button[aria-disabled="true"] { color: var(--off-text); border-color: var(--off-border); cursor: default; }
+.panel button[aria-pressed="true"] { background: var(--fill); border-color: var(--fill); color: #000; }
 .visually-hidden { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 tbody td button { min-block-size: 1.5rem; padding-block: 0; font-size: 0.75rem; }
 .numeric { text-align: end; font-variant-numeric: tabular-nums; }

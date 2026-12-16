@@ -539,3 +539,46 @@ test("unsticks a pinned column that would leave no room to scroll", async ({ pag
   await page.setViewportSize({ width: 1200, height: 720 });
   await expect(headers.nth(2)).toHaveCSS("position", "sticky");
 });
+
+test("saves, applies, and deletes filters across screens and keeps them after reload", async ({ page }) => {
+  await page.goto("/");
+  const search = page.getByLabel("Symbol or company");
+  const minimumCap = page.getByRole("group", { name: "Market cap (USD)" }).getByLabel("Minimum");
+  const sorted = page.locator("th[aria-sort]");
+  await search.fill("Demo");
+  await minimumCap.fill("1");
+  await page.getByRole("button", { name: "P/E ratio", exact: true }).click();
+  await page.getByText("Saved filters", { exact: true }).press("Enter");
+  const name = page.getByLabel("Name", { exact: true });
+  await name.fill("Large");
+  await name.press("Enter");
+  await expect(page.getByRole("button", { name: "Apply: Large" })).toBeVisible();
+
+  // A change screen has no market cap, so its range and a sort it cannot show are dropped.
+  await page.getByRole("button", { name: "Today’s movers" }).click();
+  await search.fill("");
+  await page.getByRole("button", { name: "Apply: Large" }).click();
+  await expect(search).toHaveValue("Demo");
+  await expect(sorted).toHaveText("Change (%)");
+  await expect(page.getByText(/^Showing 1–/)).toBeVisible();
+  await name.fill("Movers");
+  await page.getByRole("button", { name: "Save filter" }).click();
+
+  // Back on the standard table, a change sort falls back to symbol order.
+  await page.reload();
+  await page.getByText("Saved filters", { exact: true }).click();
+  await page.getByRole("button", { name: "Apply: Movers" }).click();
+  await expect(sorted).toHaveText("Symbol");
+  await expect(sorted).toHaveAttribute("aria-sort", "ascending");
+  await page.getByRole("button", { name: "Apply: Large" }).click();
+  await expect(minimumCap).toHaveValue("1");
+  await expect(sorted).toHaveText("P/E ratio");
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.getByRole("button", { name: "Delete: Large" }).press("Enter");
+  await expect(name).toBeFocused();
+  await page.reload();
+  await page.getByText("Saved filters", { exact: true }).click();
+  await expect(page.getByRole("button", { name: "Apply: Movers" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Apply: Large" })).toHaveCount(0);
+});

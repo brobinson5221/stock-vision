@@ -40,7 +40,7 @@ export default function ColumnsPanel({ columns, layout, onChange }: {
   };
 
   return (
-    <details className="columns-panel">
+    <details className="panel columns-panel">
       <summary>Columns</summary>
       <p>Symbol stays first. Up to {PIN_LIMIT} more can be pinned beside it, as far as the screen has room.</p>
       <ul>

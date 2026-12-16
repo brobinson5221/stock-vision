@@ -37,7 +37,7 @@ formatting, and commit style to CI.
   spreadsheet would run. Known gaps are in the task checklist, not new findings.
 - Flag a saved column layout that can hide a column or move Symbol from first,
   and pinned columns that leave no room to scroll to the rest.
-- Flag a view switch that keeps the page offset, a sort or hidden range filter
+- Flag a view switch or an applied saved filter that keeps the page offset, a sort or hidden range filter
   the new view cannot show, or old rows under new headings.
 - Flag a browsing change made in only one of `stocks/service.py` and
   `browse.ts`, or without a shared case in `tests/fixtures/browse_cases.json`.
