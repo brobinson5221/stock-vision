@@ -1022,3 +1022,14 @@ Approved by the owner on December 16; see the [plan](plans/hosted-fundamentals/p
 - [x] The collector fetches after the close when `FINNHUB_API_KEY` is set
 - [ ] Owner: set the key in Hostless after 4 PM ET
 - [ ] First hosted `published` record, then remove the PC task
+
+## Task: Slow price sweeps
+
+Claimed-by: Claude, `claude/fix/overlap-sweep-requests`.
+
+Approved by the owner on December 16, after 26 of 77 sweeps timed out.
+
+- [x] Price requests overlap at the same rate, with tests
+- [ ] Owner: merge and redeploy outside market hours
+- [ ] A full session on the new code passes, with sweep times recorded
+

@@ -113,6 +113,9 @@ An S&P 500 list change also needs its company names and sectors in private
 storage; see
 [Load company names and sectors](../../tasks/provider-experiments.md#load-company-names-and-sectors).
 
+A sweep has five minutes. `public_bars.py` paces requests and never waits for one
+answer before sending the next; grouping them caused the December 16 timeouts.
+
 Market cap and P/E load from Finnhub through `scripts/publish_fundamentals.py`
 on the worker, after each trading day's close, while the private
 `FINNHUB_API_KEY` is set. It stops asking Finnhub after 30 minutes and logs one

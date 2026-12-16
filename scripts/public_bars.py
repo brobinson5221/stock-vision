@@ -63,6 +63,22 @@ async def fetch(client, symbol, cutoff):
     return completed_bar(response.regular_market.bars, cutoff)
 
 
+async def fetch_all(client, symbols, cutoff):
+    """Fetch every symbol at once: the request pacing alone sets the speed.
+
+    Waiting for groups to finish let a slow provider use up the five-minute sweep.
+    The first failure cancels the requests that have not finished.
+    """
+    jobs = [asyncio.create_task(fetch(client, symbol, cutoff)) for symbol in symbols]
+    try:
+        results = await asyncio.gather(*jobs)
+    finally:
+        for job in jobs:
+            job.cancel()
+        await asyncio.gather(*jobs, return_exceptions=True)
+    return dict(zip(symbols, results, strict=True))
+
+
 async def stop_on_throttle(response):
     if response.status_code == HTTPStatus.TOO_MANY_REQUESTS:
         message = "Public rate limited the collector."
@@ -93,16 +109,7 @@ async def collect(secret, symbols, cutoff):
         ) as client,
     ):
         await client.auth_manager.refresh_token_if_needed()
-        bars = {}
-        for index in range(0, len(symbols), 4):
-            batch = symbols[index : index + 4]
-            jobs = (fetch(client, symbol, cutoff) for symbol in batch)
-            results = await asyncio.gather(*jobs, return_exceptions=True)
-            for symbol, result in zip(batch, results, strict=True):
-                if isinstance(result, BaseException):
-                    raise result
-                bars[symbol] = result
-        return bars
+        return await fetch_all(client, symbols, cutoff)
 
 
 def stored_secret():

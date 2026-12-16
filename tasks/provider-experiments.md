@@ -24,7 +24,8 @@ On other operating systems, the collector can also prompt for the key.
 For a larger universe, pass `"@C:/path/to/symbols.txt"` with one symbol per
 line. Each run prints a JSON snapshot with a cutoff and per-symbol timestamps.
 A missing completed bar is represented by `null`. Requests are paced below
-four per second, including authentication and SDK retries. A rate-limit
+four per second, including authentication and SDK retries, and do not wait for
+each other's answers, so a slow provider does not stretch a sweep. A rate-limit
 response stops the run. Save private results outside the checkout or under the ignored
 `.stock-vision-private/` directory. GitHub Actions uses offline fixtures.
 
