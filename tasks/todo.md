@@ -1031,5 +1031,5 @@ Claimed-by: Claude, `claude/fix/overlap-sweep-requests`.
 Approved by the owner on December 16, after 26 of 77 sweeps timed out.
 
 - [x] Price requests overlap at the same rate, with tests
-- [ ] Owner: merge and redeploy outside market hours
-- [ ] A full session on the new code passes, with sweep times recorded
+- [x] Owner: merge and redeploy outside market hours
+- [x] A full session on the new code stores all 77 sweeps, with sweep times recorded

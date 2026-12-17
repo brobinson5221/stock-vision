@@ -109,7 +109,7 @@ Set `STOCK_VISION_REPORT_RESEND_KEY` and `STOCK_VISION_REPORT_EMAIL` privately t
 close with how many sweeps were stored each day, counts only ([plan](tasks/plans/weekly-report/plan.md)). The email
 address must be your Resend account's own, and the `sweep_counts` migration must be applied first (the hosted
 project has it since December 14). A sweep reaches private
-storage about four to five minutes after its bar closes; the first real one did on December 14, when 76 of 77 sweeps were stored
+storage about three minutes after its bar closes (four to five before December 17); the first real one did on December 14, when 76 of 77 sweeps were stored
 and the private page's stale label was checked. Changing a
 Hostless setting redeploys the collector, so do it before 9:20 AM or after 4 PM ET on a trading day.
 With the two report settings, the collector also checks S&P's announcements page every day at 8 PM ET and
