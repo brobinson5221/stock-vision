@@ -2,6 +2,7 @@
 import sys
 from datetime import date
 from email.message import Message
+from http.client import IncompleteRead
 from io import BytesIO
 from pathlib import Path
 from urllib.error import HTTPError
@@ -76,3 +77,13 @@ def test_an_unreadable_page_emails_only_on_mondays(page, extra):
     status, email = check.message_for(MONDAY, serve(page))
     assert status == result
     assert email[0] == "sp500-broken-2027-03-08"
+
+
+def test_a_cut_off_page_counts_as_unreadable():
+    def open_url(_request, **_kwargs: object):
+        raise IncompleteRead(b"")
+
+    status, email = check.message_for(MONDAY, open_url)
+
+    assert status == {"sp500_notice": "unreadable"}
+    assert email is not None

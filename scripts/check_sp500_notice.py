@@ -5,6 +5,7 @@ import re
 from datetime import datetime, timedelta
 from hashlib import sha256
 from html import unescape
+from http.client import HTTPException
 from urllib.error import HTTPError
 from urllib.request import Request
 
@@ -21,7 +22,9 @@ STEPS = """This alert is best effort. Read every effective date in each notice;
 some can be the same day.
 
 1. Ask an agent to draft the pin PR for each date (it needs the private list).
-2. Update STOCK_VISION_SP500_CHANGES on Hostless before 9:20 AM or after 4 PM ET.
+2. Merge that PR. Then, before the effective date and outside 9:20 AM to 4 PM ET,
+   update STOCK_VISION_SP500_CHANGES on Hostless and redeploy the collector with the
+   merged pin. A setting that does not match the deployed pin skips the session.
 3. Load the new names with scripts/load_reference.py.
 4. If a session already ran on the old list, note it in the deployment history."""
 
@@ -49,7 +52,7 @@ def message_for(day, open_url):
         request = Request(ARCHIVE_URL, headers={"User-Agent": "stock-vision-check"})
         with open_url(request, timeout=TIMEOUT_SECONDS) as response:
             found = notices(response.read().decode("utf-8", "replace"), day - REPEAT)
-    except (OSError, ValueError) as error:
+    except (HTTPException, OSError, ValueError) as error:
         result = {"sp500_notice": "unreadable"}
         if isinstance(error, HTTPError):
             result["status"] = error.code
