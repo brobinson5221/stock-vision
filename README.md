@@ -112,6 +112,9 @@ project has it since December 14). A sweep reaches private
 storage about four to five minutes after its bar closes; the first real one did on December 14, when 76 of 77 sweeps were stored
 and the private page's stale label was checked. Changing a
 Hostless setting redeploys the collector, so do it before 9:20 AM or after 4 PM ET on a trading day.
+With the two report settings, the collector also checks S&P's announcements page every day at 8 PM ET and
+emails you any S&P 500 change from the last three days; on Mondays it emails if it cannot read the page. It is
+best effort: read every effective date in the notice, including additions that start the same day.
 `scripts/load_reference.py` writes the SQL that gives the private page its company names and sectors; run it
 at setup and before each S&P 500 change ([runbook](tasks/provider-experiments.md#load-company-names-and-sectors)). The December 21 names were loaded December 17
 ([record](tasks/deployment-history.md)).
