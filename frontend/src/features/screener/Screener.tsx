@@ -24,7 +24,7 @@ type State =
 
 const snapshotTime = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
 
-export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload, toolbar, rowActions, resetKey, baselineLabel, defaultSort }: {
+export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload, toolbar, board, rowActions, resetKey, baselineLabel, defaultSort }: {
   /** Loads one page; the public screener calls /api/stocks. */
   fetchPage?: FetchPage;
   /** Replaces the default data source line. */
@@ -33,6 +33,8 @@ export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload
   onReload?: () => void;
   /** Controls shown above the filters, such as the private page's view switch. */
   toolbar?: ReactNode;
+  /** Shown under the toolbar, such as the public page's movers tiles. */
+  board?: ReactNode;
   /** Extra last columns on every row. */
   rowActions?: readonly RowAction[];
   /** Goes back to the first page when this changes, keeping the search, filters, and sort. */
@@ -52,6 +54,8 @@ export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload
   // About the export that was pressed, so it stays even if the view has moved on since.
   const [exportNote, setExportNote] = useState("");
   const { offset, limit, q, sector } = query;
+  // Said on the closed "Filters" button, so nothing is filtered out of sight.
+  const activeFilters = [sector, ...Object.values(query.ranges)].filter((value) => value?.trim()).length;
   // The standard table and each change screen keep their own column order and pins.
   const [layouts, updateLayouts, layoutSaveFailed] = useStored(COLUMNS_KEY, cleanLayouts);
   const screen = baselineLabel ?? "standard";
@@ -137,6 +141,7 @@ export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload
         </p>
       ))}
       {toolbar}
+      {board}
       <div className="filter-panel">
       <div className="stock-filters">
         <div>
@@ -144,23 +149,7 @@ export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload
           <input id="stock-search" type="search" maxLength={100} value={q}
             onChange={(event) => changeTextFilter("q", event.target.value)} />
         </div>
-        <div>
-          <label htmlFor="stock-sector">Sector</label>
-          <select id="stock-sector" value={sector} disabled={!metadata}
-            onChange={(event) => changeTextFilter("sector", event.target.value)}>
-            <option value="">All sectors</option>
-            {sector && !metadata?.sectors.includes(sector) && <option>{sector}</option>}
-            {metadata?.sectors.map((option) => <option key={option}>{option}</option>)}
-          </select>
-        </div>
-        <button type="button" onClick={() => changeQuery({ ...query, offset: 0, q: "", sector: "", ranges: {} })}>
-          Clear filters
-        </button>
       </div>
-      <RangeFilters ranges={query.ranges} invalid={state.status === "invalid-range"} priceOnly={baselineLabel !== undefined}
-        onChange={(bound, value) => changeQuery({
-          ...query, offset: 0, ranges: { ...query.ranges, [bound]: value },
-        })} />
       <button type="button" onClick={() => {
         setState({ status: "loading" });
         onReload?.();
@@ -174,6 +163,34 @@ export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload
         disabled={state.status !== "ready" || state.page.total === 0} onClick={exportCsv}>
         Export CSV
       </button>
+      <details className="panel filters-panel">
+        <summary>Filters{activeFilters > 0 && ` (${activeFilters})`}</summary>
+        <div className="stock-filters">
+          <div>
+            <label htmlFor="stock-sector">Sector</label>
+            <select id="stock-sector" value={sector} disabled={!metadata}
+              onChange={(event) => changeTextFilter("sector", event.target.value)}>
+              <option value="">All sectors</option>
+              {sector && !metadata?.sectors.includes(sector) && <option>{sector}</option>}
+              {metadata?.sectors.map((option) => <option key={option}>{option}</option>)}
+            </select>
+          </div>
+          <button type="button" onClick={() => changeQuery({ ...query, offset: 0, q: "", sector: "", ranges: {} })}>
+            Clear filters
+          </button>
+        </div>
+        <RangeFilters ranges={query.ranges} invalid={state.status === "invalid-range"} priceOnly={baselineLabel !== undefined}
+          onChange={(bound, value) => changeQuery({
+            ...query, offset: 0, ranges: { ...query.ranges, [bound]: value },
+          })} />
+      </details>
+      {/* Outside the panel, so closing it doesn't hide why nothing shows. */}
+      {state.status === "invalid-range" && (
+        <p id="stock-range-error" role="alert">
+          Enter finite numbers or leave a bound blank. Price and market cap must be zero or higher.
+          Each minimum must be at most its maximum.
+        </p>
+      )}
       {exportNote && <p role="alert">{exportNote}</p>}
       <ColumnsPanel columns={tableColumns(baselineLabel)} layout={layouts[screen]}
         onChange={(change) => updateLayouts((current) => {

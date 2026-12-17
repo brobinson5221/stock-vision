@@ -64,8 +64,9 @@ and `setInterval`, which replay speeds up, so a change that reads time another
 way must keep replay working.
 `features/screener/sampleChange.ts` makes up comparison prices for the movers
 and last-close mockups; only `PublicScreener.tsx` may import it. Real versions
-need an owner-only view of stored sweeps. The owner approved the look on
-December 12, and restyles the screens only with their approval of the new look. A view switch clears the table while
+need an owner-only view of stored sweeps. The movers tiles (`MoversBoard.tsx`) are
+fed only by that public screener. The owner picked the market board look on
+December 16, and restyles the screens only with their approval of the new look. A view switch clears the table while
 it loads, so rows never show under another view's headings. Those views hide
 and drop the market cap and P/E ranges, so no hidden filter applies.
 The [first screens proposal](../../tasks/private-screens-proposal.md) lists three

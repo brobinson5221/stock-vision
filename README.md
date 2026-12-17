@@ -137,9 +137,12 @@ Supabase, sign-in, or private-only text (`check:public-bundle` enforces this).
 The public demo also has "Today's movers" and "Since last close" mockups; the owner approved the look on December 12. Their
 comparison prices are made up in the browser; the private page does not have them yet. Switching views
 clears the table until the new rows load. The two change views show only the price range filter and put
-the change next to the symbol in green or red with its sign. The screener looks like a trading desk
-(the style the owner picked): black, monospace, amber labels, and dense rows. Both builds share the page
-header, which says only what both builds do, and one stylesheet, `frontend/src/styles.css`, so a look change reaches the private page too.
+the change next to the symbol in green or red with its sign. The screener looks like a market board
+(picked by the owner on December 16): navy, condensed type, and a dense table. On "All stocks" the public
+demo shows the seven biggest made-up moves as tiles above it (sized by the move on a wide screen, equal and wrapped on narrow ones); the private page has none until it has a price
+to compare against. The sector and range filters sit behind "Filters", which counts the ones in use. Both
+builds share the page header, which says only what both builds do, and one stylesheet,
+`frontend/src/styles.css`, so a look change reaches the private page too.
 Its other saved screens are in an [approved proposal](tasks/private-screens-proposal.md). CI checks that schema against a disposable
 PostgreSQL 17 server whose image is pinned by digest; locally, set `STOCK_VISION_TEST_DATABASE_URL` to an
 administrator URL for a throwaway server to run those tests, or they skip.

@@ -137,6 +137,19 @@ async function signIn(page: Page, password = "correct horse") {
   await page.getByRole("button", { name: "Sign in" }).click();
 }
 
+// The sector and range filters sit in a closed panel; these tests work with it open.
+// The panel itself is covered by "keeps the filters behind a button that counts them".
+test.beforeEach(({ page }) => page.addInitScript(() => {
+  const opened = new WeakSet<Element>();
+  new MutationObserver(() => {
+    const panel = document.querySelector<HTMLDetailsElement>(".filters-panel");
+    if (panel && !opened.has(panel)) {
+      opened.add(panel);
+      panel.open = true;
+    }
+  }).observe(document, { childList: true, subtree: true });
+}));
+
 test("signs in with a password and code, shows bar times, and signs out", async ({ page }) => {
   const fake = await fakeSupabase(page);
   const { violations, apiCalls } = await open(page);

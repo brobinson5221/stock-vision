@@ -2,6 +2,19 @@ import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { seriousAccessibilityProblems } from "./axe";
 
+// The sector and range filters sit in a closed panel; these tests work with it open.
+// The panel itself is covered by "keeps the filters behind a button that counts them".
+test.beforeEach(({ page }) => page.addInitScript(() => {
+  const opened = new WeakSet<Element>();
+  new MutationObserver(() => {
+    const panel = document.querySelector<HTMLDetailsElement>(".filters-panel");
+    if (panel && !opened.has(panel)) {
+      opened.add(panel);
+      panel.open = true;
+    }
+  }).observe(document, { childList: true, subtree: true });
+}));
+
 test("restores sector filtering after the first stock request fails", async ({ page }) => {
   await page.route(/\/api\/stocks\?/, (route) => route.fulfill({ status: 503 }), { times: 1 });
   await page.goto("/");
@@ -353,6 +366,17 @@ test("groups watched stocks, filters by group from page two, and keeps them afte
   const filter = page.getByRole("combobox", { name: "Group", exact: true });
   await filter.selectOption("g:Core");
   await expect(page.getByRole("rowheader")).toHaveText("DEMOA");
+  // The longest, widest group name still fits a narrow phone.
+  const wide = "W".repeat(30);
+  await first.fill(wide);
+  await first.press("Enter");
+  await filter.selectOption(`g:${wide}`);
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await first.fill("Core");
+  await first.press("Enter");
+  await filter.selectOption("g:Core");
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
 
   await page.reload();
@@ -455,13 +479,13 @@ test("switches to a readable light theme and remembers it", async ({ page }) => 
   const toggle = page.getByRole("button", { name: "Light theme" });
   const background = () => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
   await expect(toggle).toHaveAttribute("aria-pressed", "false");
-  expect(await background()).toBe("rgb(0, 0, 0)");
+  expect(await background()).toBe("rgb(14, 23, 38)");
   await toggle.press("Enter");
-  expect(await background()).toBe("rgb(255, 255, 255)");
+  expect(await background()).toBe("rgb(247, 249, 252)");
 
   await page.reload();
   await expect(toggle).toHaveAttribute("aria-pressed", "true");
-  expect(await background()).toBe("rgb(255, 255, 255)");
+  expect(await background()).toBe("rgb(247, 249, 252)");
   await page.getByRole("button", { name: "Watch DEMOA" }).click();
   for (const view of ["My watchlist (1)", "Today’s movers"]) {
     await page.getByRole("button", { name: view }).click();
@@ -470,7 +494,7 @@ test("switches to a readable light theme and remembers it", async ({ page }) => 
     expect(await seriousAccessibilityProblems(page)).toEqual([]);
   }
   await toggle.click();
-  expect(await background()).toBe("rgb(0, 0, 0)");
+  expect(await background()).toBe("rgb(14, 23, 38)");
 });
 
 test("moves and pins columns by keyboard, per screen, and keeps them after reload", async ({ page }) => {
@@ -613,4 +637,59 @@ test("does not claim a filter was saved when the browser refuses to keep it", as
   await expect(page.getByRole("alert")).toHaveText("This browser wouldn't save your filters.");
   await page.getByRole("button", { name: "Delete: Mine" }).click();
   await expect(note).toHaveText("Mine is deleted for this visit only.");
+});
+
+test("keeps the filters behind a button that counts them", async ({ page }) => {
+  await page.goto("/");
+  const panel = page.locator(".filters-panel");
+  const summary = panel.locator("summary");
+  const minimum = page.getByRole("group", { name: "Price (USD)" }).getByLabel("Minimum");
+  await expect(summary).toHaveText("Filters");
+  await minimum.fill(" ");
+  await expect(summary).toHaveText("Filters");
+  await minimum.fill("x");
+  await summary.press("Enter");
+  await expect(minimum).toBeHidden();
+  await expect(summary).toHaveText("Filters (1)");
+  // Closing the panel must not hide why nothing shows.
+  await expect(page.getByRole("alert")).toContainText("Enter finite numbers");
+  await summary.press("Enter");
+  await minimum.fill("20");
+  await page.getByRole("combobox", { name: "Sector" }).selectOption("Technology");
+  await expect(summary).toHaveText("Filters (2)");
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await expect(summary).toHaveText("Filters");
+});
+
+test("shows the biggest moves as tiles on All stocks only, and drops them when they fail", async ({ page }) => {
+  await page.goto("/");
+  const board = page.getByRole("region", { name: /Biggest moves/ });
+  await expect(board).toContainText("made up");
+  const moves = (await board.locator("li span").allTextContents()).map((text) => Math.abs(parseFloat(text)));
+  expect(moves).toHaveLength(7);
+  expect(moves).toEqual([...moves].sort((a, b) => b - a));
+  for (const text of await board.locator("li span").allTextContents()) expect(text).toMatch(/^[+-]/);
+  for (const scheme of ["dark", "light"]) {
+    if (scheme === "light") await page.getByRole("button", { name: "Light theme" }).click();
+    for (const width of [1280, 645, 320]) {
+      await page.setViewportSize({ width, height: 720 });
+      expect(await seriousAccessibilityProblems(page)).toEqual([]);
+      // The tiles wrap or stack; the page never scrolls sideways.
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      // Unequal widths only on one row; wrapped tiles are equal, so size can't mislead.
+      const boxes = await board.locator("li").evaluateAll((tiles) => tiles.map((tile) => {
+        const box = tile.getBoundingClientRect();
+        return { top: box.top, width: Math.round(box.width) };
+      }));
+      if (width === 1280) expect(new Set(boxes.map((box) => box.top)).size).toBe(1);
+      else expect(new Set(boxes.map((box) => box.width)).size).toBe(1);
+    }
+  }
+  await page.getByRole("button", { name: "Today’s movers" }).click();
+  await expect(board).toHaveCount(0);
+
+  await page.route("**/api/stocks?*", (route) => route.abort());
+  await page.getByRole("button", { name: "All stocks" }).click();
+  await expect(page.getByRole("alert")).toContainText("Unable to load stocks");
+  await expect(board).toHaveCount(0);
 });
