@@ -19,10 +19,13 @@ def test_keeps_only_new_sp500_changes():
     page = "".join(
         [
             release(
-                "Mar 5, 2027", "join", "Aaa to Join S&amp;P 500; Bbb to Join S&P MidCap 400"
+                "Mar 5, 2027",
+                "join",
+                "Aaa to Join S&amp;P 500; Bbb to Join S&P MidCap 400",
             ),
             release("Mar 4, 2027", "today", "Ccc Added to the S&P 500, Ddd Set to Join S&P 500"),
             release("Mar 3, 2027", "out", "Eee to be Removed from S&P 500"),
+            release("Mar 2, 2027", "added", "Iii Added to the S&amp;P 500"),
             release("Mar 2, 2027", "mid", "Fff Set to Join S&P MidCap 400 and S&P SmallCap 600"),
             release("Mar 1, 2027", "hundred", "Ggg Set to Join S&P 100"),
             release("Feb 28, 2027", "level", "S&P 500 Earnings Report"),
@@ -30,7 +33,12 @@ def test_keeps_only_new_sp500_changes():
         ],
     )
 
-    assert [link.rsplit("/", 1)[1] for link, _ in check.notices(page)] == ["join", "today", "out"]
+    assert [link.rsplit("/", 1)[1] for link, _ in check.notices(page)] == [
+        "join",
+        "today",
+        "out",
+        "added",
+    ]
     assert check.notices(page)[0][1] == "Aaa to Join S&P 500; Bbb to Join S&P MidCap 400"
 
 

@@ -13,7 +13,7 @@ RELEASE = re.compile(
     r'<div class="wd_date">([^<]+)</div>\s*'
     r'<div class="wd_title"><a href="(https://press\.spglobal\.com/[^"\s]+)">([^<]+)</a>',
 )
-CHANGE = re.compile(r"join|leav|remov|delet|replac", re.IGNORECASE)
+CHANGE = re.compile(r"join|add|leav|remov|delet|replac", re.IGNORECASE)
 
 
 def notices(page):

@@ -7,7 +7,7 @@ effective session. Nothing tells the owner that S&P announced one.
    Global press release archive page with 100 releases (months of them, so a few
    missed daily runs lose nothing). It prints `link<TAB>title` for each release
    dated on or after December 5, 2026 (the December 4 notice is already pinned)
-   whose title names the S&P 500 with join, leave, remove, delete, or replace. A
+   whose title names the S&P 500 with join, add, leave, remove, delete, or replace. A
    failed fetch or a page with no releases exits 1. Titles are one line.
 2. `.github/workflows/sp500-notice.yml` runs it daily and on demand, and opens
    one GitHub issue per link not already in an issue (open or closed). The issue
