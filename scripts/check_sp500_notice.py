@@ -35,8 +35,9 @@ def main():
         request = Request(ARCHIVE_URL, headers={"User-Agent": "stock-vision-check"})
         with urlopen(request, timeout=60) as response:  # noqa: S310
             found = notices(response.read().decode("utf-8", "replace"))
-    except OSError, ValueError:
-        print("Could not read the S&P announcements page.", file=sys.stderr)
+    except (OSError, ValueError) as error:
+        reason = getattr(error, "code", None) or type(error).__name__
+        print(f"Could not read the S&P announcements page ({reason}).", file=sys.stderr)
         return 1
     for link, title in found:
         sys.stdout.buffer.write(f"{link}\t{title}\n".encode())
