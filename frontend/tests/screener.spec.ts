@@ -366,6 +366,17 @@ test("groups watched stocks, filters by group from page two, and keeps them afte
   const filter = page.getByRole("combobox", { name: "Group", exact: true });
   await filter.selectOption("g:Core");
   await expect(page.getByRole("rowheader")).toHaveText("DEMOA");
+  // The longest, widest group name still fits a narrow phone.
+  const wide = "W".repeat(30);
+  await first.fill(wide);
+  await first.press("Enter");
+  await filter.selectOption(`g:${wide}`);
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await first.fill("Core");
+  await first.press("Enter");
+  await filter.selectOption("g:Core");
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
 
   await page.reload();
