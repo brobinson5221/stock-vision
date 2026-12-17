@@ -1,7 +1,7 @@
 .private-source { margin-block-end: 1rem; }
 .private-source > button { margin-block-start: 0.25rem; }
 .freshness { padding: 0.5rem 0.75rem; border-inline-start: 4px solid var(--focus); background: var(--surface); }
-.freshness.warning { border-color: var(--amber); background: var(--warn); }
+.freshness.warning { border-color: var(--warn-line); background: var(--warn); }
 .auth-form { display: grid; gap: 0.5rem; max-inline-size: 22rem; margin-block: 1rem; }
 .auth-form input {
   font: inherit;

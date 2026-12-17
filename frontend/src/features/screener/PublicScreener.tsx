@@ -1,6 +1,7 @@
-import { useCallback } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { fetchStocks, type StockPage } from "./api";
 import { browseRows, type ScreenerRow } from "./browse";
+import MoversBoard from "./MoversBoard";
 import { CHANGE_SCREENS, withSampleChange } from "./sampleChange";
 import Screener, { type FetchPage } from "./Screener";
 import { useWatchlist } from "./useWatchlist";
@@ -8,6 +9,7 @@ import { useWatchlist } from "./useWatchlist";
 const ALL_ROWS_LIMIT = 100; // The API's page-size cap.
 const MAX_PAGES = 20;
 const BIGGEST_FIRST = { sortBy: "change_pct", sortDir: "desc" } as const;
+const EVERY_STOCK = { limit: ALL_ROWS_LIMIT, offset: 0, q: "", sector: "", ranges: {}, sortBy: "symbol", sortDir: "asc" } as const;
 
 /** Every row the public API serves, fetched a page at a time. */
 async function fetchEveryRow(signal: AbortSignal, query: Parameters<typeof fetchStocks>[1]): Promise<StockPage & { rows: ScreenerRow[] }> {
@@ -32,6 +34,23 @@ export default function PublicScreener() {
   // Only the watchlist view depends on the saved tickers; a Watch press must not reload the others.
   const onlyWatched = view === "watchlist" ? grouped : undefined;
 
+  // The tiles over "All stocks": every sample stock, whatever the table is filtered to.
+  const [board, setBoard] = useState<ScreenerRow[]>([]);
+  const [reloads, setReloads] = useState(0);
+  useEffect(() => {
+    if (view !== "all") return;
+    const controller = new AbortController();
+    fetchEveryRow(controller.signal, EVERY_STOCK).then(
+      ({ rows }) => {
+        if (!controller.signal.aborted) setBoard(withSampleChange(rows, "movers"));
+      },
+      () => {
+        if (!controller.signal.aborted) setBoard([]);
+      },
+    );
+    return () => controller.abort();
+  }, [view, reloads]);
+
   const fetchPage = useCallback<FetchPage>(async (signal, query) => {
     if (view === "all") return fetchStocks(signal, query);
     // The API can't sort by change, so ask it for symbol order and sort here.
@@ -43,6 +62,7 @@ export default function PublicScreener() {
     return { ...meta, ...page, sectors: meta.sectors, limit: query.limit, offset: query.offset };
   }, [view, onlyWatched, changeScreen]);
 
-  return <Screener fetchPage={fetchPage} toolbar={toolbar} rowActions={rowActions} resetKey={resetKey}
+  return <Screener fetchPage={fetchPage} toolbar={toolbar} onReload={() => setReloads((count) => count + 1)}
+    board={view === "all" && <MoversBoard rows={board} note="Biggest moves across all sample stocks. The changes are made up." />} rowActions={rowActions} resetKey={resetKey}
     baselineLabel={changeScreen?.baselineLabel} defaultSort={changeScreen && BIGGEST_FIRST} />;
 }

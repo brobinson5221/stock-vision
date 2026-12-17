@@ -14,8 +14,7 @@ export default function RangeFilters({ ranges, invalid, priceOnly, onChange }: {
   onChange: (bound: RangeBound, value: string) => void;
 }) {
   return (
-    <>
-      <div className="stock-filters">
+    <div className="stock-filters">
         {metrics.slice(0, priceOnly ? 1 : undefined).map(([metric, label]) => (
           <fieldset className="stock-range" key={metric}>
             <legend>{label}</legend>
@@ -36,13 +35,6 @@ export default function RangeFilters({ ranges, invalid, priceOnly, onChange }: {
             </div>
           </fieldset>
         ))}
-      </div>
-      {invalid && (
-        <p id="stock-range-error" role="alert">
-          Enter finite numbers or leave a bound blank. Price and market cap must be zero or higher.
-          Each minimum must be at most its maximum.
-        </p>
-      )}
-    </>
+    </div>
   );
 }
