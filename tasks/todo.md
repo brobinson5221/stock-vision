@@ -880,9 +880,9 @@ before building its UI. Parked: 3, 4, 38. Denied: 40.
   [record of counts](provider-experiments.md#read-the-daily-data-quality-record)
   per full session. It reached the hosted worker on December 14, and logged its
   first record that day (see the [deployment history](deployment-history.md)).
-- [x] 24 A daily workflow opens an issue when S&P announces an S&P 500 change
+- [x] 24 The collector emails the owner when S&P announces an S&P 500 change
   ([plan](plans/sp500-change-alert/plan.md)). The pin PR is drafted on request:
-  it needs the private list, so CI cannot do it.
+  it needs the private list. It runs after the collector is redeployed.
 - [x] 22 Replay mode: `npm --prefix frontend run replay` plays a synthetic day at
   20x on the private screener ([plan](plans/replay/plan.md)).
 - [ ] 42 UptimeRobot checks for the Vercel pages (optional).
