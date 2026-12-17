@@ -177,9 +177,9 @@ tbody td button { min-block-size: 1.5rem; padding-block: 0; font-size: 0.75rem; 
 /* The day's movers: wider tiles moved further. White on both fills, in both themes. */
 .board { margin-block: 0.75rem; }
 .board h3 { margin: 0 0 0.375rem; font-size: 0.8125rem; font-weight: 400; color: var(--muted); }
-.board ul { display: flex; gap: 0.375rem; margin: 0; padding: 0; list-style: none; }
+.board ul { display: flex; flex-wrap: wrap; gap: 0.375rem; margin: 0; padding: 0; list-style: none; }
 .board li {
-  flex-basis: 0;
+  flex-basis: 7rem;
   min-inline-size: max-content;
   display: grid;
   gap: 0.375rem;

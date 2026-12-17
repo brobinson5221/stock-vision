@@ -634,6 +634,8 @@ test("keeps the filters behind a button that counts them", async ({ page }) => {
   const summary = panel.locator("summary");
   const minimum = page.getByRole("group", { name: "Price (USD)" }).getByLabel("Minimum");
   await expect(summary).toHaveText("Filters");
+  await minimum.fill(" ");
+  await expect(summary).toHaveText("Filters");
   await minimum.fill("x");
   await summary.press("Enter");
   await expect(minimum).toBeHidden();
@@ -658,14 +660,13 @@ test("shows the biggest moves as tiles on All stocks only, and drops them when t
   for (const text of await board.locator("li span").allTextContents()) expect(text).toMatch(/^[+-]/);
   for (const scheme of ["dark", "light"]) {
     if (scheme === "light") await page.getByRole("button", { name: "Light theme" }).click();
-    for (const width of [1280, 320]) {
+    for (const width of [1280, 645, 320]) {
       await page.setViewportSize({ width, height: 720 });
       expect(await seriousAccessibilityProblems(page)).toEqual([]);
+      // The tiles wrap or stack; the page never scrolls sideways.
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     }
   }
-  // Two to a row on a phone, without sideways scrolling.
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
-
   await page.getByRole("button", { name: "Today’s movers" }).click();
   await expect(board).toHaveCount(0);
 

@@ -55,7 +55,7 @@ export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload
   const [exportNote, setExportNote] = useState("");
   const { offset, limit, q, sector } = query;
   // Said on the closed "Filters" button, so nothing is filtered out of sight.
-  const activeFilters = [sector, ...Object.values(query.ranges)].filter(Boolean).length;
+  const activeFilters = [sector, ...Object.values(query.ranges)].filter((value) => value?.trim()).length;
   // The standard table and each change screen keep their own column order and pins.
   const [layouts, updateLayouts, layoutSaveFailed] = useStored(COLUMNS_KEY, cleanLayouts);
   const screen = baselineLabel ?? "standard";
