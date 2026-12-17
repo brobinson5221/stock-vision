@@ -15,7 +15,7 @@ formatting, and commit style to CI.
 
 - Flag real prices, owner ids, passwords, connection strings, Supabase or
   Hostless identifiers, or ticker lists that reach Git, the public build or demo,
-  logs, or error text. Safe path: synthetic values and private settings.
+  logs, or error text. Safe path: synthetic values and private settings; a recorded rollback points at the private input instead of naming symbols.
 - Flag public code that imports `features/private/`, any importer of
   `sampleChange.ts` other than `PublicScreener.tsx`, and a new private-only
   string missing from `check:public-bundle`.
