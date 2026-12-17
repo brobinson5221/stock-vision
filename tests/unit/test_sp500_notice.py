@@ -81,7 +81,8 @@ def test_an_unreadable_page_emails_only_on_mondays(page, extra):
 
 def test_a_cut_off_page_counts_as_unreadable():
     def open_url(_request, **_kwargs: object):
-        raise IncompleteRead(b"")
+        partial = b""
+        raise IncompleteRead(partial)
 
     status, email = check.message_for(MONDAY, open_url)
 
