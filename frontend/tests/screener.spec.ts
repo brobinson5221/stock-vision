@@ -665,6 +665,13 @@ test("shows the biggest moves as tiles on All stocks only, and drops them when t
       expect(await seriousAccessibilityProblems(page)).toEqual([]);
       // The tiles wrap or stack; the page never scrolls sideways.
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      // Unequal widths only on one row; wrapped tiles are equal, so size can't mislead.
+      const boxes = await board.locator("li").evaluateAll((tiles) => tiles.map((tile) => {
+        const box = tile.getBoundingClientRect();
+        return { top: box.top, width: Math.round(box.width) };
+      }));
+      if (width === 1280) expect(new Set(boxes.map((box) => box.top)).size).toBe(1);
+      else expect(new Set(boxes.map((box) => box.width)).size).toBe(1);
     }
   }
   await page.getByRole("button", { name: "Today’s movers" }).click();

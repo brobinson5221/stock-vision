@@ -23,6 +23,9 @@
   --warn-line: #ffb000;
   --gain: #4be3a0;
   --loss: #ff7d98;
+  --tile-up: #0d6b45;
+  --tile-down: #9d2742;
+  --on-tile: #fff;
   --off-text: #7f8cab;
   --off-border: #2b3a5a;
 }
@@ -46,6 +49,9 @@
   --warn-line: #8a5a00;
   --gain: #0a6b2d;
   --loss: #b00020;
+  --tile-up: #0d6b45;
+  --tile-down: #9d2742;
+  --on-tile: #fff;
   --off-text: #66718a;
   --off-border: #c5cfdf;
 }
@@ -174,27 +180,26 @@ tbody td button { min-block-size: 1.5rem; padding-block: 0; font-size: 0.75rem; 
 .older-bar { color: var(--warn-line); font-weight: 700; }
 [role="alert"] { border-inline-start: 0.25rem solid var(--warn-line); padding-inline-start: 0.75rem; }
 .pagination { display: flex; flex-wrap: wrap; gap: 0.375rem; justify-content: flex-end; }
-/* The day's movers: wider tiles moved further. White on both fills, in both themes. */
+/* The day's movers. */
 .board { margin-block: 0.75rem; }
 .board h3 { margin: 0 0 0.375rem; font-size: 0.8125rem; font-weight: 400; color: var(--muted); }
-.board ul { display: flex; flex-wrap: wrap; gap: 0.375rem; margin: 0; padding: 0; list-style: none; }
+.board ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 0.375rem; margin: 0; padding: 0; list-style: none; }
 .board li {
-  flex-basis: 7rem;
-  min-inline-size: max-content;
   display: grid;
   gap: 0.375rem;
   padding: 0.75rem;
   border-radius: 0.5rem;
   background: var(--raised);
 }
-.board li.up { background: #0d6b45; color: #fff; }
-.board li.down { background: #9d2742; color: #fff; }
+.board li.up { background: var(--tile-up); color: var(--on-tile); }
+.board li.down { background: var(--tile-down); color: var(--on-tile); }
 .board li b { font-size: 1.125rem; }
 .board li span { font-size: 1.5rem; }
 .board li small { font-size: 0.75rem; }
-@media (max-width: 40rem) {
-  .board ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .board li { min-inline-size: 0; }
+/* Wider tiles moved further, only where all seven share one row: wrapped rows would distort it. */
+@media (min-width: 64rem) {
+  .board ul { display: flex; }
+  .board li { flex-basis: 0; min-inline-size: max-content; }
 }
 /* The views read as one control: quiet pills, the current one filled. */
 .watchlist-bar > button:not([aria-pressed="true"]) { background: var(--raised); border-color: var(--raised); }
