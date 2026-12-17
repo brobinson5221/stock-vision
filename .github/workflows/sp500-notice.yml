@@ -1,0 +1,56 @@
+name: S&P 500 change notice
+
+on:
+  schedule:
+    - cron: "45 0 * * *"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - scripts/check_sp500_notice.py
+      - .github/workflows/sp500-notice.yml
+
+permissions: {}
+
+concurrency:
+  group: sp500-notice-${{ github.event_name == 'pull_request' && github.ref || 'file' }}
+  cancel-in-progress: false
+
+jobs:
+  notice:
+    name: Check S&P announcements
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write # Opens one issue per new announcement.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.15"
+
+      - name: Read the announcements
+        run: uv run --no-project --python 3.15 python scripts/check_sp500_notice.py > notices.tsv
+
+      - name: Open an issue for each new one
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          filed="$(gh issue list --state all --limit 1000 --json body --jq '.[].body')"
+          while IFS=$'\t' read -r link title; do
+            if grep -qF -- "$link" <<<"$filed"; then continue; fi
+            body="$(printf '%s\n' \
+              "S&P announced an S&P 500 change: $link" "" \
+              "This alert is best effort. Read every effective date in the notice; some can be the same day." "" \
+              "- [ ] Ask an agent to draft the pin PR for each date (it needs the private list)." \
+              "- [ ] Update \`STOCK_VISION_SP500_CHANGES\` on Hostless before 9:20 AM or after 4 PM ET." \
+              "- [ ] Load the new names (\`scripts/load_reference.py\`)." \
+              "- [ ] If a session already ran on the old list, note it in the deployment history.")"
+            gh issue create --title "S&P 500 change: ${title//@/}" --body "$body"
+          done < notices.tsv

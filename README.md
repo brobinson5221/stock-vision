@@ -112,6 +112,8 @@ project has it since December 14). A sweep reaches private
 storage about four to five minutes after its bar closes; the first real one did on December 14, when 76 of 77 sweeps were stored
 and the private page's stale label was checked. Changing a
 Hostless setting redeploys the collector, so do it before 9:20 AM or after 4 PM ET on a trading day.
+A daily workflow (`.github/workflows/sp500-notice.yml`) opens a GitHub issue when S&P announces an S&P 500
+change. It is best effort: read every effective date in the notice.
 `scripts/load_reference.py` writes the SQL that gives the private page its company names and sectors; run it
 at setup and before each S&P 500 change ([runbook](tasks/provider-experiments.md#load-company-names-and-sectors)).
 Set `STOCK_VISION_HEARTBEAT_URL` to a private Healthchecks.io ping URL and the collector pings it after each passing sweep; see the
