@@ -139,7 +139,7 @@ comparison prices are made up in the browser; the private page does not have the
 clears the table until the new rows load. The two change views show only the price range filter and put
 the change next to the symbol in green or red with its sign. The screener looks like a market board
 (picked by the owner on December 16): navy, condensed type, and a dense table. On "All stocks" the public
-demo shows the seven biggest made-up moves as tiles above it; the private page has none until it has a price
+demo shows the seven biggest made-up moves as tiles above it, wrapping on narrow screens; the private page has none until it has a price
 to compare against. The sector and range filters sit behind "Filters", which counts the ones in use. Both
 builds share the page header, which says only what both builds do, and one stylesheet,
 `frontend/src/styles.css`, so a look change reaches the private page too.
