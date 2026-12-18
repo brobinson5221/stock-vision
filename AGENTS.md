@@ -77,6 +77,7 @@ formatting, and commit style to CI.
   rule still applies there.
 - An open `S&P 500 change:` issue means a pin, the Hostless changes setting, and
   the names are due before each effective date in the notice. Draft the pin only from the private list, never in CI.
+  Close a test alert at once, so an open one is always real.
 - A Hostless setting change redeploys the collector, so ask for it before 9:20 AM
   or after 4 PM ET.
 - Never hand-edit generated reviewers, lockfiles, `.env` files, private collector
