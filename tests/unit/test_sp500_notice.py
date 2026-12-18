@@ -1,11 +1,9 @@
 # ruff: noqa: INP001, S101 -- Offline page fixtures with synthetic companies.
+import json
 import sys
 from datetime import date
-from email.message import Message
-from http.client import IncompleteRead
 from io import BytesIO
 from pathlib import Path
-from urllib.error import HTTPError
 
 import pytest
 
@@ -22,16 +20,25 @@ def release(day, slug, title):
     )
 
 
-def serve(*pages):
-    queue = list(pages)
-
+def serve(page):
     def open_url(_request, **_kwargs: object):
-        page = queue.pop(0)
-        if isinstance(page, int):
-            raise HTTPError(check.ARCHIVE_URL, page, "blocked", Message(), None)
+        if page is None:
+            raise OSError
         return BytesIO(page.encode())
 
     return open_url
+
+
+def fake_gh(*bodies):
+    runs = []
+
+    def gh(*args):
+        if args[0] == "issue":
+            return json.dumps([{"body": body} for body in bodies])
+        runs.append(args)
+        return ""
+
+    return gh, runs
 
 
 def test_keeps_only_recent_sp500_changes():
@@ -53,38 +60,23 @@ def test_keeps_only_recent_sp500_changes():
     assert found[0][1] == "Aaa to Join S&P 500; Bbb to Join S&P MidCap 400"
 
 
-def test_email_key_changes_when_a_new_notice_appears():
-    first = release("Mar 5, 2027", "one", "Aaa Set to Join S&P 500")
-    both = first + release("Mar 5, 2027", "two", "Bbb Set to Join S&P 500")
-    open_url = serve(first, first, both)
+def test_dispatches_only_links_without_an_issue():
+    page = release("Mar 4, 2027", "filed", "Aaa Set to Join S&P 500") + release(
+        "Mar 5, 2027",
+        "new",
+        "Bbb Set to Join S&P 500",
+    )
+    gh, runs = fake_gh("S&P announced: https://press.spglobal.com/filed\n", None)
 
-    keys = [check.message_for(FRIDAY, open_url)[1][0] for _ in range(3)]
-
-    assert keys[0] == keys[1] != keys[2]
-
-
-def test_nothing_new_sends_nothing():
-    page = release("Mar 1, 2027", "old", "Aaa Set to Join S&P 500")
-
-    assert check.message_for(FRIDAY, serve(page)) == ({"sp500_notice": "none"}, None)
+    assert check.file_issues(FRIDAY, serve(page), gh) == 0
+    assert [run[-1] for run in runs] == ["link=https://press.spglobal.com/new"]
 
 
-@pytest.mark.parametrize(("page", "extra"), [(403, {"status": 403}), ("<html></html>", {})])
-def test_an_unreadable_page_emails_only_on_mondays(page, extra):
-    result = {"sp500_notice": "unreadable", **extra}
+@pytest.mark.parametrize(("day", "dispatched"), [(FRIDAY, 0), (MONDAY, 1)])
+@pytest.mark.parametrize("page", [None, "<html>blocked</html>"])
+def test_an_unreadable_page_fails_and_reports_on_mondays(page, day, dispatched):
+    gh, runs = fake_gh()
 
-    assert check.message_for(FRIDAY, serve(page)) == (result, None)
-    status, email = check.message_for(MONDAY, serve(page))
-    assert status == result
-    assert email[0] == "sp500-broken-2027-03-08"
-
-
-def test_a_cut_off_page_counts_as_unreadable():
-    def open_url(_request, **_kwargs: object):
-        partial = b""
-        raise IncompleteRead(partial)
-
-    status, email = check.message_for(MONDAY, open_url)
-
-    assert status == {"sp500_notice": "unreadable"}
-    assert email is not None
+    assert check.file_issues(day, serve(page), gh) == 1
+    assert len(runs) == dispatched
+    assert all("link=" not in part for run in runs for part in run)

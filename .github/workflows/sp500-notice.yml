@@ -1,0 +1,49 @@
+name: S&P 500 change notice
+
+# Started by scripts/check_sp500_notice.py on the owner's PC: S&P blocks hosted
+# readers, and GitHub does not notify people of issues their own login opens.
+on:
+  workflow_dispatch:
+    inputs:
+      title:
+        required: true
+      link:
+        description: Release link; empty reports that the page cannot be read.
+
+permissions: {}
+
+jobs:
+  notice:
+    name: File the issue
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write # Opens the alert.
+    steps:
+      - name: Open the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: ${{ inputs.title }}
+          LINK: ${{ inputs.link }}
+        run: |
+          set -euo pipefail
+          if [ -z "$LINK" ]; then
+            open="$(gh issue list --state open --limit 1000 --json title --jq '.[].title')"
+            if grep -qxF "S&P 500 check is not working" <<<"$open"; then exit 0; fi
+            gh issue create --title "S&P 500 check is not working" \
+              --body "The PC check could not read the S&P announcements page. Check the list by hand."
+            exit 0
+          fi
+          case "$LINK" in
+            https://press.spglobal.com/*) ;;
+            *) echo "Refusing a link that is not an S&P release." >&2; exit 1 ;;
+          esac
+          body="$(printf '%s\n' \
+            "S&P announced an S&P 500 change: $LINK" "" \
+            "This alert is best effort. Read every effective date in the notice; some can be the same day." "" \
+            "- [ ] Ask an agent to draft the pin PR for each date (it needs the private list)." \
+            "- [ ] Merge it. Then, before the effective date and outside 9:20 AM to 4 PM ET, update \`STOCK_VISION_SP500_CHANGES\` on Hostless and redeploy with the merged pin." \
+            "- [ ] Load the new names (\`scripts/load_reference.py\`)." \
+            "- [ ] If a session already ran on the old list, note it in the deployment history.")"
+          gh issue create --title "S&P 500 change: ${TITLE//@/}" --body "$body"

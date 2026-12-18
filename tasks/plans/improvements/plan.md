@@ -44,7 +44,7 @@ the first real snapshot and the owner-only view (the Task 10 follow-up). Groups
 | 20 | "Data is stale" banner | A visible warning on the private page when the latest prices are too old. **Done in PR 133.** | Free |
 | 21 | Weekly uptime report | A weekly email with how many sweeps were stored each day, built from stored sweep counts. | Free |
 | 23 | Daily data-quality check | Flags missing tickers, zero prices, and odd jumps each day. | Free |
-| 24 | S&P 500 change note | The collector emails each announcement; an agent drafts the pin PR on request. Keep ticker lists out of Git. | Free |
+| 24 | S&P 500 change note | A PC task has GitHub open an issue for each announcement; an agent drafts the pin PR on request. Keep ticker lists out of Git. | Free |
 | 22 | Replay mode | Record a full day of sweeps and play it back at 20x, so screens can be tested when the market is closed. Do it before the screens in groups 3 and 4 so they can use it. **Done in PR 134 with a generated synthetic day; no real sweeps are recorded.** | Free |
 | 42 | UptimeRobot | Checks the Vercel pages every 5 minutes. Optional. | Free (5-minute checks) |
 

@@ -10,10 +10,9 @@ FROM dependencies AS test
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --only-dev
 COPY scripts/public_bars.py scripts/public_session.py scripts/publish_snapshot.py \
-    scripts/weekly_report.py scripts/publish_fundamentals.py scripts/check_sp500_notice.py ./scripts/
+    scripts/weekly_report.py scripts/publish_fundamentals.py ./scripts/
 COPY tests/unit/test_public_bars.py tests/unit/test_public_session.py tests/unit/test_publish_snapshot.py \
-    tests/unit/test_weekly_report.py tests/unit/test_publish_fundamentals.py \
-    tests/unit/test_sp500_notice.py ./tests/unit/
+    tests/unit/test_weekly_report.py tests/unit/test_publish_fundamentals.py ./tests/unit/
 USER 10001:10001
 CMD ["/app/.venv/bin/python", "-m", "pytest", "-p", "no:cacheprovider", "tests/unit"]
 
@@ -33,6 +32,6 @@ ADD --checksum=sha256:700723581420dd1ac98fd7e9ac529f0ef210eadcaf87fc868a3ad7d114
 RUN chmod 0755 /app/certs && chmod 0444 /app/certs/supabase-root.crt
 COPY scripts/public_bars.py scripts/public_session.py scripts/publish_snapshot.py \
     scripts/weekly_report.py scripts/publish_fundamentals.py \
-    scripts/check_sp500_notice.py scripts/smoke_public_collector.py ./scripts/
+    scripts/smoke_public_collector.py ./scripts/
 USER 10001:10001
 CMD ["/app/.venv/bin/python", "scripts/smoke_public_collector.py"]
