@@ -75,9 +75,8 @@ formatting, and commit style to CI.
   ending its line with `# hosted-write-approved`; never add it without his approval.
   The hook does not see MCP connector tools, `bash -c` strings, or scripts, so the
   rule still applies there.
-- A `Stock Vision: S&P 500 change` email from the collector means a pin, the
-  Hostless changes setting, and the names are due before each effective date in
-  the notice. Draft the pin only from the private list, never in CI.
+- An open `S&P 500 change:` issue means a pin, the Hostless changes setting, and
+  the names are due before each effective date in the notice. Draft the pin only from the private list, never in CI.
 - A Hostless setting change redeploys the collector, so ask for it before 9:20 AM
   or after 4 PM ET.
 - Never hand-edit generated reviewers, lockfiles, `.env` files, private collector

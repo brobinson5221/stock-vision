@@ -1,30 +1,23 @@
-# Plan: the collector emails S&P 500 changes (item 24)
+# Plan: alert when the S&P 500 list changes (item 24)
 
-A list change needs a new pin, a new Hostless setting, and new names before its
-effective session. S&P's site answers GitHub's runners with 403, so the owner
-chose to run the check in the private collector and reuse its report email.
+S&P's site answers GitHub's runners and Hostless with 403, so only the owner's PC
+can read it. The owner approved a daily task there.
 
-1. `scripts/check_sp500_notice.py` reads the public archive page (100 releases)
-   and returns the releases since a date whose title names the S&P 500 with
-   join, add, leave, remove, delete, or replace.
-2. `public_session.py` runs it once a day, weekends and holidays included, at
-   8 PM ET or as soon after as the day's other work ends (notices usually post
-   after 6 PM). It runs only with the publisher and both report settings, inside
-   `storage_call`, so a hang or error can never delay the next session.
-3. It emails releases from the last three days, with the steps to take. There is
-   no stored state: a notice is repeated for three days, so a missed run or a
-   restart loses nothing. The Resend idempotency key is the day plus a digest of
-   the message, so a restart cannot hide a newly posted notice. No match sends
-   nothing.
-4. A failed read logs the status only, and on Mondays also emails that the check
-   is broken, so it cannot fail silently for long. Logs carry no titles,
-   addresses, keys, or exception text.
-5. Remove the GitHub workflow; copy the script into the collector image; tests
-   with synthetic text and no network; update README, AGENTS, tasks.
+1. Remove the check from the collector and its image.
+2. `scripts/check_sp500_notice.py`, run on the PC, reads the archive page and
+   takes S&P 500 change releases from the last 30 days, none before December 5,
+   2026. For each link not already in an issue it dispatches
+   `.github/workflows/sp500-notice.yml` with `gh`.
+3. The workflow opens the issue as GitHub Actions, so GitHub notifies the owner,
+   which it would not for an issue their own login created. It takes only an
+   `https://press.spglobal.com/` link, or no link to report an unreadable page,
+   and passes text as quoted arguments.
+4. If the page cannot be read, the script dispatches with no link, and the
+   workflow files a "check is not working" issue unless one is open. The script
+   waits for each new issue to appear and exits 1 if it does not. Issues are
+   assigned to the owner, which notifies them.
+5. The runbook registers a daily hidden task with `StartWhenAvailable` that
+   fast-forwards its own `main` clone first, as the fundamentals task did.
 
-Deploying redeploys `sv-smoke`, so it waits for the owner and happens after
-4 PM ET. Whether S&P blocks Hostless is unknown until the first run; if it does,
-the log says 403 and the fallback is a scheduled task on the owner's PC.
-
-Out of scope: drafting the pin (needs the private list; on request).
-Known gap: a change announced without "S&P 500" in its title is not caught.
+Known limits: it runs only while the owner is signed in; a PC off for more than
+30 days can miss a notice. The pin PR is still drafted on request.

@@ -1,32 +1,30 @@
-# ruff: noqa: INP001 -- Standalone notice check for the collector.
-"""Find S&P 500 change announcements and word the email about them."""
+# ruff: noqa: INP001, S603, S607 -- Standalone PC script that runs the owner's gh with fixed arguments.
+"""Ask GitHub to file an issue for each new S&P 500 change announcement."""
 
+import json
 import re
-from datetime import datetime, timedelta
-from hashlib import sha256
+import subprocess
+import sys
+from datetime import date, datetime, timedelta
 from html import unescape
 from http.client import HTTPException
-from urllib.error import HTTPError
-from urllib.request import Request
+from time import sleep
+from urllib.request import Request, urlopen
 
 ARCHIVE_URL = "https://press.spglobal.com/index.php?s=2429&l=100"
-TIMEOUT_SECONDS = 8
-# A notice is repeated for this many days, so a missed run loses nothing.
-REPEAT = timedelta(days=2)
+WORKFLOW = "sp500-notice.yml"
+BROKEN_TITLE = "S&P 500 check is not working"
+ALERT_PREFIX = "S&P 500 change: "
+# The dispatch only queues the workflow, so wait up to two minutes for its issue.
+WAITS, WAIT_SECONDS = 12, 10
+# Releases before this are already pinned; older than WINDOW is past acting on.
+SINCE = date(2026, 12, 5)
+WINDOW = timedelta(days=30)
 RELEASE = re.compile(
     r'<div class="wd_date">([^<]+)</div>\s*'
     r'<div class="wd_title"><a href="(https://press\.spglobal\.com/[^"\s]+)">([^<]+)</a>',
 )
 CHANGE = re.compile(r"join|add|leav|remov|delet|replac", re.IGNORECASE)
-STEPS = """This alert is best effort. Read every effective date in each notice;
-some can be the same day.
-
-1. Ask an agent to draft the pin PR for each date (it needs the private list).
-2. Merge that PR. Then, before the effective date and outside 9:20 AM to 4 PM ET,
-   update STOCK_VISION_SP500_CHANGES on Hostless and redeploy the collector with the
-   merged pin. A setting that does not match the deployed pin skips the session.
-3. Load the new names with scripts/load_reference.py.
-4. If a session already ran on the old list, note it in the deployment history."""
 
 
 def notices(page, since):
@@ -43,31 +41,43 @@ def notices(page, since):
     return found
 
 
-def message_for(day, open_url):
-    """Return ``(result, email)``; email is ``(key, subject, text)`` or None.
+def gh(*args):
+    done = subprocess.run(["gh", *args], check=True, capture_output=True, encoding="utf-8")
+    return done.stdout
 
-    The result carries only a status and a count, never page or exception text.
-    """
+
+def filed_links(gh):
+    """Return the links that already have an alert issue."""
+    listed = gh("issue", "list", "--state", "all", "--limit", "1000", "--json", "title,body")
+    bodies = [i["body"] or "" for i in json.loads(listed) if i["title"].startswith(ALERT_PREFIX)]
+    return set(" ".join(bodies).split())
+
+
+def file_issues(day, open_url, gh, wait=sleep):
+    """Dispatch the workflow for what is new; return the exit code."""
     try:
         request = Request(ARCHIVE_URL, headers={"User-Agent": "stock-vision-check"})
-        with open_url(request, timeout=TIMEOUT_SECONDS) as response:
-            found = notices(response.read().decode("utf-8", "replace"), day - REPEAT)
+        with open_url(request, timeout=60) as response:
+            page = response.read().decode("utf-8", "replace")
+        found = notices(page, max(SINCE, day - WINDOW))
     except (HTTPException, OSError, ValueError) as error:
-        result = {"sp500_notice": "unreadable"}
-        if isinstance(error, HTTPError):
-            result["status"] = error.code
-        if day.weekday():
-            return result, None
-        # Mondays only, so a blocked page is noticed without a daily email.
-        text = "The collector could not read the S&P announcements page. Check the list by hand."
-        return result, (f"sp500-broken-{day}", "Stock Vision: S&P 500 check is not working", text)
-    if not found:
-        return {"sp500_notice": "none"}, None
-    lines = [f"{title}\n{link}" for link, title in found]
-    text = "\n\n".join([*lines, STEPS])
-    key = f"sp500-{day}-{sha256(text.encode()).hexdigest()[:16]}"
-    return {"sp500_notice": "found", "count": len(found)}, (
-        key,
-        "Stock Vision: S&P 500 change",
-        text,
-    )
+        print(f"Could not read the S&P announcements page ({type(error).__name__}).")
+        # The workflow files this once while it stays open.
+        gh("workflow", "run", WORKFLOW, "-f", f"title={BROKEN_TITLE}")
+        return 1
+    filed = filed_links(gh)
+    new = [(link, title) for link, title in found if link not in filed]
+    for link, title in new:
+        gh("workflow", "run", WORKFLOW, "-f", f"title={title}", "-f", f"link={link}")
+    missing = {link for link, _ in new}
+    for _ in range(WAITS):
+        if not missing:
+            break
+        wait(WAIT_SECONDS)
+        missing -= filed_links(gh)
+    print(f"{len(found)} recent S&P 500 notices, {len(new)} new, {len(missing)} not filed.")
+    return 1 if missing else 0
+
+
+if __name__ == "__main__":
+    sys.exit(file_issues(date.today(), urlopen, gh))  # noqa: DTZ011 -- The PC's own date.

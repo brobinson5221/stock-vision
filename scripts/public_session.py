@@ -53,8 +53,6 @@ HEARTBEAT_TIMEOUT_SECONDS = 5
 FINNHUB_ENV = "FINNHUB_API_KEY"
 # A late restart or a throttled provider must never run into the next open.
 FUNDAMENTALS_SECONDS = 1800
-# Eastern time: S&P usually posts its notices after 6 PM.
-NOTICE_TIME = time(20)
 # Checksum of the whole list from each announced index change's effective session on.
 # Add a pin here and the change to the private setting together for each S&P DJI notice.
 SP500_CHANGE_PINS = {
@@ -504,33 +502,6 @@ def load_fundamentals(publisher, day, closed):
     emit({"fundamentals": result, "date": day.isoformat()})
 
 
-def check_notice(publisher, day, deadline, eastern):
-    """Once a day at 8 PM ET, email any new S&P 500 change announcement if set up."""
-    if publisher is None:
-        return
-    from weekly_report import load_settings, post_email  # noqa: PLC0415 -- Private only.
-
-    if (settings := load_settings()) is None:
-        return
-    from check_sp500_notice import message_for  # noqa: PLC0415 -- Private only.
-
-    due = datetime.combine(day, NOTICE_TIME, eastern)
-    while (delay := (min(due, deadline) - now()).total_seconds()) > 0:
-        sleep(min(delay, 60))
-    open_url = build_opener(NoRedirects).open
-    result = storage_call(lambda: message_for(day, open_url), {"sp500_notice": "failed"})
-    # storage_call returns a failed dict, not a pair, when it gives up.
-    status, email = result if isinstance(result, tuple) else (result, None)
-    emit(status)
-    if email is not None:
-        key, subject, text = email
-        sent = storage_call(
-            lambda: post_email(settings, key, subject, text, open_url),
-            {"weekly_report": "failed"},
-        )
-        emit({"sp500_email": sent["weekly_report"]})
-
-
 def run_market_days(path, manifest, selector="@pilot", publisher=None):
     eastern = ZoneInfo("America/New_York")
     while True:
@@ -560,7 +531,6 @@ def run_market_days(path, manifest, selector="@pilot", publisher=None):
         if session is not None:
             send_weekly_report(publisher, day, session[1], next_day, eastern)
             load_fundamentals(publisher, day, session[1])
-        check_notice(publisher, day, next_day, eastern)
         while (delay := (next_day - now()).total_seconds()) > 0:
             sleep(min(delay, 60))
 

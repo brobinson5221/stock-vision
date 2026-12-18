@@ -379,6 +379,25 @@ task's last result, and that `stock-vision-fetch` is still on a clean `main`. To
 `Unregister-ScheduledTask StockVisionFundamentals` and, if the account ends,
 `delete from private_prices.fundamentals;` in the SQL editor.
 
+## Watch for S&P 500 changes
+
+S&P's announcements page answers GitHub's runners and Hostless with 403, so a
+task on the owner's PC reads it each evening. It needs `gh` signed in to the
+repository. It uses its own copy of `main`:
+
+```powershell
+git clone --single-branch --branch main https://github.com/brobinson5221/stock-vision.git "$HOME\stock-vision-notice"
+$dir = "$HOME\stock-vision-notice"; $git = (Get-Command git).Source; $uv = (Get-Command uv).Source
+$pull = New-ScheduledTaskAction -Execute conhost.exe -WorkingDirectory $dir -Argument "--headless `"$git`" pull --ff-only -q"
+$run = New-ScheduledTaskAction -Execute conhost.exe -WorkingDirectory $dir -Argument "--headless cmd.exe /c `"`"$uv`" run --no-project scripts/check_sp500_notice.py > `"$HOME\stock-vision-notice.log`" 2>&1`""
+$trigger = New-ScheduledTaskTrigger -Daily -At 8pm
+Register-ScheduledTask StockVisionSp500Notice -Action $pull, $run -Trigger $trigger -Settings (New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries)
+```
+
+It runs only while you are signed in; a missed run happens at the next chance.
+The log holds one line of counts. To stop, run
+`Unregister-ScheduledTask StockVisionSp500Notice` and delete the clone.
+
 ## Load company names and sectors
 
 The private page shows bare symbols until `private_prices.reference` has a row
