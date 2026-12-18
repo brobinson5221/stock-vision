@@ -12,9 +12,10 @@ can read it. The owner approved a daily task there.
    which it would not for an issue their own login created. It takes only an
    `https://press.spglobal.com/` link, or no link to report an unreadable page,
    and passes text as quoted arguments.
-4. If the page cannot be read on a Monday, the script dispatches with no link,
-   and the workflow files a "check is not working"
-   issue unless one is open. Any failure exits 1.
+4. If the page cannot be read, the script dispatches with no link, and the
+   workflow files a "check is not working" issue unless one is open. The script
+   waits for each new issue to appear and exits 1 if it does not. Issues are
+   assigned to the owner, which notifies them.
 5. The runbook registers a daily hidden task with `StartWhenAvailable` that
    fast-forwards its own `main` clone first, as the fundamentals task did.
 

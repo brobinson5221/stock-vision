@@ -8,11 +8,15 @@ import sys
 from datetime import date, datetime, timedelta
 from html import unescape
 from http.client import HTTPException
+from time import sleep
 from urllib.request import Request, urlopen
 
 ARCHIVE_URL = "https://press.spglobal.com/index.php?s=2429&l=100"
 WORKFLOW = "sp500-notice.yml"
 BROKEN_TITLE = "S&P 500 check is not working"
+ALERT_PREFIX = "S&P 500 change: "
+# The dispatch only queues the workflow, so wait up to two minutes for its issue.
+WAITS, WAIT_SECONDS = 12, 10
 # Releases before this are already pinned; older than WINDOW is past acting on.
 SINCE = date(2026, 12, 5)
 WINDOW = timedelta(days=30)
@@ -42,7 +46,14 @@ def gh(*args):
     return done.stdout
 
 
-def file_issues(day, open_url, gh):
+def filed_links(gh):
+    """Return the links that already have an alert issue."""
+    listed = gh("issue", "list", "--state", "all", "--limit", "1000", "--json", "title,body")
+    bodies = [i["body"] or "" for i in json.loads(listed) if i["title"].startswith(ALERT_PREFIX)]
+    return set(" ".join(bodies).split())
+
+
+def file_issues(day, open_url, gh, wait=sleep):
     """Dispatch the workflow for what is new; return the exit code."""
     try:
         request = Request(ARCHIVE_URL, headers={"User-Agent": "stock-vision-check"})
@@ -51,17 +62,21 @@ def file_issues(day, open_url, gh):
         found = notices(page, max(SINCE, day - WINDOW))
     except (HTTPException, OSError, ValueError) as error:
         print(f"Could not read the S&P announcements page ({type(error).__name__}).")
-        # Mondays only, so one bad day does not file an issue.
-        if day.weekday() == 0:
-            gh("workflow", "run", WORKFLOW, "-f", f"title={BROKEN_TITLE}")
+        # The workflow files this once while it stays open.
+        gh("workflow", "run", WORKFLOW, "-f", f"title={BROKEN_TITLE}")
         return 1
-    issues = json.loads(gh("issue", "list", "--state", "all", "--limit", "1000", "--json", "body"))
-    filed = " ".join(issue["body"] or "" for issue in issues).split()
+    filed = filed_links(gh)
     new = [(link, title) for link, title in found if link not in filed]
     for link, title in new:
         gh("workflow", "run", WORKFLOW, "-f", f"title={title}", "-f", f"link={link}")
-    print(f"{len(found)} recent S&P 500 notices, {len(new)} new.")
-    return 0
+    missing = {link for link, _ in new}
+    for _ in range(WAITS):
+        if not missing:
+            break
+        wait(WAIT_SECONDS)
+        missing -= filed_links(gh)
+    print(f"{len(found)} recent S&P 500 notices, {len(new)} new, {len(missing)} not filed.")
+    return 1 if missing else 0
 
 
 if __name__ == "__main__":

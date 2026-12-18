@@ -24,6 +24,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          # Assigning the owner notifies them even if they do not watch the repository.
+          OWNER: ${{ github.repository_owner }}
           TITLE: ${{ inputs.title }}
           LINK: ${{ inputs.link }}
         run: |
@@ -31,7 +33,7 @@ jobs:
           if [ -z "$LINK" ]; then
             open="$(gh issue list --state open --limit 1000 --json title --jq '.[].title')"
             if grep -qxF "S&P 500 check is not working" <<<"$open"; then exit 0; fi
-            gh issue create --title "S&P 500 check is not working" \
+            gh issue create --title "S&P 500 check is not working" --assignee "$OWNER" \
               --body "The PC check could not read the S&P announcements page. Check the list by hand."
             exit 0
           fi
@@ -46,4 +48,4 @@ jobs:
             "- [ ] Merge it. Then, before the effective date and outside 9:20 AM to 4 PM ET, update \`STOCK_VISION_SP500_CHANGES\` on Hostless and redeploy with the merged pin." \
             "- [ ] Load the new names (\`scripts/load_reference.py\`)." \
             "- [ ] If a session already ran on the old list, note it in the deployment history.")"
-          gh issue create --title "S&P 500 change: ${TITLE//@/}" --body "$body"
+          gh issue create --title "S&P 500 change: ${TITLE//@/}" --assignee "$OWNER" --body "$body"

@@ -10,7 +10,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 import check_sp500_notice as check
 
-FRIDAY, MONDAY = date(2027, 3, 5), date(2027, 3, 8)
+FRIDAY = date(2027, 3, 5)
 
 
 def release(day, slug, title):
@@ -29,16 +29,24 @@ def serve(page):
     return open_url
 
 
-def fake_gh(*bodies):
+def fake_gh(*issues, files=True):
+    listed = [{"title": title, "body": body} for title, body in issues]
     runs = []
 
     def gh(*args):
         if args[0] == "issue":
-            return json.dumps([{"body": body} for body in bodies])
+            return json.dumps(listed)
         runs.append(args)
+        if files and args[-1].startswith("link="):
+            body = "See " + args[-1].removeprefix("link=")
+            listed.append({"title": check.ALERT_PREFIX + "new", "body": body})
         return ""
 
     return gh, runs
+
+
+def no_wait(_seconds):
+    pass
 
 
 def test_keeps_only_recent_sp500_changes():
@@ -60,23 +68,31 @@ def test_keeps_only_recent_sp500_changes():
     assert found[0][1] == "Aaa to Join S&P 500; Bbb to Join S&P MidCap 400"
 
 
-def test_dispatches_only_links_without_an_issue():
+def test_dispatches_only_links_without_an_alert_issue():
     page = release("Mar 4, 2027", "filed", "Aaa Set to Join S&P 500") + release(
         "Mar 5, 2027",
         "new",
         "Bbb Set to Join S&P 500",
     )
-    gh, runs = fake_gh("S&P announced: https://press.spglobal.com/filed\n", None)
+    gh, runs = fake_gh(
+        (check.ALERT_PREFIX + "Aaa", "See https://press.spglobal.com/filed\n"),
+        ("A note", "Background https://press.spglobal.com/new"),
+    )
 
-    assert check.file_issues(FRIDAY, serve(page), gh) == 0
+    assert check.file_issues(FRIDAY, serve(page), gh, no_wait) == 0
     assert [run[-1] for run in runs] == ["link=https://press.spglobal.com/new"]
 
 
-@pytest.mark.parametrize(("day", "dispatched"), [(FRIDAY, 0), (MONDAY, 1)])
+def test_fails_when_the_workflow_files_nothing():
+    gh, _ = fake_gh(files=False)
+    page = release("Mar 5, 2027", "new", "Bbb Set to Join S&P 500")
+
+    assert check.file_issues(FRIDAY, serve(page), gh, no_wait) == 1
+
+
 @pytest.mark.parametrize("page", [None, "<html>blocked</html>"])
-def test_an_unreadable_page_fails_and_reports_on_mondays(page, day, dispatched):
+def test_an_unreadable_page_fails_and_reports(page):
     gh, runs = fake_gh()
 
-    assert check.file_issues(day, serve(page), gh) == 1
-    assert len(runs) == dispatched
-    assert all("link=" not in part for run in runs for part in run)
+    assert check.file_issues(FRIDAY, serve(page), gh, no_wait) == 1
+    assert [run[-1] for run in runs] == [f"title={check.BROKEN_TITLE}"]
