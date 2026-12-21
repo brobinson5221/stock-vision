@@ -1031,3 +1031,12 @@ Approved by the owner on December 16, after 26 of 77 sweeps timed out.
 - [x] Price requests overlap at the same rate, with tests
 - [x] Owner: merge and redeploy outside market hours
 - [x] A full session on the new code stores all 77 sweeps, with sweep times recorded
+
+## Task: Date-independent tests
+
+Claimed-by: Claude, `claude/fix/date-independent-tests`.
+
+Approved by the owner on December 21, after the lint job failed on the S&P 500 change date.
+
+- [x] The universe validation test ignores the real change pins and today's date
+- [x] The unit suite passes with the clock set to mid-2027 and to January 2029
