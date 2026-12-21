@@ -10,7 +10,7 @@ is the only copy. Update them here, in a PR, and nowhere else.
 | [task-8/](task-8/plan.md) | Private real-price screener ([PR B plan](task-8/pr-b-plan.md)) | PRs #84, #88, #89 merged; hosted setup done (see the deployment history); real-price Chromium check open |
 | [ui-tooling/](ui-tooling/plan.md) | Playwright MCP and Plannotator setup | Playwright MCP and axe check merged; screenshot baselines deferred |
 | [improvements/](improvements/plan.md) | Approved improvements list (December 13) | Approved; in progress (see the checklist) |
-| [screener-extras/](screener-extras/plan.md) | Watchlist groups, CSV export, themes, columns, saved filters (items 18, 10, 2, 8, 9) | In progress |
+| [screener-extras/](screener-extras/plan.md) | Watchlist groups, CSV export, themes, columns, saved filters (items 18, 10, 2, 8, 9) | Merged (PRs #151, #156, #162, #163, #166) |
 | [weekly-report/](weekly-report/plan.md) | Weekly collector report by email (improvements item 21) | Switched on; first email pending |
 | [agents-md-trim/](agents-md-trim/plan.md) | Shorter AGENTS.md with a rule map and trial result | Moved (PR #158) and tightened; size test not started |
 
