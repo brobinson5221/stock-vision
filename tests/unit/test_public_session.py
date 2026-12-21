@@ -116,8 +116,12 @@ def test_full_session_reports_once_before_shutdown(monkeypatch, capsys, tmp_path
 @pytest.fixture(params=[("@pilot", PILOT_ENV, 500), ("@sp500", SP500_ENV, 503)])
 def hosted_symbols(monkeypatch, request, pilot_symbols):
     selector, setting, size = request.param
-    # Real change pins take effect on their date, so a fixed-list test must not see them.
-    monkeypatch.setitem(module["main"].__globals__, "SP500_CHANGE_PINS", {})
+    # Real change pins and the collector's changes setting act on their date, so a
+    # fixed-list test must not see them or the real clock.
+    namespace = module["main"].__globals__
+    monkeypatch.setitem(namespace, "SP500_CHANGE_PINS", {})
+    monkeypatch.delenv(SP500_CHANGES_ENV, raising=False)
+    monkeypatch.setitem(namespace, "now", lambda: OPEN)
     if selector == "@pilot":
         return selector, setting, *pilot_symbols
     symbols = ["SHARE-A", *(f"FIXTURE{i}" for i in range(size - 1))]
