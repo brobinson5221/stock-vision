@@ -224,7 +224,7 @@ tbody td button { min-block-size: 1.5rem; padding-block: 0; font-size: 0.75rem; 
 .chart-note { font-size: 0.75rem; color: var(--muted); }
 .market-map { block-size: 20rem; padding: 0.625rem; background: var(--raised); border-radius: 0.5rem; }
 .market-map line { stroke: var(--border); }
-.market-map .dot { fill: var(--muted); opacity: 0.6; }
+.market-map .dot { fill: var(--muted); }
 .histogram { display: flex; align-items: end; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .histogram li { display: flex; flex: 1; flex-direction: column; align-items: center; min-inline-size: 0; }
 .histogram .bar { inline-size: 100%; }
@@ -240,4 +240,6 @@ tbody td button { min-block-size: 1.5rem; padding-block: 0; font-size: 0.75rem; 
 .sector-card .metric { margin: 0.5rem 0 0; color: var(--accent); }
 .sector-bar { display: grid; grid-template-columns: 6rem 1fr; gap: 0.5rem; font-size: 0.8125rem; }
 .sector-bar dd { display: flex; align-items: center; gap: 0.5rem; margin: 0; }
-.sector-bar .bar { flex: none; block-size: 0.75rem; max-inline-size: calc(100% - 5rem); }
+.sector-bar .bar-track { flex: 1; min-inline-size: 0; }
+.sector-bar .bar { block-size: 0.75rem; }
+.sector-bar .bar-track + span { min-inline-size: 4rem; }

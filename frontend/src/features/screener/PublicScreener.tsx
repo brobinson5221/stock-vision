@@ -4,7 +4,7 @@ import { browseRows, type ScreenerRow } from "./browse";
 import Compare, { type Picks } from "./Compare";
 import MoversBoard from "./MoversBoard";
 import { CHANGE_SCREENS, withSampleChange } from "./sampleChange";
-import Screener, { type FetchPage } from "./Screener";
+import Screener, { SourceLine, type FetchPage } from "./Screener";
 import { useWatchlist } from "./useWatchlist";
 
 const ALL_ROWS_LIMIT = 100; // The API's page-size cap.
@@ -37,6 +37,8 @@ export default function PublicScreener() {
 
   // Every sample stock, for the tiles over "All stocks" and for the compare view.
   const [board, setBoard] = useState<ScreenerRow[]>([]);
+  // Where those rows came from: compare can load them after the table's own request failed.
+  const [boardSource, setBoardSource] = useState<StockPage>();
   const [boardState, setBoardState] = useState<"loading" | "error" | "ready">("loading");
   const [picks, setPicks] = useState<Picks>(["", ""]);
   const needsBoard = view === "all" || view === "compare";
@@ -45,9 +47,10 @@ export default function PublicScreener() {
     if (!needsBoard) return;
     const controller = new AbortController();
     fetchEveryRow(controller.signal, EVERY_STOCK).then(
-      ({ rows }) => {
+      ({ rows, ...source }) => {
         if (controller.signal.aborted) return;
         setBoard(withSampleChange(rows, "movers"));
+        setBoardSource(source);
         setBoardState("ready");
       },
       () => {
@@ -83,5 +86,6 @@ export default function PublicScreener() {
   return <Screener fetchPage={fetchPage} toolbar={toolbar} onReload={() => setReloads((count) => count + 1)}
     board={view === "all" && <MoversBoard rows={board} note="Biggest moves across all sample stocks. The changes are made up." />} rowActions={rowActions} resetKey={resetKey}
     panel={view === "compare" ? compare : undefined}
+    sourceNote={view === "compare" && boardSource ? <SourceLine {...boardSource} /> : undefined}
     baselineLabel={changeScreen?.baselineLabel} defaultSort={changeScreen && BIGGEST_FIRST} />;
 }

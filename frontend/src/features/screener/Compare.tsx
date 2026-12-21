@@ -1,4 +1,4 @@
-import { capPosition, median, PE_BINS, PE_TOP, peBin, pePosition } from "./compareMath";
+import { barSpan, capPosition, median, PE_BINS, PE_TOP, peBin, pePosition } from "./compareMath";
 import type { ScreenerRow } from "./browse";
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
@@ -31,6 +31,7 @@ function MarketMap({ rows, picks }: { rows: readonly ScreenerRow[]; picks: reado
   const x = (row: ScreenerRow) => percent(capPosition(row.market_cap as number, low, high));
   const y = (row: ScreenerRow) => percent(1 - pePosition(row.pe_ratio as number));
   const shown = picks.map((pick) => capped(pick) && pick.pe_ratio !== null);
+  const marked = [...new Set(picks.filter((_, index) => shown[index]).map((pick) => pick.symbol))];
   const middle = median(plotted.map((row) => row.pe_ratio));
   return (
     <section aria-labelledby="map-heading">
@@ -42,7 +43,7 @@ function MarketMap({ rows, picks }: { rows: readonly ScreenerRow[]; picks: reado
         </p>
         <div className="market-map">
           <svg width="100%" height="100%" role="img"
-            aria-label={`Market cap and P/E ratio of ${plotted.length} stocks, with ${picks.map((pick) => pick.symbol).join(" and ")} marked. The values are listed below.`}>
+            aria-label={`Market cap and P/E ratio of ${plotted.length} stocks, ${marked.length ? `with ${marked.join(" and ")} marked` : "with neither pick marked"}. The values are listed below.`}>
             <line x1="0" x2="100%" y1={percent(1 - pePosition(middle as number))} y2={percent(1 - pePosition(middle as number))} />
             {plotted.map((row) => <circle className="dot" key={row.symbol} cx={x(row)} cy={y(row)} r="2.5" />)}
             {picks.map((pick, index) => shown[index] && <Mark key={index} second={index === 1} x={x(pick)} y={y(pick)} />)}
@@ -89,13 +90,17 @@ function Histogram({ rows, picks }: { rows: readonly ScreenerRow[]; picks: reado
   );
 }
 
-function Bar({ label, value, scale, text, kind }: { label: string; value: number | null; scale: number; text: string; kind: string }) {
+function Bar({ label, value, scale, text, kind }: {
+  label: string; value: number | null; scale: readonly (number | null)[]; text: string; kind: string;
+}) {
+  const { start, width } = barSpan(value, scale);
   return (
     <div className="sector-bar">
       <dt>{label}</dt>
       <dd>
-        <span aria-hidden="true" className={`bar ${kind}`}
-          style={{ inlineSize: percent(value === null || scale <= 0 ? 0 : Math.max(0, value) / scale) }} />
+        <span aria-hidden="true" className="bar-track">
+          <span className={`bar ${kind}`} style={{ marginInlineStart: percent(start), inlineSize: percent(width) }} />
+        </span>
         <span>{value === null ? "Unavailable" : text}</span>
       </dd>
     </div>
@@ -114,7 +119,7 @@ function SectorCard({ rows, pick, second }: { rows: readonly ScreenerRow[]; pick
       {metrics.map(({ title, key, format }) => {
         const value = pick[key];
         const middle = median(peers.map((row) => row[key]));
-        const scale = Math.max(value ?? 0, middle ?? 0);
+        const scale = [value, middle];
         return (
           <div key={key}>
           <p className="metric">{title}</p>

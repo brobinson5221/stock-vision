@@ -21,3 +21,12 @@ export function capPosition(cap: number, low: number, high: number): number {
   if (high <= low) return 0.5;
   return clamp(Math.log(cap / low) / Math.log(high / low));
 }
+
+/** Where a bar sits on a track that holds zero and every value: negative values run left of zero. */
+export function barSpan(value: number | null, values: readonly (number | null)[]) {
+  const all = [0, ...values.filter((item) => item !== null)];
+  const low = Math.min(...all);
+  const range = Math.max(...all) - low;
+  if (value === null || range === 0) return { start: 0, width: 0 };
+  return { start: (Math.min(0, value) - low) / range, width: Math.abs(value) / range };
+}
