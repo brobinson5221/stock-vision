@@ -1,4 +1,4 @@
-import { barSpan, capPosition, median, PE_BINS, PE_TOP, peBin, pePosition } from "./compareMath";
+import { barSpan, capPosition, median, PE_BINS, PE_TOP, peBin, pePosition, percentBelow, rank } from "./compareMath";
 import type { ScreenerRow } from "./browse";
 import { barNote } from "./StockTable";
 
@@ -51,13 +51,98 @@ function MarketMap({ rows, picks }: { rows: readonly ScreenerRow[]; picks: reado
             <line x1="0" x2="100%" y1={percent(1 - pePosition(middle as number))} y2={percent(1 - pePosition(middle as number))} />
             {plotted.map((row) => <circle className="dot" key={row.symbol} cx={x(row)} cy={y(row)} r="2.5" />)}
             {picks.map((pick, index) => shown[index] && <Mark key={index} second={index === 1} x={x(pick)} y={y(pick)} />)}
+            {picks.map((pick, index) => {
+              if (!shown[index]) return null;
+              // Written toward the middle so it stays inside; the second sits below in case both share a spot.
+              const right = capPosition(pick.market_cap as number, low, high) > 0.5;
+              return (
+                <text key={index} className="pick-name" x={x(pick)} y={y(pick)} dx={right ? -12 : 12}
+                  dy={index ? 16 : -8} textAnchor={right ? "end" : "start"}>
+                  {pick.symbol}
+                </text>
+              );
+            })}
           </svg>
+          <div aria-hidden="true" className="map-up">
+            {[PE_TOP, PE_TOP / 2, 0].map((tick) => <span key={tick}>{tick}</span>)}
+          </div>
+          <div aria-hidden="true" className="map-across">
+            <span>{big.format(low)}</span><span>{big.format(Math.sqrt(low * high))}</span><span>{big.format(high)}</span>
+          </div>
         </div>
       </>}
       {picks.map((pick, index) => !shown[index] && (
         <p key={index}>{pick.symbol} is not on the map: it has no market cap or P/E ratio.</p>
       ))}
     </section>
+  );
+}
+
+const times = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
+
+/** The size and P/E gaps between the two picks in words. Facts only: it never says which is better. */
+function gaps([a, b]: readonly ScreenerRow[]): string[] {
+  if (a.symbol === b.symbol) return [];
+  const lines: string[] = [];
+  if (capped(a) && capped(b)) {
+    const [large, small] = (a.market_cap as number) >= (b.market_cap as number) ? [a, b] : [b, a];
+    const by = (large.market_cap as number) / (small.market_cap as number);
+    lines.push(by < 1.05 ? `${a.symbol} and ${b.symbol} are about the same size by market cap.`
+      : `${large.symbol} is ${times.format(by)} times the size of ${small.symbol} by market cap.`);
+  }
+  if (a.pe_ratio !== null && b.pe_ratio !== null) {
+    const [high, low] = a.pe_ratio >= b.pe_ratio ? [a, b] : [b, a];
+    lines.push(a.pe_ratio === b.pe_ratio ? "Both have the same P/E ratio."
+      : `${high.symbol} has the higher P/E ratio: ${ratio.format(high.pe_ratio as number)} against ${ratio.format(low.pe_ratio as number)}.`);
+  }
+  return lines;
+}
+
+function Facts({ rows, picks }: { rows: readonly ScreenerRow[]; picks: readonly ScreenerRow[] }) {
+  const size = (pick: ScreenerRow, among: readonly ScreenerRow[]) => {
+    if (pick.market_cap === null) return "Unavailable";
+    const { place, of } = rank(pick.market_cap, among.map((row) => row.market_cap));
+    return `#${place} of ${of}`;
+  };
+  const above = (pick: ScreenerRow, among: readonly ScreenerRow[]) => {
+    if (pick.pe_ratio === null) return "Unavailable";
+    const values = among.map((row) => row.pe_ratio);
+    const { of } = rank(pick.pe_ratio, values);
+    return of < 2 ? "No others to compare" : `${percentBelow(pick.pe_ratio, values)}% of ${of}`;
+  };
+  const peers = (pick: ScreenerRow) => rows.filter((row) => row.sector === pick.sector);
+  const facts: [string, (pick: ScreenerRow) => string][] = [
+    ["Company", (pick) => pick.name],
+    ["Sector", (pick) => pick.sector],
+    ["Price", (pick) => (pick.price === null ? "No price" : usd.format(pick.price) + barNote(pick))],
+    ["Market cap", (pick) => (pick.market_cap === null ? "Unavailable" : big.format(pick.market_cap))],
+    ["Size rank, all stocks", (pick) => size(pick, rows)],
+    ["Size rank, its sector", (pick) => size(pick, peers(pick))],
+    ["P/E ratio", (pick) => (pick.pe_ratio === null ? "Unavailable" : ratio.format(pick.pe_ratio))],
+    ["P/E higher than, all stocks", (pick) => above(pick, rows)],
+    ["P/E higher than, its sector", (pick) => above(pick, peers(pick))],
+  ];
+  return (
+    <>
+      {gaps(picks).map((line) => <p key={line} className="compare-gap">{line}</p>)}
+      <table className="compare-facts">
+        <caption className="visually-hidden">The two picks side by side</caption>
+        <thead>
+          <tr>
+            <td />
+            {picks.map((pick, index) => <th key={index} scope="col"><Key second={index === 1} /> {pick.symbol}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {facts.map(([label, value]) => (
+            <tr key={label}>
+              <th scope="row">{label}</th>
+              {picks.map((pick, index) => <td key={index}>{value(pick)}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
   );
 }
 
@@ -83,6 +168,7 @@ function Histogram({ rows, picks }: { rows: readonly ScreenerRow[]; picks: reado
                 {here.includes(picks[0]) && <Key second={false} />}
                 {here.includes(picks[1]) && picks[0] !== picks[1] && <Key second />}
               </span>
+              <span aria-hidden="true" className="histogram-count">{count > 0 && count}</span>
               <span aria-hidden="true" className={`bar${here.length ? (second ? " bar-b" : " bar-a") : ""}`}
                 style={{ blockSize: `${(count / most) * 6}rem` }} />
               <span aria-hidden="true" className="histogram-label">{bin === 0 ? `<${width}` : bin * width}{bin === PE_BINS - 1 && "+"}</span>
@@ -165,15 +251,7 @@ export default function Compare({ rows, picks, onPick }: {
           </div>
         ))}
       </div>
-      <ul className="compare-legend">
-        {chosen.map((pick, index) => (
-          <li key={index}>
-            <Key second={index === 1} /> <b>{pick.symbol}</b> {pick.price === null ? "No price" : usd.format(pick.price)}{barNote(pick)},
-            {" "}market cap {pick.market_cap === null ? "unavailable" : big.format(pick.market_cap)},
-            {" "}P/E {pick.pe_ratio === null ? "unavailable" : ratio.format(pick.pe_ratio)}
-          </li>
-        ))}
-      </ul>
+      <Facts rows={rows} picks={chosen} />
       <MarketMap rows={rows} picks={chosen} />
       <Histogram rows={rows} picks={chosen} />
       <section aria-labelledby="sector-heading">

@@ -36,7 +36,7 @@ formatting, and commit style to CI.
 - Flag a filter that applies while the closed "Filters" button does not count it.
 - Flag two "Group" choices that can show the same label.
 - Flag a compare view that tells the two picks apart by colour alone, or stays empty when it is
-  opened before its stocks load.
+  opened before its stocks load, or words that advise for or against a stock.
 - Flag a saved browser setting written from a tab's own copy instead of through `useStored`,
   or one kept for a ticker another tab has removed, and an edit that drops keyboard focus with its row or table, whether Enter, Tab, or Shift+Tab saved it.
 - Flag a CSV export that drops the view's filters, sort, or a text column it shows, or writes text a
