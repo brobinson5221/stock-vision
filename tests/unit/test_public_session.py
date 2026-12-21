@@ -116,6 +116,8 @@ def test_full_session_reports_once_before_shutdown(monkeypatch, capsys, tmp_path
 @pytest.fixture(params=[("@pilot", PILOT_ENV, 500), ("@sp500", SP500_ENV, 503)])
 def hosted_symbols(monkeypatch, request, pilot_symbols):
     selector, setting, size = request.param
+    # Real change pins take effect on their date, so a fixed-list test must not see them.
+    monkeypatch.setitem(module["main"].__globals__, "SP500_CHANGE_PINS", {})
     if selector == "@pilot":
         return selector, setting, *pilot_symbols
     symbols = ["SHARE-A", *(f"FIXTURE{i}" for i in range(size - 1))]
@@ -202,7 +204,9 @@ def test_validate_universe_exits_before_any_market_request(
     report = json.loads(captured.out)
     assert result == int(change is not None)
     assert report["passed"] is (change is None)
-    assert report["source_date"] == ("2026-11-27" if selector == "@pilot" else "2026-12-07")
+    assert report["source_date"] == (
+        module["PILOT_SOURCE_DATE"] if selector == "@pilot" else module["SP500_SOURCE_DATE"]
+    )
     expected_count = {"missing": 0, "short": len(symbols) - 1}.get(change, len(symbols))
     assert report["symbol_count"] == expected_count
     assert "FIXTURE" not in captured.out + captured.err
@@ -416,7 +420,7 @@ def test_sp500_list_changes_on_its_effective_session(capsys, sp500_lists, day, w
     assert manifest == manifest_bytes(before if which == "before" else after)
     report = json.loads(capsys.readouterr().out)
     assert report == {
-        "source_date": "2026-12-07" if which == "before" else "2026-12-21",
+        "source_date": module["SP500_SOURCE_DATE"] if which == "before" else "2026-12-21",
         "session": day.isoformat(),
         "symbol_count": 503,
         "passed": True,
