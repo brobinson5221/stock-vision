@@ -4,7 +4,7 @@ import type { RowAction } from "./StockTable";
 import { useStored } from "./useStored";
 import {
   addToWatchlist, browserStorage, cleanGroups, groupNames, GROUPS_KEY, readWatchlist, removeFromWatchlist,
-  saveWatchlist, setGroup, WATCHLIST_KEY, WATCHLIST_LIMIT,
+  saveWatchlist, setGroup, tidyGroupName, WATCHLIST_KEY, WATCHLIST_LIMIT,
 } from "./watchlist";
 
 /** An extra view button with a line explaining it, such as a sample change screen. */
@@ -16,7 +16,7 @@ export interface ExtraView {
 
 /** Keeps a typed group from looking like a built-in choice, or like another group. */
 function groupLabel(name: string, names: readonly string[]) {
-  let label = name.replace(/\s+/g, " "); // A list collapses spaces, so compare what it shows.
+  let label = name;
   while (/^(all groups|no group)$/i.test(label) || label !== name && names.includes(label)) label += " (your group)";
   return label;
 }
@@ -123,7 +123,8 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
       <GroupInput symbol={symbol} group={groups[symbol] ?? ""}
         onSave={(name, next) => {
           // A row that leaves the shown group would take focus with it.
-          const key = name.trim() ? `g:${name.trim()}` : "none";
+          const tidy = tidyGroupName(name);
+          const key = tidy ? `g:${tidy}` : "none";
           // Which table controls survive depends on filters and paging, so leaving the table's focus
           // alone is never safe. Waits for Tab to finish moving focus before moving it again.
           if (group !== "" && key !== group && next !== "outside") {

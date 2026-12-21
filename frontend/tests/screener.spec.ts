@@ -698,12 +698,11 @@ test("tells a typed group apart from the built-in choices", async ({ page }) => 
   await page.getByRole("combobox", { name: "Group for DEMOA" }).press("Enter");
   await expect(page.getByRole("combobox", { name: "Group", exact: true }).locator("option").nth(1))
     .toHaveText("All groups (your group)");
-  await page.getByRole("combobox", { name: "Group for DEMOA" }).fill("All  groups");
-  await page.getByRole("combobox", { name: "Group for DEMOA" }).press("Enter");
-  await expect(page.getByRole("combobox", { name: "Group", exact: true }).locator("option").nth(1))
-    .toHaveText("All groups (your group)");
-  await page.getByRole("combobox", { name: "Group for DEMOA" }).fill("All groups");
-  await page.getByRole("combobox", { name: "Group for DEMOA" }).press("Enter");
+  // A second space would not show in the list, so it is the same group.
+  await page.getByRole("combobox", { name: "Group for DEMOB" }).fill("All  groups");
+  await page.getByRole("combobox", { name: "Group for DEMOB" }).press("Enter");
+  await expect(page.getByRole("combobox", { name: "Group", exact: true }).locator("option"))
+    .toHaveText(["All groups", "All groups (your group)"]);
   await page.getByRole("combobox", { name: "Group for DEMOB" }).fill("All groups (your group)");
   await page.getByRole("combobox", { name: "Group for DEMOB" }).press("Enter");
 
