@@ -696,6 +696,14 @@ test("tells a typed group apart from the built-in choices", async ({ page }) => 
   await page.getByRole("button", { name: "My watchlist (2)" }).click();
   await page.getByRole("combobox", { name: "Group for DEMOA" }).fill("All groups");
   await page.getByRole("combobox", { name: "Group for DEMOA" }).press("Enter");
+  await expect(page.getByRole("combobox", { name: "Group", exact: true }).locator("option").nth(1))
+    .toHaveText("All groups (your group)");
+  await page.getByRole("combobox", { name: "Group for DEMOA" }).fill("All  groups");
+  await page.getByRole("combobox", { name: "Group for DEMOA" }).press("Enter");
+  await expect(page.getByRole("combobox", { name: "Group", exact: true }).locator("option").nth(1))
+    .toHaveText("All groups (your group)");
+  await page.getByRole("combobox", { name: "Group for DEMOA" }).fill("All groups");
+  await page.getByRole("combobox", { name: "Group for DEMOA" }).press("Enter");
   await page.getByRole("combobox", { name: "Group for DEMOB" }).fill("All groups (your group)");
   await page.getByRole("combobox", { name: "Group for DEMOB" }).press("Enter");
 

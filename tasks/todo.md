@@ -959,7 +959,9 @@ Claimed-by: Claude, `claude/fix/review-follow-ups`; [plan](plans/review-fixes/pl
 
 - [x] A sweep that misses the coverage threshold keeps its zero-close flags.
 - [x] One fetch after the close checks the last five minutes of bars.
-- [x] A nonnumeric close is counted as `bad_price`.
+- [x] A nonnumeric close that reaches `completed_bar` is counted as `bad_price`.
+  The Public SDK rejects one first, so in a live run that sweep shows as
+  `collector_error` instead.
 
 ## Task: Keep the writer password off the screen
 

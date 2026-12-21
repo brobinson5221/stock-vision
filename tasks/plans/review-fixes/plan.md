@@ -23,7 +23,8 @@ writes and no setting changes.
    - After the close, one extra fetch checks the last five minutes. It runs only
      when a sweep passed and throttling is not sustained. It is never published,
      pinged, or counted as a scheduled sweep. The record gains `close_checked`,
-     true only when that fetch passed with its cutoff at the close.
+     true only when that fetch passed with its cutoff at the close and 95% of
+     tickers had the final minute's bar.
    - With no passing sweep the record's `never_priced` is `null`, not zero.
 3. Watchlist groups and pages (PR 151):
    - A typed group called `All groups` or `No group` (any case) shows as

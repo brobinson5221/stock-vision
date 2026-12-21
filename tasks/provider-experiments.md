@@ -718,13 +718,14 @@ A full session logs one aggregate record just before its final summary:
 
 - `never_priced`: tickers with no usable bar in any passing sweep; `null` when none passed.
 - `bad_price`: tickers with a zero or unusable close in any completed bar that day.
+  A nonnumeric close fails that sweep as `collector_error` instead.
 - `price_jump`: tickers that moved more than 10% between two passing sweeps,
   such as after a halt, big news, a split, or bad data.
 
 After the close, one more fetch checks the last five minutes. It is not published,
 pinged, or counted as a sweep, and it is skipped when no sweep passed or
 throttling is sustained. `close_checked` is `true` only when it passed with its
-cutoff at the close.
+cutoff at the close and at least 95% of tickers had the final minute's bar.
 
 Missing tickers and jumps come from passing sweeps and the closing fetch. Bad
 closes also count from a sweep that missed the coverage threshold or overran.

@@ -330,7 +330,9 @@ def report_quality(  # noqa: PLR0913 -- Inject time for offline scheduling tests
         flagged["bad_price"].update(report.get("_bad_close", []))
         if "_bars" in report:
             check_prices(report["_bars"], last_close, flagged)
-            close_checked = report.get("cutoff") == closed
+            # Passing allows bars a minute or more old, so require the final minute's too.
+            final = report.get("exact", 0) * 100 >= MIN_FRESH_PERCENT * len(report["_bars"])
+            close_checked = report.get("cutoff") == closed and final
     if sweeps or flagged["bad_price"]:
         emit(quality_report(sweeps, last_close, flagged) | {"close_checked": close_checked})
 

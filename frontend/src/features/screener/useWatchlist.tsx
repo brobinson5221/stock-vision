@@ -16,7 +16,7 @@ export interface ExtraView {
 
 /** Keeps a typed group from looking like a built-in choice, or like another group. */
 function groupLabel(name: string, names: readonly string[]) {
-  let label = name;
+  let label = name.replace(/\s+/g, " "); // A list collapses spaces, so compare what it shows.
   while (/^(all groups|no group)$/i.test(label) || label !== name && names.includes(label)) label += " (your group)";
   return label;
 }

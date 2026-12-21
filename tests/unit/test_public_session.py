@@ -1038,7 +1038,12 @@ def test_session_reports_the_days_data_quality_as_counts_only(closes, counts):
 
 @pytest.mark.parametrize(
     ("closed", "late", "checked"),
-    [(OPEN + 4 * INTERVAL, False, True), (OPEN + 4 * INTERVAL, True, False)],
+    [
+        (OPEN + 4 * INTERVAL, None, True),
+        (OPEN + 4 * INTERVAL, {"status": "timeout"}, False),
+        # Fresh enough to pass, but no bar for the final minute.
+        (OPEN + 4 * INTERVAL, {"exact": 0}, False),
+    ],
 )
 def test_the_close_check_runs_once_after_the_close_and_says_if_it_covered_it(closed, late, checked):
     current = OPEN
@@ -1051,8 +1056,9 @@ def test_the_close_check_runs_once_after_the_close_and_says_if_it_covered_it(clo
     def collect(started, _deadline):
         calls.append(started)
         report = {"status": "passed", "_bars": {"SYNTH": {"close": 10.0}}, "cutoff": started}
+        report["exact"] = 1
         if late and started == closed:
-            report = {"status": "timeout"}
+            report = {"status": "timeout"} if "status" in late else report | late
         advance(160)
         return report
 
