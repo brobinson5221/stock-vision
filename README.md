@@ -116,8 +116,8 @@ A daily task on the owner's PC checks S&P's announcements page and has GitHub op
 S&P 500 change ([runbook](tasks/provider-experiments.md#watch-for-sp-500-changes), set up December 17, 2026). It is best effort: read every
 effective date in the notice, including additions that start the same day.
 `scripts/load_reference.py` writes the SQL that gives the private page its company names and sectors; run it
-at setup and before each S&P 500 change ([runbook](tasks/provider-experiments.md#load-company-names-and-sectors)). The December 21 names were loaded December 17
-([record](tasks/deployment-history.md)).
+at setup and before each S&P 500 change ([runbook](tasks/provider-experiments.md#load-company-names-and-sectors)). The December 21 names were loaded December 17 and
+checked against that day's stored prices ([record](tasks/deployment-history.md)).
 Set `STOCK_VISION_HEARTBEAT_URL` to a private Healthchecks.io ping URL and the collector pings it after each passing sweep; see the
 [heartbeat alert runbook](tasks/provider-experiments.md#set-up-the-collector-heartbeat-alert).
 The public demo never reads it; the separate
@@ -185,7 +185,8 @@ switches lists by itself. See the
 record the DataHub comparison, the worker disk size check, and the private
 storage test. The [hosted storage probe](tasks/provider-experiments.md#verify-the-hosted-membership-storage-probe)
 verified read-only access and checksum recovery across four worker starts.
-The next source check is the December 21 rebalance.
+The December 21 rebalance took effect at that
+session's open ([record](tasks/deployment-history.md)).
 The [604-symbol trial plan](tasks/intraday-pilot-plan.md#604-symbol-trial-plan)
 describes the larger-universe capacity test. The December 11 step 0 projection
 put 604-symbol sweeps over the five-minute deadline, so the hosted trial day

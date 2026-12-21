@@ -238,9 +238,10 @@ data into the private screener.
   Recorded in the [deployment history](deployment-history.md)
   and the [gap analysis](plans/sweep-gaps/analysis.md): 64 of 66 logged sweeps
   passed, with 11 silent slots and no summary line.
-- [ ] Confirm the December 21 changes take effect at that session's open:
+- [x] Confirm the December 21 changes take effect at that session's open:
   the opening record's `universe_sha256` matches the December 21 pin, and
-  the December 18 session still uses the December 7 list.
+  the December 18 session still uses the December 7 list. Both held; see the
+  [deployment history](deployment-history.md).
 
 Deferred by PR #83. The items below belonged to the DataHub and storage
 rollout that PR #83 replaced. Reopen them only if the dated private setting

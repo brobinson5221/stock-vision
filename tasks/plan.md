@@ -12,12 +12,9 @@ proposal for review; no application implementation is included in the planning P
 The fixed-session S&P 500 pilot passed 76 of 77 sweeps on December 9. Since
 the December 10 close, the Hostless worker runs `--recurring --stay-alive @sp500`
 on the dated private list from PR #83, with the December 21 changes pinned in
-code. The first recurring S&P 500 session (December 11) is still to be checked.
-Private storage (PR #84, hardened by PR #89) and the private screener page
-(PR #88) are merged. The owner set up the Supabase side on December 10; the
-PR #89 migration, the collector's publish setting, and the private Vercel
-project are still to come. The 604-symbol capacity trial (Task 9) is planned
-and waits on the December 11 sweep times. Follow the
+code; they took effect on December 21. Private storage and the private screener
+page are live (see the [deployment history](deployment-history.md)). The
+604-symbol capacity trial (Task 9) was skipped after its step 0 projection. Follow the
 [intraday plan](intraday-pilot-plan.md) and [pilot checklist](intraday-pilot-todo.md)
 for the acceptance criteria and open steps.
 
