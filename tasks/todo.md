@@ -856,6 +856,8 @@ at `ebe9dea`. Depends on that PR merging; tick anything it fixes before then.
 
 ## Task: Approved improvements
 
+**Claimed by:** Claude on claude/feat/compare-stocks (item 6)
+
 Approved by the owner on December 13; the order, cost notes, and decisions are
 in the [improvements plan](plans/improvements/plan.md). Each line is its own
 task and PR: claim it first, and get the owner's approval of a screen's look
