@@ -24,7 +24,19 @@ type State =
 
 const snapshotTime = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
 
-export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload, toolbar, board, rowActions, resetKey, baselineLabel, defaultSort }: {
+export function SourceLine({ provenance, source_name, as_of, stale }: Pick<ScreenerPage, "provenance" | "source_name" | "as_of" | "stale">) {
+  return (
+    <p>
+      Data source: {source_name ?? provenance}.{" "}
+      {as_of === null ? "Snapshot time unavailable." : (
+        <>As of <time dateTime={as_of}>{snapshotTime.format(new Date(as_of))} UTC</time>.</>
+      )}
+      {stale && " Snapshot is stale."}
+    </p>
+  );
+}
+
+export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload, toolbar, board, panel, rowActions, resetKey, baselineLabel, defaultSort }: {
   /** Loads one page; the public screener calls /api/stocks. */
   fetchPage?: FetchPage;
   /** Replaces the default data source line. */
@@ -35,6 +47,8 @@ export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload
   toolbar?: ReactNode;
   /** Shown under the toolbar, such as the public page's movers tiles. */
   board?: ReactNode;
+  /** Replaces the filters, table, and pages; the search, filters, and sort are kept for the way back. */
+  panel?: ReactNode;
   /** Extra last columns on every row. */
   rowActions?: readonly RowAction[];
   /** Goes back to the first page when this changes, keeping the search, filters, and sort. */
@@ -131,17 +145,10 @@ export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload
   return (
     <section aria-labelledby="stocks-heading">
       <h2 id="stocks-heading">Stocks</h2>
-      {sourceNote ?? (metadata && (
-        <p>
-          Data source: {metadata.source_name ?? metadata.provenance}.{" "}
-          {metadata.as_of === null ? "Snapshot time unavailable." : (
-            <>As of <time dateTime={metadata.as_of}>{snapshotTime.format(new Date(metadata.as_of))} UTC</time>.</>
-          )}
-          {metadata.stale && " Snapshot is stale."}
-        </p>
-      ))}
+      {sourceNote ?? (metadata && <SourceLine {...metadata} />)}
       {toolbar}
       {board}
+      {panel ?? <>
       <div className="filter-panel">
       <div className="stock-filters">
         <div>
@@ -236,6 +243,7 @@ export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload
           Next
         </button>
       </nav>
+      </>}
     </section>
   );
 }

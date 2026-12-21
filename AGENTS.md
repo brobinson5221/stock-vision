@@ -34,6 +34,8 @@ formatting, and commit style to CI.
 - Flag a layout that scrolls the whole page sideways at any width from 320px, or a sized mark
   (such as a movers tile) whose size stops matching its value when it wraps.
 - Flag a filter that applies while the closed "Filters" button does not count it.
+- Flag a compare view that tells the two picks apart by colour alone, or stays empty when it is
+  opened before its stocks load.
 - Flag a saved browser setting written from a tab's own copy instead of through `useStored`,
   or one kept for a ticker another tab has removed, and an edit that drops keyboard focus with its row or table, whether Enter, Tab, or Shift+Tab saved it.
 - Flag a CSV export that drops the view's filters, sort, or a text column it shows, or writes text a

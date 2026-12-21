@@ -136,6 +136,9 @@ browser. Applying one on a change screen drops the market cap and P/E ranges.
 "Export CSV" saves every row of the current view with its filters and sort (up to 2,000), with raw
 numbers, each row's bar time when there is one, and group names in "My watchlist". The private page's file holds real prices, so keep
 it on your own machine. A known gap is listed in the [task checklist](tasks/todo.md#task-pr-156-review-follow-ups).
+Both builds have a "Compare" view: pick two stocks to see them on a market map of market cap against P/E, on a
+chart of how P/E is spread, and against their sector's median. It uses only the rows already loaded, and the picks
+are not saved.
 The public demo has the same watchlist over its fictional sample, also in the browser only; its build never includes
 Supabase, sign-in, or private-only text (`check:public-bundle` enforces this).
 The public demo also has "Today's movers" and "Since last close" mockups; the owner approved the look on December 12. Their

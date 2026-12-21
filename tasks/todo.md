@@ -908,7 +908,8 @@ before building its UI. Parked: 3, 4, 38. Denied: 40.
 - [x] 1 Style pass on the movers and since-close mockups. Ben picked the
   trading desk style from three options.
 - [x] 2 Dark and light theme toggle.
-- [ ] 6 Compare two tickers side by side.
+- [x] 6 Compare two tickers side by side: market map and sector bars, picked by
+  the owner from mockups on December 21 ([plan](plans/compare/plan.md)).
 - [x] 8 Pin and reorder columns, remembered per screen.
 - [x] 9 Saved filters.
 - [x] 10 Export the current view to CSV.

@@ -693,3 +693,46 @@ test("shows the biggest moves as tiles on All stocks only, and drops them when t
   await expect(page.getByRole("alert")).toContainText("Unable to load stocks");
   await expect(board).toHaveCount(0);
 });
+
+test("compares two sample stocks, even when Compare opens before the sample has loaded", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route(/\/api\/stocks\?.*limit=100/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Compare" }).click();
+  await expect(page.getByRole("status")).toHaveText("Loading stocks…");
+  release();
+
+  const first = page.getByRole("combobox", { name: "First stock" });
+  await expect(first).toBeVisible();
+  await expect(page.getByRole("table")).toHaveCount(0);
+  await first.selectOption("TEST45");
+  await expect(page.getByRole("heading", { name: /TEST45 against Utilities/ })).toBeVisible();
+  await expect(page.getByRole("img", { name: /Market cap and P\/E ratio of \d+ stocks, with TEST45/ })).toBeVisible();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.setViewportSize({ width: 320, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+  // Unequal values keep unequal bars on a phone.
+  await first.selectOption("DEMOB");
+  const widths = await page.locator(".sector-card").first().locator("dl").nth(1).locator(".bar")
+    .evaluateAll((bars) => bars.map((bar) => bar.getBoundingClientRect().width));
+  expect(widths[1]).toBeLessThan(widths[0]);
+
+  await page.getByRole("button", { name: "All stocks" }).click();
+  await expect(page.getByRole("table")).toBeVisible();
+});
+
+test("says where compare's rows came from when the table's own request failed", async ({ page }) => {
+  await page.route(/\/api\/stocks\?/, (route) => route.fulfill({ status: 503 }), { times: 2 });
+  await page.goto("/");
+  await expect(page.getByRole("alert")).toBeVisible();
+  await page.getByRole("button", { name: "Compare" }).click();
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("combobox", { name: "First stock" })).toBeVisible();
+  await expect(page.getByText("Data source: Offline synthetic test universe.")).toBeVisible();
+});

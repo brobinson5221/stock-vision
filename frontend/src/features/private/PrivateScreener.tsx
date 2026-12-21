@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { browseRows } from "../screener/browse";
+import Compare, { type Picks } from "../screener/Compare";
 import Screener, { type FetchPage } from "../screener/Screener";
 import { supabase } from "./client";
 import { buildPrivateData, withFundamentals, type PrivateData } from "./data";
@@ -33,6 +34,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
   const [now, setNow] = useState(() => Date.now());
 
   const latestReload = useRef(0);
+  const [picks, setPicks] = useState<Picks>(["", ""]);
 
   const { grouped, view, toolbar, rowActions, resetKey } = useWatchlist(data?.rows.map((row) => row.symbol) ?? []);
 
@@ -148,5 +150,6 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
     </div>
   );
 
-  return <Screener fetchPage={fetchPage} sourceNote={sourceNote} onReload={reload} toolbar={toolbar} rowActions={rowActions} resetKey={resetKey} />;
+  return <Screener fetchPage={fetchPage} sourceNote={sourceNote} onReload={reload} toolbar={toolbar} rowActions={rowActions} resetKey={resetKey}
+    panel={view === "compare" ? <Compare rows={data.rows} picks={picks} onPick={setPicks} /> : undefined} />;
 }
