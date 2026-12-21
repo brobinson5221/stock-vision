@@ -587,6 +587,10 @@ uv run --locked cz check --rev-range origin/main..HEAD
    before the fix and passes after it. Extend CI only where coverage is missing.
 4. Rerun the applicable checks and inspect Actions for the latest PR commit.
 
+A test must not depend on today's date or on the real S&P 500 change pins, which take
+effect on their own dates. Give it a fixed clock or day and its own pins, and read
+constants such as `SP500_SOURCE_DATE` from the module instead of copying them.
+
 ## Keep plans and checklists current
 
 Plans and checklists live in [tasks/](tasks/), with long plans and their

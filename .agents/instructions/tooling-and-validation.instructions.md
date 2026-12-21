@@ -20,6 +20,8 @@ Keep `.editorconfig` in step with `[tool.ruff]` in `pyproject.toml`: 100-column
 Python lines, 4-space Python, TOML and SQL, 2-space everything else, and LF
 endings. The frontend has no Prettier, so ESLint and `.editorconfig` set its style.
 Keep Python tests in `tests/`.
+A test must not depend on today's date or on the real S&P 500 change pins; give it
+a fixed day and its own pins, and read module constants instead of copying them.
 
 `./scripts/setup.sh` runs `uv sync --locked`, installs the pre-commit hooks, and
 runs
