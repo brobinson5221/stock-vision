@@ -431,7 +431,8 @@ test("compares two stocks from the loaded snapshot", async ({ page }) => {
   await expect(page.getByText("ZZZZ is not on the map: it has no market cap or P/E ratio.")).toBeVisible();
   await expect(page.getByRole("img", { name: /stocks, with MSFT marked/ })).toBeVisible();
   await expect(page.locator(".sector-card").first().locator("dl").first()).toContainText("Sector middle35");
-  await expect(page.locator(".compare-legend li").first()).toContainText("bar ended Dec 11, 10:53 AM ET (older bar)");
+  await expect(page.getByRole("row", { name: /^Price/ })).toContainText("bar ended Dec 11, 10:53 AM ET (older bar)");
+  await expect(page.getByRole("row", { name: /^Size rank, all stocks/ })).toContainText("#2 of 2");
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
 
   await page.setViewportSize({ width: 320, height: 800 });

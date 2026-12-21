@@ -65,6 +65,7 @@ way must keep replay working.
 The "Compare" view (`features/screener/Compare.tsx`, arithmetic in `compareMath.ts`)
 replaces the table through `Screener`'s `panel` and reads only the rows already
 loaded; price over time would need an owner-only view of stored sweeps.
+Its words state facts and never say which stock is better.
 `features/screener/sampleChange.ts` makes up comparison prices for the movers
 and last-close mockups; only `PublicScreener.tsx` may import it. Real versions
 need an owner-only view of stored sweeps. The movers tiles (`MoversBoard.tsx`) are

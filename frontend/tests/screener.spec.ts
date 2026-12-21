@@ -708,12 +708,14 @@ test("compares two sample stocks, even when Compare opens before the sample has 
 
   const first = page.getByRole("combobox", { name: "First stock" });
   await expect(first).toBeVisible();
-  await expect(page.getByRole("table")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Export CSV" })).toHaveCount(0);
   await first.selectOption("TEST45");
   await expect(page.getByRole("heading", { name: /TEST45 against Utilities/ })).toBeVisible();
   await expect(page.getByRole("img", { name: /Market cap and P\/E ratio of \d+ stocks, with TEST45/ })).toBeVisible();
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
 
+  await expect(page.getByText(/ times the size of | about the same size /)).toBeVisible();
+  await expect(page.getByRole("row", { name: /^P\/E higher than, its sector/ })).toBeVisible();
   await page.setViewportSize({ width: 320, height: 800 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
@@ -724,7 +726,7 @@ test("compares two sample stocks, even when Compare opens before the sample has 
   expect(widths[1]).toBeLessThan(widths[0]);
 
   await page.getByRole("button", { name: "All stocks" }).click();
-  await expect(page.getByRole("table")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Export CSV" })).toBeVisible();
 });
 
 test("says where compare's rows came from when the table's own request failed", async ({ page }) => {

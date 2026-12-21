@@ -30,3 +30,15 @@ export function barSpan(value: number | null, values: readonly (number | null)[]
   if (value === null || range === 0) return { start: 0, width: 0 };
   return { start: (Math.min(0, value) - low) / range, width: Math.abs(value) / range };
 }
+
+/** 1 for the largest; equal values share a place. */
+export function rank(value: number, values: readonly (number | null)[]) {
+  const known = values.filter((item) => item !== null);
+  return { place: known.filter((item) => item > value).length + 1, of: known.length };
+}
+
+/** Whole percent of the values that are lower than this one. */
+export function percentBelow(value: number, values: readonly (number | null)[]) {
+  const known = values.filter((item) => item !== null);
+  return known.length === 0 ? 0 : Math.floor((known.filter((item) => item < value).length / known.length) * 100);
+}
