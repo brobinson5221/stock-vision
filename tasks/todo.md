@@ -948,14 +948,14 @@ The first real snapshot arrived on December 14. Wait for the owner-only view (Ta
 
 ## Task: PR 134 review follow-ups
 
-Claimed-by: Claude, `claude/project-thread-b02h0m`; [plan](plans/review-fixes/plan.md).
+Claimed-by: Claude, `claude/fix/review-follow-ups`; [plan](plans/review-fixes/plan.md).
 
 - [x] Two replay tabs sync their watchlists: replay mode re-sends the
   `replay:` storage event under the real key.
 
 ## Task: PR 143 review follow-ups
 
-Claimed-by: Claude, `claude/project-thread-b02h0m`; [plan](plans/review-fixes/plan.md).
+Claimed-by: Claude, `claude/fix/review-follow-ups`; [plan](plans/review-fixes/plan.md).
 
 - [x] A sweep that misses the coverage threshold keeps its zero-close flags.
 - [x] One fetch after the close checks the last five minutes of bars.
@@ -975,14 +975,14 @@ See the [plan](plans/reference-load/plan.md).
 
 ## Task: PR 156 review follow-ups
 
-Claimed-by: Claude, `claude/project-thread-b02h0m`; [plan](plans/review-fixes/plan.md).
+Claimed-by: Claude, `claude/fix/review-follow-ups`; [plan](plans/review-fixes/plan.md).
 
 - [x] An emptied later page loads the last page with rows, so "Export CSV" no
   longer saves a view the page does not show.
 
 ## Task: PR 151 review follow-ups
 
-Claimed-by: Claude, `claude/project-thread-b02h0m`; [plan](plans/review-fixes/plan.md).
+Claimed-by: Claude, `claude/fix/review-follow-ups`; [plan](plans/review-fixes/plan.md).
 
 - [x] A group named `All groups` or `No group` is listed with "(your group)".
 - [ ] Two tabs saving group names at the same instant can lose one: `useStored`
@@ -1016,7 +1016,7 @@ from Finnhub's free plan; see the [plan](plans/fundamentals/plan.md).
 
 ## Task: PR 154 review follow-ups
 
-Claimed-by: Claude, `claude/project-thread-b02h0m`; [plan](plans/review-fixes/plan.md).
+Claimed-by: Claude, `claude/fix/review-follow-ups`; [plan](plans/review-fixes/plan.md).
 
 - [x] A Gitleaks rule blocks a committed reference SQL file, with a test case.
 - [x] A rerun of an older SQL file leaves newer reference rows alone.

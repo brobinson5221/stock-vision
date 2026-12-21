@@ -1,7 +1,7 @@
 # Review follow-ups from PRs 154, 143, and 151
 
 Approved by the owner on December 21: the small fixes left from old reviews. One
-PR, `claude/project-thread-b02h0m`, in one commit because the steps share the same docs. No hosted
+PR, `claude/fix/review-follow-ups`, in one commit because the steps share the same docs. No hosted
 writes and no setting changes.
 
 ## Steps
