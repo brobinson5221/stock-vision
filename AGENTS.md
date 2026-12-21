@@ -37,6 +37,7 @@ formatting, and commit style to CI.
 - Flag two "Group" choices that can show the same label.
 - Flag a compare view that tells the two picks apart by colour alone, or stays empty when it is
   opened before its stocks load.
+- Flag a private change that compares a price with a sweep from the wrong session.
 - Flag a saved browser setting written from a tab's own copy instead of through `useStored`,
   or one kept for a ticker another tab has removed, and an edit that drops keyboard focus with its row or table, whether Enter, Tab, or Shift+Tab saved it.
 - Flag a CSV export that drops the view's filters, sort, or a text column it shows, or writes text a

@@ -136,6 +136,23 @@ def cutoffs(admin):
     return [row[0] for row in admin.run("SELECT cutoff FROM private_prices.snapshot ORDER BY 1")]
 
 
+def test_change_baselines_are_first_sweep_and_previous_close(admin):
+    opens = OPEN + timedelta(days=3)
+    later = publish_snapshot.Session(opens, CLOSE + timedelta(days=3), "b" * 64)
+    connection = writer()
+    for minutes in (5, 10):
+        publish(connection, payload(minutes))
+    for minutes in (5, 10):
+        cutoff = opens + timedelta(minutes=minutes)
+        publish(connection, publish_snapshot.build_payload({"AAPL": None}, cutoff, 0, later))
+    connection.close()
+    found = admin.run("SELECT screen, cutoff FROM public.private_change_baselines ORDER BY screen")
+    assert found == [
+        ["close", OPEN + timedelta(minutes=10)],
+        ["movers", opens + timedelta(minutes=5)],
+    ]
+
+
 def test_writer_reads_only_weekly_counts(admin):
     connection = writer()
     publish(connection, payload(5))
@@ -412,7 +429,7 @@ def test_only_the_owner_with_mfa_reads_private_rows(admin):
         "INSERT INTO private_prices.reference VALUES ('AAPL', 'Apple', 'Technology', '2026-12-07')",
     )
     views = ("latest_private_snapshot", "private_reference", "private_collector_days")
-    views += ("private_fundamentals",)
+    views += ("private_fundamentals", "private_change_baselines")
 
     def visible(role, claims, names=views):
         admin.run("BEGIN")
@@ -429,9 +446,10 @@ def test_only_the_owner_with_mfa_reads_private_rows(admin):
     for view in views:
         with pytest.raises(pg8000.exceptions.DatabaseError, match="permission denied"):
             visible("anon", "{}", (view,))
-    assert visible("authenticated", claims(OWNER, "aal1")) == [0, 0, 0, 0]
-    assert visible("authenticated", claims(OTHER, "aal2")) == [0, 0, 0, 0]
-    assert visible("authenticated", claims(OWNER, "aal2")) == [1, 1, 1, 1]
+    assert visible("authenticated", claims(OWNER, "aal1")) == [0] * 5
+    assert visible("authenticated", claims(OTHER, "aal2")) == [0] * 5
+    # One session so far: it has a "movers" baseline and no earlier close.
+    assert visible("authenticated", claims(OWNER, "aal2")) == [1] * 5
     for function in ("publish_snapshot(CAST('{}' AS jsonb))", "record_collector_day(NULL, NULL)"):
         admin.run("BEGIN")
         try:
