@@ -115,7 +115,7 @@ def test_private_command_uses_sdk_without_exposing_credentials(monkeypatch, caps
         assert captured.err.strip() == f"Public returned HTTP {status}."
 
 
-@pytest.mark.parametrize("close", ["0", "-1", "nan"])
+@pytest.mark.parametrize("close", ["0", "-1", "nan", "n/a", None])
 def test_completed_bar_flags_a_newer_unusable_close(close):
     rows = [
         SimpleNamespace(timestamp="2026-12-01T14:52:00Z", close="12"),

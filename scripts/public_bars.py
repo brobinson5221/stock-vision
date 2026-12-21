@@ -32,7 +32,6 @@ def completed_bar(rows, cutoff):
     for row in reversed(rows):
         try:
             stamp = datetime.fromisoformat(row.timestamp)
-            close = float(row.close)
         except (TypeError, ValueError):
             continue
         if stamp.tzinfo is None:
@@ -43,6 +42,10 @@ def completed_bar(rows, cutoff):
             and stamp < cutoff
             and stamp.second == stamp.microsecond == 0
         ):
+            try:
+                close = float(row.close)
+            except (TypeError, ValueError):
+                close = 0.0  # Counted below as an unusable close.
             if not (isfinite(close) and close > 0):
                 bad_close = True
             elif latest is None:

@@ -23,6 +23,14 @@ test("keeps its watchlist apart from the real one", async ({ page }) => {
   expect(keys).toEqual(["replay:stock-vision:watchlist:v1"]);
 });
 
+test("shows a second replay tab's watchlist change without reloading", async ({ page, context }) => {
+  await page.goto("/replay.html?at=10:00&speed=1");
+  const other = await context.newPage();
+  await other.goto("/replay.html?at=10:00&speed=1");
+  await other.getByRole("button", { name: "Watch SYN01" }).click();
+  await expect(page.getByRole("button", { name: "My watchlist (1)" })).toBeVisible();
+});
+
 test("runs the clock fast enough to leave the outage", async ({ page }) => {
   await page.goto("/replay.html?at=11:40&speed=300");
   await expect(page.getByText("Live session: snapshots every 5 minutes.")).toBeVisible();

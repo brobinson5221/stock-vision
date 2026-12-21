@@ -66,7 +66,8 @@ def test_writes_the_session_list_with_quotes_and_class_tickers(run):
         "('BB-B','Bee','Financials',date '2026-12-10'),\n"
         "('CCC','Cee','Utilities',date '2026-12-10')\n"
         "on conflict (symbol) do update\n"
-        "set name = excluded.name, sector = excluded.sector, as_of = excluded.as_of;\n"
+        "set name = excluded.name, sector = excluded.sector, as_of = excluded.as_of\n"
+        "where reference.as_of <= excluded.as_of;\n"
     )
 
 
@@ -113,3 +114,10 @@ def test_prints_the_universe_checksum(run, capsys):
     run("2026-12-14")
     expected = load_reference.session.SP500_SHA256
     assert capsys.readouterr().out.endswith(f"Wrote 3 rows for universe_sha256 {expected}.\n")
+
+
+def test_keeps_non_ascii_names_and_reads_a_spaced_class_ticker(run):
+    csv_text = CSV.replace("BB.B,Bee", "BB B,Bé Ünd Co")
+    status, sql = run("2026-12-14", csv_text=csv_text)
+    assert status == 0
+    assert "('BB-B','Bé Ünd Co','Financials'," in sql

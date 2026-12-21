@@ -13,6 +13,7 @@ is the only copy. Update them here, in a PR, and nowhere else.
 | [screener-extras/](screener-extras/plan.md) | Watchlist groups, CSV export, themes, columns, saved filters (items 18, 10, 2, 8, 9) | Merged (PRs #151, #156, #162, #163, #166) |
 | [weekly-report/](weekly-report/plan.md) | Weekly collector report by email (improvements item 21) | Switched on; first email pending |
 | [agents-md-trim/](agents-md-trim/plan.md) | Shorter AGENTS.md with a rule map and trial result | Moved (PR #158) and tightened; size test not started |
+| [review-fixes/](review-fixes/plan.md) | Review follow-ups from PRs 134, 143, 151, 154, and 156 | In review |
 
 S&P 500 snapshot files stay out of Git (ticker lists are private) and remain in
 the shared files folder.

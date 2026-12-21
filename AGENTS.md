@@ -56,10 +56,11 @@ formatting, and commit style to CI.
 
 - Flag a storage or heartbeat call that can delay or stop a sweep, publishing a
   sweep that did not pass, and exception text that can carry a URL or secret.
+- Flag reference SQL that lets an older file overwrite newer rows.
 - Flag a fundamentals load that can replace the stored table with a partial or
   empty fetch, or that prints a key, connection string, or ticker.
 - Flag a data-quality record that carries a ticker or price instead of counts,
-  or a change that lets a zero close in a passing sweep's bars go uncounted.
+  or a change that lets a zero or unusable close in any completed bar go uncounted.
 
 - Flag report or email code that can log the Resend key, the recipient address,
   or exception text, or that can delay the next session.

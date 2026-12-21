@@ -14,6 +14,13 @@ export interface ExtraView {
   note: string;
 }
 
+/** Keeps a typed group from looking like a built-in choice, or like another group. */
+function groupLabel(name: string, names: readonly string[]) {
+  let label = name;
+  while (/^(all groups|no group)$/i.test(label) || label !== name && names.includes(label)) label += " (your group)";
+  return label;
+}
+
 /**
  * Watchlist state and controls shared by the public and private screeners.
  * Tickers stay in this browser's local storage; nothing here reaches a server.
@@ -74,7 +81,7 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
             Group{" "}
             <select value={group} onChange={(event) => setPicked(event.target.value)}>
               <option value="">All groups</option>
-              {names.map((name) => <option key={name} value={`g:${name}`}>{name}</option>)}
+              {names.map((name) => <option key={name} value={`g:${name}`}>{groupLabel(name, names)}</option>)}
               {ungrouped && <option value="none">No group</option>}
             </select>
           </label>

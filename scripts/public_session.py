@@ -273,6 +273,8 @@ def sweep(manifest_path, started, deadline, opened, expected_symbols):
         if report["status"] == "passed":
             # Kept in memory for the private publisher; never written to the log.
             report["_bars"] = payload["bars"]
+        if report["status"] != "invalid_response":
+            # A bad close counts even when the sweep misses the coverage threshold.
             report["_bad_close"] = payload.get("bad_close", [])
         return report
     if result.stderr.strip() == "Public returned HTTP 429.":
@@ -295,7 +297,8 @@ def check_prices(bars, last_close, flagged):
 def quality_report(sweeps, last_close, flagged):
     """Summarize the day as counts only, so logs never carry tickers or prices."""
     counts = {
-        "never_priced": sum(close is None for close in last_close.values()),
+        # Unknown, not zero, when no sweep passed.
+        "never_priced": sum(close is None for close in last_close.values()) if sweeps else None,
         "bad_price": len(flagged["bad_price"]),
         "price_jump": len(flagged["price_jump"]),
     }
@@ -304,6 +307,32 @@ def quality_report(sweeps, last_close, flagged):
         "sweeps_checked": sweeps,
         **counts,
     }
+
+
+def report_quality(  # noqa: PLR0913 -- Inject time for offline scheduling tests.
+    closed,
+    collect,
+    emit,
+    *,
+    sweeps,
+    throttled,
+    last_close,
+    flagged,
+    clock,
+    wait,
+):
+    """Emit the day's record, after one fetch for the last five minutes no sweep sees."""
+    close_checked = False
+    if sweeps and not throttled:
+        while (delay := (closed - clock()).total_seconds()) > 0:
+            wait(min(delay, 60))
+        report = collect(clock(), closed + INTERVAL)
+        flagged["bad_price"].update(report.get("_bad_close", []))
+        if "_bars" in report:
+            check_prices(report["_bars"], last_close, flagged)
+            close_checked = report.get("cutoff") == closed
+    if sweeps or flagged["bad_price"]:
+        emit(quality_report(sweeps, last_close, flagged) | {"close_checked": close_checked})
 
 
 def run_session(  # noqa: PLR0913 -- Inject time for offline scheduling tests.
@@ -358,10 +387,19 @@ def run_session(  # noqa: PLR0913 -- Inject time for offline scheduling tests.
         if bars is not None and report["status"] == "passed":
             checked += 1
             check_prices(bars, last_close, flagged)
-            flagged["bad_price"].update(bad_closes)
+        flagged["bad_price"].update(bad_closes)
         scheduled += INTERVAL
-    if checked:
-        emit(quality_report(checked, last_close, flagged))
+    report_quality(
+        closed,
+        collect,
+        emit,
+        sweeps=checked,
+        throttled=sustained_throttling,
+        last_close=last_close,
+        flagged=flagged,
+        clock=clock,
+        wait=wait,
+    )
     total = counts.total()
     passed = counts["passed"] * 100 >= MIN_PASS_PERCENT * total and not sustained_throttling
     emit(

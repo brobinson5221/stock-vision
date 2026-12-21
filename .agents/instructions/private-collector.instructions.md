@@ -24,7 +24,8 @@ the pings, and follow the [runbook](../../tasks/provider-experiments.md#set-up-t
 check's holiday and early-close pauses.
 Each full session logs one
 [data-quality record](../../tasks/provider-experiments.md#read-the-daily-data-quality-record);
-keep it to counts, with no tickers or prices.
+keep it to counts, with no tickers or prices. After the close, one unpublished fetch checks the last five
+minutes for it; keep that fetch out of the sweep counts, publication, and heartbeat.
 Record any owner acceptance separately from the automated verdict and
 offline log reconciliation.
 Prepare the private S&P 500 trial file with `scripts/prepare_sp500.py`.

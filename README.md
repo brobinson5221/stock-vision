@@ -53,7 +53,7 @@ Use `--single-sweep` to verify one live sweep with the same aggregate metrics.
 It waits automatically for a completed minute during the session.
 A full session also logs one aggregate
 [data-quality record](tasks/provider-experiments.md#read-the-daily-data-quality-record)
-that flags missing tickers, unusable prices (in the bars its passing sweeps read), and large jumps.
+that flags missing tickers, unusable prices, and large jumps, with one extra fetch after the close for the last five minutes.
 See the [Windows pilot result](tasks/intraday-pilot-todo.md#task-6--verify-the-live-hostless-pilot)
 for the measured 500-symbol baseline.
 The [cloud collector plan](tasks/intraday-pilot-plan.md) tracks the transition
@@ -116,7 +116,8 @@ A daily task on the owner's PC checks S&P's announcements page and has GitHub op
 S&P 500 change ([runbook](tasks/provider-experiments.md#watch-for-sp-500-changes), set up December 17, 2026). It is best effort: read every
 effective date in the notice, including additions that start the same day.
 `scripts/load_reference.py` writes the SQL that gives the private page its company names and sectors; run it
-at setup and before each S&P 500 change ([runbook](tasks/provider-experiments.md#load-company-names-and-sectors)). The December 21 names were loaded December 17
+at setup and before each S&P 500 change ([runbook](tasks/provider-experiments.md#load-company-names-and-sectors)).
+Running an older file again leaves newer rows alone, and the secret scan blocks a committed one. The December 21 names were loaded December 17
 ([record](tasks/deployment-history.md)).
 Set `STOCK_VISION_HEARTBEAT_URL` to a private Healthchecks.io ping URL and the collector pings it after each passing sweep; see the
 [heartbeat alert runbook](tasks/provider-experiments.md#set-up-the-collector-heartbeat-alert).
@@ -125,6 +126,8 @@ The public demo never reads it; the separate
 does, after the owner signs in with a password and a TOTP code. The page keeps a
 watchlist of up to 200 tickers in the browser only; use Watch on a row, then "My watchlist" (switching views returns to page one). In that view, type a group name on a row and
 use "Group" to show one group; group names stay in the browser too, and removing a stock drops its group.
+A name that matches a built-in choice is listed with "(your group)".
+When results shrink under a later page, the table loads the last page that has rows.
 Pressing Enter, Tab, or Shift+Tab on a row that leaves the shown group moves focus back to "My watchlist",
 as does tabbing from that edit to anything else in the table.
 The "Light theme" button in the header switches from the dark look, and the browser remembers it.

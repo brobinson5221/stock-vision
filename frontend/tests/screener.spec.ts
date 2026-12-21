@@ -115,12 +115,7 @@ test("returns to the previous page when results shrink", async ({ page }) => {
     await route.fulfill({ response, json: { ...await response.json(), items: [], total: 50 } });
   });
   await next.click();
-  await expect(status).toHaveText("Showing 0–0 of 50 stocks.");
-  await expect(page.getByText("No stocks on this page. Use Previous to return.")).toBeVisible();
-  await expect(next).toBeDisabled();
-  await expect(previous).toBeEnabled();
-
-  await previous.click();
+  // The empty later page loads the last page that has rows, without pressing Previous.
   await expect(status).toHaveText("Showing 1–50 of 51 stocks.");
   await expect(previous).toBeDisabled();
 });
@@ -692,4 +687,19 @@ test("shows the biggest moves as tiles on All stocks only, and drops them when t
   await page.getByRole("button", { name: "All stocks" }).click();
   await expect(page.getByRole("alert")).toContainText("Unable to load stocks");
   await expect(board).toHaveCount(0);
+});
+
+test("tells a typed group apart from the built-in choices", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Watch DEMOA" }).click();
+  await page.getByRole("button", { name: "Watch DEMOB" }).click();
+  await page.getByRole("button", { name: "My watchlist (2)" }).click();
+  await page.getByRole("combobox", { name: "Group for DEMOA" }).fill("All groups");
+  await page.getByRole("combobox", { name: "Group for DEMOA" }).press("Enter");
+  await page.getByRole("combobox", { name: "Group for DEMOB" }).fill("All groups (your group)");
+  await page.getByRole("combobox", { name: "Group for DEMOB" }).press("Enter");
+
+  const options = page.getByRole("combobox", { name: "Group", exact: true }).locator("option");
+  // Built-in choice first, then the two typed names with labels that differ from it and each other.
+  await expect(options).toHaveText(["All groups", "All groups (your group) (your group)", "All groups (your group)"]);
 });

@@ -33,6 +33,7 @@ RULE_IDS = {
     "sv-sp500-changes-value",
     "sv-ticker-list",
     "sv-private-data-file",
+    "sv-reference-sql",
 }
 LETTERS = "qwertyuiopasdfghjklz"  # 20 distinct lowercase letters: a made-up project ref
 UUID = "12345678-aaaa-4bbb-8ccc-1234567890ab"
@@ -60,6 +61,10 @@ CASES = {
     "sv-sp500-changes-value": ("notes.md", "STOCK_VISION_SP500_" + 'CHANGES={"2026":[]}\n'),
     "sv-ticker-list": ("notes.md", TICKERS + "\n"),
     "sv-private-data-file": ("SP500-2026-12-21.txt", "anything\n"),
+    "sv-reference-sql": (
+        "names.sql",
+        "insert into private_prices.reference (symbol, name, sector, as_of) values\n" + "('AAA',",
+    ),
 }
 SAFE = {
     "ci.md": "STOCK_VISION_TEST_DATABASE_URL: postgresql://postgres:ci-only@localhost:5432/postgres\n",
