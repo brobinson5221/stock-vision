@@ -35,6 +35,8 @@ formatting, and commit style to CI.
   (such as a movers tile) whose size stops matching its value when it wraps.
 - Flag a filter that applies while the closed "Filters" button does not count it.
 - Flag two "Group" choices that can show the same label.
+- Flag a compare view that tells the two picks apart by colour alone, or stays empty when it is
+  opened before its stocks load.
 - Flag a saved browser setting written from a tab's own copy instead of through `useStored`,
   or one kept for a ticker another tab has removed, and an edit that drops keyboard focus with its row or table, whether Enter, Tab, or Shift+Tab saved it.
 - Flag a CSV export that drops the view's filters, sort, or a text column it shows, or writes text a
@@ -80,7 +82,8 @@ formatting, and commit style to CI.
   rule still applies there.
 - An open `S&P 500 change:` issue means a pin, the Hostless changes setting, and
   the names are due before each effective date in the notice. Draft the pin only from the private list, never in CI.
-  Close a test alert at once, so an open one is always real.
+  Close a test alert at once, so an open one is always real. After the session,
+  confirm the opening record's list checksum and the names check, and record both.
 - A Hostless setting change redeploys the collector, so ask for it before 9:20 AM
   or after 4 PM ET.
 - Never hand-edit generated reviewers, lockfiles, `.env` files, private collector

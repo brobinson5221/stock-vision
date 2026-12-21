@@ -9,6 +9,12 @@ const barTime = new Intl.DateTimeFormat("en-US", {
   month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York",
 });
 
+/** When a private price's bar ended, for places outside the table. */
+export function barNote(stock: ScreenerRow) {
+  if (stock.price === null || !stock.bar_end) return "";
+  return ` bar ended ${barTime.format(new Date(stock.bar_end))} ET${stock.older_bar ? " (older bar)" : ""}`;
+}
+
 function PriceCell({ stock, className }: { stock: ScreenerRow; className: string }) {
   if (stock.price === null) return <td className={className}>No price</td>;
   if (!stock.bar_end) return <td className={className}>{usd.format(stock.price)}</td>;

@@ -117,8 +117,9 @@ S&P 500 change ([runbook](tasks/provider-experiments.md#watch-for-sp-500-changes
 effective date in the notice, including additions that start the same day.
 `scripts/load_reference.py` writes the SQL that gives the private page its company names and sectors; run it
 at setup and before each S&P 500 change ([runbook](tasks/provider-experiments.md#load-company-names-and-sectors)).
-Running an older file again leaves newer rows alone, and the secret scan blocks a committed one. The December 21 names were loaded December 17
-([record](tasks/deployment-history.md)).
+Running an older file again leaves newer rows alone, and the secret scan blocks a committed one.
+The December 21 names were loaded December 17 and
+checked against that day's stored prices ([record](tasks/deployment-history.md)).
 Set `STOCK_VISION_HEARTBEAT_URL` to a private Healthchecks.io ping URL and the collector pings it after each passing sweep; see the
 [heartbeat alert runbook](tasks/provider-experiments.md#set-up-the-collector-heartbeat-alert).
 The public demo never reads it; the separate
@@ -139,6 +140,9 @@ browser. Applying one on a change screen drops the market cap and P/E ranges.
 "Export CSV" saves every row of the current view with its filters and sort (up to 2,000), with raw
 numbers, each row's bar time when there is one, and group names in "My watchlist". The private page's file holds real prices, so keep
 it on your own machine. A known gap is listed in the [task checklist](tasks/todo.md#task-pr-156-review-follow-ups).
+Both builds have a "Compare" view: pick two stocks to see them on a market map of market cap against P/E, on a
+chart of how P/E is spread, and against their sector's median. It uses only the rows already loaded, and the picks
+are not saved.
 The public demo has the same watchlist over its fictional sample, also in the browser only; its build never includes
 Supabase, sign-in, or private-only text (`check:public-bundle` enforces this).
 The public demo also has "Today's movers" and "Since last close" mockups; the owner approved the look on December 12. Their
@@ -188,7 +192,8 @@ switches lists by itself. See the
 record the DataHub comparison, the worker disk size check, and the private
 storage test. The [hosted storage probe](tasks/provider-experiments.md#verify-the-hosted-membership-storage-probe)
 verified read-only access and checksum recovery across four worker starts.
-The next source check is the December 21 rebalance.
+The December 21 rebalance took effect at that
+session's open ([record](tasks/deployment-history.md)).
 The [604-symbol trial plan](tasks/intraday-pilot-plan.md#604-symbol-trial-plan)
 describes the larger-universe capacity test. The December 11 step 0 projection
 put 604-symbol sweeps over the five-minute deadline, so the hosted trial day

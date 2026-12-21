@@ -70,6 +70,9 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
       <button ref={viewButton} type="button" aria-pressed={view === "watchlist"} onClick={() => setView("watchlist")}>
         My watchlist ({shown})
       </button>
+      <button type="button" aria-pressed={view === "compare"} onClick={() => setView("compare")}>
+        Compare
+      </button>
       {extraViews.map(({ id, label }) => (
         <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)}>
           {label}
