@@ -12,11 +12,14 @@ export type Picks = readonly [string, string];
 const percent = (share: number) => `${(share * 100).toFixed(2)}%`;
 const capped = (row: ScreenerRow) => row.market_cap !== null && row.market_cap > 0;
 
-/** A circle for the first pick and a square for the second, so colour is never the only difference. */
+/**
+ * A circle for the first pick and an open square for the second, so colour is never the only difference
+ * and both still show when the two sit on the same spot.
+ */
 function Mark({ second, x, y }: { second: boolean; x: string; y: string }) {
   return second
-    ? <rect className="pick-b" x={x} y={y} width="14" height="14" rx="2" transform="translate(-7 -7)" />
-    : <circle className="pick-a" cx={x} cy={y} r="8" />;
+    ? <rect className="pick-b" x={x} y={y} width="17" height="17" rx="2" transform="translate(-8.5 -8.5)" />
+    : <circle className="pick-a" cx={x} cy={y} r="6" />;
 }
 
 function Key({ second }: { second: boolean }) {
@@ -81,7 +84,7 @@ function Histogram({ rows, picks }: { rows: readonly ScreenerRow[]; picks: reado
               </span>
               <span aria-hidden="true" className={`bar${here.length ? (second ? " bar-b" : " bar-a") : ""}`}
                 style={{ blockSize: `${(count / most) * 6}rem` }} />
-              <span aria-hidden="true" className="histogram-label">{bin * width}{bin === PE_BINS - 1 && "+"}</span>
+              <span aria-hidden="true" className="histogram-label">{bin === 0 ? `<${width}` : bin * width}{bin === PE_BINS - 1 && "+"}</span>
             </li>
           );
         })}

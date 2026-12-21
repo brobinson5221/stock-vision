@@ -220,7 +220,7 @@ tbody td button { min-block-size: 1.5rem; padding-block: 0; font-size: 0.75rem; 
 .compare-legend { margin: 0.75rem 0 0; padding: 0; list-style: none; }
 .compare svg { vertical-align: middle; overflow: visible; }
 .pick-a { fill: var(--focus); }
-.pick-b { fill: var(--warn-line); }
+.pick-b { fill: none; stroke: var(--warn-line); stroke-width: 3; }
 .chart-note { font-size: 0.75rem; color: var(--muted); }
 .market-map { block-size: 20rem; padding: 0.625rem; background: var(--raised); border-radius: 0.5rem; }
 .market-map line { stroke: var(--border); }
