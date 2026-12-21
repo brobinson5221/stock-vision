@@ -416,3 +416,22 @@ test("a stalled fundamentals request never holds back prices", async ({ page }) 
   await expect(page.getByRole("row", { name: /AAPL/ })).toContainText("$190.25");
   await expect(page.getByText("Loading market cap and P/E…")).toBeVisible();
 });
+
+test("compares two stocks from the loaded snapshot", async ({ page }) => {
+  await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], fundamentals: [
+    { symbol: "AAPL", market_cap: 3000000000000, pe_ratio: 30 },
+    { symbol: "MSFT", market_cap: 2000000000000, pe_ratio: 40 },
+  ] } });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Compare" }).click();
+  await page.getByRole("combobox", { name: "First stock" }).selectOption("MSFT");
+  await page.getByRole("combobox", { name: "Second stock" }).selectOption("ZZZZ");
+  await expect(page.getByRole("heading", { name: "MSFT against Information Technology (2 stocks)" })).toBeVisible();
+  await expect(page.getByText("ZZZZ is not on the map: it has no market cap or P/E ratio.")).toBeVisible();
+  await expect(page.getByText("Sector middle").first()).toBeVisible();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.setViewportSize({ width: 320, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});

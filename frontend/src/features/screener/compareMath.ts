@@ -1,0 +1,23 @@
+// The arithmetic behind the compare view. No imports, so node can test it.
+export const PE_TOP = 60;
+export const PE_BINS = 12;
+
+const clamp = (value: number) => Math.min(1, Math.max(0, value));
+
+export function median(values: readonly (number | null)[]): number | null {
+  const sorted = values.filter((value) => value !== null).sort((a, b) => a - b);
+  if (sorted.length === 0) return null;
+  const half = sorted.length >> 1;
+  return sorted.length % 2 ? sorted[half] : (sorted[half - 1] + sorted[half]) / 2;
+}
+
+export const peBin = (pe: number) => Math.round(clamp(Math.floor((pe / PE_TOP) * PE_BINS) / (PE_BINS - 1)) * (PE_BINS - 1));
+
+/** 0 at the bottom of the chart, 1 at the top. */
+export const pePosition = (pe: number) => clamp(pe / PE_TOP);
+
+/** 0 to 1 across a log scale; market caps span from billions to trillions. */
+export function capPosition(cap: number, low: number, high: number): number {
+  if (high <= low) return 0.5;
+  return clamp(Math.log(cap / low) / Math.log(high / low));
+}

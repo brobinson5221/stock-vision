@@ -62,6 +62,9 @@ keys so its made-up tickers never reach the real watchlist). Its data is made up
 prices or real ticker lists there. The screen reads time only through `Date.now`
 and `setInterval`, which replay speeds up, so a change that reads time another
 way must keep replay working.
+The "Compare" view (`features/screener/Compare.tsx`, arithmetic in `compareMath.ts`)
+replaces the table through `Screener`'s `panel` and reads only the rows already
+loaded; price over time would need an owner-only view of stored sweeps.
 `features/screener/sampleChange.ts` makes up comparison prices for the movers
 and last-close mockups; only `PublicScreener.tsx` may import it. Real versions
 need an owner-only view of stored sweeps. The movers tiles (`MoversBoard.tsx`) are

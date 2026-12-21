@@ -856,8 +856,6 @@ at `ebe9dea`. Depends on that PR merging; tick anything it fixes before then.
 
 ## Task: Approved improvements
 
-**Claimed by:** Claude on claude/feat/compare-stocks (item 6)
-
 Approved by the owner on December 13; the order, cost notes, and decisions are
 in the [improvements plan](plans/improvements/plan.md). Each line is its own
 task and PR: claim it first, and get the owner's approval of a screen's look
@@ -910,7 +908,8 @@ before building its UI. Parked: 3, 4, 38. Denied: 40.
 - [x] 1 Style pass on the movers and since-close mockups. Ben picked the
   trading desk style from three options.
 - [x] 2 Dark and light theme toggle.
-- [ ] 6 Compare two tickers side by side.
+- [x] 6 Compare two tickers side by side: market map and sector bars, picked by
+  the owner from mockups on December 21 ([plan](plans/compare/plan.md)).
 - [x] 8 Pin and reorder columns, remembered per screen.
 - [x] 9 Saved filters.
 - [x] 10 Export the current view to CSV.

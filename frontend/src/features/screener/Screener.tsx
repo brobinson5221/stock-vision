@@ -24,7 +24,7 @@ type State =
 
 const snapshotTime = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
 
-export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload, toolbar, board, rowActions, resetKey, baselineLabel, defaultSort }: {
+export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload, toolbar, board, panel, rowActions, resetKey, baselineLabel, defaultSort }: {
   /** Loads one page; the public screener calls /api/stocks. */
   fetchPage?: FetchPage;
   /** Replaces the default data source line. */
@@ -35,6 +35,8 @@ export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload
   toolbar?: ReactNode;
   /** Shown under the toolbar, such as the public page's movers tiles. */
   board?: ReactNode;
+  /** Replaces the filters, table, and pages; the search, filters, and sort are kept for the way back. */
+  panel?: ReactNode;
   /** Extra last columns on every row. */
   rowActions?: readonly RowAction[];
   /** Goes back to the first page when this changes, keeping the search, filters, and sort. */
@@ -142,6 +144,7 @@ export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload
       ))}
       {toolbar}
       {board}
+      {panel ?? <>
       <div className="filter-panel">
       <div className="stock-filters">
         <div>
@@ -236,6 +239,7 @@ export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload
           Next
         </button>
       </nav>
+      </>}
     </section>
   );
 }
