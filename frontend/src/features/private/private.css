@@ -3,6 +3,8 @@
 .freshness { padding: 0.5rem 0.75rem; border-inline-start: 4px solid var(--focus); background: var(--surface); }
 .freshness.warning { border-color: var(--warn-line); background: var(--warn); }
 .auth-form { display: grid; gap: 0.5rem; max-inline-size: 22rem; margin-block: 1rem; }
+.auth-form .remember { display: flex; gap: 0.5rem; align-items: center; min-block-size: 2.75rem; }
+.auth-form .remember input { inline-size: 1.25rem; block-size: 1.25rem; flex: none; padding: 0; }
 .auth-form input {
   font: inherit;
   padding: 0.5rem;

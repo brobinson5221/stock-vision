@@ -124,7 +124,10 @@ Set `STOCK_VISION_HEARTBEAT_URL` to a private Healthchecks.io ping URL and the c
 [heartbeat alert runbook](tasks/provider-experiments.md#set-up-the-collector-heartbeat-alert).
 The public demo never reads it; the separate
 [private screener page](tasks/provider-experiments.md#deploy-the-private-screener-page)
-does, after the owner signs in with a password and a TOTP code. The page keeps a
+does, after the owner signs in with a password and a TOTP code. Closing the tab
+signs out, unless "Keep me signed in on this device for 7 days" is ticked with the
+code; then that browser opens without either until the 7 days end or the owner
+signs out. Only the page enforces the 7 days, so tick it on your own computer only. The page keeps a
 watchlist of up to 200 tickers in the browser only; use Watch on a row, then "My watchlist" (switching views returns to page one). In that view, type a group name on a row and
 use "Group" to show one group; group names stay in the browser too, and removing a stock drops its group.
 Extra spaces in a group name are dropped, and a name that matches a built-in choice is listed with "(your group)".
