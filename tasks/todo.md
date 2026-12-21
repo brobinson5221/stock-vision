@@ -1026,8 +1026,6 @@ Approved by the owner on December 16; see the [plan](plans/hosted-fundamentals/p
 
 ## Task: Slow price sweeps
 
-Claimed-by: Claude, `claude/fix/overlap-sweep-requests`.
-
 Approved by the owner on December 16, after 26 of 77 sweeps timed out.
 
 - [x] Price requests overlap at the same rate, with tests
