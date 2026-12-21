@@ -68,7 +68,9 @@ def reference_sql(symbols, companies, as_of):
         "insert into private_prices.reference (symbol, name, sector, as_of) values\n"
         f"{values}\n"
         "on conflict (symbol) do update\n"
-        "set name = excluded.name, sector = excluded.sector, as_of = excluded.as_of;\n"
+        "set name = excluded.name, sector = excluded.sector, as_of = excluded.as_of\n"
+        # A rerun of an older file leaves newer rows alone.
+        "where reference.as_of <= excluded.as_of;\n"
     )
 
 

@@ -421,8 +421,15 @@ CSV's date. The script stops unless that session's list matches the
 collector's pin and every symbol has a name and a sector. Keep all four files
 out of Git.
 
-With the owner's approval, run the file in the Supabase SQL editor. It adds and
-updates rows, so running it twice is safe. Then count the `--session` date's
+With the owner's approval, run the file in the Supabase SQL editor. Copy it as
+UTF-8, because Windows PowerShell otherwise garbles accented names:
+
+```powershell
+Get-Content -Raw -Encoding utf8 "C:/private/reference-2026-12-21.sql" | Set-Clipboard
+```
+
+It adds and updates rows, so running it twice is safe, and an older file leaves
+newer rows alone. Then count the `--session` date's
 latest snapshot against the table, using the `universe_sha256` the script printed:
 
 ```sql
@@ -704,19 +711,27 @@ and production publication and recovery remain open.
 A full session logs one aggregate record just before its final summary:
 
 ```json
-{"data_quality": "ok", "sweeps_checked": 77, "never_priced": 0, "bad_price": 0, "price_jump": 0}
+{"data_quality": "ok", "sweeps_checked": 77, "never_priced": 0, "bad_price": 0, "price_jump": 0, "close_checked": true}
 ```
 
 `data_quality` is `flagged` when any count is above zero:
 
-- `never_priced`: tickers with no usable bar in any passing sweep.
+- `never_priced`: tickers with no usable bar in any passing sweep; `null` when none passed.
 - `bad_price`: tickers with a zero or unusable close in any completed bar that day.
+  A nonnumeric close fails that sweep as `collector_error` instead.
 - `price_jump`: tickers that moved more than 10% between two passing sweeps,
   such as after a halt, big news, a split, or bad data.
 
-Only passing sweeps are checked, the record holds no tickers or prices, and it
-never changes the session verdict. A day with no passing sweep, or a restart
-that skips collection, logs no record.
+After the close, one more fetch checks the last five minutes. It is not published,
+pinged, or counted as a sweep, and it is skipped when no sweep passed or
+throttling is sustained. `close_checked` is `true` only when it passed with its
+cutoff at the close and at least 95% of tickers had the final minute's bar.
+
+Missing tickers and jumps come from passing sweeps and the closing fetch. Bad
+closes also count from a sweep that missed the coverage threshold or overran.
+The record holds no tickers or prices and never changes the session verdict. A
+day with no passing sweep and no bad close, or a restart that skips collection,
+logs no record.
 
 ## Check an exported collector log
 

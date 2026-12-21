@@ -702,7 +702,7 @@ def test_collector_failures_report_only_status(monkeypatch, stderr, expected):
 
 def test_session_publishes_only_passing_sweeps_and_never_logs_bars():
     current = OPEN
-    pending = iter(["passed", "slow", "low_coverage", "passed"])
+    pending = iter(["passed", "slow", "low_coverage", "passed", "passed"])
     reports = []
     published = []
 
@@ -992,6 +992,9 @@ def test_concurrent_records_stay_one_json_object_per_line(capsys):
         ([10.0, 8.0, 8.0], {"never_priced": 0, "bad_price": 0, "price_jump": 1}),
         ([None, None, None], {"never_priced": 1, "bad_price": 0, "price_jump": 0}),
         ([10.0, "bad", 10.0], {"never_priced": 0, "bad_price": 1, "price_jump": 0}),
+        # The fourth close is the check after the close, which sees the last five minutes.
+        ([10.0, 10.0, 10.0, "bad"], {"never_priced": 0, "bad_price": 1, "price_jump": 0}),
+        ([10.0, 10.0, 10.0, 12.0], {"never_priced": 0, "bad_price": 0, "price_jump": 1}),
     ],
 )
 def test_session_reports_the_days_data_quality_as_counts_only(closes, counts):
@@ -1004,7 +1007,7 @@ def test_session_reports_the_days_data_quality_as_counts_only(closes, counts):
         current += timedelta(seconds=seconds)
 
     def collect(started, _deadline):
-        close = next(pending)
+        close = next(pending, 10.0 if closes[-1] is not None else None)
         value = 10.0 if close == "bad" else close
         bar = None if value is None else {"bar_start": started.isoformat(), "close": value}
         advance(160)
@@ -1027,6 +1030,81 @@ def test_session_reports_the_days_data_quality_as_counts_only(closes, counts):
         "data_quality": "flagged" if any(counts.values()) else "ok",
         "sweeps_checked": 3,
         **counts,
+        # The stub reports no cutoff, so it never proves the last window was seen.
+        "close_checked": False,
+    }
+    assert "SYNTH" not in str(reports)
+
+
+@pytest.mark.parametrize(
+    ("closed", "late", "checked"),
+    [
+        (OPEN + 4 * INTERVAL, None, True),
+        (OPEN + 4 * INTERVAL, {"status": "timeout"}, False),
+        # Fresh enough to pass, but no bar for the final minute.
+        (OPEN + 4 * INTERVAL, {"exact": 0}, False),
+    ],
+)
+def test_the_close_check_runs_once_after_the_close_and_says_if_it_covered_it(closed, late, checked):
+    current = OPEN
+    calls, reports, published, pings = [], [], [], []
+
+    def advance(seconds):
+        nonlocal current
+        current += timedelta(seconds=seconds)
+
+    def collect(started, _deadline):
+        calls.append(started)
+        report = {"status": "passed", "_bars": {"SYNTH": {"close": 10.0}}, "cutoff": started}
+        report["exact"] = 1
+        if late and started == closed:
+            report = {"status": "timeout"} if "status" in late else report | late
+        advance(160)
+        return report
+
+    assert module["run_session"](
+        OPEN,
+        closed,
+        collect,
+        reports.append,
+        clock=lambda: current,
+        wait=advance,
+        after=lambda report, _bars: published.append(report),
+        ping=lambda: pings.append(1),
+    )
+    assert calls == [OPEN + slot * INTERVAL for slot in range(1, 5)]
+    assert reports[-2]["close_checked"] is checked
+    assert len(published) == len(pings) == len(calls) - 1  # Never published or pinged.
+    assert reports[-1]["scheduled_sweeps"] == len(published)
+
+
+def test_bad_closes_are_recorded_when_no_sweep_passes():
+    current = OPEN
+    reports = []
+
+    def advance(seconds):
+        nonlocal current
+        current += timedelta(seconds=seconds)
+
+    def collect(_started, _deadline):
+        advance(160)
+        return {"status": "low_coverage", "_bad_close": ["SYNTH"]}
+
+    module["run_session"](
+        OPEN,
+        OPEN + 3 * INTERVAL,
+        collect,
+        reports.append,
+        clock=lambda: current,
+        wait=advance,
+    )
+    assert reports[-2] == {
+        "data_quality": "flagged",
+        "sweeps_checked": 0,
+        "never_priced": None,
+        "bad_price": 1,
+        "price_jump": 0,
+        "close_checked": False,
     }
     assert "SYNTH" not in str(reports)
 

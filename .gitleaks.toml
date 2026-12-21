@@ -113,3 +113,9 @@ entropy = 0
 id = "sv-private-data-file"
 description = "Private S&P 500 snapshot, universe, or collector output file"
 path = '''(?i)(?:^|[/\\])(?:\.stock-vision-private[/\\].*|sp500[-_][^/\\]*\.(?:txt|csv|json)|[^/\\]*(?:baseline|universe|snapshot)[^/\\]*\.(?:txt|csv)|[^/\\]*\.changes\.json)$'''
+
+[[rules]]
+id = "sv-reference-sql"
+description = "Generated reference SQL (private S&P 500 company list)"
+regex = '''(?i)insert\s+into\s+private_prices\.reference\s*\(\s*symbol\s*,\s*name\s*,\s*sector\s*,\s*as_of\s*\)\s*values\s*\(\s*''''
+keywords = ["private_prices.reference"]

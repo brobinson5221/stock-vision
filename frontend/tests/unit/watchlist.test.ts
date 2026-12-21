@@ -65,3 +65,7 @@ test("groups keep valid tickers with a short name, and an empty name removes one
   assert.deepEqual(setGroup(groups, "AAPL", "Core"), { AAPL: "Core", TSLA: "y".repeat(30) });
   assert.deepEqual(groupNames({ AAPL: "b", MSFT: "a", IBM: "c" }, ["AAPL", "MSFT"]), ["a", "b"]);
 });
+
+test("group names are kept as a list shows them", () => {
+  assert.deepEqual(cleanGroups({ AAPL: " Long   term " }), { AAPL: "Long term" });
+});

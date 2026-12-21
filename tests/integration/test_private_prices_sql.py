@@ -21,7 +21,8 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
-import publish_snapshot  # noqa: E402 -- The script directory holds the publisher.
+import load_reference  # noqa: E402 -- The script directory holds the publisher.
+import publish_snapshot  # noqa: E402
 import writer_password  # noqa: E402
 
 ADMIN_URL = getenv("STOCK_VISION_TEST_DATABASE_URL", "")
@@ -374,6 +375,25 @@ def test_concurrent_publishers_never_move_the_latest_cutoff_back(admin, newer_fi
     assert (results == ["published"]) is not newer_first
     if newer_first:
         assert "newer snapshot" in results[0]
+
+
+def test_reference_sql_loads_reruns_and_keeps_newer_rows(admin):
+    def load(name, as_of):
+        companies = {"BB-B": (name, "Energy")}
+        admin.run(load_reference.reference_sql(["BB-B"], companies, as_of))
+        return admin.run(
+            "SELECT name, CAST(as_of AS text) FROM private_prices.reference WHERE symbol = 'BB-B'",
+        )
+
+    admin.run("BEGIN")
+    try:
+        newer = [["Bé's Co", "2026-12-18"]]
+        assert load("Bé's Co", "2026-12-18") == newer
+        assert load("Bé's Co", "2026-12-18") == newer
+        assert load("Old name", "2026-12-10") == newer
+        assert load("Renamed", "2026-12-19") == [["Renamed", "2026-12-19"]]
+    finally:
+        admin.run("ROLLBACK")
 
 
 def test_only_the_owner_with_mfa_reads_private_rows(admin):

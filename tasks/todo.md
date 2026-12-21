@@ -949,15 +949,20 @@ The first real snapshot arrived on December 14. Wait for the owner-only view (Ta
 
 ## Task: PR 134 review follow-ups
 
-- [ ] Two replay tabs don't sync their watchlists: `useWatchlist` listens for
-  the real storage key, not the `replay:` one. Only made-up tickers are affected.
+Claimed-by: Claude, `claude/fix/review-follow-ups`; [plan](plans/review-fixes/plan.md).
+
+- [x] Two replay tabs sync their watchlists: replay mode re-sends the
+  `replay:` storage event under the real key.
 
 ## Task: PR 143 review follow-ups
 
-- [ ] A sweep that misses the coverage threshold drops its zero-close flags, so
-  the daily record counts only sweeps that passed.
-- [ ] Bars after the last sweep's cutoff (the last five minutes) are never checked.
-- [ ] A nonnumeric close is skipped without being counted as `bad_price`.
+Claimed-by: Claude, `claude/fix/review-follow-ups`; [plan](plans/review-fixes/plan.md).
+
+- [x] A sweep that misses the coverage threshold keeps its zero-close flags.
+- [x] One fetch after the close checks the last five minutes of bars.
+- [x] A nonnumeric close that reaches `completed_bar` is counted as `bad_price`.
+  The Public SDK rejects one first, so in a live run that sweep shows as
+  `collector_error` instead.
 
 ## Task: Keep the writer password off the screen
 
@@ -973,19 +978,22 @@ See the [plan](plans/reference-load/plan.md).
 
 ## Task: PR 156 review follow-ups
 
-- [ ] "Export CSV" stays enabled on an emptied later page ("No stocks on this
-  page"), where it saves the whole view.
+Claimed-by: Claude, `claude/fix/review-follow-ups`; [plan](plans/review-fixes/plan.md).
+
+- [x] An emptied later page loads the last page with rows, so "Export CSV" no
+  longer saves a view the page does not show.
 
 ## Task: PR 151 review follow-ups
 
-- [ ] A group named `All groups` or `No group` looks the same as the built-in
-  choice in the "Group" list.
+Claimed-by: Claude, `claude/fix/review-follow-ups`; [plan](plans/review-fixes/plan.md).
+
+- [x] A group named `All groups` or `No group` is listed with "(your group)".
 - [ ] Two tabs saving group names at the same instant can lose one: `useStored`
-  reads then writes without a cross-tab lock.
-- [ ] Replay tabs don't sync watchlist groups either: `useStored` listens for the
-  real storage key, not the `replay:` one. Only made-up tickers are affected.
-- [ ] Moving the only stock on a later page to another group leaves that page
-  empty, with the usual "Use Previous to return" message, until Previous is pressed.
+  reads then writes without a cross-tab lock. Left on December 21: one person
+  cannot type in two tabs at once.
+- [x] Replay tabs sync watchlist groups.
+- [x] Moving the only stock on a later page to another group loads the last
+  page with rows.
 
 ## Task: Lint Markdown with markdownlint
 
@@ -1011,11 +1019,13 @@ from Finnhub's free plan; see the [plan](plans/fundamentals/plan.md).
 
 ## Task: PR 154 review follow-ups
 
-- [ ] Add a Gitleaks rule that blocks a committed reference SQL file, with a test case.
-- [ ] Keep a rerun of an older SQL file from overwriting newer reference rows.
-- [ ] Say in the runbook to copy the SQL as UTF-8, so accented names are not garbled.
-- [ ] Test a non-ASCII name, a space-separated class ticker, and the generated SQL
-  against the disposable Postgres in `tests/integration/test_private_prices_sql.py`.
+Claimed-by: Claude, `claude/fix/review-follow-ups`; [plan](plans/review-fixes/plan.md).
+
+- [x] A Gitleaks rule blocks a committed reference SQL file, with a test case.
+- [x] A rerun of an older SQL file leaves newer reference rows alone.
+- [x] The runbook says to copy the SQL as UTF-8.
+- [x] Tests cover a non-ASCII name, a space-separated class ticker, and the
+  generated SQL on the disposable Postgres.
 
 ## Task: Hosted fundamentals fetch
 

@@ -26,6 +26,10 @@ window.setInterval = ((handler: TimerHandler, ms = 0) => realInterval(handler, m
 const { getItem, setItem } = Storage.prototype;
 Storage.prototype.getItem = function (key) { return getItem.call(this, `replay:${key}`); };
 Storage.prototype.setItem = function (key, value) { setItem.call(this, `replay:${key}`, value); };
+// Another replay tab's change arrives under the stored key; the page listens for the plain one.
+window.addEventListener("storage", ({ key }) => {
+  if (key?.startsWith("replay:")) window.dispatchEvent(new StorageEvent("storage", { key: key.slice(7) }));
+});
 
 // Answers Supabase from the synthetic day. No Supabase request is ever passed on.
 const realFetch = window.fetch.bind(window);

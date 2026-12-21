@@ -34,6 +34,7 @@ formatting, and commit style to CI.
 - Flag a layout that scrolls the whole page sideways at any width from 320px, or a sized mark
   (such as a movers tile) whose size stops matching its value when it wraps.
 - Flag a filter that applies while the closed "Filters" button does not count it.
+- Flag two "Group" choices that can show the same label.
 - Flag a compare view that tells the two picks apart by colour alone, or stays empty when it is
   opened before its stocks load.
 - Flag a saved browser setting written from a tab's own copy instead of through `useStored`,
@@ -58,10 +59,12 @@ formatting, and commit style to CI.
 
 - Flag a storage or heartbeat call that can delay or stop a sweep, publishing a
   sweep that did not pass, and exception text that can carry a URL or secret.
+- Flag reference SQL that lets an older file overwrite newer rows.
 - Flag a fundamentals load that can replace the stored table with a partial or
   empty fetch, or that prints a key, connection string, or ticker.
 - Flag a data-quality record that carries a ticker or price instead of counts,
-  or a change that lets a zero close in a passing sweep's bars go uncounted.
+  a change that lets a zero or unusable close in any completed bar go uncounted, or a `close_checked`
+  that can be true without the final minute's bars.
 
 - Flag report or email code that can log the Resend key, the recipient address,
   or exception text, or that can delay the next session.

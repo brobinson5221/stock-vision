@@ -59,12 +59,15 @@ export const GROUP_NAME_LIMIT = 30;
 
 export type Groups = Record<string, string>;
 
+/** A list collapses spaces, so names are kept that way and two never look alike. */
+export const tidyGroupName = (name: string) => name.replace(/\s+/g, " ").trim();
+
 /** Keeps only valid tickers with a non-empty name, up to the watchlist limit. */
 export function cleanGroups(value: unknown): Groups {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
   return Object.fromEntries(Object.entries(value)
     .flatMap(([symbol, name]) => {
-      const short = typeof name === "string" ? name.trim().slice(0, GROUP_NAME_LIMIT).trim() : "";
+      const short = typeof name === "string" ? tidyGroupName(name).slice(0, GROUP_NAME_LIMIT).trim() : "";
       return SYMBOL.test(symbol) && short ? [[symbol, short] as const] : [];
     })
     .slice(0, WATCHLIST_LIMIT));

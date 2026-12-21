@@ -110,7 +110,13 @@ export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload
         if (!controller.signal.aborted) {
           const { provenance, source_name, as_of, stale, sectors } = page;
           setMetadata({ provenance, source_name, as_of, stale, sectors });
-          setState({ status: "ready", page });
+          // The results shrank under a later page: go to the last page that has rows.
+          const last = Math.floor((page.total - 1) / query.limit) * query.limit;
+          if (page.items.length === 0 && page.total > 0 && last < query.offset) {
+            setQuery({ ...query, offset: last });
+          } else {
+            setState({ status: "ready", page });
+          }
         }
       },
       (error: unknown) => {
