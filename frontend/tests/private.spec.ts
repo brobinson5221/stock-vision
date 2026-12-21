@@ -419,8 +419,8 @@ test("a stalled fundamentals request never holds back prices", async ({ page }) 
 
 test("compares two stocks from the loaded snapshot", async ({ page }) => {
   await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], fundamentals: [
-    { symbol: "AAPL", market_cap: 3000000000000, pe_ratio: 30 },
-    { symbol: "MSFT", market_cap: 2000000000000, pe_ratio: 40 },
+    { symbol: "AAPL", market_cap: 3000000000000, pe_ratio: 30, fetched_at: "2026-12-10T22:00:00Z" },
+    { symbol: "MSFT", market_cap: 2000000000000, pe_ratio: 40, fetched_at: "2026-12-10T22:00:00Z" },
   ] } });
   await open(page);
   await signIn(page);
@@ -429,7 +429,9 @@ test("compares two stocks from the loaded snapshot", async ({ page }) => {
   await page.getByRole("combobox", { name: "Second stock" }).selectOption("ZZZZ");
   await expect(page.getByRole("heading", { name: "MSFT against Information Technology (2 stocks)" })).toBeVisible();
   await expect(page.getByText("ZZZZ is not on the map: it has no market cap or P/E ratio.")).toBeVisible();
-  await expect(page.getByText("Sector middle").first()).toBeVisible();
+  await expect(page.getByRole("img", { name: /stocks, with MSFT marked/ })).toBeVisible();
+  await expect(page.locator(".sector-card").first().locator("dl").first()).toContainText("Sector middle35");
+  await expect(page.locator(".compare-legend li").first()).toContainText("bar ended Dec 11, 10:53 AM ET (older bar)");
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
 
   await page.setViewportSize({ width: 320, height: 800 });

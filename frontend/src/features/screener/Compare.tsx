@@ -1,5 +1,6 @@
 import { barSpan, capPosition, median, PE_BINS, PE_TOP, peBin, pePosition } from "./compareMath";
 import type { ScreenerRow } from "./browse";
+import { barNote } from "./StockTable";
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const big = new Intl.NumberFormat("en-US", {
@@ -167,7 +168,7 @@ export default function Compare({ rows, picks, onPick }: {
       <ul className="compare-legend">
         {chosen.map((pick, index) => (
           <li key={index}>
-            <Key second={index === 1} /> <b>{pick.symbol}</b> {pick.price === null ? "No price" : usd.format(pick.price)},
+            <Key second={index === 1} /> <b>{pick.symbol}</b> {pick.price === null ? "No price" : usd.format(pick.price)}{barNote(pick)},
             {" "}market cap {pick.market_cap === null ? "unavailable" : big.format(pick.market_cap)},
             {" "}P/E {pick.pe_ratio === null ? "unavailable" : ratio.format(pick.pe_ratio)}
           </li>

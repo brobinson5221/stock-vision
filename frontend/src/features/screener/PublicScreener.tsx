@@ -56,6 +56,7 @@ export default function PublicScreener() {
       () => {
         if (controller.signal.aborted) return;
         setBoard([]);
+        setBoardSource(undefined);
         setBoardState("error");
       },
     );
@@ -86,6 +87,6 @@ export default function PublicScreener() {
   return <Screener fetchPage={fetchPage} toolbar={toolbar} onReload={() => setReloads((count) => count + 1)}
     board={view === "all" && <MoversBoard rows={board} note="Biggest moves across all sample stocks. The changes are made up." />} rowActions={rowActions} resetKey={resetKey}
     panel={view === "compare" ? compare : undefined}
-    sourceNote={view === "compare" && boardSource ? <SourceLine {...boardSource} /> : undefined}
+    sourceNote={view === "compare" ? <>{boardSource && <SourceLine {...boardSource} />}</> : undefined}
     baselineLabel={changeScreen?.baselineLabel} defaultSort={changeScreen && BIGGEST_FIRST} />;
 }
