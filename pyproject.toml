@@ -37,7 +37,6 @@ line-length = 100
 include = ["*.py"]
 force-exclude = true
 exclude = [
-    ".agents/skills/archify",
     ".venv",
     "__pycache__",
     ".ruff_cache",
@@ -81,9 +80,6 @@ line-ending = "auto"
 
 [tool.commitizen]
 name = "cz_conventional_commits"
-
-[tool.ty.src]
-exclude = [".agents/skills/archify"]
 
 [tool.ty.environment]
 # Tests import the scripts by name after adding this folder to sys.path.

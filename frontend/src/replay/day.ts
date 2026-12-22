@@ -49,13 +49,22 @@ function snapshot(date: string, sweep: number) {
   };
 }
 
-/** What the three owner-only views would return at a simulated instant. */
+/** What the owner-only views would return at a simulated instant. */
 export function replayViews(now: number) {
   const open = easternInstant(SESSION, 9, 30);
   let sweep = Math.min(SWEEPS, Math.floor((now - PUBLISH_DELAY - open) / SWEEP));
   while (sweep > 0 && open + sweep * SWEEP >= OUTAGE[0] && open + sweep * SWEEP < OUTAGE[1]) sweep -= 1;
+  const latest = sweep > 0 ? snapshot(SESSION, sweep) : snapshot(PREVIOUS, SWEEPS);
+  const baseline = (screen: string, date: string, at: number) => {
+    const { session_date, cutoff, rows } = snapshot(date, at);
+    return { screen, session_date, cutoff, rows };
+  };
   return {
-    latest_private_snapshot: [sweep > 0 ? snapshot(SESSION, sweep) : snapshot(PREVIOUS, SWEEPS)],
+    latest_private_snapshot: [latest],
+    private_change_baselines: [
+      baseline("movers", latest.session_date, 1),
+      ...(sweep > 0 ? [baseline("close", PREVIOUS, SWEEPS)] : []),
+    ],
     private_reference: stocks,
     private_fundamentals: stocks.map(({ symbol }, index) => ({
       symbol, market_cap: (index + 1) * 1e9, pe_ratio: index % 9 === 4 ? null : 8 + (index % 30),

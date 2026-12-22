@@ -9,21 +9,6 @@ Since December 14, `AGENTS.md` links these files through the
 [guidance index](instructions/guidance-index.instructions.md).
 This inventory is not an independent security audit of all reference documents.
 
-## Archify packages
-
-The `archify` and `archify-pr` directories under `skills/` are copies of the
-same installed Archify release. The core's release manifest records version
-3.3.4. Each package includes its Apache-2.0 license, and the core keeps its
-third-party notices and licenses. Keep both copies together when refreshing
-them. The PR wrapper resolves its sibling core, and both use the project's
-Node.js runtime. Upstream source is [tt-a1i/archify](https://github.com/tt-a1i/archify).
-Ruff skips the vendored Archify directory so its Python sources keep their
-upstream formatting.
-
-From the repository root, verify the local core with
-`node .agents/skills/archify/bin/archify.mjs doctor` and the companion with
-`node .agents/skills/archify-pr/bin/archify-pr.mjs doctor`.
-
 ## Browser, dependency, and refactoring skills
 
 These copies come from the user-installed Codex skills. Bundled source notices

@@ -23,7 +23,8 @@ data to interpret the results.
 - Search by company name or ticker, filter by sector and financial ranges,
   and sort or page through results. Monetary values are in USD.
 - The public screener is a demo with six fictional companies and synthetic
-  values. The API identifies the fixture as `synthetic-sample`.
+  values. The API identifies the fixture as `synthetic-sample`. It has not been
+  hosted publicly since December 21, 2026.
 - The screener displays the data source, the snapshot timestamp when available,
   and a stale warning when a snapshot expires. The table labels unavailable
   metrics explicitly.

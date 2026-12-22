@@ -47,10 +47,6 @@ PROTECTED = (
     ("*/.env.*", "Local credentials stay out of agent edits and commits."),
     (".stock-vision-private/*", "Private collector output stays out of agent edits."),
     ("*/.stock-vision-private/*", "Private collector output stays out of agent edits."),
-    (
-        ".agents/skills/archify/*.py",
-        "Vendored Archify source stays unchanged; see .agents/toolkit.md.",
-    ),
 )
 ESLINT_SUFFIXES = {".ts", ".tsx", ".js"}
 # An import or variable added in one edit is often used in the next, so report

@@ -98,7 +98,7 @@ Ctrl+C in the Docker terminal to stop and remove the container.
 ## Review a hosted preview
 
 For the recurring collector and private S&P 500 screener milestones, see the
-[intraday pilot checklist](tasks/intraday-pilot-todo.md). The public demo below
+[intraday pilot checklist](tasks/intraday-pilot-todo.md). The public build
 serves the bundled sample data.
 The [collector runbook](tasks/provider-experiments.md#record-hosted-collector-evidence)
 records the first recurring session and its post-close billing.
@@ -150,12 +150,16 @@ are not saved.
 The public demo has the same watchlist over its fictional sample, also in the browser only; its build never includes
 Supabase, sign-in, or private-only text (`check:public-bundle` enforces this).
 The public demo also has "Today's movers" and "Since last close" mockups; the owner approved the look on December 12. Their
-comparison prices are made up in the browser; the private page does not have them yet. Switching views
+comparison prices are made up in the browser. The private page has both views with real stored sweeps:
+"today" starts from the first collected price (about 9:35 AM ET) and "last close" is the previous session's
+last collected price, so neither is the official figure, and a stock split shows as a false move until the
+comparison passes it. They need the `private_change_baselines` view
+([runbook](tasks/provider-experiments.md#add-the-change-views)). Switching views
 clears the table until the new rows load. The two change views show only the price range filter and put
 the change next to the symbol in green or red with its sign. The screener looks like a market board
 (picked by the owner on December 16): navy, condensed type, and a dense table. On "All stocks" the public
-demo shows the seven biggest made-up moves as tiles above it (sized by the move on a wide screen, equal and wrapped on narrow ones); the private page has none until it has a price
-to compare against. The sector and range filters sit behind "Filters", which counts the ones in use. Both
+demo shows the seven biggest made-up moves as tiles above it (sized by the move on a wide screen, equal and wrapped on narrow ones); the private page shows the same tiles
+from today's first collected prices. The sector and range filters sit behind "Filters", which counts the ones in use. Both
 builds share the page header, which says only what both builds do, and one stylesheet,
 `frontend/src/styles.css`, so a look change reaches the private page too.
 Its other saved screens are in an [approved proposal](tasks/private-screens-proposal.md). CI checks that schema against a disposable
@@ -203,23 +207,14 @@ describes the larger-universe capacity test. The December 11 step 0 projection
 put 604-symbol sweeps over the five-minute deadline, so the hosted trial day
 is skipped.
 
-The [Hostless demo](https://stock-vision.hostless.app/) serves the frontend and
-FastAPI from the root Docker image. Vercel builds the `frontend` directory with
-the Vite preset, Node.js 24, `npm ci`, and `npm run build`, then serves `dist`.
-Vercel forwards `/api/*` to Hostless using `frontend/vercel.json`. Both Vercel
-projects build only from `main`, so a branch push makes no preview. When you
-need one, run `vercel deploy --project stock-vision` from the repository root;
-the flag keeps a checkout linked to the private project from deploying that one.
+Stock Vision is for its owner's own use, so the public demos have been off since December 21, 2026
+([record](tasks/deployment-history.md)): the Hostless web app is paused, the Render service is suspended, and the
+public Vercel project asks for the owner's Vercel login. The repository stays public, and the private page and the
+collector are unaffected.
 
-Open the manual Vercel preview for the PR commit you want to review. Confirm the stock
-table loads, try a search or a sector filter, and check `/api/health` for
-`{"status":"ok"}`.
-
-If the preview still fails, compare its `/api/health` response with
-[Hostless API health](https://stock-vision.hostless.app/api/health). If both
-fail, check the Hostless deploy and runtime logs. If only Vercel fails, check the
-preview build and rewrite. Use the Hostless demo URL while investigating a
-preview issue.
+`frontend/vercel.json` still forwards `/api/*` to Hostless, so a `stock-vision` Vercel preview cannot load stocks
+while that app is paused. Check a change locally with the [sample API](#run-the-sample-api) or
+[Docker](#run-with-docker). To host the demo again, the owner resumes the Hostless app first.
 
 See the [production deployment history](tasks/deployment-history.md) for live revisions, smoke results, and rollback targets.
 
@@ -248,8 +243,8 @@ purpose, data limits, and open product decisions. Impeccable defaults to a
 code-first workflow. Its optional Live mode targets the local frontend entry
 point. Agent hook registration and trust are local setup steps.
 
-The [agent toolkit](.agents/toolkit.md) includes project copies of Archify and
-Archify PR, plus skills for interactive browser debugging, Dependabot, refactor
+The [agent toolkit](.agents/toolkit.md) includes project copies of
+skills for interactive browser debugging, Dependabot, refactor
 planning, and repairing references after file moves. It also has Supabase's two
 agent skills for Supabase and Postgres work.
 
@@ -565,15 +560,13 @@ against the local container. Download `lighthouse-results` for the three
 Lighthouse reports. Scores are advisory while we establish a baseline.
 If the container checks fail, look for the `docker-smoke-logs` artifact.
 
-After a Hostless deploy, run the smoke checks over HTTPS:
+If the owner hosts the demo again, run the smoke checks over HTTPS after a Hostless deploy:
 
 ```sh
 uv run --locked python scripts/smoke_container.py --https-host stock-vision.hostless.app
 ```
 
-Verify protected Vercel previews with the
-[hosted preview steps](#review-a-hosted-preview). The **Hosted Render smoke**
-workflow remains available for the legacy Render deployment.
+See [hosted previews](#review-a-hosted-preview) for what is hosted now.
 
 To check the local commit range after fetching `origin/main`:
 
@@ -651,7 +644,7 @@ Both agents run the same hooks: Claude Code from `.claude/settings.json`
 and Codex from `.codex/hooks.json`, which it loads once you trust the project.
 Before an edit, `scripts/agent_hooks.py guard` refuses changes to generated
 reviewers, `uv.lock`, `frontend/package-lock.json`, `.env` files,
-`.stock-vision-private/`, and vendored Archify sources, and says which command
+and `.stock-vision-private/`, and says which command
 to use instead. After an edit, `scripts/agent_hooks.py tidy` applies Ruff to
 Python files and ESLint to frontend files, and reports anything they cannot fix.
 It reports unused imports and variables rather than deleting them, because the

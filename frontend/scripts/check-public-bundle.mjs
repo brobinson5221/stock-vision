@@ -30,6 +30,8 @@ export const PRIVATE_ONLY = [
   "Data is stale",
   "private_fundamentals",
   "Finnhub",
+  "private_change_baselines",
+  "not the official open",
 ];
 
 export function listBuildFiles(root) {
