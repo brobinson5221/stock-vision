@@ -210,8 +210,8 @@ Set up, in this order, without real prices until step 4 passes:
 4. Publish one synthetic snapshot as the writer, then check every view as
    anonymous, the owner without TOTP, a temporary second user with TOTP, and
    the owner with TOTP. Only the last may read rows. Delete the synthetic rows
-   and the temporary user. Confirm the public Hostless and Vercel pages still
-   report `synthetic-sample`.
+   and the temporary user. If the public sample is hosted again, confirm it still
+   reports `synthetic-sample`.
 5. Confirm the Hostless account is on the Free plan and the worker runs
    `--recurring --stay-alive @sp500` within its current allocation. Then add
    `STOCK_VISION_PUBLISH_DSN=postgresql://stock_vision_writer.<project-ref>:<password>@<pooler host>:5432/postgres`.
@@ -528,6 +528,20 @@ the view exists the page says price lines are unavailable and prices still show.
 
 To roll back, run `drop view public.private_price_history;`.
 
+## Add the change views
+
+The private page's "Today's movers" and "Since last close" read
+`private_change_baselines`. Until the view exists the page says comparisons are
+unavailable and prices still show.
+
+1. With the owner's approval, outside market hours, apply
+   `20261222000000_private_change_baselines.sql` and record it in the hosted ledger.
+2. Sign in to the private page, open both views, and confirm each names a date
+   and time and shows changes. Record the result in the
+   [deployment history](deployment-history.md).
+
+To roll back, run `drop view public.private_change_baselines;`.
+
 ## Prepare the S&P 500 trial manifest
 
 Use a saved copy of the [IVV holdings CSV](https://www.ishares.com/us/products/239726/ishares-core-s-p-500-etf/latest-holdings.csv)
@@ -686,23 +700,8 @@ saved file produces a new `recorded_at`.
 
 ## Verify the hosted membership storage probe
 
-Build the isolated probe with `Dockerfile.storage-probe`. It uses the
-Supabase session pooler with certificate and hostname verification and reads
-the existing synthetic `stock_vision_probe.manifest` fixture. Configure
-`PGHOST` and `PGPORT` from the Supabase test project's session pooler and set
-`PGUSER` to `stock_vision_probe_reader.<project-reference>`. Use an expiring
-password stored in the test job's `PGPASSWORD` secret. Use the restricted
-reader role with schema usage, table select, and one row-level select policy.
-
-Run the probe in two separate Hostless processes. Each successful run prints
-the same source date, count, and SHA-256. The probe rejects the wrong role,
-unexpected write grants, and a missing or changed fixture. Confirm the test
-fits the account's free capacity before deploying. Keep the recurring IJR
-worker running during the separate test. Pause the test job and disable
-the temporary database login afterward.
-
-Use the direct `psql -XAtqw -v ON_ERROR_STOP=1 -v VERBOSITY=terse -f /storage-probe.sql`
-command for the worker. The worker runs the probe once per process start.
+The probe's Dockerfile and SQL were removed on December 21, 2026, after the
+result below passed. Git history keeps them.
 
 ### December 10, 2026 hosted storage result
 
@@ -902,37 +901,6 @@ limits with one replica. Set this command directly in Hostless.
 
 The worker waits for shutdown after printing a passing result. Inspect its
 logs and billing usage, then pause it.
-
-## Earlier Yahoo experiment
-
-The [Yahoo probe](../scripts/probe_yfinance.py)
-records closing prices, missing symbols, and when the result was received.
-
-Run during regular U.S. market hours, starting with the fixed 15-symbol sample
-before scaling to the 500-stock manifest. Record coverage, actual market data
-age, upstream request counts where observable, errors, and display rights.
-Keep missing prices explicit. Run provider checks privately and keep keys and
-real market payloads outside Git. Use fixture checks in the existing CI suites.
-
-## Run the private Yahoo probe
-
-Confirm that your use is covered by [Yahoo's terms](https://legal.yahoo.com/us/en/yahoo/terms/otos/index.html)
-before collecting data. Run the probe from the repository root during U.S.
-market hours. Its dependencies are installed separately from the app.
-
-```sh
-uv run scripts/probe_yfinance.py AAPL MSFT NVDA CHCO GFF ABM TNC BRC CWT MWA AIT FSS WOR UFPI MLKN
-```
-
-The probe requests the latest completed one-minute U.S. regular-session bar.
-Pass `--bar-end` with a timezone-aware ISO timestamp to repeat a specific
-minute, within yfinance's available intraday history. A response with no valid
-closes exits with status 1. Missing symbols stay in the `missing` array.
-
-To measure arrival delay, poll for the same bar and keep its first successful
-`observed_at` for each symbol. This timestamp includes the time to fetch the
-symbol list. One library call can make multiple upstream requests. Record
-price accuracy against an independent feed as unverified for this phase.
 
 ## Deployment
 

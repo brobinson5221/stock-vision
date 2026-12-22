@@ -60,8 +60,16 @@ export function replayViews(now: number) {
     ...Array.from({ length: SWEEPS }, (_, at) => ({ days: sweep > 0 ? 2 : 1, ...snapshot(PREVIOUS, at + 1) })),
     ...Array.from({ length: sweep }, (_, at) => ({ days: 1, ...snapshot(SESSION, at + 1) })),
   ];
+  const baseline = (screen: string, date: string, at: number) => {
+    const { session_date, cutoff, rows } = snapshot(date, at);
+    return { screen, session_date, cutoff, rows };
+  };
   return {
     latest_private_snapshot: [latest],
+    private_change_baselines: [
+      baseline("movers", latest.session_date, 1),
+      ...(sweep > 0 ? [baseline("close", PREVIOUS, SWEEPS)] : []),
+    ],
     private_price_history: stocks.map(({ symbol }, index) => {
       const points = stored.flatMap(({ days, cutoff, rows }) =>
         rows[index].close === null ? [] : [{ days, cutoff, close: rows[index].close }]);

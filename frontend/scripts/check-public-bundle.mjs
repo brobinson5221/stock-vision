@@ -32,6 +32,8 @@ export const PRIVATE_ONLY = [
   "Finnhub",
   "private_price_history",
   "Price lines",
+  "private_change_baselines",
+  "not the official open",
 ];
 
 export function listBuildFiles(root) {

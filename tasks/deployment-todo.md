@@ -1,5 +1,8 @@
 # Render and Vercel rollout checklist
 
+> Historical. The public demos have been off since December 21, 2026
+> ([record](deployment-history.md)).
+
 This checklist preserves the original rollout plan. The Render rewrite
 shipped in [PR #26](https://github.com/brobinson5221/stock-vision/pull/26),
 and [PR #37](https://github.com/brobinson5221/stock-vision/pull/37) switched

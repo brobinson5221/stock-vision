@@ -37,6 +37,7 @@ formatting, and commit style to CI.
 - Flag two "Group" choices that can show the same label.
 - Flag a compare view that tells the two picks apart by colour alone, or stays empty when it is
   opened before its stocks load, or words that advise for or against a stock.
+- Flag a private change that compares a price with a sweep from the wrong session.
 - Flag a saved browser setting written from a tab's own copy instead of through `useStored`,
   or one kept for a ticker another tab has removed, and an edit that drops keyboard focus with its row or table, whether Enter, Tab, or Shift+Tab saved it.
 - Flag a CSV export that drops the view's filters, sort, or a text column it shows, or writes text a
@@ -86,14 +87,16 @@ formatting, and commit style to CI.
   rule still applies there. Claude Code's permission rules also ask before the
   project Vercel server's deploy, promote, rollback, alias, and environment
   variable tools, and before `gh pr merge`.
+- The public demos are off since 2026-12-21. Resuming or redeploying one needs
+  Ben's approval.
 - An open `S&P 500 change:` issue means a pin, the Hostless changes setting, and
   the names are due before each effective date in the notice. Draft the pin only from the private list, never in CI.
   Close a test alert at once, so an open one is always real. After the session,
   confirm the opening record's list checksum and the names check, and record both.
 - A Hostless setting change redeploys the collector, so ask for it before 9:20 AM
   or after 4 PM ET.
-- Never hand-edit generated reviewers, lockfiles, `.env` files, private collector
-  output, or vendored Archify sources.
+- Never hand-edit generated reviewers, lockfiles, `.env` files, or private
+  collector output.
 - Work on a `<agent>/<type>/<lowercase-kebab-description>` branch from fresh
   `origin/main`, with `<agent>` `claude` or `codex`. Use Conventional Commits.
   Preserve unrelated user edits.

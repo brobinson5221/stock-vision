@@ -9,7 +9,7 @@ export interface ScreenerRow extends Omit<Stock, "price"> {
   price: number | null;
   bar_end?: string | null;
   older_bar?: boolean;
-  /** Set only by the sample change screens. */
+  /** Set only by the change screens. */
   baseline_price?: number | null;
   change_pct?: number | null;
 }

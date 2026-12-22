@@ -91,7 +91,7 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
         )}
         <datalist id={GROUP_LIST_ID}>{names.map((name) => <option key={name} value={name} />)}</datalist>
       </>}
-      {extraViews.map(({ id, note }) => view === id && <p key={id}>{note}</p>)}
+      {extraViews.map(({ id, note }) => view === id && note && <p key={id}>{note}</p>)}
       {view === "watchlist" && shown === 0 && (
         <p role="status">Your watchlist is empty. Choose All stocks and press Watch on a row to add it.</p>
       )}

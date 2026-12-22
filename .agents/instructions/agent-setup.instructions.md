@@ -19,7 +19,7 @@ When changing a reviewer, edit its TOML file and run
 `tests/test_agent_tooling.py` fails when the symlinks or generated reviewers drift,
 or when a reviewer is missing from the review routing or the cross-review skill.
 In both tools, the `guard` hook blocks hand edits to generated reviewers,
-lockfiles, `.env` files, private collector output, and vendored Archify sources,
+lockfiles, `.env` files, and private collector output,
 and the `tidy` hook runs Ruff or ESLint on each edited file. It reports unused
 imports and variables instead of deleting them, since a later edit may use them.
 The `hosted` hook denies hosted writes from a shell: `supabase db push`,

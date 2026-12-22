@@ -105,6 +105,11 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
       if (view === "private_reference") return json(route, fake.data.reference);
       if (view === "private_collector_days") return json(route, fake.data.days);
       if (view === "private_price_history" && fake.data.history) return json(route, fake.data.history);
+      if (view === "private_change_baselines") {
+        return fake.data.baselines
+          ? json(route, fake.data.baselines)
+          : json(route, { message: "relation does not exist" }, 404);
+      }
       // Left unset, the view answers like a project without the migration.
       if (view === "private_fundamentals") {
         if (fake.holdFundamentals) await fake.holdFundamentals;
@@ -406,6 +411,30 @@ test("an account without access sees no prices and a clear message", async ({ pa
   await expect(page.getByText("No private snapshot has been published yet.")).toBeVisible();
   await expect(page.getByText("No private data is visible to this account yet.", { exact: false })).toBeVisible();
   await expect(page.getByText("No stocks found.")).toBeVisible();
+});
+
+test("shows the change views against stored sweeps, and says when it cannot", async ({ page }) => {
+  const baselines = [
+    { screen: "movers", session_date: "2026-12-11", cutoff: "2026-12-11T14:35:00Z", rows: [{ symbol: "AAPL", close: 200 }] },
+    { screen: "close", session_date: "2026-12-10", cutoff: "2026-12-10T20:55:00Z", rows: [{ symbol: "AAPL", close: 152.2 }] },
+  ];
+  const fake = await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], baselines } });
+  await open(page);
+  await signIn(page);
+  await expect(page.getByRole("heading", { name: /first collected price/ })).toBeVisible();
+
+  const row = page.getByRole("table").getByRole("row", { name: /AAPL/ });
+  await page.getByRole("button", { name: "Today’s movers" }).click();
+  await expect(row).toContainText("$200.00");
+  await expect(row).toContainText("-4.87");
+  await page.getByRole("button", { name: "Since last close" }).click();
+  await expect(row).toContainText("+25.00");
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  fake.data = { ...fake.data, baselines: undefined };
+  await page.getByRole("button", { name: "Reload stocks" }).click();
+  await expect(page.getByText("Comparison prices are unavailable right now.")).toBeVisible();
+  await expect(row).toContainText("$190.25");
 });
 
 test("a slow older reload never replaces newer prices", async ({ page }) => {

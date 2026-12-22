@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { browseRows } from "../screener/browse";
+import MoversBoard from "../screener/MoversBoard";
 import Compare, { type Picks } from "../screener/Compare";
 import Screener, { type FetchPage } from "../screener/Screener";
+import { baselineFor, CHANGE_SCREENS, changeNote, readBaselines, withChange, type Baselines } from "./changes";
 import { supabase } from "./client";
 import { buildPrivateData, withFundamentals, type PrivateData } from "./data";
 import { readHistory, type Histories } from "./history";
@@ -14,6 +16,9 @@ const RELOAD_MS = 60_000;
 const CLOCK_MS = 30_000;
 // Covers a long weekend; older than this means the daily fetch has stopped.
 const OLD_FUNDAMENTALS_MS = 4 * 86_400_000;
+// The extra buttons need a note line; theirs is shown with the data source, once it is known.
+const VIEWS = CHANGE_SCREENS.map((screen) => ({ ...screen, note: "" }));
+const BIGGEST_FIRST = { sortBy: "change_pct", sortDir: "desc" } as const;
 
 async function loadPrivateData(): Promise<PrivateData> {
   const [snapshot, reference, days] = await Promise.all([
@@ -33,13 +38,17 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
   // Loaded on its own so a slow or missing view never holds back prices.
   const [fundamentals, setFundamentals] = useState<unknown>();
   const data = useMemo(() => prices && withFundamentals(prices, fundamentals === undefined ? [] : fundamentals), [prices, fundamentals]);
+  // Optional too. Undefined while loading, null when the view could not be read.
+  const [baselines, setBaselines] = useState<Baselines | null>();
   const [failedAt, setFailedAt] = useState<number>();
   const [now, setNow] = useState(() => Date.now());
 
   const latestReload = useRef(0);
   const [picks, setPicks] = useState<Picks>(["", ""]);
 
-  const { grouped, view, toolbar, rowActions, resetKey } = useWatchlist(data?.rows.map((row) => row.symbol) ?? []);
+  const { grouped, view, toolbar, rowActions, resetKey } = useWatchlist(data?.rows.map((row) => row.symbol) ?? [], VIEWS);
+  const changeScreen = CHANGE_SCREENS.find((screen) => screen.id === view);
+  const baseline = changeScreen && baselineFor(baselines, changeScreen.id, data?.snapshot ?? null);
 
   // About half a megabyte, so it is fetched again only for a new snapshot or after a failure.
   const [history, setHistory] = useState<Histories | null>();
@@ -110,6 +119,14 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
         if (id === latestReload.current) setFundamentals(null);
       },
     );
+    supabase.from("private_change_baselines").select("screen, session_date, cutoff, rows").then(
+      (result) => {
+        if (id === latestReload.current) setBaselines(result.error ? null : readBaselines(result.data));
+      },
+      () => {
+        if (id === latestReload.current) setBaselines(null);
+      },
+    );
   }, []);
 
   useEffect(() => {
@@ -132,7 +149,8 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
 
   const fetchPage = useCallback<FetchPage>(async (_signal, query) => {
     const all = data?.rows ?? [];
-    const rows = view === "watchlist" ? all.filter((row) => new Set(grouped).has(row.symbol)) : all;
+    const rows = view === "watchlist" ? all.filter((row) => new Set(grouped).has(row.symbol))
+      : changeScreen ? withChange(all, baseline) : all;
     const page = browseRows(rows, query);
     return {
       ...page,
@@ -144,7 +162,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       stale: null,
       currency: "USD",
     };
-  }, [data, grouped, view]);
+  }, [data, grouped, view, changeScreen, baseline]);
 
   const unavailable = failedAt !== undefined && (
     <p role="alert">
@@ -196,11 +214,20 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       )}
       {history === null && <p>Price lines are unavailable right now.</p>}
       {history && <p>Price lines use collected prices. Today starts at the first one, not the official open.</p>}
+      {changeScreen && <p>{baseline ? changeNote(changeScreen.id, baseline)
+        : baselines === undefined ? "Loading comparison prices…"
+        : baselines === null ? "Comparison prices are unavailable right now."
+        : "There are no comparison prices for this view yet."}</p>}
       {unavailable}
       {signOut}
     </div>
   );
 
-  return <Screener fetchPage={fetchPage} sourceNote={sourceNote} onReload={reload} toolbar={toolbar} rowActions={actions} resetKey={resetKey}
-    panel={view === "compare" ? <Compare rows={data.rows} picks={picks} onPick={setPicks} /> : undefined} />;
+  const movers = view === "all" ? baselineFor(baselines, "movers", snapshot) : undefined;
+
+  return <Screener fetchPage={fetchPage} sourceNote={sourceNote} onReload={reload} toolbar={toolbar}
+    board={movers && <MoversBoard rows={withChange(data.rows, movers)} note={changeNote("movers", movers)} />}
+    rowActions={actions} resetKey={resetKey}
+    panel={view === "compare" ? <Compare rows={data.rows} picks={picks} onPick={setPicks} /> : undefined}
+    baselineLabel={changeScreen?.baselineLabel} defaultSort={changeScreen && BIGGEST_FIRST} />;
 }
