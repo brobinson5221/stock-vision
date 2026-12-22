@@ -200,7 +200,7 @@ export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload
       {/* Outside the panel, so closing it doesn't hide why nothing shows. */}
       {state.status === "invalid-range" && (
         <p id="stock-range-error" role="alert">
-          Enter finite numbers (500B and 1.5T work too) or leave a bound blank. Price and market cap must be zero or higher.
+          Enter finite numbers or leave a bound blank; market cap also takes 500B or 1.5T. Price and market cap must be zero or higher.
           Each minimum must be at most its maximum.
         </p>
       )}

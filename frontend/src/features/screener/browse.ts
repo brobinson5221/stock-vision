@@ -36,7 +36,7 @@ export function expandAmount(text: string): string {
 }
 
 function parseBound(text: string | undefined, metric: Metric): number | null {
-  const trimmed = expandAmount(text ?? "");
+  const trimmed = metric === "market_cap" ? expandAmount(text ?? "") : text?.trim() ?? "";
   if (!trimmed) return null;
   const value = decimal.test(trimmed) ? Number(trimmed) : Number.NaN;
   if (!Number.isFinite(value) || (nonNegative.has(metric) && value < 0)) {
