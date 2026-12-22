@@ -31,7 +31,8 @@ const scales = { k: 1e3, m: 1e6, b: 1e9, t: 1e12 };
 export function expandAmount(text: string): string {
   const short = /^\$?(\d+\.?\d*|\.\d+)\s*([kmbt])$/i.exec(text.trim());
   if (!short) return text.trim();
-  return String(Math.round(Number(short[1]) * scales[short[2].toLowerCase() as keyof typeof scales]));
+  // 15 digits drops binary float noise (1.005B) without rounding away cents (0.07525K).
+  return String(Number((Number(short[1]) * scales[short[2].toLowerCase() as keyof typeof scales]).toPrecision(15)));
 }
 
 function parseBound(text: string | undefined, metric: Metric): number | null {
