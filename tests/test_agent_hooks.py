@@ -278,6 +278,15 @@ class SettingsTests(unittest.TestCase):
                 self.assertIn("--no-project", shell_entry["hooks"][0]["command"])
                 self.assertIn("agent_hooks.py hosted", shell_entry["hooks"][0]["command"])
 
+    def test_claude_asks_before_merges_and_denies_env_reads(self):
+        rules = json.loads((ROOT / ".claude/settings.json").read_text(encoding="utf-8"))
+        ask, deny = rules["permissions"]["ask"], rules["permissions"]["deny"]
+        for tool in ("Bash", "PowerShell"):
+            self.assertIn(f"{tool}(gh pr merge *)", ask)
+            self.assertIn(f"{tool}(gh * pr merge *)", ask)
+        self.assertIn("mcp__vercel__request_promote", ask)
+        self.assertIn("Read(./.env)", deny)
+
     def test_codex_edit_hooks_match_apply_patch(self):
         settings = json.loads((ROOT / ".codex/hooks.json").read_text(encoding="utf-8"))
         self.assertEqual(settings["hooks"]["PreToolUse"][0]["matcher"], "apply_patch")

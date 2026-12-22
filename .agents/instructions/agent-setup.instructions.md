@@ -28,6 +28,10 @@ The `hosted` hook denies hosted writes from a shell: `supabase db push`,
 production deploys, `redeploy`, `promote`, and `rollback`. The approval steps,
 and what the hook cannot see, are under [Always](../../AGENTS.md#always). Codex runs a new
 or changed hook only after you trust it in `/hooks`.
+`.claude/settings.json` also holds Claude Code-only `ask` rules for hosted
+writes and merges that the hook cannot see, and `deny` rules for reading `.env`
+files. Codex has no equivalent here. Rules for claude.ai connectors belong in
+your user settings, since their tool names differ by account.
 Change the protected list in `scripts/agent_hooks.py` with its tests in
 `tests/test_agent_hooks.py`. Add new automation for both tools, and keep a
 Claude Code-only or Codex-only piece only when the other tool has no equivalent.
