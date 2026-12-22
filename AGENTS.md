@@ -49,6 +49,9 @@ formatting, and commit style to CI.
 - Flag a browsing change made in only one of `stocks/service.py` and
   `browse.ts`, or without a shared case in `tests/fixtures/browse_cases.json`.
 
+- Flag a sign-in kept past the tab without the owner's tick, stored before the
+  code is verified, or surviving sign-out or its 7 days.
+
 ### Shell-command hooks
 
 - In `scripts/agent_hooks.py`, check launcher forms such as

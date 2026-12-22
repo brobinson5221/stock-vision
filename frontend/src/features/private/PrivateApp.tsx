@@ -1,6 +1,6 @@
 import "./private.css";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { supabase } from "./client";
+import { expireRemembered, forget, remember, REMEMBER_DAYS, supabase } from "./client";
 import PrivateScreener from "./PrivateScreener";
 
 type Auth =
@@ -20,6 +20,7 @@ export default function PrivateApp() {
   const [busy, setBusy] = useState(false);
 
   const refresh = useCallback(async () => {
+    if (await expireRemembered()) return setAuth({ step: "signed-out" });
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) return setAuth({ step: "signed-out" });
     const { data: level, error: levelError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
@@ -37,12 +38,19 @@ export default function PrivateApp() {
       setAuth({ step: "signed-out" });
     });
     check();
+    // A page left open past the remembered days signs out too.
+    const expiry = setInterval(() => {
+      void expireRemembered().then((expired) => expired && setAuth({ step: "signed-out" }));
+    }, 60_000);
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
       // Supabase asks callers not to await its own calls inside this callback.
       if (event === "SIGNED_OUT") setAuth({ step: "signed-out" });
       else if (event === "SIGNED_IN" || event === "MFA_CHALLENGE_VERIFIED") setTimeout(check, 0);
     });
-    return () => subscription.unsubscribe();
+    return () => {
+      clearInterval(expiry);
+      subscription.unsubscribe();
+    };
   }, [refresh]);
 
   async function run(action: () => Promise<string | undefined>) {
@@ -62,6 +70,7 @@ export default function PrivateApp() {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     void run(async () => {
+      forget();
       const { error: signInError } = await supabase.auth.signInWithPassword({
         email: String(form.get("email")), password: String(form.get("password")),
       });
@@ -72,11 +81,14 @@ export default function PrivateApp() {
 
   function verify(event: FormEvent<HTMLFormElement>, factorId: string) {
     event.preventDefault();
-    const code = String(new FormData(event.currentTarget).get("code")).trim();
+    const form = new FormData(event.currentTarget);
+    const code = String(form.get("code")).trim();
+    const keep = form.has("remember");
     if (!CODE.test(code)) return setError("Enter the 6-digit code from your authenticator app.");
     void run(async () => {
       const { error: verifyError } = await supabase.auth.mfa.challengeAndVerify({ factorId, code });
       if (verifyError) return "That code didn't work. Wait for a new code and try again.";
+      if (keep) remember();
       // Drops the setup key from memory as soon as the factor is verified.
       setAuth({ step: "ready" });
     });
@@ -103,7 +115,8 @@ export default function PrivateApp() {
 
   function signOut() {
     void run(async () => {
-      await supabase.auth.signOut();
+      // A failed request can leave the session stored; a remembered one must not outlive sign-out.
+      await supabase.auth.signOut().finally(forget);
       setAuth({ step: "signed-out" });
     });
   }
@@ -139,6 +152,11 @@ export default function PrivateApp() {
           <form className="auth-form" onSubmit={(event) => verify(event, auth.factorId)}>
             <label htmlFor="totp-code">6-digit code from your authenticator app</label>
             <input id="totp-code" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} required />
+            <label className="remember">
+              <input name="remember" type="checkbox" aria-describedby="remember-note" />
+              Keep me signed in on this device for {REMEMBER_DAYS} days
+            </label>
+            <p id="remember-note">Anyone who can use this browser then sees your prices without a code.</p>
             <button type="submit" disabled={busy}>Verify</button>
           </form>
           {signOutButton}
