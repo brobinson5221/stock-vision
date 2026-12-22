@@ -54,6 +54,7 @@ It waits automatically for a completed minute during the session.
 A full session also logs one aggregate
 [data-quality record](tasks/provider-experiments.md#read-the-daily-data-quality-record)
 that flags missing tickers, unusable prices, and large jumps, with one extra fetch after the close for the last five minutes; `close_checked` says whether it reached the final minute.
+The collector asks Public for class shares with a period and stores the manifest's hyphen form.
 See the [Windows pilot result](tasks/intraday-pilot-todo.md#task-6--verify-the-live-hostless-pilot)
 for the measured 500-symbol baseline.
 The [cloud collector plan](tasks/intraday-pilot-plan.md) tracks the transition

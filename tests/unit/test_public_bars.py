@@ -99,7 +99,7 @@ def test_private_command_uses_sdk_without_exposing_credentials(monkeypatch, caps
         )
     else:
         monkeypatch.setenv("PUBLIC_SECRET_KEY", fake_key)
-    symbols = ["AAPL", "MSFT"] if status == 200 else ["AAPL"]  # noqa: PLR2004 -- HTTP fixture.
+    symbols = ["AAPL", "XYZ-B"] if status == 200 else ["AAPL"]  # noqa: PLR2004 -- HTTP fixture.
     monkeypatch.setattr("sys.argv", ["public_bars.py", *symbols])
     exit_code = module["main"]()
     captured = capsys.readouterr()
@@ -109,6 +109,9 @@ def test_private_command_uses_sdk_without_exposing_credentials(monkeypatch, caps
     if status == 200:  # noqa: PLR2004 -- Parameterized HTTP fixture.
         assert exit_code == 0
         assert '"close": 12.0' in captured.out
+        # Public writes class shares with a period; bars keep the manifest's hyphen.
+        assert "/XYZ.B/" in requests[-1].url.path
+        assert list(json.loads(captured.out)["bars"]) == symbols
     else:
         assert exit_code == 1
         assert not captured.out
