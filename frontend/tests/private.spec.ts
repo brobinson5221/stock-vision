@@ -241,6 +241,9 @@ test("remembers the sign-in on this device for 7 days, only when asked", async (
   expect(days).toBeGreaterThan(6.9);
   expect(days).toBeLessThan(7.01); // each page has its own fake clock
 
+  // The clock is shared by the context, so an open first tab could be the one that signs out.
+  await page.close();
+
   // Once the days are over, the open page signs this device out and revokes its session.
   await later.evaluate(() => localStorage.setItem("stock-vision:remember-until", "0"));
   await later.clock.fastForward("01:01");
