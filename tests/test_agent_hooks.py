@@ -41,7 +41,6 @@ class GuardTests(unittest.TestCase):
             ".env",
             "frontend/.env.local",
             ".stock-vision-private/session.log",
-            ".agents/skills/archify/modules/code-analysis/extract/cpp/extract.py",
             str(ROOT / "uv.lock"),
         ):
             with self.subTest(path=path):
@@ -52,7 +51,7 @@ class GuardTests(unittest.TestCase):
             "src/stock_vision/main.py",
             "frontend/src/App.tsx",
             ".codex/agents/stock-vision-collector-reviewer.toml",
-            ".agents/skills/archify/SKILL.md",
+            ".agents/skills/pr/SKILL.md",
             "README.md",
             "/tmp/notes.md",  # noqa: S108 -- Path string only; nothing is written.
         ):

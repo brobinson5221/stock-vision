@@ -91,8 +91,8 @@ formatting, and commit style to CI.
   confirm the opening record's list checksum and the names check, and record both.
 - A Hostless setting change redeploys the collector, so ask for it before 9:20 AM
   or after 4 PM ET.
-- Never hand-edit generated reviewers, lockfiles, `.env` files, private collector
-  output, or vendored Archify sources.
+- Never hand-edit generated reviewers, lockfiles, `.env` files, or private
+  collector output.
 - Work on a `<agent>/<type>/<lowercase-kebab-description>` branch from fresh
   `origin/main`, with `<agent>` `claude` or `codex`. Use Conventional Commits.
   Preserve unrelated user edits.

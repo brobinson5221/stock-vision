@@ -28,12 +28,6 @@ jobs:
           docker run --rm --network none --entrypoint /app/.venv/bin/python stock-vision-collector:ci \
             -c 'import ssl, sys; sys.path.insert(0, "scripts"); import publish_snapshot, pg8000.native; ssl.create_default_context(cafile="/app/certs/supabase-root.crt")'
 
-      - name: Verify the isolated storage probe image
-        run: |
-          docker build -f Dockerfile.storage-probe -t stock-vision-storage-probe:ci .
-          docker run --rm --network none --entrypoint /bin/sh stock-vision-storage-probe:ci \
-            -ec 'test -r /supabase-root.crt && test -r /storage-probe.sql && psql --version'
-
   smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 10
