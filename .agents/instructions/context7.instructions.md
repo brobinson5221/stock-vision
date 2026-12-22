@@ -2,7 +2,7 @@
 
 Adapted for Codex from [Awesome Copilot: Context7](https://awesome-copilot.github.com/instruction/context7/). Apply when using Context7 to answer library, framework, SDK, API, CLI, or cloud-service questions.
 
-The existing Context7 section in root AGENTS.md remains the rule for when to fetch documentation and for resolve-library-id followed by query-docs. Its requirement to use Context7 for those questions applies even when local context or training knowledge seems sufficient. Preserve its exclusions for local refactoring, standalone scripts, business logic, code review, and general programming concepts when no external API documentation is needed.
+The Context7 section in root AGENTS.md says when to fetch documentation. Skip it for refactoring, standalone scripts, business logic, review and general concepts.
 
 ## Retrieve precise evidence
 

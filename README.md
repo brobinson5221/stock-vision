@@ -442,7 +442,7 @@ npm --prefix frontend exec -- playwright install chromium
 npm --prefix frontend run test:e2e
 ```
 
-`check:public-bundle` fails if the public build contains Supabase code, sign-in code, or any other private-only text listed in `scripts/check-public-bundle.mjs`.
+`check:public-bundle` fails if the public build contains Supabase code, sign-in code, or any other private-only text listed in `frontend/scripts/check-public-bundle.mjs`.
 `vite.config.ts` loads the private build's checks from
 `frontend/private-site/policy.ts`, so the Docker image copies that file as well.
 Both Vercel projects build only from `main`; branch pushes make no

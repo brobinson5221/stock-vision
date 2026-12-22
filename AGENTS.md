@@ -93,8 +93,8 @@ formatting, and commit style to CI.
 - Work on a `<agent>/<type>/<lowercase-kebab-description>` branch from fresh
   `origin/main`, with `<agent>` `claude` or `codex`. Use Conventional Commits.
   Preserve unrelated user edits.
-- Before every commit, update both `AGENTS.md` and `README.md`, and tick the
-  `tasks/` checklist items the change completes.
+- Update `AGENTS.md` or `README.md` in the same commit when it changes what they
+  say, and tick the `tasks/` checklist items the change completes.
 - Open PRs as drafts. Leave merging to Ben.
 
 ## Read before you start
