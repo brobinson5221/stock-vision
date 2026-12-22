@@ -247,8 +247,8 @@ purpose, data limits, and open product decisions. Impeccable defaults to a
 code-first workflow. Its optional Live mode targets the local frontend entry
 point. Agent hook registration and trust are local setup steps.
 
-The [agent toolkit](.agents/toolkit.md) includes project copies of Archify and
-Archify PR, plus skills for interactive browser debugging, Dependabot, refactor
+The [agent toolkit](.agents/toolkit.md) includes project copies of
+skills for interactive browser debugging, Dependabot, refactor
 planning, and repairing references after file moves. It also has Supabase's two
 agent skills for Supabase and Postgres work.
 
@@ -650,7 +650,7 @@ Both agents run the same hooks: Claude Code from `.claude/settings.json`
 and Codex from `.codex/hooks.json`, which it loads once you trust the project.
 Before an edit, `scripts/agent_hooks.py guard` refuses changes to generated
 reviewers, `uv.lock`, `frontend/package-lock.json`, `.env` files,
-`.stock-vision-private/`, and vendored Archify sources, and says which command
+and `.stock-vision-private/`, and says which command
 to use instead. After an edit, `scripts/agent_hooks.py tidy` applies Ruff to
 Python files and ESLint to frontend files, and reports anything they cannot fix.
 It reports unused imports and variables rather than deleting them, because the

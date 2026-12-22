@@ -48,8 +48,6 @@ authorization. Global copies are not required.
 | Supabase products, CLI, or MCP work | [supabase](../skills/supabase/SKILL.md); hosted writes still need the owner's approval |
 | SQL, schema, or migration changes | [supabase-postgres-best-practices](../skills/supabase-postgres-best-practices/SKILL.md) |
 | Create or refresh README | [create-readme](../skills/create-readme/SKILL.md) |
-| Create a requested system or workflow diagram | [archify](../skills/archify/SKILL.md) |
-| Visualize a requested branch diff or pull request | [archify-pr](../skills/archify-pr/SKILL.md) |
 
 Save long plans under `tasks/plans/<task>/`, not the planning skill's default
 `tasks/plan.md`.

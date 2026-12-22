@@ -34,9 +34,6 @@ together when dependencies change.
 
 ## Validation
 
-Keep the vendored Archify Python sources unchanged. Ruff excludes that package
-from project lint and formatting, including when pre-commit passes file paths.
-
 markdownlint-cli2 lints Markdown from pre-commit and the Checks job, for Claude
 Code and Codex alike. `.markdownlint-cli2.jsonc` holds the disabled rules and
 ignored paths: copied skills and `.claude/` are skipped, while the project's own
