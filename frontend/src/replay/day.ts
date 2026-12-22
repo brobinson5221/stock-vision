@@ -55,6 +55,11 @@ export function replayViews(now: number) {
   let sweep = Math.min(SWEEPS, Math.floor((now - PUBLISH_DELAY - open) / SWEEP));
   while (sweep > 0 && open + sweep * SWEEP >= OUTAGE[0] && open + sweep * SWEEP < OUTAGE[1]) sweep -= 1;
   const latest = sweep > 0 ? snapshot(SESSION, sweep) : snapshot(PREVIOUS, SWEEPS);
+  // The sweeps stored so far: the previous session, then today's.
+  const stored = [
+    ...Array.from({ length: SWEEPS }, (_, at) => ({ days: sweep > 0 ? 2 : 1, ...snapshot(PREVIOUS, at + 1) })),
+    ...Array.from({ length: sweep }, (_, at) => ({ days: 1, ...snapshot(SESSION, at + 1) })),
+  ];
   const baseline = (screen: string, date: string, at: number) => {
     const { session_date, cutoff, rows } = snapshot(date, at);
     return { screen, session_date, cutoff, rows };
@@ -65,6 +70,18 @@ export function replayViews(now: number) {
       baseline("movers", latest.session_date, 1),
       ...(sweep > 0 ? [baseline("close", PREVIOUS, SWEEPS)] : []),
     ],
+    private_price_history: stocks.map(({ symbol }, index) => {
+      const points = stored.flatMap(({ days, cutoff, rows }) =>
+        rows[index].close === null ? [] : [{ days, cutoff, close: rows[index].close }]);
+      const week = points.filter((point) => Date.parse(point.cutoff) % (30 * MINUTE) === 0);
+      return {
+        symbol,
+        session_date: latest.session_date,
+        today: points.filter((point) => point.days === 1).map((point) => point.close),
+        week: week.map((point) => point.close),
+        week_days: week.map((point) => point.days),
+      };
+    }),
     private_reference: stocks,
     private_fundamentals: stocks.map(({ symbol }, index) => ({
       symbol, market_cap: (index + 1) * 1e9, pe_ratio: index % 9 === 4 ? null : 8 + (index % 30),

@@ -47,7 +47,7 @@ const reference = [
 interface Fake {
   aal: "aal1" | "aal2";
   factors: object[];
-  data: { snapshot: object | null; reference: object[]; days: object[]; fundamentals?: object[] };
+  data: { snapshot: object | null; reference: object[]; days: object[]; fundamentals?: object[]; history?: object[] };
   storeDown: boolean;
   /** When set, snapshot requests wait for this before answering. */
   hold?: Promise<void>;
@@ -104,6 +104,7 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
       }
       if (view === "private_reference") return json(route, fake.data.reference);
       if (view === "private_collector_days") return json(route, fake.data.days);
+      if (view === "private_price_history" && fake.data.history) return json(route, fake.data.history);
       if (view === "private_change_baselines") {
         return fake.data.baselines
           ? json(route, fake.data.baselines)
@@ -231,6 +232,8 @@ test("remembers the sign-in on this device for 7 days, only when asked", async (
   expect((await stored(page)).tab).not.toContain("refresh-aal");
 
   // A new tab has no sessionStorage, like a reopened browser.
+  // Close the first one: the two share a clock and storage, so it could take the sign-out below.
+  await page.close();
   const later = await context.newPage();
   const fake = await fakeSupabase(later, { aal: "aal2" });
   await open(later);
@@ -520,6 +523,27 @@ test("compares two stocks from the loaded snapshot", async ({ page }) => {
   await expect(page.locator(".sector-card").first().locator("dl").first()).toContainText("Sector middle35");
   await expect(page.getByRole("row", { name: /^Price/ })).toContainText("bar ended Dec 11, 10:53 AM ET (older bar)");
   await expect(page.getByRole("row", { name: /^Size rank, all stocks/ })).toContainText("#2 of 2");
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.setViewportSize({ width: 320, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test("draws today and five-day price lines, and keeps prices without them", async ({ page }) => {
+  const fake = await fakeSupabase(page, { aal: "aal2" });
+  await open(page);
+  await signIn(page);
+  await expect(page.getByText("Price lines are unavailable right now.")).toBeVisible();
+  await expect(page.getByRole("row", { name: /AAPL/ })).toContainText("$190.25");
+
+  fake.data.history = [{ symbol: "AAPL", session_date: "2026-12-11",
+    today: [180, 190.25], week: [200, 180, 190.25], week_days: [2, 1, 1] }];
+  await page.getByRole("button", { name: "Reload stocks" }).click();
+  const row = page.getByRole("row", { name: /AAPL/ });
+  await expect(row.getByRole("img", { name: "AAPL price today" })).toBeVisible();
+  await expect(row).toContainText("▲ +5.69%");
+  await expect(row).toContainText("▼ -4.87%");
+  await expect(page.getByRole("row", { name: /MSFT/ }).getByRole("img")).toHaveCount(0);
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
 
   await page.setViewportSize({ width: 320, height: 800 });

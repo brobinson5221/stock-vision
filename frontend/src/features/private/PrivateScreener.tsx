@@ -6,7 +6,10 @@ import Screener, { type FetchPage } from "../screener/Screener";
 import { baselineFor, CHANGE_SCREENS, changeNote, readBaselines, withChange, type Baselines } from "./changes";
 import { supabase } from "./client";
 import { buildPrivateData, withFundamentals, type PrivateData } from "./data";
+import { readHistory, type Histories } from "./history";
 import { describeFreshness, easternDate, formatDay, formatTime } from "./market";
+import Sparkline, { changeText } from "./Sparkline";
+import type { RowAction } from "../screener/StockTable";
 import { useWatchlist } from "../screener/useWatchlist";
 
 const RELOAD_MS = 60_000;
@@ -46,6 +49,52 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
   const { grouped, view, toolbar, rowActions, resetKey } = useWatchlist(data?.rows.map((row) => row.symbol) ?? [], VIEWS);
   const changeScreen = CHANGE_SCREENS.find((screen) => screen.id === view);
   const baseline = changeScreen && baselineFor(baselines, changeScreen.id, data?.snapshot ?? null);
+
+  // About half a megabyte, so it is fetched again only for a new snapshot or after a failure.
+  const [history, setHistory] = useState<Histories | null>();
+  const historyFor = useRef<string>(undefined);
+  const cutoff = prices?.snapshot?.cutoff;
+  useEffect(() => {
+    if (cutoff === undefined || historyFor.current === cutoff) return;
+    historyFor.current = cutoff;
+    const failed = () => {
+      // A newer request owns the lines by now.
+      if (historyFor.current !== cutoff) return;
+      historyFor.current = undefined;
+      setHistory(null);
+    };
+    supabase.from("private_price_history").select("symbol, session_date, today, week, week_days").then((result) => {
+      const next = result.error ? null : readHistory(result.data);
+      if (!next) failed();
+      else if (historyFor.current === cutoff) setHistory(next);
+    }, failed);
+    // `prices` is new after every reload, which is what retries a failed fetch.
+  }, [cutoff, prices]);
+
+  const session = prices?.snapshot?.session_date;
+  const actions = useMemo<RowAction[]>(() => {
+    const of = (symbol: string) => history?.bySymbol.get(symbol);
+    // Lines from another session than the shown prices would not be "today".
+    const today = (symbol: string) => (history?.session_date === session ? of(symbol)?.today ?? [] : []);
+    const week = (symbol: string) => of(symbol)?.week ?? [];
+    return [
+      {
+        header: "Today",
+        afterPrice: true,
+        text: ({ symbol }) => changeText(today(symbol)),
+        render: ({ symbol }) => <Sparkline label={`${symbol} price today`} values={today(symbol)} />,
+      },
+      {
+        header: "5 days",
+        afterPrice: true,
+        text: ({ symbol }) => changeText(week(symbol)),
+        render: ({ symbol }) => (
+          <Sparkline label={`${symbol} price over five sessions`} values={week(symbol)} days={of(symbol)?.weekDays} width={130} />
+        ),
+      },
+      ...rowActions,
+    ];
+  }, [history, session, rowActions]);
 
   const reload = useCallback(() => {
     // Only the newest reload may update the page, so a slow older response can't
@@ -163,6 +212,8 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       {!snapshot && data.referenceCount === 0 && (
         <p>No private data is visible to this account yet. The owner account sees data once the stock list and the first snapshot are loaded.</p>
       )}
+      {history === null && <p>Price lines are unavailable right now.</p>}
+      {history && <p>Price lines use collected prices. Today starts at the first one, not the official open.</p>}
       {changeScreen && <p>{baseline ? changeNote(changeScreen.id, baseline)
         : baselines === undefined ? "Loading comparison prices…"
         : baselines === null ? "Comparison prices are unavailable right now."
@@ -176,7 +227,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
 
   return <Screener fetchPage={fetchPage} sourceNote={sourceNote} onReload={reload} toolbar={toolbar}
     board={movers && <MoversBoard rows={withChange(data.rows, movers)} note={changeNote("movers", movers)} />}
-    rowActions={rowActions} resetKey={resetKey}
+    rowActions={actions} resetKey={resetKey}
     panel={view === "compare" ? <Compare rows={data.rows} picks={picks} onPick={setPicks} /> : undefined}
     baselineLabel={changeScreen?.baselineLabel} defaultSort={changeScreen && BIGGEST_FIRST} />;
 }

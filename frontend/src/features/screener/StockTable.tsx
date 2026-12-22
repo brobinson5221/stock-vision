@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { Fragment, useLayoutEffect, useRef, type ReactNode } from "react";
 import type { StockSort } from "./api";
 import type { ScreenerRow } from "./browse";
 import type { Column } from "./csv";
@@ -112,6 +112,8 @@ export interface RowAction {
   render: (stock: ScreenerRow) => ReactNode;
   /** The column's value in a CSV export; columns of buttons leave it out. */
   text?: (stock: ScreenerRow) => string;
+  /** Sits beside the price instead of at the end, wherever the price column is moved. */
+  afterPrice?: boolean;
 }
 
 export default function StockTable({ stocks, sort, busy, onSort, rowActions = [], columns, pinned }: {
@@ -127,6 +129,8 @@ export default function StockTable({ stocks, sort, busy, onSort, rowActions = []
 }) {
   const ref = usePinnedPositions(pinned);
   const [, ...movable] = columns;
+  const beside = rowActions.filter((action) => action.afterPrice);
+  const last = rowActions.filter((action) => !action.afterPrice);
   const classes = (index: number, numeric: boolean) =>
     [numeric && "numeric", index <= pinned && "pinned"].filter(Boolean).join(" ") || undefined;
   return (
@@ -136,14 +140,17 @@ export default function StockTable({ stocks, sort, busy, onSort, rowActions = []
         <thead>
           <tr>
             {columns.map(({ key, label, numeric }, index) => (
-              <th key={key} scope="col" className={classes(index, numeric)}
-                aria-sort={sort.sortBy === key ? (sort.sortDir === "asc" ? "ascending" : "descending") : undefined}>
-                <button className="table-sort" type="button" onClick={() => onSort(key)}>
-                  {label}<span className="sort-indicator" aria-hidden="true" />
-                </button>
-              </th>
+              <Fragment key={key}>
+                <th scope="col" className={classes(index, numeric)}
+                  aria-sort={sort.sortBy === key ? (sort.sortDir === "asc" ? "ascending" : "descending") : undefined}>
+                  <button className="table-sort" type="button" onClick={() => onSort(key)}>
+                    {label}<span className="sort-indicator" aria-hidden="true" />
+                  </button>
+                </th>
+                {key === "price" && beside.map(({ header }) => <th key={header} scope="col">{header}</th>)}
+              </Fragment>
             ))}
-            {rowActions.map(({ header }) => <th key={header} scope="col">{header}</th>)}
+            {last.map(({ header }) => <th key={header} scope="col">{header}</th>)}
           </tr>
         </thead>
         <tbody>
@@ -151,9 +158,12 @@ export default function StockTable({ stocks, sort, busy, onSort, rowActions = []
             <tr key={stock.symbol}>
               <th scope="row" className="pinned">{stock.symbol}</th>
               {movable.map(({ key }, index) => (
-                <Cell key={key} column={key as Exclude<Column["key"], "symbol">} stock={stock} pinned={index < pinned} />
+                <Fragment key={key}>
+                  <Cell column={key as Exclude<Column["key"], "symbol">} stock={stock} pinned={index < pinned} />
+                  {key === "price" && beside.map(({ header, render }) => <td key={header}>{render(stock)}</td>)}
+                </Fragment>
               ))}
-              {rowActions.map(({ header, render }) => <td key={header}>{render(stock)}</td>)}
+              {last.map(({ header, render }) => <td key={header}>{render(stock)}</td>)}
             </tr>
           ))}
         </tbody>
