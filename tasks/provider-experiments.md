@@ -516,6 +516,20 @@ Set up after the PR merges (the owner does each step):
 To roll back, pause or delete the `stock-vision-private` Vercel project; the
 public project and the collector are untouched.
 
+## Add the change views
+
+The private page's "Today's movers" and "Since last close" read
+`private_change_baselines`. Until the view exists the page says comparisons are
+unavailable and prices still show.
+
+1. With the owner's approval, outside market hours, apply
+   `20261222000000_private_change_baselines.sql` and record it in the hosted ledger.
+2. Sign in to the private page, open both views, and confirm each names a date
+   and time and shows changes. Record the result in the
+   [deployment history](deployment-history.md).
+
+To roll back, run `drop view public.private_change_baselines;`.
+
 ## Prepare the S&P 500 trial manifest
 
 Use a saved copy of the [IVV holdings CSV](https://www.ishares.com/us/products/239726/ishares-core-s-p-500-etf/latest-holdings.csv)
