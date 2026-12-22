@@ -41,7 +41,6 @@ class GuardTests(unittest.TestCase):
             ".env",
             "frontend/.env.local",
             ".stock-vision-private/session.log",
-            ".agents/skills/archify/modules/code-analysis/extract/cpp/extract.py",
             str(ROOT / "uv.lock"),
         ):
             with self.subTest(path=path):
@@ -52,7 +51,7 @@ class GuardTests(unittest.TestCase):
             "src/stock_vision/main.py",
             "frontend/src/App.tsx",
             ".codex/agents/stock-vision-collector-reviewer.toml",
-            ".agents/skills/archify/SKILL.md",
+            ".agents/skills/pr/SKILL.md",
             "README.md",
             "/tmp/notes.md",  # noqa: S108 -- Path string only; nothing is written.
         ):
@@ -277,6 +276,15 @@ class SettingsTests(unittest.TestCase):
                 self.assertEqual(shell_entry["matcher"], expected)
                 self.assertIn("--no-project", shell_entry["hooks"][0]["command"])
                 self.assertIn("agent_hooks.py hosted", shell_entry["hooks"][0]["command"])
+
+    def test_claude_asks_before_merges_and_denies_env_reads(self):
+        rules = json.loads((ROOT / ".claude/settings.json").read_text(encoding="utf-8"))
+        ask, deny = rules["permissions"]["ask"], rules["permissions"]["deny"]
+        for tool in ("Bash", "PowerShell"):
+            self.assertIn(f"{tool}(gh pr merge *)", ask)
+            self.assertIn(f"{tool}(gh * pr merge *)", ask)
+        self.assertIn("mcp__vercel__request_promote", ask)
+        self.assertIn("Read(./.env)", deny)
 
     def test_codex_edit_hooks_match_apply_patch(self):
         settings = json.loads((ROOT / ".codex/hooks.json").read_text(encoding="utf-8"))

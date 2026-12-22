@@ -1051,3 +1051,11 @@ Approved by the owner on December 21, after the lint job failed on the S&P 500 c
 
 - [x] The universe validation test ignores the real change pins and today's date
 - [x] The unit suite passes with the clock set to mid-2027 and to January 2029
+
+## Task: Remove unused files
+
+Approved by the owner on December 21.
+
+- [x] Finished planning and review notes nothing links to are removed
+- [x] The storage probe and the Yahoo probe are removed, with their CI step
+- [x] The vendored Archify skills and their settings are removed

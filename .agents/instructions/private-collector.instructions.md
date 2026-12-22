@@ -64,8 +64,6 @@ a session-managed list away from the dateless command, and pair each
 Use the private storage test as database evidence. Before the collector
 writes to private storage, verify the worker's own restricted connection and
 restart recovery.
-Use `Dockerfile.storage-probe` only for the synthetic connectivity test.
-Keep its expiring login out of source control and the recurring collector.
 Use the December 10 probe result as evidence for read-only restart recovery.
 Verify recurring write and recovery behavior with the production runner.
 

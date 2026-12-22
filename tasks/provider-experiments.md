@@ -465,7 +465,9 @@ no Supabase code (`npm --prefix frontend run check:public-bundle`).
   the page. The build also writes a CSP meta tag naming the one project URL.
   `git.deploymentEnabled` builds only `main`, so branches get no preview.
 - Sign-in is email and password, then a TOTP code. The session lives in the
-  tab's `sessionStorage`, so closing the tab signs out. With no verified factor
+  tab's `sessionStorage`, so closing the tab signs out, unless the owner ticks
+  "Keep me signed in on this device for 7 days" with the code; then it moves to
+  `localStorage` until sign-out or the page's own 7-day limit. With no verified factor
   the page offers authenticator setup, first removing any unfinished TOTP
   factor. The setup key lives only in page memory until the code verifies.
   No view is queried before the session is `aal2`.
@@ -686,23 +688,8 @@ saved file produces a new `recorded_at`.
 
 ## Verify the hosted membership storage probe
 
-Build the isolated probe with `Dockerfile.storage-probe`. It uses the
-Supabase session pooler with certificate and hostname verification and reads
-the existing synthetic `stock_vision_probe.manifest` fixture. Configure
-`PGHOST` and `PGPORT` from the Supabase test project's session pooler and set
-`PGUSER` to `stock_vision_probe_reader.<project-reference>`. Use an expiring
-password stored in the test job's `PGPASSWORD` secret. Use the restricted
-reader role with schema usage, table select, and one row-level select policy.
-
-Run the probe in two separate Hostless processes. Each successful run prints
-the same source date, count, and SHA-256. The probe rejects the wrong role,
-unexpected write grants, and a missing or changed fixture. Confirm the test
-fits the account's free capacity before deploying. Keep the recurring IJR
-worker running during the separate test. Pause the test job and disable
-the temporary database login afterward.
-
-Use the direct `psql -XAtqw -v ON_ERROR_STOP=1 -v VERBOSITY=terse -f /storage-probe.sql`
-command for the worker. The worker runs the probe once per process start.
+The probe's Dockerfile and SQL were removed on December 21, 2026, after the
+result below passed. Git history keeps them.
 
 ### December 10, 2026 hosted storage result
 
@@ -902,37 +889,6 @@ limits with one replica. Set this command directly in Hostless.
 
 The worker waits for shutdown after printing a passing result. Inspect its
 logs and billing usage, then pause it.
-
-## Earlier Yahoo experiment
-
-The [Yahoo probe](../scripts/probe_yfinance.py)
-records closing prices, missing symbols, and when the result was received.
-
-Run during regular U.S. market hours, starting with the fixed 15-symbol sample
-before scaling to the 500-stock manifest. Record coverage, actual market data
-age, upstream request counts where observable, errors, and display rights.
-Keep missing prices explicit. Run provider checks privately and keep keys and
-real market payloads outside Git. Use fixture checks in the existing CI suites.
-
-## Run the private Yahoo probe
-
-Confirm that your use is covered by [Yahoo's terms](https://legal.yahoo.com/us/en/yahoo/terms/otos/index.html)
-before collecting data. Run the probe from the repository root during U.S.
-market hours. Its dependencies are installed separately from the app.
-
-```sh
-uv run scripts/probe_yfinance.py AAPL MSFT NVDA CHCO GFF ABM TNC BRC CWT MWA AIT FSS WOR UFPI MLKN
-```
-
-The probe requests the latest completed one-minute U.S. regular-session bar.
-Pass `--bar-end` with a timezone-aware ISO timestamp to repeat a specific
-minute, within yfinance's available intraday history. A response with no valid
-closes exits with status 1. Missing symbols stay in the `missing` array.
-
-To measure arrival delay, poll for the same bar and keep its first successful
-`observed_at` for each symbol. This timestamp includes the time to fetch the
-symbol list. One library call can make multiple upstream requests. Record
-price accuracy against an independent feed as unverified for this phase.
 
 ## Deployment
 

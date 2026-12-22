@@ -124,7 +124,10 @@ Set `STOCK_VISION_HEARTBEAT_URL` to a private Healthchecks.io ping URL and the c
 [heartbeat alert runbook](tasks/provider-experiments.md#set-up-the-collector-heartbeat-alert).
 The public demo never reads it; the separate
 [private screener page](tasks/provider-experiments.md#deploy-the-private-screener-page)
-does, after the owner signs in with a password and a TOTP code. The page keeps a
+does, after the owner signs in with a password and a TOTP code. Closing the tab
+signs out, unless "Keep me signed in on this device for 7 days" is ticked with the
+code; then that browser opens without either until the 7 days end or the owner
+signs out. Only the page enforces the 7 days, so tick it on your own computer only. The page keeps a
 watchlist of up to 200 tickers in the browser only; use Watch on a row, then "My watchlist" (switching views returns to page one). In that view, type a group name on a row and
 use "Group" to show one group; group names stay in the browser too, and removing a stock drops its group.
 Extra spaces in a group name are dropped, and a name that matches a built-in choice is listed with "(your group)".
@@ -248,8 +251,8 @@ purpose, data limits, and open product decisions. Impeccable defaults to a
 code-first workflow. Its optional Live mode targets the local frontend entry
 point. Agent hook registration and trust are local setup steps.
 
-The [agent toolkit](.agents/toolkit.md) includes project copies of Archify and
-Archify PR, plus skills for interactive browser debugging, Dependabot, refactor
+The [agent toolkit](.agents/toolkit.md) includes project copies of
+skills for interactive browser debugging, Dependabot, refactor
 planning, and repairing references after file moves. It also has Supabase's two
 agent skills for Supabase and Postgres work.
 
@@ -446,7 +449,7 @@ npm --prefix frontend exec -- playwright install chromium
 npm --prefix frontend run test:e2e
 ```
 
-`check:public-bundle` fails if the public build contains Supabase code, sign-in code, or any other private-only text listed in `scripts/check-public-bundle.mjs`.
+`check:public-bundle` fails if the public build contains Supabase code, sign-in code, or any other private-only text listed in `frontend/scripts/check-public-bundle.mjs`.
 `vite.config.ts` loads the private build's checks from
 `frontend/private-site/policy.ts`, so the Docker image copies that file as well.
 Both Vercel projects build only from `main`; branch pushes make no
@@ -651,7 +654,7 @@ Both agents run the same hooks: Claude Code from `.claude/settings.json`
 and Codex from `.codex/hooks.json`, which it loads once you trust the project.
 Before an edit, `scripts/agent_hooks.py guard` refuses changes to generated
 reviewers, `uv.lock`, `frontend/package-lock.json`, `.env` files,
-`.stock-vision-private/`, and vendored Archify sources, and says which command
+and `.stock-vision-private/`, and says which command
 to use instead. After an edit, `scripts/agent_hooks.py tidy` applies Ruff to
 Python files and ESLint to frontend files, and reports anything they cannot fix.
 It reports unused imports and variables rather than deleting them, because the
@@ -664,7 +667,11 @@ preview against a loopback database URL is allowed. When you approve a hosted
 write, the agent reruns that one write by itself, ending its line with
 `# hosted-write-approved`.
 The hook catches mistakes; it does not see MCP connector tools, `bash -c`
-strings, or scripts. In Codex, open `/hooks` once after this changes and trust
+strings, or scripts. Claude Code's project settings therefore also ask before
+the project Vercel server's deploy, promote, rollback, alias, and environment
+variable tools and before `gh pr merge`, and deny reading the root `.env` files
+with its file tools. These rules do not cover claude.ai connectors, `gh api`, or
+a shell command that reads `.env`. In Codex, open `/hooks` once after this changes and trust
 the new hook, or Codex skips it.
 
 Claude Code's project settings also declare OpenAI's

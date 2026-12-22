@@ -15,6 +15,8 @@ export const PRIVATE_ONLY = [
   "aal2",
   "totp",
   "Sign out",
+  "Keep me signed in",
+  "stock-vision:remember",
   "stock-vision-private",
   "private-source",
   "sign-in-heading",

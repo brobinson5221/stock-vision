@@ -51,7 +51,7 @@ implementation from the existing branch, PR, and task checklist.
    the [task checklist](../../tasks/todo.md), with a line in the
    [review follow-up plan](../../tasks/plan.md#review-follow-ups). Add both in the
    reviewed PR; they are claimed and finished like any other task. A blocker is
-   never deferred. A PR that changes only
+   never deferred. A should-fix is not a blocker: it becomes a follow-up task. A PR that changes only
    documentation, such as Markdown, task notes, or comments, skips this
    review. A plan for code work still gets its adversarial review. If the
    reviewing agent is unavailable, the author runs one self-review and

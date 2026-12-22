@@ -207,6 +207,61 @@ test("signs in with a password and code, shows bar times, and signs out", async 
   expect(violations).toEqual([]);
 });
 
+const REMEMBER = "Keep me signed in on this device for 7 days";
+
+async function enterCode(page: Page) {
+  await page.getByLabel("6-digit code from your authenticator app").fill("123456");
+  await page.getByLabel(REMEMBER).check();
+  await page.getByRole("button", { name: "Verify" }).click();
+  await expect(page.getByRole("table")).toBeVisible();
+}
+
+const stored = (page: Page) =>
+  page.evaluate(() => ({ device: JSON.stringify(localStorage), tab: JSON.stringify(sessionStorage) }));
+
+test("remembers the sign-in on this device for 7 days, only when asked", async ({ page, context }) => {
+  await fakeSupabase(page);
+  await open(page);
+  await signIn(page);
+  await expect(page.getByLabel(REMEMBER)).not.toBeChecked();
+  // The password alone leaves nothing behind on the device.
+  expect((await stored(page)).device).not.toContain("refresh-aal");
+  await enterCode(page);
+  expect((await stored(page)).device).toContain("refresh-aal2");
+  expect((await stored(page)).tab).not.toContain("refresh-aal");
+
+  // A new tab has no sessionStorage, like a reopened browser.
+  const later = await context.newPage();
+  const fake = await fakeSupabase(later, { aal: "aal2" });
+  await open(later);
+  await expect(later.getByRole("table")).toBeVisible();
+
+  const days = await later.evaluate(() =>
+    (Number(localStorage.getItem("stock-vision:remember-until")) - Date.now()) / 86_400_000);
+  expect(days).toBeGreaterThan(6.9);
+  expect(days).toBeLessThan(7.01); // each page has its own fake clock
+
+  // Once the days are over, the open page signs this device out and revokes its session.
+  await later.evaluate(() => localStorage.setItem("stock-vision:remember-until", "0"));
+  await later.clock.fastForward("01:01");
+  await expect(later.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  expect((await stored(later)).device).not.toContain("refresh-aal");
+  expect(fake.calls).toContain("POST /auth/v1/logout");
+});
+
+test("signing out forgets a remembered sign-in, even when the request fails", async ({ page }) => {
+  await fakeSupabase(page);
+  await open(page);
+  await signIn(page);
+  await enterCode(page);
+  await page.route(`${SUPABASE}/auth/v1/logout**`, (route) => route.abort());
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  expect((await stored(page)).device).not.toContain("refresh-aal");
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+});
+
 test("watches stocks, filters to them, and remembers them after a reload", async ({ page }) => {
   await fakeSupabase(page, { aal: "aal2" });
   await open(page);
