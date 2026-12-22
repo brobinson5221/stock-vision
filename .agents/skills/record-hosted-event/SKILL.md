@@ -55,8 +55,7 @@ A fact has one home, so link to it from other places. Search `tasks/`,
 
 ## 4. Commit and open the PR
 
-Every commit updates both `README.md` and `AGENTS.md`, so change the line in
-each that the event affects. Then check, commit, and open the PR:
+Update `README.md` or `AGENTS.md` when the event changes what they say. Then check, commit, and open the PR:
 
 ```sh
 git diff --check

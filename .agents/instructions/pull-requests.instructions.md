@@ -26,9 +26,8 @@ verification results, and any remaining hosted checks.
 Apply **Hosted check pending** when local checks passed and a check in the
 hosted environment remains open.
 
-Before every commit, review the staged diff and update both `AGENTS.md` and
-`README.md` in the same commit. Record the change in the relevant sections of
-each file so agent guidance and user instructions match the committed work.
+Before every commit, review the staged diff. Update `AGENTS.md` or `README.md`
+in the same commit when it changes what they say.
 A claim commit that only adds or removes a `**Claimed by:**` line is exempt;
 reviewers should not flag it.
 In the same PR, tick the `tasks/` checklist items the change completes and fix
