@@ -375,9 +375,9 @@ sessions to confirm the stored data.
 - [x] Owner approved the movers and last-close mockups on December 12 (public
   sample build, made-up comparison prices).
 - [x] Restyle the screens: the owner chose the trading desk style (PR 144), and the market board redesign (PR 167) followed.
-- [ ] Owner-only view of the first and previous sessions' sweeps, then today's
-  movers and change since the last close. Built; see Task 11. Pending the merge and
-  the owner's check.
+- [x] Owner-only view of the first and previous sessions' sweeps, then today's
+  movers and change since the last close. See Task 11; the owner checked it on
+  December 22.
 
 ## Task 11 — Match the public demo to the private page
 

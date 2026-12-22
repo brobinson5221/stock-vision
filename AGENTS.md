@@ -41,12 +41,14 @@ formatting, and commit style to CI.
 - Flag a saved browser setting written from a tab's own copy instead of through `useStored`,
   or one kept for a ticker another tab has removed, and an edit that drops keyboard focus with its row or table, whether Enter, Tab, or Shift+Tab saved it.
 - Flag a CSV export that drops the view's filters, sort, or a text column it shows, or writes text a
-  spreadsheet would run. Known gaps are in the task checklist, not new findings.
+  spreadsheet would run, or saves the shortened market cap shown on screen. Known gaps are in the task checklist, not new findings.
 - Flag a price line drawn under "Today" from another session than the shown prices.
 - Flag a saved column layout that can hide a column or move Symbol from first,
   and pinned columns that leave no room to scroll to the rest.
 - Flag a view switch or an applied saved filter that keeps the page offset, a sort or hidden range filter
   the new view cannot show, or old rows under new headings.
+- Flag a market cap shown or typed only as a long number: the page shows T, B, M and its
+  filters take `500B`, expanded in the browser so the API and CSV keep plain numbers.
 - Flag a browsing change made in only one of `stocks/service.py` and
   `browse.ts`, or without a shared case in `tests/fixtures/browse_cases.json`.
 

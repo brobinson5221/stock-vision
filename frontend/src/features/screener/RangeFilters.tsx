@@ -25,7 +25,8 @@ export default function RangeFilters({ ranges, invalid, priceOnly, onChange }: {
                 return (
                   <div key={bound}>
                     <label htmlFor={id}>{edge === "min" ? "Minimum" : "Maximum"}</label>
-                    <input id={id} type="text" inputMode={metric === "pe_ratio" ? "text" : "decimal"}
+                    <input id={id} type="text" inputMode={metric === "price" ? "decimal" : "text"}
+                      placeholder={metric === "market_cap" ? (edge === "min" ? "e.g. 500B" : "e.g. 1.5T") : undefined}
                       value={ranges[bound] ?? ""}
                       aria-describedby={invalid ? "stock-range-error" : undefined}
                       onChange={(event) => onChange(bound, event.target.value)} />

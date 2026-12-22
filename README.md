@@ -120,7 +120,7 @@ at setup and before each S&P 500 change ([runbook](tasks/provider-experiments.md
 Running an older file again leaves newer rows alone, and the secret scan blocks a committed one.
 The December 21 names were loaded December 17 and
 checked against that day's stored prices ([record](tasks/deployment-history.md)).
-Set `STOCK_VISION_HEARTBEAT_URL` to a private Healthchecks.io ping URL and the collector pings it after each passing sweep; see the
+Set `STOCK_VISION_HEARTBEAT_URL` to a private Healthchecks.io ping URL and the collector pings it after each passing sweep (and while the market is closed on a weekday); see the
 [heartbeat alert runbook](tasks/provider-experiments.md#set-up-the-collector-heartbeat-alert).
 The public demo never reads it; the separate
 [private screener page](tasks/provider-experiments.md#deploy-the-private-screener-page)
@@ -138,6 +138,7 @@ The "Light theme" button in the header switches from the dark look, and the brow
 Open "Columns" above the table to move columns or pin up to two beside Symbol; a pin holds only
 while it fits, and pins are off on a phone-width screen. The browser remembers the layout for the standard table and each change screen,
 and the CSV export follows it.
+Market cap shows in short form, such as $4.91T or $504.07B; sorting, filters, and CSV use the full number.
 "Saved filters" keeps the current search, sector, ranges, and sort under a name, up to 20, in this
 browser. Applying one on a change screen drops the market cap and P/E ranges.
 "Export CSV" saves every row of the current view with its filters and sort (up to 2,000), with raw
@@ -392,7 +393,7 @@ previous request; late responses cannot replace current results.
 
 Combine a symbol or company search and sector with minimum or maximum values
 for price, market cap, and P/E. Leave either bound blank to leave that side
-open. Enter USD amounts as plain numbers, such as `400000000` for $400 million.
+open. Enter USD amounts as plain numbers; market cap also takes K, M, B, or T, such as `400M` or `1.5T`.
 Changing a filter returns to the first page. **Clear filters** restores the
 unfiltered list. Select another column heading to sort it ascending, or select
 the active heading to reverse the order. Sorting keeps your filters and returns

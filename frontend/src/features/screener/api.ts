@@ -1,4 +1,4 @@
-import { StockRangeError } from "./browse";
+import { expandAmount, StockRangeError } from "./browse";
 
 export { StockRangeError };
 
@@ -64,7 +64,7 @@ export async function fetchStocks(signal: AbortSignal, query: StockQuery): Promi
   if (search) params.set("q", search);
   if (query.sector) params.set("sector", query.sector);
   for (const [bound, value] of Object.entries(query.ranges)) {
-    const number = value.trim();
+    const number = bound.endsWith("market_cap") ? expandAmount(value) : value.trim();
     if (number) params.set(bound, number);
   }
   const response = await fetch(`/api/stocks?${params}`, { signal });
