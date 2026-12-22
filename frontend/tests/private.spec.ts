@@ -242,7 +242,8 @@ test("remembers the sign-in on this device for 7 days, only when asked", async (
   await later.clock.fastForward("01:01");
   await expect(later.getByRole("heading", { name: "Sign in" })).toBeVisible();
   expect((await stored(later)).device).not.toContain("refresh-aal");
-  expect(fake.calls).toContain("POST /auth/v1/logout");
+  // The request can leave after the sign-in form appears.
+  await expect.poll(() => fake.calls).toContain("POST /auth/v1/logout");
 });
 
 test("signing out forgets a remembered sign-in, even when the request fails", async ({ page }) => {
