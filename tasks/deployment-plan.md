@@ -1,5 +1,8 @@
 # Stock Vision deployment plan
 
+> Historical. The public demos have been off since December 21, 2026
+> ([record](deployment-history.md)).
+
 This document records the original Render rollout. Vercel now forwards API
 requests to Hostless. See the [current hosted preview runbook](../README.md#review-a-hosted-preview)
 and the [Hostless collector plan](intraday-pilot-plan.md) for subsequent work.

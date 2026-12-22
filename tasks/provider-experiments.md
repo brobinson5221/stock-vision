@@ -210,8 +210,8 @@ Set up, in this order, without real prices until step 4 passes:
 4. Publish one synthetic snapshot as the writer, then check every view as
    anonymous, the owner without TOTP, a temporary second user with TOTP, and
    the owner with TOTP. Only the last may read rows. Delete the synthetic rows
-   and the temporary user. Confirm the public Hostless and Vercel pages still
-   report `synthetic-sample`.
+   and the temporary user. If the public sample is hosted again, confirm it still
+   reports `synthetic-sample`.
 5. Confirm the Hostless account is on the Free plan and the worker runs
    `--recurring --stay-alive @sp500` within its current allocation. Then add
    `STOCK_VISION_PUBLISH_DSN=postgresql://stock_vision_writer.<project-ref>:<password>@<pooler host>:5432/postgres`.
