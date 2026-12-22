@@ -378,8 +378,8 @@ sessions to confirm the stored data.
   sample build, made-up comparison prices).
 - [x] Restyle the screens: the owner chose the trading desk style (PR 144), and the market board redesign (PR 167) followed.
 - [ ] Owner-only view of the first and previous sessions' sweeps, then today's
-  movers and change since the last close. Built; see Task 11. Pending the hosted
-  migration and the owner's check.
+  movers and change since the last close. Built; see Task 11. Pending the merge and
+  the owner's check.
 
 ## Task 11 — Match the public demo to the private page
 
@@ -395,7 +395,7 @@ schema, collector, Hostless, or Vercel change.
   in the public build (unit-tested), and private-only CSS moved out of the
   public stylesheet.
 - [x] Private movers and change since the last close built on stored sweeps, private-only
-  ([plan](plans/private-change-views/plan.md)). Applying the view to hosted Supabase is pending.
+  ([plan](plans/private-change-views/plan.md)). The view is applied to hosted Supabase.
 
 ## PR checkpoints
 
