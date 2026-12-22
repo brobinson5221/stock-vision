@@ -1059,3 +1059,13 @@ Approved by the owner on December 21.
 - [x] Finished planning and review notes nothing links to are removed
 - [x] The storage probe and the Yahoo probe are removed, with their CI step
 - [x] The vendored Archify skills and their settings are removed
+
+## Task: Price class-share tickers
+
+Claimed-by: Claude, `claude/fix/class-share-prices`; [plan](plans/class-share-prices/plan.md).
+
+- [x] The collector asks Public for class shares with a period, with a test.
+- [x] An unpublished run returns a bar for each affected ticker.
+- [x] The December 22 closing check is recorded.
+- [ ] Owner: redeploy the collector outside market hours.
+- [ ] A full session stores their closes and reports `never_priced: 0`.

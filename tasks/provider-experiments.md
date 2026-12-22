@@ -746,6 +746,9 @@ The record holds no tickers or prices and never changes the session verdict. A
 day with no passing sweep and no bad close, or a restart that skips collection,
 logs no record.
 
+The collector asks Public for class shares with a period, such as `XYZ.B` for
+the manifest's `XYZ-B`. Public does not know the hyphen form.
+
 ## Check an exported collector log
 
 Save the worker's aggregate JSON messages in chronological order as UTF-8
@@ -817,6 +820,16 @@ symbols or show why any collection attempt ran long.
 The aggregates verify coverage for the pinned list over one session.
 Ticker-level provider support, the cause of the timeout, and the first
 sweep after restoring recurring IJR remain unverified.
+
+### December 22, 2026 closing check
+
+| Field | Observed result |
+| --- | --- |
+| Worker and revision | `sv-smoke` on `6a11159`, redeployed December 21 ([history](deployment-history.md)). |
+| Worker summary | All 77 scheduled sweeps passed, with no sustained throttling (worker log, read December 22). |
+| Data-quality record | `flagged`: 77 sweeps checked, 2 never priced, 0 bad prices, 0 price jumps, `close_checked` true. |
+| Cause of the two never priced | A read-only query found both are class shares that had no close in any stored session. The collector asked Public for the hyphen form, which Public does not know, so this is unrelated to the December 21 list change. |
+| Fix | The collector now asks with a period. An unpublished run on the owner's PC returned the 3:59 PM ET bar for both. Confirmation in a full hosted session is pending the redeploy. |
 
 ## Hand off a collector review
 
