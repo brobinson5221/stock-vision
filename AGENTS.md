@@ -79,7 +79,9 @@ formatting, and commit style to CI.
   rollbacks) need Ben's approval. After approval, run that one write by itself,
   ending its line with `# hosted-write-approved`; never add it without his approval.
   The hook does not see MCP connector tools, `bash -c` strings, or scripts, so the
-  rule still applies there.
+  rule still applies there. Claude Code's permission rules also ask before the
+  project Vercel server's deploy, promote, rollback, alias, and environment
+  variable tools, and before `gh pr merge`.
 - An open `S&P 500 change:` issue means a pin, the Hostless changes setting, and
   the names are due before each effective date in the notice. Draft the pin only from the private list, never in CI.
   Close a test alert at once, so an open one is always real. After the session,
