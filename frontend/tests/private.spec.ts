@@ -227,6 +227,8 @@ test("remembers the sign-in on this device for 7 days, only when asked", async (
   expect((await stored(page)).tab).not.toContain("refresh-aal");
 
   // A new tab has no sessionStorage, like a reopened browser.
+  // Close the first one: the two share a clock and storage, so it could take the sign-out below.
+  await page.close();
   const later = await context.newPage();
   const fake = await fakeSupabase(later, { aal: "aal2" });
   await open(later);
@@ -242,8 +244,7 @@ test("remembers the sign-in on this device for 7 days, only when asked", async (
   await later.clock.fastForward("01:01");
   await expect(later.getByRole("heading", { name: "Sign in" })).toBeVisible();
   expect((await stored(later)).device).not.toContain("refresh-aal");
-  // The request can leave after the sign-in form appears.
-  await expect.poll(() => fake.calls).toContain("POST /auth/v1/logout");
+  expect(fake.calls).toContain("POST /auth/v1/logout");
 });
 
 test("signing out forgets a remembered sign-in, even when the request fails", async ({ page }) => {
