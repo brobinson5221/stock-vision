@@ -1136,3 +1136,53 @@ def test_fundamentals_run_only_with_a_key_and_never_raise(
     records = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
     expected = [] if logged is None else [{"fundamentals": logged, "date": str(OPEN.date())}]
     assert records == expected
+
+
+@pytest.mark.parametrize(
+    ("started", "result", "pings"),
+    [
+        pytest.param("2026-12-25T08:00", 0, ("10:00", "15:55", 72), id="holiday"),
+        pytest.param("2026-12-25T14:02", 0, ("14:05", "15:55", 23), id="holiday-restart"),
+        pytest.param("2026-12-24T09:00", 0, ("13:00", "15:55", 36), id="early-close"),
+        pytest.param("2026-12-24T09:00", 1, None, id="early-close-failed"),
+        pytest.param("2026-12-24T09:40", 0, None, id="early-close-missed-start"),
+        pytest.param("2026-12-24T13:02", 0, None, id="early-close-restart"),
+        pytest.param("2026-12-23T09:00", 0, None, id="full-day"),
+        pytest.param("2026-12-26T09:00", 0, None, id="weekend"),
+    ],
+)
+def test_heartbeat_covers_only_closed_hours_it_can_vouch_for(
+    monkeypatch,
+    tmp_path,
+    started,
+    result,
+    pings,
+):
+    class NextDayError(Exception):
+        pass
+
+    eastern = ZoneInfo("America/New_York")
+    current = datetime.fromisoformat(started).replace(tzinfo=eastern)
+    day = current.date()
+    sent = []
+
+    def advance(seconds):
+        nonlocal current
+        current += timedelta(seconds=seconds)
+        if current.date() != day:
+            raise NextDayError
+
+    namespace = module["main"].__globals__
+    monkeypatch.setitem(namespace, "now", lambda: current.astimezone(UTC))
+    monkeypatch.setitem(namespace, "sleep", advance)
+    monkeypatch.setitem(namespace, "run_pilot", lambda *_args, **_kwargs: result)
+    monkeypatch.setitem(
+        namespace,
+        "load_heartbeat",
+        lambda: lambda: sent.append(current.strftime("%H:%M")),
+    )
+
+    with pytest.raises(NextDayError):
+        module["run_market_days"](tmp_path / "symbols.txt", b"AAPL\r\n")
+
+    assert ((sent[0], sent[-1], len(sent)) if sent else None) == pings

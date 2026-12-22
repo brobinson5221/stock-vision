@@ -262,11 +262,11 @@ are hosted writes, so Claude waits for his approval of each.
 4. Confirm the check turns green after the next passing sweep, then record the
    deployment in the [deployment history](deployment-history.md).
 
-NYSE holidays send no pings, so expect one false alert per holiday and pause
-the check that day. Early-close days (the collector stops at 1:00 PM ET; the
-calendar in `scripts/public_session.py` lists them, such as December 24, 2026)
-need the same pause, because the schedule still expects pings until 3:55 PM.
-Resume the check after the close. To roll back, remove `STOCK_VISION_HEARTBEAT_URL` and
+The check needs no pause for the calendar in `scripts/public_session.py`. On a
+weekday NYSE holiday the collector pings every 5 minutes from 10:00 AM to
+3:55 PM ET, and after a 1:00 PM close it does the same until 3:55 PM if that
+session passed. A failed session, a missed start window, or a restart after an
+early close sends no such ping, so the alert still fires. To roll back, remove `STOCK_VISION_HEARTBEAT_URL` and
 redeploy.
 
 ### Preview hosted Supabase migrations

@@ -120,7 +120,7 @@ at setup and before each S&P 500 change ([runbook](tasks/provider-experiments.md
 Running an older file again leaves newer rows alone, and the secret scan blocks a committed one.
 The December 21 names were loaded December 17 and
 checked against that day's stored prices ([record](tasks/deployment-history.md)).
-Set `STOCK_VISION_HEARTBEAT_URL` to a private Healthchecks.io ping URL and the collector pings it after each passing sweep; see the
+Set `STOCK_VISION_HEARTBEAT_URL` to a private Healthchecks.io ping URL and the collector pings it after each passing sweep (and while the market is closed on a weekday); see the
 [heartbeat alert runbook](tasks/provider-experiments.md#set-up-the-collector-heartbeat-alert).
 The public demo never reads it; the separate
 [private screener page](tasks/provider-experiments.md#deploy-the-private-screener-page)
