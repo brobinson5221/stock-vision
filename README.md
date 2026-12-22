@@ -138,6 +138,7 @@ The "Light theme" button in the header switches from the dark look, and the brow
 Open "Columns" above the table to move columns or pin up to two beside Symbol; a pin holds only
 while it fits, and pins are off on a phone-width screen. The browser remembers the layout for the standard table and each change screen,
 and the CSV export follows it.
+Market cap shows in short form, such as $4.91T or $504.07B; sorting, filters, and CSV use the full number.
 "Saved filters" keeps the current search, sector, ranges, and sort under a name, up to 20, in this
 browser. Applying one on a change screen drops the market cap and P/E ranges.
 "Export CSV" saves every row of the current view with its filters and sort (up to 2,000), with raw

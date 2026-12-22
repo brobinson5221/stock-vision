@@ -4,6 +4,10 @@ import type { ScreenerRow } from "./browse";
 import type { Column } from "./csv";
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+/** Large amounts such as market cap: $4.91T, $504.07B. Display only; sort, filters and CSV use the number. */
+export const compactUsd = new Intl.NumberFormat("en-US", {
+  style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 2,
+});
 const ratio = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 const barTime = new Intl.DateTimeFormat("en-US", {
   month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York",
@@ -49,13 +53,13 @@ function Cell({ column, stock, pinned }: {
 }) {
   const pin = pinned ? " pinned" : "";
   const number = `numeric${pin}`;
-  const usdOr = (value: number | null | undefined, missing: string) =>
-    <td className={number}>{value == null ? missing : usd.format(value)}</td>;
+  const usdOr = (value: number | null | undefined, missing: string, format = usd) =>
+    <td className={number}>{value == null ? missing : format.format(value)}</td>;
   switch (column) {
     case "change_pct": return <ChangeCell change={stock.change_pct} className={number} />;
     case "price": return <PriceCell stock={stock} className={number} />;
     case "baseline_price": return usdOr(stock.baseline_price, "No price");
-    case "market_cap": return usdOr(stock.market_cap, "Unavailable");
+    case "market_cap": return usdOr(stock.market_cap, "Unavailable", compactUsd);
     case "pe_ratio":
       return <td className={number}>{stock.pe_ratio === null ? "Unavailable" : ratio.format(stock.pe_ratio)}</td>;
     default: return <td className={pinned ? "pinned" : undefined}>{stock[column]}</td>;

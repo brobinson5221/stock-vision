@@ -454,7 +454,7 @@ test("shows market cap and P/E with their date, and keeps prices without them", 
   await open(page);
   await signIn(page);
   const apple = page.getByRole("row", { name: /AAPL/ });
-  await expect(apple).toContainText("$3,000,000,000,000.00");
+  await expect(apple).toContainText("$3T");
   await expect(apple).toContainText("31.25");
   await expect(page.getByText("Market cap and P/E from Finnhub, fetched Thu, Dec 10, 2026.")).toBeVisible();
 
