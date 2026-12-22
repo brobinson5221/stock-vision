@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { browseRows, StockRangeError, type ScreenerRow } from "../../src/features/screener/browse.ts";
+import { browseRows, expandAmount, StockRangeError, type ScreenerRow } from "../../src/features/screener/browse.ts";
 import type { StockQuery } from "../../src/features/screener/api.ts";
 
 interface Case {
@@ -54,4 +54,13 @@ test("a missing price sorts last both ways and fails any price bound", () => {
   assert.deepEqual(browseRows(rows, base).items.map((row) => row.symbol), ["BBB", "CCC", "AAA"]);
   assert.deepEqual(browseRows(rows, { ...base, sortDir: "desc" }).items.map((row) => row.symbol), ["CCC", "BBB", "AAA"]);
   assert.deepEqual(browseRows(rows, { ...base, ranges: { min_price: "0" } }).items.map((row) => row.symbol), ["BBB", "CCC"]);
+});
+
+test("short amounts such as 500B and $1.5T filter like the full number", () => {
+  assert.deepEqual(["500B", " $1.5t ", "4.91 T", "750m", "1.005B", "2k", "12.5", "B", "1e3", "-5M"].map(expandAmount),
+    ["500000000000", "1500000000000", "4910000000000", "750000000", "1005000000", "2000", "12.5", "B", "1e3", "-5M"]);
+  const rows: ScreenerRow[] = [{ symbol: "AAA", name: "A", sector: "S", price: 1, market_cap: 6e11, pe_ratio: 1 }];
+  assert.equal(browseRows(rows, toQuery({ min_market_cap: "500B", max_market_cap: "1T" })).total, 1);
+  assert.equal(browseRows(rows, toQuery({ min_market_cap: "1T" })).total, 0);
+  assert.throws(() => browseRows(rows, toQuery({ min_market_cap: "5X" })), StockRangeError);
 });

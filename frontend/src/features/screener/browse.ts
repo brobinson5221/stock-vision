@@ -25,8 +25,17 @@ const metrics: readonly Metric[] = ["price", "market_cap", "pe_ratio"];
 const nonNegative = new Set<Metric>(["price", "market_cap"]);
 const decimal = /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i;
 
+const scales = { k: 1e3, m: 1e6, b: 1e9, t: 1e12 };
+
+/** Turns a typed short amount such as 500B or $1.5T into plain digits; other text is left alone. */
+export function expandAmount(text: string): string {
+  const short = /^\$?(\d+\.?\d*|\.\d+)\s*([kmbt])$/i.exec(text.trim());
+  if (!short) return text.trim();
+  return String(Math.round(Number(short[1]) * scales[short[2].toLowerCase() as keyof typeof scales]));
+}
+
 function parseBound(text: string | undefined, metric: Metric): number | null {
-  const trimmed = text?.trim() ?? "";
+  const trimmed = expandAmount(text ?? "");
   if (!trimmed) return null;
   const value = decimal.test(trimmed) ? Number(trimmed) : Number.NaN;
   if (!Number.isFinite(value) || (nonNegative.has(metric) && value < 0)) {

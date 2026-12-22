@@ -396,7 +396,7 @@ previous request; late responses cannot replace current results.
 
 Combine a symbol or company search and sector with minimum or maximum values
 for price, market cap, and P/E. Leave either bound blank to leave that side
-open. Enter USD amounts as plain numbers, such as `400000000` for $400 million.
+open. Enter USD amounts as plain numbers or with K, M, B, or T, such as `400M` for $400 million or `1.5T`.
 Changing a filter returns to the first page. **Clear filters** restores the
 unfiltered list. Select another column heading to sort it ascending, or select
 the active heading to reverse the order. Sorting keeps your filters and returns
