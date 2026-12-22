@@ -146,6 +146,8 @@ it on your own machine. A known gap is listed in the [task checklist](tasks/todo
 Both builds have a "Compare" view: pick two stocks to see their facts and rankings side by side, and see them on a market map of market cap against P/E, on a
 chart of how P/E is spread, and against their sector's median. It uses only the rows already loaded, and the picks
 are not saved.
+The private table also draws each stock's collected prices as two lines, today and the last five stored
+sessions, with the percent change from the first price; the public demo does not.
 The public demo has the same watchlist over its fictional sample, also in the browser only; its build never includes
 Supabase, sign-in, or private-only text (`check:public-bundle` enforces this).
 The public demo also has "Today's movers" and "Since last close" mockups; the owner approved the look on December 12. Their

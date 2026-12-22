@@ -516,6 +516,18 @@ Set up after the PR merges (the owner does each step):
 To roll back, pause or delete the `stock-vision-private` Vercel project; the
 public project and the collector are untouched.
 
+## Add the price lines
+
+The private page's "Today" and "5 days" columns read `private_price_history`. Until
+the view exists the page says price lines are unavailable and prices still show.
+
+1. With the owner's approval, outside market hours, apply
+   `20261222120000_private_price_history.sql` and record it in the hosted ledger.
+2. Sign in to the private page and confirm both columns draw lines. Record the
+   result in the [deployment history](deployment-history.md).
+
+To roll back, run `drop view public.private_price_history;`.
+
 ## Add the change views
 
 The private page's "Today's movers" and "Since last close" read
