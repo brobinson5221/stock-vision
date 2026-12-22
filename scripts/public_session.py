@@ -542,6 +542,21 @@ def load_fundamentals(publisher, day, closed):
     emit({"fundamentals": result, "date": day.isoformat()})
 
 
+def cover_closed_hours(start, eastern):
+    """Keep checking in while the market is closed but the heartbeat schedule expects it."""
+    if start is None or (ping := load_heartbeat()) is None:
+        return
+    # The monitor expects one every five minutes from 10:00 to 15:55 Eastern on weekdays.
+    day = start.astimezone(eastern).date()
+    slot, end = (datetime.combine(day, time(hour), eastern) for hour in (10, 16))
+    while slot < end:
+        if slot >= start:
+            while (delay := (slot - now()).total_seconds()) > 0:
+                sleep(min(delay, 60))
+            ping()
+        slot += INTERVAL
+
+
 def run_market_days(path, manifest, selector="@pilot", publisher=None):
     eastern = ZoneInfo("America/New_York")
     while True:
@@ -551,8 +566,11 @@ def run_market_days(path, manifest, selector="@pilot", publisher=None):
             emit({"date": day.isoformat(), "status": "calendar_unavailable"})
             return 1
         session = market_session(day, eastern)
+        closed_from = None
         if session is None:
             emit({"date": day.isoformat(), "status": "market_closed"})
+            if day.weekday() < WEEKEND_START:
+                closed_from = current
         elif current >= session[0] + INTERVAL:
             emit({"date": day.isoformat(), "status": "start_window_missed"})
             record_day(publisher, day, "start_window_missed")
@@ -565,7 +583,9 @@ def run_market_days(path, manifest, selector="@pilot", publisher=None):
             record_day(publisher, day, "collecting")
             # Only the pinned S&P 500 list reaches the private screener.
             extra = {"publisher": publisher} if publisher is not None else {}
-            run_pilot(path, manifest, *session, single_sweep=False, **extra)
+            if run_pilot(path, manifest, *session, single_sweep=False, **extra) == 0:
+                closed_from = session[1]  # An early close leaves slots; 4:00 PM leaves none.
+        cover_closed_hours(closed_from, eastern)
 
         next_day = datetime.combine(day + timedelta(days=1), time(), eastern).astimezone(UTC)
         if session is not None:
