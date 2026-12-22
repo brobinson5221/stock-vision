@@ -447,7 +447,7 @@ npm --prefix frontend exec -- playwright install chromium
 npm --prefix frontend run test:e2e
 ```
 
-`check:public-bundle` fails if the public build contains Supabase code, sign-in code, or any other private-only text listed in `scripts/check-public-bundle.mjs`.
+`check:public-bundle` fails if the public build contains Supabase code, sign-in code, or any other private-only text listed in `frontend/scripts/check-public-bundle.mjs`.
 `vite.config.ts` loads the private build's checks from
 `frontend/private-site/policy.ts`, so the Docker image copies that file as well.
 Both Vercel projects build only from `main`; branch pushes make no
@@ -665,7 +665,11 @@ preview against a loopback database URL is allowed. When you approve a hosted
 write, the agent reruns that one write by itself, ending its line with
 `# hosted-write-approved`.
 The hook catches mistakes; it does not see MCP connector tools, `bash -c`
-strings, or scripts. In Codex, open `/hooks` once after this changes and trust
+strings, or scripts. Claude Code's project settings therefore also ask before
+the project Vercel server's deploy, promote, rollback, alias, and environment
+variable tools and before `gh pr merge`, and deny reading the root `.env` files
+with its file tools. These rules do not cover claude.ai connectors, `gh api`, or
+a shell command that reads `.env`. In Codex, open `/hooks` once after this changes and trust
 the new hook, or Codex skips it.
 
 Claude Code's project settings also declare OpenAI's

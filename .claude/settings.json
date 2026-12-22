@@ -59,5 +59,23 @@
         ]
       }
     ]
+  },
+  "permissions": {
+    "ask": [
+      "mcp__vercel__create_deployment",
+      "mcp__vercel__request_promote",
+      "mcp__vercel__request_rollback",
+      "mcp__vercel__assign_alias",
+      "mcp__vercel__create_project_env",
+      "mcp__vercel__edit_project_env",
+      "Bash(gh pr merge *)",
+      "PowerShell(gh pr merge *)",
+      "Bash(gh * pr merge *)",
+      "PowerShell(gh * pr merge *)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)"
+    ]
   }
 }

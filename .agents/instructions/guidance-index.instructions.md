@@ -51,6 +51,9 @@ authorization. Global copies are not required.
 | Create a requested system or workflow diagram | [archify](../skills/archify/SKILL.md) |
 | Visualize a requested branch diff or pull request | [archify-pr](../skills/archify-pr/SKILL.md) |
 
+Save long plans under `tasks/plans/<task>/`, not the planning skill's default
+`tasks/plan.md`.
+
 See [toolkit sources and verification](../toolkit.md) for licenses, snapshots,
 prerequisites, and update procedure. If a required tool is unavailable, report it
 and use a documented fallback where possible; do not silently install tools or
