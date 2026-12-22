@@ -40,6 +40,7 @@ record each applied migration file and the runbook check that followed it.
 | 2026-12-21 | Public Vercel demo (`stock-vision`) | Vercel Authentication changed from all except custom domains to all deployments, with the owner's approval | `stock-vision-weld.vercel.app` and its `/api/health` redirect to the Vercel sign-in. The private page still answers. | Set Deployment Protection back to all except custom domains. |
 | 2026-12-21 | Hostless public screener | Paused by the owner with **Pause App** | `stock-vision.hostless.app` and its `/api/health` answer 404. `sv-smoke` still shows running. | **Resume App** in the Hostless dashboard. |
 | 2026-12-21 | Render public screener | Suspended by the owner | `stock-vision-7m9z.onrender.com` and its `/api/health` answer 503. | Resume the service in the Render dashboard. |
+| 2026-12-21 | Private screener page (`stock-vision-private-site`, 7-day sign-in) | [`22d7474`](https://github.com/brobinson5221/stock-vision/commit/22d7474d895ced8ac71b3e0257095d65c1095a1b), deployment `dpl_ALihsHaoorngrHH1BtyY34dNKTBV`, automatic deploy from `main` after [PR 184](https://github.com/brobinson5221/stock-vision/pull/184) | Vercel showed the production deployment ready. The owner said the check worked. | Promote the previous production deployment `dpl_DiXJtU1isgrqg5hwTH3AnRwq3HXk`. |
 
 To have an agent log a change, run the `record-hosted-event` skill
 (`/record-hosted-event` in Claude Code, `$record-hosted-event` in Codex). It opens
