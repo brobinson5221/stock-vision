@@ -19,8 +19,7 @@ page are live (see the [deployment history](deployment-history.md)). The
 for the acceptance criteria and open steps.
 
 The baseline screener, cleanup, endpoint benchmark, and dataset hardening
-are complete. The original [deployment checklist](deployment-todo.md) is
-historical. Current public verification lives in the
+are complete. Current public verification lives in the
 [hosted preview runbook](../README.md#review-a-hosted-preview).
 
 All 25 checklist tasks are implemented. The sample screener supports search,
@@ -387,12 +386,7 @@ Findings left open after a PR's second review round are fixed later, one task
 per PR, under the [shared workflow](../AGENTS.md#working-with-another-agent).
 Each task and its status live in the [task checklist](todo.md).
 
-- PR 114 (hosted-write guard): [follow-ups](todo.md#task-pr-114-review-follow-ups).
-- PR 134 (replay mode): [follow-ups](todo.md#task-pr-134-review-follow-ups).
-- PR 143 (daily data-quality check): [follow-ups](todo.md#task-pr-143-review-follow-ups).
 - PR 151 (watchlist groups): [follow-ups](todo.md#task-pr-151-review-follow-ups).
-- PR 156 (CSV export): [follow-ups](todo.md#task-pr-156-review-follow-ups).
-- PR 154 (names and sectors load): [follow-ups](todo.md#task-pr-154-review-follow-ups).
 
 ## Approved improvements
 
@@ -440,8 +434,8 @@ and two restart reports appeared in the same log stream.
    existing CI job with synthetic fixtures and no live provider calls.
 
 Submit one focused PR per item, in order. Each PR includes its verification
-and any affected guidance. See the [task checklist](todo.md#harness-engineering-checkpoints)
-and the [OpenAI harness engineering article](https://openai.com/index/harness-engineering/).
+and any affected guidance. See the
+[OpenAI harness engineering article](https://openai.com/index/harness-engineering/).
 
 ## Risks and mitigations
 

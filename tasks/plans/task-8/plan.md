@@ -1,6 +1,6 @@
 # Task 8 plan: private real-price screener (v3, 2026-12-11)
 
-v3 applies Codex round 1. Review history: [reviews.md](reviews.md).
+v3 applies Codex round 1.
 
 Scope: `tasks/intraday-pilot-todo.md` Task 8. Publish validated S&P 500 sweeps
 privately and show them in the screener. The public Hostless demo and Vercel

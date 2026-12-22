@@ -3,8 +3,6 @@
 Use commit-message-storyteller on each staged diff. Commit the focused change
 and its checks together before moving to the next task.
 
-See the [pinned trace and offline replay results](intraday-upstream-trace.md).
-
 ## Task 1 — Trace the reference refresh
 
 - [x] Pin the upstream revision and trace bundle import, freshness checks,

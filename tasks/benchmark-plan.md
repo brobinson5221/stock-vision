@@ -2,7 +2,6 @@
 
 Measure the existing `/api/stocks` path before choosing where to optimize for
 live data. Keep this separate from the delivered sample and cleanup plans.
-See the [benchmark checklist](benchmark-todo.md) for execution and acceptance.
 
 ## Design
 
