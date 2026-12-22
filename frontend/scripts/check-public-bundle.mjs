@@ -28,6 +28,8 @@ export const PRIVATE_ONLY = [
   "Data is stale",
   "private_fundamentals",
   "Finnhub",
+  "private_price_history",
+  "Price lines",
 ];
 
 export function listBuildFiles(root) {

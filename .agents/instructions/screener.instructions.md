@@ -66,6 +66,8 @@ The "Compare" view (`features/screener/Compare.tsx`, arithmetic in `compareMath.
 replaces the table through `Screener`'s `panel` and reads only the rows already
 loaded; price over time would need an owner-only view of stored sweeps.
 Its words state facts and never say which stock is better.
+The private sparkline columns read `private_price_history` (`features/private/history.ts`),
+load on their own so they never hold back prices, and reload only for a new snapshot.
 `features/screener/sampleChange.ts` makes up comparison prices for the movers
 and last-close mockups; only `PublicScreener.tsx` may import it. Real versions
 need an owner-only view of stored sweeps. The movers tiles (`MoversBoard.tsx`) are
