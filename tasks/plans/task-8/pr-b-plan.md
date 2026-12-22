@@ -1,7 +1,7 @@
 # Task 8 PR B plan: private screener page (v1, 2026-12-11)
 
 Builds rollout step 5 of the approved [Task 8 plan v3](plan.md) plus the PR B
-items from Codex plan round 2 ([reviews.md](reviews.md)) and the PR 84
+items from Codex plan round 2 and the PR 84
 security review. Branch `claude/feat/private-screener-page`, PR #88 (merged 2026-12-11; branch deleted).
 
 ## Reads (already live in Supabase)
