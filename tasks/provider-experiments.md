@@ -465,7 +465,9 @@ no Supabase code (`npm --prefix frontend run check:public-bundle`).
   the page. The build also writes a CSP meta tag naming the one project URL.
   `git.deploymentEnabled` builds only `main`, so branches get no preview.
 - Sign-in is email and password, then a TOTP code. The session lives in the
-  tab's `sessionStorage`, so closing the tab signs out. With no verified factor
+  tab's `sessionStorage`, so closing the tab signs out, unless the owner ticks
+  "Keep me signed in on this device for 7 days" with the code; then it moves to
+  `localStorage` until sign-out or the page's own 7-day limit. With no verified factor
   the page offers authenticator setup, first removing any unfinished TOTP
   factor. The setup key lives only in page memory until the code verifies.
   No view is queried before the session is `aal2`.
