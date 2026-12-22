@@ -1,11 +1,8 @@
 import { barSpan, capPosition, median, PE_BINS, PE_TOP, peBin, pePosition, percentBelow, rank } from "./compareMath";
 import type { ScreenerRow } from "./browse";
-import { barNote } from "./StockTable";
+import { barNote, compactUsd as big } from "./StockTable";
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
-const big = new Intl.NumberFormat("en-US", {
-  style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 1,
-});
 const ratio = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 
 export type Picks = readonly [string, string];

@@ -167,6 +167,8 @@ test("combines financial ranges with search and sector and shows invalid bounds"
   await expect(status).toHaveText("Showing 1–5 of 5 stocks.");
   await expect(page.getByRole("button", { name: "Previous" })).toBeDisabled();
 
+  await minimumCap.fill("0.45B");
+  await expect(status).toHaveText("Showing 1–2 of 2 stocks.");
   await minimumCap.fill("0");
   await expect(status).toHaveText("Showing 1–4 of 4 stocks.");
   await search.fill("demo");
