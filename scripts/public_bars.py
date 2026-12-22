@@ -58,7 +58,7 @@ def completed_bar(rows, cutoff):
 
 async def fetch(client, symbol, cutoff):
     response = await client.get_bars(
-        symbol,
+        symbol.replace("-", "."),  # Public writes class shares with a period.
         BarPeriod.DAY,
         aggregation=BarAggregation.ONE_MINUTE,
         trading_session_toggle=TradingSessionToggle.REGULAR_HOURS,

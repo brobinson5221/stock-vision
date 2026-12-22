@@ -88,3 +88,10 @@ Claimed-by: Claude, `claude/fix/review-follow-ups`; [plan](plans/review-fixes/pl
 - [ ] Add a focused regression test; extend CI only when coverage is missing.
 - [ ] Demonstrate the check fails before the fix and passes after it.
 - [ ] Record unavailable checks honestly; infrastructure outages are not code passes.
+
+## Task: Price class-share tickers
+
+Claimed-by: Claude, `claude/fix/class-share-prices`; [plan](plans/class-share-prices/plan.md).
+
+- [ ] Owner: redeploy the collector outside market hours.
+- [ ] A full session stores their closes and reports `never_priced: 0`.

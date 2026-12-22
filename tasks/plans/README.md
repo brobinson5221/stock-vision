@@ -13,6 +13,7 @@ is the only copy. Update them here, in a PR, and nowhere else.
 | [weekly-report/](weekly-report/plan.md) | Weekly collector report by email (improvements item 21) | Switched on; first email pending |
 | [agents-md-trim/](agents-md-trim/plan.md) | Shorter AGENTS.md with a rule map and trial result | Moved (PR #158) and tightened; size test not started |
 | [review-fixes/](review-fixes/plan.md) | Review follow-ups from PRs 134, 143, 151, 154, and 156 | In review |
+| [class-share-prices/](class-share-prices/plan.md) | Price class-share tickers (found by the data-quality record) | In review |
 
 S&P 500 snapshot files stay out of Git (ticker lists are private) and remain in
 the shared files folder.
