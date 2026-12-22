@@ -142,7 +142,7 @@ and the CSV export follows it.
 browser. Applying one on a change screen drops the market cap and P/E ranges.
 "Export CSV" saves every row of the current view with its filters and sort (up to 2,000), with raw
 numbers, each row's bar time when there is one, and group names in "My watchlist". The private page's file holds real prices, so keep
-it on your own machine. A known gap is listed in the [task checklist](tasks/todo.md#task-pr-156-review-follow-ups).
+it on your own machine.
 Both builds have a "Compare" view: pick two stocks to see their facts and rankings side by side, and see them on a market map of market cap against P/E, on a
 chart of how P/E is spread, and against their sector's median. It uses only the rows already loaded, and the picks
 are not saved.

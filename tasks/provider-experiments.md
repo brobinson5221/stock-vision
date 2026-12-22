@@ -904,6 +904,6 @@ logs and billing usage, then pause it.
 
 ## Deployment
 
-Follow the [Render and Vercel deployment plan](deployment-plan.md) for the
-public sample demo and frontend PR previews. Run the provider experiments
+Follow the [hosted preview runbook](../README.md#review-a-hosted-preview) for
+frontend PR previews. Run the provider experiments
 privately and keep the public deployments on synthetic data during the pilot.
