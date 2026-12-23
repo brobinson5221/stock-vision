@@ -1110,15 +1110,17 @@ test("drops a market-cap range on a change view that hides it", async ({ page })
   await expect(page.getByRole("status")).toHaveText("Showing 1–50 of 50 stocks.");
   await page.getByRole("button", { name: "Today’s movers" }).click();
   await expect(change).toHaveAttribute("aria-sort", "descending");
-  const changes = async () => (await page.locator("tbody td").filter({ hasText: /^[+-]?\d+\.\d\d%$/ }).allTextContents())
-    .map(parseFloat);
+  const changeCells = page.locator("tbody td").filter({ hasText: /^[+-]?\d+\.\d\d%$/ });
+  const changes = async () => (await changeCells.allTextContents()).map(parseFloat);
   await expect(page.getByRole("status")).toContainText("Showing"); // Old rows stay until the new load.
+  await expect(changeCells).toHaveCount(50); // Comparison prices load on their own.
   const down = await changes();
   expect(new Set(down).size).toBeGreaterThan(1);
   expect(down).toEqual([...down].sort((a, b) => b - a));
   await change.getByRole("button").click();
   await expect(change).toHaveAttribute("aria-sort", "ascending");
   await expect(page.getByRole("status")).toContainText("Showing"); // Old rows stay until the new load.
+  await expect(changeCells).toHaveCount(50); // Comparison prices load on their own.
   const up = await changes();
   expect(up).toEqual([...up].sort((a, b) => a - b));
   expect(up[0]).toBeLessThan(down[0]);
@@ -1225,4 +1227,24 @@ test("pages back with Previous and filters the watchlist by sector", async ({ pa
   await expect(symbols).toHaveText(["DEMOA", "TEST45"]);
   await page.getByRole("combobox", { name: "Sector" }).selectOption("Utilities");
   await expect(symbols).toHaveText(["TEST45"]);
+});
+
+test("never shows the old view's rows under a change view's headings", async ({ page }) => {
+  await openSample(page);
+  await expect(page.getByRole("region", { name: /^Change from/ })).toBeVisible(); // Comparison prices are in.
+  // Old rows have no change yet, so any "Unavailable" under the Change heading is a stale row.
+  await page.evaluate(() => {
+    new MutationObserver(() => {
+      const headers = [...document.querySelectorAll("thead th")];
+      const column = headers.findIndex((th) => th.textContent?.includes("Change (%)"));
+      if (column < 0) return;
+      for (const row of document.querySelectorAll<HTMLTableRowElement>("tbody tr")) {
+        if (row.cells[column]?.textContent === "Unavailable") document.body.dataset.stale = "yes";
+      }
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  });
+  await page.getByRole("button", { name: "Today’s movers" }).click();
+  await expect(page.getByRole("columnheader", { name: "Change (%)" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Showing" })).toBeVisible();
+  await expect(page.locator("body")).not.toHaveAttribute("data-stale");
 });
