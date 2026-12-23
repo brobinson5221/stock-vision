@@ -72,3 +72,10 @@ test("browsing leaves the source rows alone and handles no rows", () => {
   assert.deepEqual(rows, before);
   assert.deepEqual(browseRows([], toQuery({})), { items: [], total: 0, sectors: [] });
 });
+
+test("equal values keep symbol order across a page boundary", () => {
+  const rows: ScreenerRow[] = ["BBB", "CCC", "AAA"].map((symbol) =>
+    ({ symbol, name: symbol, sector: "S", price: 1, market_cap: null, pe_ratio: symbol === "CCC" ? 1 : 25 }));
+  const page = (offset: number) => browseRows(rows, toQuery({ sort_by: "pe_ratio", sort_dir: "desc", limit: 1, offset }));
+  assert.deepEqual([page(0), page(1)].map((result) => result.items[0].symbol), ["AAA", "BBB"]);
+});

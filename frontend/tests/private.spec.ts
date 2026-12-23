@@ -830,9 +830,9 @@ test("exports every row of the filtered, sorted view, not only the page shown", 
   const lines = (await readFile(await download.path(), "utf8")).trimEnd().split("\r\n");
   expect(lines).toHaveLength(112);
   expect(lines[0]).toBe("\uFEFFSymbol,Company,Sector,Price (USD),Market cap (USD),P/E ratio,Bar ended,Today,5 days");
-  expect(lines[1].startsWith("TEST")).toBe(true);
-  expect(lines[111].startsWith("DEMOA,")).toBe(true);
-  expect(lines.some((line) => line.startsWith("DEMOB,"))).toBe(false);
+  // Every matching symbol, once each, in the sorted order.
+  const matching = sampleStocks(110).filter(([, name]) => name === "Demo Alpha").map(([symbol]) => symbol as string);
+  expect(lines.slice(1).map((line) => line.split(",")[0])).toEqual(matching.sort().reverse());
   await expect(button).toBeFocused();
 
   await page.getByRole("searchbox").fill("no such company");
