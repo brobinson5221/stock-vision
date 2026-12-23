@@ -83,16 +83,23 @@ worker has automatic deploy off, so merging does not restart it.
    the web-app `smoke` job (with its Lighthouse report) from `docker.yml`. The
    required checks `lint` and `Validate PR title` keep their names.
 6. Words: update `README.md`, `AGENTS.md`, `PRODUCT.md`, the screener and
-    tooling instructions, the cross-review skill and the security reviewer
-    (source file, then regenerate the copy). Keep dated records as they are.
+   tooling instructions, the cross-review skill, the security reviewer (source
+   file, then regenerate both copies) and the private deployment runbook in
+   `tasks/provider-experiments.md` (it runs `check:public-bundle` and describes
+   the demo). Note in `tasks/plan.md` and `tasks/benchmark-plan.md` that the
+   FastAPI app and its benchmark are gone.
+7. Comments and fixtures: fix the server references in `browse.ts`, `api.ts`
+   and `Screener.tsx`, the description in `browse_cases.json`, and the example
+   `src/` paths in `tests/test_agent_hooks.py`.
 
-   Keep `browse_cases.json`; only `browse.test.ts` reads it then, so fix its
-   description.
+Keep dated records as they are: the deployment history and the intraday pilot
+plan and checklist.
 
 ## PR 3: delete refresh_sp500.py
 
 1. Delete the script, `test_refresh_sp500.py`, `test_refresh_sp500_session.py`,
-    and the offline refresh runbook sections. Fix its mentions in the collector
+    and the offline refresh runbook sections in `tasks/provider-experiments.md`.
+   Fix its mentions in the collector
     instructions and the cross-review skill. The collector, the change-notice
     workflow and `load_reference.py` do not import it.
 

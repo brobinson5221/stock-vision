@@ -1122,3 +1122,37 @@ test("returns to the previous page when results shrink", async ({ page }) => {
   await expect(status).toHaveText("Showing 51–100 of 100 stocks.");
   await expect(page.getByRole("button", { name: "Next" })).toBeDisabled();
 });
+
+test("goes back to page one when a filter or view changes, even if later pages still have rows", async ({ page }) => {
+  await openSample(page, 110); // 116 stocks, so every change below still leaves more than one page.
+  const status = page.getByRole("status").filter({ hasText: "Showing" });
+  const symbols = sampleStocks(110).map(([symbol]) => symbol as string);
+  await page.evaluate((all) => {
+    localStorage.setItem("stock-vision:watchlist:v1", JSON.stringify(all));
+    localStorage.setItem("stock-vision:watchlist-groups:v1",
+      JSON.stringify(Object.fromEntries(all.slice(0, 60).map((symbol) => [symbol, "Core"]))));
+  }, symbols);
+  await page.reload();
+  const fromPageTwo = async (change: () => Promise<unknown>, total: number) => {
+    await page.getByRole("button", { name: "Next" }).click();
+    await expect(status).toContainText("Showing 51–");
+    await change();
+    await expect(status).toHaveText(`Showing 1–50 of ${total} stocks.`);
+  };
+  const search = page.getByRole("searchbox", { name: "Symbol or company" });
+  const price = page.getByRole("group", { name: "Price (USD)" });
+  await expect(status).toHaveText("Showing 1–50 of 116 stocks.");
+  await fromPageTwo(() => page.getByRole("combobox", { name: "Sector" }).selectOption("Technology"), 111);
+  await fromPageTwo(() => search.fill("alpha"), 110); // DEMOA and the copies still in Technology.
+  await fromPageTwo(() => price.getByLabel("Minimum").fill("30"), 110);
+  await fromPageTwo(() => price.getByLabel("Maximum").fill("200"), 110);
+  await fromPageTwo(() => page.getByRole("button", { name: "Clear filters" }).click(), 116);
+  await fromPageTwo(() => page.getByRole("button", { name: "Today’s movers" }).click(), 116);
+  await fromPageTwo(() => page.getByRole("button", { name: "My watchlist (116)" }).click(), 116);
+  await fromPageTwo(() => page.getByRole("combobox", { name: "Group", exact: true }).selectOption("g:Core"), 60);
+  await page.getByRole("combobox", { name: "Group", exact: true }).selectOption("");
+  await page.getByText("Saved filters", { exact: true }).click();
+  await page.getByLabel("Name", { exact: true }).fill("Everything");
+  await page.getByRole("button", { name: "Save filter" }).click();
+  await fromPageTwo(() => page.getByRole("button", { name: "Apply: Everything" }).click(), 116);
+});
