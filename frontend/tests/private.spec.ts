@@ -1156,3 +1156,44 @@ test("goes back to page one when a filter or view changes, even if later pages s
   await page.getByRole("button", { name: "Save filter" }).click();
   await fromPageTwo(() => page.getByRole("button", { name: "Apply: Everything" }).click(), 116);
 });
+
+test("compares two stocks with fundamentals, with unequal bars on a phone", async ({ page }) => {
+  await openSample(page);
+  await page.getByRole("button", { name: "Compare" }).click();
+
+  const first = page.getByRole("combobox", { name: "First stock" });
+  await expect(first).toBeVisible();
+  await expect(page.getByRole("button", { name: "Export CSV" })).toHaveCount(0);
+  await first.selectOption("TEST45");
+  await expect(page.getByRole("heading", { name: /TEST45 against Utilities/ })).toBeVisible();
+  await expect(page.getByRole("img", { name: /Market cap and P\/E ratio of \d+ stocks, with TEST45/ })).toBeVisible();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await expect(page.getByText(/ times the size of | about the same size /)).toBeVisible();
+  await expect(page.getByRole("row", { name: /^P\/E higher than, its sector/ })).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+  // Unequal values keep unequal bars on a phone.
+  await first.selectOption("DEMOB");
+  const widths = await page.locator(".sector-card").first().locator("dl").nth(1).locator(".bar")
+    .evaluateAll((bars) => bars.map((bar) => bar.getBoundingClientRect().width));
+  expect(widths[1]).toBeLessThan(widths[0]);
+
+  await page.getByRole("button", { name: "All stocks" }).click();
+  await expect(page.getByRole("button", { name: "Export CSV" })).toBeVisible();
+});
+
+test("pages back with Previous and filters the watchlist by sector", async ({ page }) => {
+  await openSample(page);
+  const symbols = page.getByRole("rowheader");
+  await page.getByRole("button", { name: "Watch DEMOA" }).click();
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Watch TEST45" }).click();
+  await page.getByRole("button", { name: "Previous" }).click();
+  await expect(symbols.first()).toHaveText("DEMOA");
+  await page.getByRole("button", { name: "My watchlist (2)" }).click();
+  await expect(symbols).toHaveText(["DEMOA", "TEST45"]);
+  await page.getByRole("combobox", { name: "Sector" }).selectOption("Utilities");
+  await expect(symbols).toHaveText(["TEST45"]);
+});

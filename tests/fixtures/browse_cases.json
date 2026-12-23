@@ -14,6 +14,7 @@
     {"name": "offset past the end", "query": {"offset": 10}, "symbols": [], "total": 6},
     {"name": "search trims and ignores case in symbol or name", "query": {"q": "  co "}, "symbols": ["KO", "MSFT"], "total": 2},
     {"name": "sector matches exactly, ignoring case and spaces", "query": {"sector": " consumer STAPLES "}, "symbols": ["KO", "PG"], "total": 2},
+    {"name": "search and sector together, then paged", "query": {"q": " O ", "sector": " consumer STAPLES ", "limit": 1, "offset": 1}, "symbols": ["PG"], "total": 2},
     {"name": "price descending keeps symbol ties ascending", "query": {"sort_by": "price", "sort_dir": "desc"}, "symbols": ["BRK.B", "MSFT", "AAPL", "PG", "XOM", "KO"], "total": 6},
     {"name": "nulls sort last ascending", "query": {"sort_by": "pe_ratio"}, "symbols": ["PG", "XOM", "KO", "AAPL", "BRK.B", "MSFT"], "total": 6},
     {"name": "nulls sort last descending", "query": {"sort_by": "pe_ratio", "sort_dir": "desc"}, "symbols": ["KO", "XOM", "PG", "AAPL", "BRK.B", "MSFT"], "total": 6},
