@@ -64,3 +64,11 @@ test("short amounts such as 500B and $1.5T filter like the full number", () => {
   assert.equal(browseRows(rows, toQuery({ min_market_cap: "1T" })).total, 0);
   assert.throws(() => browseRows(rows, toQuery({ min_market_cap: "5X" })), StockRangeError);
 });
+
+test("browsing leaves the source rows alone and handles no rows", () => {
+  const rows: ScreenerRow[] = [...shared.items].reverse();
+  const before = [...rows];
+  browseRows(rows, toQuery({ sort_by: "price", sort_dir: "desc" }));
+  assert.deepEqual(rows, before);
+  assert.deepEqual(browseRows([], toQuery({})), { items: [], total: 0, sectors: [] });
+});
