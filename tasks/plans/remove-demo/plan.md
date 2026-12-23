@@ -99,7 +99,8 @@ plan and checklist.
 
 1. Delete the script, `test_refresh_sp500.py`, `test_refresh_sp500_session.py`,
     and the offline refresh runbook sections in `tasks/provider-experiments.md`.
-   Fix its mentions in the collector
+   Remove the `README.md` section that describes the refresh and links to
+   the runbook. Fix its mentions in the collector
     instructions and the cross-review skill. The collector, the change-notice
     workflow and `load_reference.py` do not import it.
 

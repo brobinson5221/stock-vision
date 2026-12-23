@@ -671,7 +671,7 @@ test("combines financial ranges with search and sector and shows invalid bounds"
 });
 
 test("sorts by keyboard, keeps missing values last, and preserves ties between pages", async ({ page }) => {
-  await openSample(page);
+  const fake = await openSample(page);
   const status = page.getByRole("status");
   const symbols = page.getByRole("rowheader");
   const next = page.getByRole("button", { name: "Next" });
@@ -714,6 +714,16 @@ test("sorts by keyboard, keeps missing values last, and preserves ties between p
   await expect(sector).toHaveAttribute("aria-sort", "ascending");
   await page.getByRole("columnheader", { name: "Price (USD)" }).getByRole("button").click();
   await expect(symbols).toHaveText(["DEMOF", "DEMOB"]);
+
+  // Equal prices straddle the page break, and the store sends them in reverse order.
+  const stored = fake.data.snapshot as typeof snapshot;
+  fake.data = { ...fake.data, snapshot: { ...stored, rows: [...stored.rows].reverse() },
+    reference: [...fake.data.reference].reverse() };
+  await page.reload();
+  await page.getByRole("button", { name: "Price (USD)", exact: true }).click();
+  await expect(symbols.last()).toHaveText("TEST44");
+  await next.click();
+  await expect(symbols).toHaveText("TEST45");
 });
 
 test("has no serious accessibility problems on a wide or a narrow screen", async ({ page }) => {
@@ -1094,6 +1104,17 @@ test("drops a market-cap range on a change view that hides it", async ({ page })
   await expect(page.getByRole("status")).toHaveText("Showing 1–50 of 50 stocks.");
   await page.getByRole("button", { name: "Today’s movers" }).click();
   await expect(change).toHaveAttribute("aria-sort", "descending");
+  const changes = async () => (await page.locator("tbody td").filter({ hasText: /^[+-]?\d+\.\d\d%$/ }).allTextContents())
+    .map(parseFloat);
+  const down = await changes();
+  expect(new Set(down).size).toBeGreaterThan(1);
+  expect(down).toEqual([...down].sort((a, b) => b - a));
+  await change.getByRole("button").click();
+  await expect(change).toHaveAttribute("aria-sort", "ascending");
+  const up = await changes();
+  expect(up).toEqual([...up].sort((a, b) => a - b));
+  expect(up[0]).toBeLessThan(down[0]);
+  await change.getByRole("button").click();
   await expect(page.getByRole("group", { name: "Market cap (USD)" })).toHaveCount(0);
   await page.getByRole("searchbox").fill("DEMOC");
   await expect(excluded).toBeVisible();
