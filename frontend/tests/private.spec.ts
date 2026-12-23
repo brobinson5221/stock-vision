@@ -1040,6 +1040,12 @@ test("keeps the filters behind a button that counts them", async ({ page }) => {
   await minimum.fill("20");
   await page.getByRole("combobox", { name: "Sector" }).selectOption("Technology");
   await expect(summary).toHaveText("Filters (2)");
+  // Closed, the button still counts what narrows the table.
+  await summary.press("Enter");
+  await expect(minimum).toBeHidden();
+  await expect(summary).toHaveText("Filters (2)");
+  await expect(page.getByRole("status")).toHaveText("Showing 1–46 of 46 stocks.");
+  await summary.press("Enter");
   await page.getByRole("button", { name: "Clear filters" }).click();
   await expect(summary).toHaveText("Filters");
 });
