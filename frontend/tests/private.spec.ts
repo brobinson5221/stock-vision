@@ -953,7 +953,8 @@ test("saves, applies, and deletes filters across screens and keeps them after re
   await page.getByRole("button", { name: "Apply: Large" }).click();
   await expect(search).toHaveValue("Demo");
   await expect(sorted).toHaveText("Change (%)");
-  await expect(page.getByText(/^Showing 1–/)).toBeVisible();
+  // The saved market-cap minimum is hidden here, so DEMOC (no market cap) still shows.
+  await expect(page.getByRole("rowheader", { name: "DEMOC" })).toBeVisible();
   await name.fill("Movers");
   await page.getByRole("button", { name: "Save filter" }).click();
 
@@ -1108,15 +1109,16 @@ test("drops a market-cap range on a change view that hides it", async ({ page })
 });
 
 test("returns to the previous page when results shrink", async ({ page }) => {
-  const fake = await openSample(page);
+  const fake = await openSample(page, 95); // 101 stocks: three pages.
   const status = page.getByRole("status").filter({ hasText: "Showing" });
   await page.getByRole("button", { name: "Next" }).click();
-  await expect(status).toHaveText("Showing 51–51 of 51 stocks.");
-  // The next snapshot has one stock fewer, so page two is empty.
-  const snapshotNow = fake.data.snapshot as typeof snapshot;
-  fake.data = { ...fake.data, snapshot: { ...snapshotNow, symbol_count: 50, fresh: 50, rows: snapshotNow.rows.slice(0, 50) },
-    reference: fake.data.reference.slice(0, 50) };
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(status).toHaveText("Showing 101–101 of 101 stocks.");
+  // The next snapshot has one stock fewer, so page three is empty.
+  const before = fake.data.snapshot as typeof snapshot;
+  fake.data = { ...fake.data, snapshot: { ...before, symbol_count: 100, fresh: 100, rows: before.rows.slice(0, 100) },
+    reference: fake.data.reference.slice(0, 100) };
   await page.getByRole("button", { name: "Reload stocks" }).click();
-  await expect(status).toHaveText("Showing 1–50 of 50 stocks.");
-  await expect(page.getByRole("button", { name: "Previous" })).toBeDisabled();
+  await expect(status).toHaveText("Showing 51–100 of 100 stocks.");
+  await expect(page.getByRole("button", { name: "Next" })).toBeDisabled();
 });
