@@ -820,17 +820,19 @@ test("groups watched stocks, filters by group from page two, and keeps them afte
 });
 
 test("exports every row of the filtered, sorted view, not only the page shown", async ({ page }) => {
-  await openSample(page, 95);
+  await openSample(page, 110);
+  await page.getByRole("searchbox").fill("alpha"); // DEMOA and its 110 copies, not DEMOB to DEMOF.
   await page.getByRole("button", { name: "Symbol", exact: true }).click(); // descending
-  await expect(page.getByRole("status")).toHaveText("Showing 1–50 of 101 stocks.");
+  await expect(page.getByRole("status")).toHaveText("Showing 1–50 of 111 stocks.");
   const button = page.getByRole("button", { name: "Export CSV" });
   const [download] = await Promise.all([page.waitForEvent("download"), button.press("Enter")]);
   expect(download.suggestedFilename()).toBe("stock-vision.csv");
   const lines = (await readFile(await download.path(), "utf8")).trimEnd().split("\r\n");
-  expect(lines).toHaveLength(102);
+  expect(lines).toHaveLength(112);
   expect(lines[0]).toBe("\uFEFFSymbol,Company,Sector,Price (USD),Market cap (USD),P/E ratio,Bar ended,Today,5 days");
   expect(lines[1].startsWith("TEST")).toBe(true);
-  expect(lines[101].startsWith("DEMOA,")).toBe(true);
+  expect(lines[111].startsWith("DEMOA,")).toBe(true);
+  expect(lines.some((line) => line.startsWith("DEMOB,"))).toBe(false);
   await expect(button).toBeFocused();
 
   await page.getByRole("searchbox").fill("no such company");
