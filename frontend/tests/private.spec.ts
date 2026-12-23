@@ -1106,11 +1106,13 @@ test("drops a market-cap range on a change view that hides it", async ({ page })
   await expect(change).toHaveAttribute("aria-sort", "descending");
   const changes = async () => (await page.locator("tbody td").filter({ hasText: /^[+-]?\d+\.\d\d%$/ }).allTextContents())
     .map(parseFloat);
+  await expect(page.getByRole("status")).toContainText("Showing"); // Old rows stay until the new load.
   const down = await changes();
   expect(new Set(down).size).toBeGreaterThan(1);
   expect(down).toEqual([...down].sort((a, b) => b - a));
   await change.getByRole("button").click();
   await expect(change).toHaveAttribute("aria-sort", "ascending");
+  await expect(page.getByRole("status")).toContainText("Showing"); // Old rows stay until the new load.
   const up = await changes();
   expect(up).toEqual([...up].sort((a, b) => a - b));
   expect(up[0]).toBeLessThan(down[0]);
