@@ -60,7 +60,7 @@ worker has automatic deploy off, so merging does not restart it.
 
 ## PR 2: delete the demo
 
-5. Frontend: delete `PublicScreener.tsx`, `sampleChange.ts`,
+1. Frontend: delete `PublicScreener.tsx`, `sampleChange.ts`,
    `frontend/vercel.json`, `scripts/check-public-bundle.mjs`, `screener.spec.ts`,
    and the `sampleChange` and `public-bundle` unit tests. In `api.ts` keep the
    types and delete `fetchStocks`. Make `fetchPage` and `sourceNote` required in
@@ -70,19 +70,19 @@ worker has automatic deploy off, so merging does not restart it.
    `policy.test.ts`, the branch-deployment test reads both Vercel configs; keep
    it for the private one. Remove
    `scripts` from the ESLint command, since that folder is then empty.
-6. npm scripts: `build` becomes the type check only, `build:private` is
+2. npm scripts: `build` becomes the type check only, `build:private` is
    unchanged, `dev` runs `--mode private`, and `check:public-bundle` goes.
-7. Python: delete `src/`, `Dockerfile`, `scripts/smoke_container.py`,
+3. Python: delete `src/`, `Dockerfile`, `scripts/smoke_container.py`,
    `scripts/benchmark_stocks.py`, `tests/e2e_server.py`,
    and the API, screening, snapshot, stock-source, shared-case and
    installed-package tests.
-8. `pyproject.toml`: no runtime dependencies, no build system,
+4. `pyproject.toml`: no runtime dependencies, no build system,
    `tool.uv.package = false`, drop `httpx2`, coverage source `scripts` only.
    Regenerate `uv.lock` with `uv lock`.
-9. CI: remove the benchmark, wheel and public-bundle steps from `checks.yml` and
+5. CI: remove the benchmark, wheel and public-bundle steps from `checks.yml` and
    the web-app `smoke` job (with its Lighthouse report) from `docker.yml`. The
    required checks `lint` and `Validate PR title` keep their names.
-10. Words: update `README.md`, `AGENTS.md`, `PRODUCT.md`, the screener and
+6. Words: update `README.md`, `AGENTS.md`, `PRODUCT.md`, the screener and
     tooling instructions, the cross-review skill and the security reviewer
     (source file, then regenerate the copy). Keep dated records as they are.
 
@@ -91,7 +91,7 @@ worker has automatic deploy off, so merging does not restart it.
 
 ## PR 3: delete refresh_sp500.py
 
-11. Delete the script, `test_refresh_sp500.py`, `test_refresh_sp500_session.py`,
+1. Delete the script, `test_refresh_sp500.py`, `test_refresh_sp500_session.py`,
     and the offline refresh runbook sections. Fix its mentions in the collector
     instructions and the cross-review skill. The collector, the change-notice
     workflow and `load_reference.py` do not import it.
