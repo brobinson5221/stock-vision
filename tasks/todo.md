@@ -80,8 +80,9 @@ The first real snapshot arrived on December 14. Wait for the owner-only view (Ta
 
 ### Bigger swings
 
-- [ ] 37 Keep longer history. Check the stored size first; 30 days is about
-  140 MB of the 500 MB free limit.
+- [x] 37 Keep longer history: 90 days, about 55 MB of the 500 MB free limit
+  (measured December 24). Live after the
+  [migration](provider-experiments.md#keep-90-days-of-history).
 - [ ] 36 Backtest a screen against stored history (after 37).
 - [ ] 39 Second price source cross-check on about 20 tickers per sweep.
 

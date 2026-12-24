@@ -171,7 +171,7 @@ and low-coverage sweeps publish nothing, so the last good snapshot stays.
 The database accepts writes only through `private_prices.publish_snapshot`,
 which validates the rows, serializes publishers with an advisory lock, treats
 an identical retry as `duplicate`, refuses a cutoff older than the newest row,
-and prunes rows older than seven days. Its errors never name a ticker. The
+and prunes rows older than 90 days. Its errors never name a ticker. The
 writer role can call the two write functions and nothing else, holds at most
 five connections, and its sessions default to ending statements after 10
 seconds and idle open transactions after 30. Only the user id in `private_prices.owner`,
@@ -536,6 +536,21 @@ unavailable and prices still show.
    [deployment history](deployment-history.md).
 
 To roll back, run `drop view public.private_change_baselines;`.
+
+## Keep 90 days of history
+
+Until `20261224160000_keep_90_days.sql` is applied, each publish still deletes sweeps
+older than 7 days. A stored sweep of 503 symbols takes about 11 KB (measured
+December 24, 2026), so 90 days is about 55 MB of the 500 MB free database.
+
+1. With the owner's approval, outside market hours, apply the file and record it in the
+   hosted ledger.
+2. After the next sweep, confirm the function now says 90 days:
+   `select pg_get_functiondef('private_prices.publish_snapshot(jsonb)'::regprocedure) like '%90 days%';`
+3. Record the result in the [deployment history](deployment-history.md).
+
+To roll back, apply the function from `20261211120000_writer_hardening.sql` again. The next
+publish then deletes everything older than 7 days, for good.
 
 ## Prepare the S&P 500 trial manifest
 

@@ -79,7 +79,8 @@ formatting, and commit style to CI.
 - Read `README.md`, `pyproject.toml`, and `.github/workflows/` before making changes.
 - Keep real prices, owner ids, passwords, connection strings, Supabase or Hostless
   identifiers, and ticker lists out of Git, logs, and built files. Private storage
-  holds real prices, so a hosted check reports only counts and times.
+  holds real prices, so a hosted check reports only counts and times. It keeps 90 days of
+  sweeps, so a query over `private_prices.snapshot` bounds the sessions it reads.
 - Hosted writes (Supabase writes, Vercel production deploys, promotions, and
   rollbacks) need Ben's approval. After approval, run that one write by itself,
   ending its line with `# hosted-write-approved`; never add it without his approval.
