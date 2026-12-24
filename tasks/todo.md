@@ -93,6 +93,7 @@ The first real snapshot arrived on December 14. Wait for the owner-only view (Ta
 - [x] 43 Streaks: stocks up or down several sessions in a row. [Plan](plans/streaks/plan.md).
 
 Claimed-by: Claude, `claude/feat/streaks`.
+- [x] 44 Five-day movers ([plan](plans/week-movers/plan.md)).
 
 ## Task: PR 151 review follow-ups
 
