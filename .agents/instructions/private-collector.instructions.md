@@ -112,6 +112,12 @@ An S&P 500 list change also needs its company names and sectors in private
 storage; see
 [Load company names and sectors](../../tasks/provider-experiments.md#load-company-names-and-sectors).
 
+`price_check.py` compares 20 closes per passing sweep with Alpaca's delayed
+consolidated bars while the private `ALPACA_API_KEY_ID` and
+`ALPACA_API_SECRET_KEY` are set. It runs on a thread nobody waits for and logs
+counts only; follow the
+[price check runbook](../../tasks/provider-experiments.md#cross-check-prices-against-alpaca).
+
 A sweep has five minutes. `public_bars.py` paces requests and never waits for one
 answer before sending the next; grouping them caused the December 16 timeouts.
 
