@@ -512,6 +512,24 @@ test("lists stocks up several sessions in a row, and says when it cannot", async
   await expect(page.getByRole("table", { name: "Up in a row (1)" }).getByRole("row", { name: /AAPL/ }))
     .toContainText("4++26.83%$190.25");
   await expect(page.getByText("No stock is down 3 sessions in a row.")).toBeVisible();
+});
+
+test("ranks the jumpiest and calmest stocks", async ({ page }) => {
+  const line = (symbol: string, high: number) => ({
+    symbol, session_date: "2026-12-11", today: [],
+    week: [100, high, 100, 100, 100, 100, 100], week_days: [2, 2, 2, 2, 2, 2, 2],
+  });
+  await fakeSupabase(page, {
+    aal: "aal2", data: { snapshot, reference, days: [], history: [line("AAPL", 101), line("MSFT", 108)] },
+  });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Calm or jumpy" }).click();
+  await expect(page.getByRole("table", { name: "Jumpiest" }).getByRole("row", { name: /MSFT/ }))
+    .toContainText("8.00%$410.50");
+  await expect(page.getByRole("table", { name: "Calmest" }).getByRole("row", { name: /AAPL/ }))
+    .toContainText("1.00%");
+  await expect(page.getByText("averaged over 1 session.", { exact: false })).toBeVisible();
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
 
   await page.setViewportSize({ width: 320, height: 720 });

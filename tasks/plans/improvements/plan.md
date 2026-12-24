@@ -122,6 +122,11 @@ owner's sign-off on that PR.**
 ## Denied
 Added December 24: a market pulse line (stocks up and down since the last close, through the day), from
 prices already stored.
+### Added on December 24
+
+| Item | What it does | Cost note |
+| --- | --- | --- |
+| Calm or jumpy | Which stocks swing the most and least in a day, over the stored sessions. Look judged from PR screenshots. | Free; uses `private_price_history` |
 
 ## Parked and denied
 

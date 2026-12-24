@@ -143,6 +143,9 @@ at one price each half hour. These are not official highs and lows, and a stock 
 The "Week movers" view lists the 20 biggest gains and falls over the last stored sessions (five
 at most), from the first half-hour price of the oldest one to now, so it does not include the move
 into that session.
+The "Calm or jumpy" view lists the ten stocks that swing the most in a day and the ten that swing the
+least: each day's highest collected price over its lowest, averaged over up to five stored sessions. It
+uses the half-hour prices behind the price lines, and leaves out today until the session closes.
 The "Gaps" view lists the stocks that opened 2% or more above or below the previous session's
 last close, using the first and last collected prices. It needs `private_change_baselines` too, and shows no
 table when the previous session stopped early, today's first sweep is missing, or a day was skipped. A stock
