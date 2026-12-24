@@ -29,6 +29,8 @@ THROTTLE_LIMIT = 2
 PRICE_JUMP_LIMIT = 0.10
 # A storage call gets the publisher's 10-second budget plus slack, then sweeps go on.
 STORAGE_WAIT_SECONDS = 15
+# The briefing goes out an hour before a regular open.
+BRIEF_TIME = time(8, 30)
 
 # https://www.nyse.com/trade/hours-calendars
 # shortcut: published regular calendar only, extend before the last listed year ends.
@@ -526,6 +528,40 @@ def send_weekly_report(publisher, day, closed, deadline, eastern):
     )
 
 
+def send_morning_brief(publisher, day, session, eastern):
+    """Before the open, email the last session's moves if set up; give up at the open."""
+    opened = session[0]
+    if publisher is None or now() >= opened:
+        return
+    from weekly_report import build_brief, deliver, load_settings, post_email  # noqa: PLC0415 -- Private only.
+
+    if (settings := load_settings()) is None:
+        return
+    send_at = datetime.combine(day, BRIEF_TIME, eastern)
+    while (delay := (send_at - now()).total_seconds()) > 0:
+        sleep(min(delay, 60))
+    open_url = build_opener(NoRedirects).open
+    deliver(
+        [(day, session)],
+        lambda first, _last: publisher.morning_brief(first),
+        lambda subject, text: post_email(
+            settings,
+            day.isoformat(),
+            subject,
+            text,
+            open_url,
+            report="morning_brief",
+        ),
+        opened,
+        bounded=storage_call,
+        emit=emit,
+        clock=now,
+        wait=sleep,
+        build=build_brief,
+        name="morning_brief",
+    )
+
+
 def load_fundamentals(publisher, day, closed):
     """After the close, fetch market cap and P/E once if the private key is set."""
     key = (getenv(FINNHUB_ENV) or "").strip()
@@ -581,6 +617,7 @@ def run_market_days(path, manifest, selector="@pilot", publisher=None):
         else:
             path.write_bytes(manifest)
             record_day(publisher, day, "collecting")
+            send_morning_brief(publisher, day, session, eastern)
             # Only the pinned S&P 500 list reaches the private screener.
             extra = {"publisher": publisher} if publisher is not None else {}
             if run_pilot(path, manifest, *session, single_sweep=False, **extra) == 0:

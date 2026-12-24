@@ -189,6 +189,34 @@ def test_move_baselines_compare_the_latest_pair_with_earlier_ones(admin):
     assert usual == pytest.approx(0.5)
 
 
+def test_writer_reads_the_morning_brief_moves(admin):
+    connection = writer()
+    query = "SELECT private_prices.morning_brief(CAST(:day AS date))"
+    empty = json.loads(connection.run(query, day=DAY)[0][0])
+    assert empty["session_date"] is None
+    assert empty["gainers"] == []
+    bar = {"bar_start": (OPEN + timedelta(minutes=4)).isoformat(), "close": 100}
+    publish(
+        connection,
+        publish_snapshot.build_payload({"AAA": bar}, OPEN + timedelta(minutes=5), 1, SESSION),
+    )
+    opens = OPEN + timedelta(days=3)
+    later = publish_snapshot.Session(opens, opens.replace(hour=16), SESSION.universe_sha256)
+    bar = {"bar_start": (opens + timedelta(minutes=4)).isoformat(), "close": 110}
+    publish(
+        connection,
+        publish_snapshot.build_payload({"AAA": bar}, opens + timedelta(minutes=5), 1, later),
+    )
+    day = (opens + timedelta(days=1)).date()
+    moves = json.loads(connection.run(query, day=day)[0][0])
+    assert (moves["up"], moves["down"], moves["losers"]) == (1, 0, [])
+    assert moves["gainers"] == [{"symbol": "AAA", "close": 110, "change": 10.0}]
+    connection.close()
+    with pytest.raises(pg8000.exceptions.DatabaseError):
+        admin.run("SET ROLE authenticated; SELECT private_prices.morning_brief(now()::date)")
+    admin.run("RESET ROLE")
+
+
 def test_writer_reads_only_weekly_counts(admin):
     connection = writer()
     publish(connection, payload(5))
