@@ -14,7 +14,7 @@ close, Opened, Gap, Now, Since open, and "· gap filled" after Since open.
    cover exactly +2% and -2% and moves just under. "Since open" is `(now - opened) / opened`.
    Filled means now is at or below the last close (gap up), or at or above it (gap
    down). Unit test in `tests/unit/gaps.test.ts`.
-2. `features/private/Gaps.tsx`: the panel, shown through `Screener`'s `panel` like
+2. `features/private/GapsPanel.tsx`: the panel, shown through `Screener`'s `panel` like
    Compare. Two tables with captions inside focusable `table-scroll` regions, signed
    percentages with the gain and loss classes, and an empty-list sentence per table.
 3. `PrivateScreener.tsx`: add the `gaps` view button and pass the baselines chosen by

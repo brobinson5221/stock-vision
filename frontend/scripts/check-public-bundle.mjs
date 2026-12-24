@@ -34,6 +34,8 @@ export const PRIVATE_ONLY = [
   "Price lines",
   "private_change_baselines",
   "not the official open",
+  "Gap up",
+  "gap filled",
 ];
 
 export function listBuildFiles(root) {
