@@ -417,7 +417,8 @@ $trigger = New-ScheduledTaskTrigger -Daily -At 8pm
 Register-ScheduledTask StockVisionSp500Notice -Action $pull, $run -Trigger $trigger -Settings (New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries)
 ```
 
-It runs only while you are signed in; a missed run happens at the next chance.
+It runs only while you are signed in; a missed run happens at the next chance,
+and waits up to 30 minutes of awake time for the network.
 The log holds one line of counts. To stop, run
 `Unregister-ScheduledTask StockVisionSp500Notice` and delete the clone.
 
