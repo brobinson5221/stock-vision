@@ -1,5 +1,5 @@
 {
-  "description": "Shared browse cases: pytest runs them against stocks/service.py and node --test against the private page's TypeScript browser.",
+  "description": "Browse cases for the private page's TypeScript browser, run by node --test.",
   "items": [
     {"symbol": "MSFT", "name": "Microsoft Corp", "sector": "Information Technology", "price": 410.5, "market_cap": null, "pe_ratio": null},
     {"symbol": "AAPL", "name": "Apple Inc", "sector": "Information Technology", "price": 190.25, "market_cap": null, "pe_ratio": null},

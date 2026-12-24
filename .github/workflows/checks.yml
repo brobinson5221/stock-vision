@@ -77,25 +77,6 @@ jobs:
           uv run --locked pytest tests -q --cov --cov-report=term
           --cov-report="markdown-append:$GITHUB_STEP_SUMMARY"
 
-      - name: Smoke test the stock benchmark
-        run: uv run --locked python scripts/benchmark_stocks.py --smoke
-
-      - name: Build wheel
-        run: uv build --wheel --out-dir "$RUNNER_TEMP/stock-vision-wheel"
-
-      - name: Smoke test installed wheel
-        working-directory: ${{ runner.temp }}
-        run: |
-          uv venv --python 3.15 wheel-env
-          uv pip install --python wheel-env/bin/python stock-vision-wheel/*.whl
-          wheel-env/bin/python -I - <<'PY'
-          from stock_vision.main import app
-          from stock_vision.stocks.source import load_sample_stocks
-
-          assert "/api/stocks" in app.openapi()["paths"]
-          assert load_sample_stocks().items
-          PY
-
       - name: Validate PR branch and all commits
         if: github.event_name == 'pull_request'
         env:
@@ -151,23 +132,16 @@ jobs:
       - name: Check lint
         run: npm run lint
 
-      - name: Check types and build
+      - name: Check types
         run: npm run build
-
-      - name: Check the public build has no Supabase code
-        run: npm run check:public-bundle
 
       - name: Run browser-logic unit tests
         run: npm run test:unit
 
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          python-version: "3.15"
-
       - name: Install Chromium
         run: npm exec -- playwright install --with-deps chromium
 
-      - name: Test the public and private browser flows
+      - name: Test the browser flows
         run: npm run test:e2e
 
       - name: Upload browser failure traces

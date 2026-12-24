@@ -29,9 +29,10 @@ records the separate automated verdict and the missing log entry.
 [Plan](plans/remove-demo/plan.md)
 
 - [x] PR 1: screen tests also run against the private page.
-- [ ] Owner: disconnect Git on the public Vercel project and turn off automatic
-  deploys on the paused Hostless web app and Render service (before PR 2).
-- [ ] PR 2: delete the demo.
+- [x] Owner: disconnected Git on the public Vercel project and turned off
+  automatic deploys on the Render service and the paused Hostless web app
+  (done 2026-12-24).
+- [x] PR 2: delete the demo.
 - [ ] PR 3: delete `refresh_sp500.py`.
 
 ## Keep plans and checklists current

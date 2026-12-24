@@ -1,4 +1,4 @@
-// Browses rows in the browser the same way stocks/service.py does on the server.
+// Filters, sorts, and pages rows in the browser.
 // tests/fixtures/browse_cases.json is run against both, so keep them in step.
 import type { RangeBound, Stock, StockQuery } from "./api";
 
