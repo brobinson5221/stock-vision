@@ -67,8 +67,9 @@ Use its `--stay-alive` option to keep a Hostless smoke worker running after it p
 The [hosted smoke result](tasks/intraday-pilot-todo.md#task-5--run-the-collector-image-on-hostless)
 records the standalone worker verification.
 
-The private page's Earnings view will list which stocks report this week
-([plan](tasks/plans/earnings-dates/plan.md)).
+The private page's Earnings view lists which stocks report this week, from
+Finnhub, with every date marked as an estimate. It is off until the
+[two setup steps](tasks/provider-experiments.md#turn-on-earnings-dates) are done.
 
 ## Hosting
 

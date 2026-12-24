@@ -38,6 +38,6 @@ Finnhub free plan, `GET /calendar/earnings`, with the key already used for
 
 ## Acceptance
 
-- [ ] Code, tests and a self-review (Codex is out of usage until 2026-12-27).
+- [x] Code, tests and a self-review (Codex is out of usage until 2026-12-27).
 - [ ] The owner approves the look from made-up screenshots in the PR.
 - [ ] Migration applied and the switch set, by the owner.

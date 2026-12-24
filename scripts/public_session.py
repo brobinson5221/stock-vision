@@ -542,6 +542,23 @@ def load_fundamentals(publisher, day, closed):
     emit({"fundamentals": result, "date": day.isoformat()})
 
 
+def load_earnings(publisher, day):
+    """Once after the close, fetch this week's earnings dates if switched on.
+
+    Runs after load_fundamentals, which has already waited for the close.
+    """
+    key = (getenv(FINNHUB_ENV) or "").strip()
+    if publisher is None or not key or getenv("STOCK_VISION_EARNINGS") != "on":
+        return
+    try:
+        from publish_earnings import run  # noqa: PLC0415 -- Private only.
+
+        result = run(key, publisher, day)
+    except Exception:  # noqa: BLE001 -- A fetch problem must never stop collection.
+        result = "error"  # Never log the exception: it may carry the key or DSN.
+    emit({"earnings": result, "date": day.isoformat()})
+
+
 def cover_closed_hours(start, eastern):
     """Keep checking in while the market is closed but the heartbeat schedule expects it."""
     if start is None or (ping := load_heartbeat()) is None:
@@ -591,6 +608,7 @@ def run_market_days(path, manifest, selector="@pilot", publisher=None):
         if session is not None:
             send_weekly_report(publisher, day, session[1], next_day, eastern)
             load_fundamentals(publisher, day, session[1])
+            load_earnings(publisher, day)
         while (delay := (next_day - now()).total_seconds()) > 0:
             sleep(min(delay, 60))
 

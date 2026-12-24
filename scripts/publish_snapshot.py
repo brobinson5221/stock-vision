@@ -133,6 +133,14 @@ class Publisher:
         )
         return result.get("result") or result.get("reason", "failed")
 
+    def publish_earnings(self, payload):
+        """Replace the stored earnings window; return 'published' or a failure reason."""
+        result = self._call(
+            "SELECT private_prices.publish_earnings(CAST(:payload AS jsonb))",
+            payload=json.dumps(payload, allow_nan=False),
+        )
+        return result.get("result") or result.get("reason", "failed")
+
     def _call(self, sql, **params: str):
         import pg8000.exceptions  # noqa: PLC0415 -- Imported with the driver.
 
