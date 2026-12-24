@@ -624,8 +624,8 @@ def run_market_days(path, manifest, selector="@pilot", publisher=None):
         next_day = datetime.combine(day + timedelta(days=1), time(), eastern).astimezone(UTC)
         if session is not None:
             send_weekly_report(publisher, day, session[1], next_day, eastern)
-            send_weekend_recap(publisher, day, session[1], next_day, eastern)
             load_fundamentals(publisher, day, session[1])
+            send_weekend_recap(publisher, day, session[1], next_day, eastern)
         while (delay := (next_day - now()).total_seconds()) > 0:
             sleep(min(delay, 60))
 
