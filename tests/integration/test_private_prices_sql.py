@@ -224,6 +224,8 @@ def test_a_failing_close_diary_never_costs_the_sweep(admin):
         admin.run("ALTER TABLE private_prices.close_diary DROP CONSTRAINT broken")
         connection.close()
     assert cutoffs(admin)[-1] == cutoff
+
+
 def test_daily_closes_keep_each_sessions_last_fresh_price(admin):
     opens = OPEN + timedelta(days=3)
     later = publish_snapshot.Session(opens, CLOSE + timedelta(days=3), "b" * 64)

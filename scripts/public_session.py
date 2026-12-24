@@ -532,6 +532,8 @@ def add_price_check(extra):
         start_price_check(check, bars)
 
     extra["after"] = after
+
+
 def send_notification(topic, message):
     """Post to the private ntfy.sh topic; the topic is a secret, so nothing may echo it."""
     request = Request(
