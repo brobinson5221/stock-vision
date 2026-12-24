@@ -466,6 +466,29 @@ test("lists opening gaps, and withholds them after an early stop", async ({ page
   await expect(page.getByRole("table")).toHaveCount(0);
 });
 
+test("shows each sector since the last close, and filters by the pressed one", async ({ page }) => {
+  const stored = (screen: string, cutoff: string) => ({
+    screen, session_date: cutoff.slice(0, 10), cutoff, rows: [{ symbol: "AAPL", close: 152.2, bar_end: cutoff }],
+  });
+  const baselines = [stored("close", "2026-12-10T20:55:00Z")];
+  await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], baselines } });
+  await open(page);
+  await signIn(page);
+  const block = page.getByRole("button", { name: /^Info Tech/ });
+  await expect(block).toHaveText("Info Tech▲ +25.00%");
+  await block.click();
+  await expect(block).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("Filters (1)")).toBeVisible();
+  await expect(page.getByRole("table").getByRole("rowheader")).toHaveText(["AAPL", "MSFT"]);
+  await block.click();
+  await expect(page.getByRole("table").getByRole("rowheader")).toHaveText(["AAPL", "MSFT", "ZZZZ"]);
+
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
 test("a slow older reload never replaces newer prices", async ({ page }) => {
   const fake = await fakeSupabase(page, { aal: "aal2" });
   await open(page);

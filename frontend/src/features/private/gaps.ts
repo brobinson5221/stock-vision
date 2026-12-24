@@ -2,7 +2,7 @@
 import type { ScreenerRow } from "../screener/browse";
 import { baselineFor, type Baseline, type Baselines } from "./changes.ts";
 import type { PrivateSnapshot } from "./data";
-import { INTERVAL, OLDER_BAR, previousSession, sessionOn } from "./market.ts";
+import { INTERVAL, OLDER_BAR, previousSession, sessionOn, type Session } from "./market.ts";
 
 const GAP = 0.02;
 
@@ -24,6 +24,20 @@ export type Gaps =
   | { reason: string }
   | { open: Baseline; close: Baseline; up: Gap[]; down: Gap[] };
 
+/**
+ * The session before the shown one, if the stored comparison prices are from its close. A string says
+ * why they are not; undefined is past the calendar's years.
+ */
+export function lastCloseSession(sessionDate: string, close: Baseline): Session | string | undefined {
+  const before = previousSession(sessionDate);
+  if (!before) return undefined;
+  if (close.session_date !== before.date) return "Nothing was collected in the previous session, so there is no last close.";
+  if (Date.parse(close.cutoff) < before.close - INTERVAL) {
+    return "Collection stopped early in the previous session, so there is no last close.";
+  }
+  return before;
+}
+
 export function findGaps(
   rows: readonly ScreenerRow[], baselines: Baselines | null | undefined, snapshot: PrivateSnapshot | null,
 ): Gaps {
@@ -34,14 +48,11 @@ export function findGaps(
   if (!snapshot || !open || !close) return { reason: "There are no comparison prices for this view yet." };
 
   const today = sessionOn(snapshot.session_date);
-  const before = previousSession(snapshot.session_date);
-  if (!today || today === "unavailable" || !before) {
+  const before = lastCloseSession(snapshot.session_date, close);
+  if (!today || today === "unavailable" || before === undefined) {
     return { reason: "Market calendar unavailable, so gaps can't be checked." };
   }
-  if (close.session_date !== before.date) return { reason: "Nothing was collected in the previous session, so there is no last close." };
-  if (Date.parse(close.cutoff) < before.close - INTERVAL) {
-    return { reason: "Collection stopped early in the previous session, so there is no last close." };
-  }
+  if (typeof before === "string") return { reason: before };
   // Only the first scheduled sweep stands in for the open.
   if (Date.parse(open.cutoff) > today.open + INTERVAL) {
     return { reason: "Today’s first sweep is missing, so there is no opening price." };

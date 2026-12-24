@@ -60,7 +60,7 @@ before building its UI. Parked: 3, 4, 38. Denied: 40.
 
 The first real snapshot arrived on December 14. Wait for the owner-only view (Task 10 follow-up).
 
-- [ ] 5 Sector heat strip.
+- [x] 5 Sector heat strip.
 - [ ] 7 Sparkline per row from stored sweeps.
 - [ ] 11 Since-last-visit movers.
 - [ ] 12 Unusual-move flag.
@@ -106,3 +106,8 @@ Claimed-by: Claude, `claude/fix/class-share-prices`; [plan](plans/class-share-pr
 
 - [x] Owner: redeploy the collector outside market hours.
 - [x] A full session stores their closes and reports `never_priced: 0`.
+
+## Task: PR 200 review follow-ups
+
+- [ ] If an automatic reload removes the focused sector block, move focus to another block or to
+  the Filters button.
