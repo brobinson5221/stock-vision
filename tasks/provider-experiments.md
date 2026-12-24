@@ -547,6 +547,18 @@ the view exists the page says price lines are unavailable and prices still show.
 
 To roll back, run `drop view public.private_price_history;`.
 
+## Add the close diary
+
+The private page's "Close diary" view reads `private_close_diary`. Until the view exists the page
+says the diary is unavailable and everything else still shows.
+
+1. With the owner's approval, outside market hours, apply
+   `20261224170000_private_close_diary.sql` and record it in the hosted ledger.
+2. The first entry appears after the next session's last sweep. Sign in, open "Close diary",
+   confirm the entry, and record the result in the [deployment history](deployment-history.md).
+
+To roll back, run `drop trigger write_close_diary on private_prices.snapshot;`. Past entries stay.
+
 ## Add the change views
 
 The private page's "Today's movers" and "Since last close" read
