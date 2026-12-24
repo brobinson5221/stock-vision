@@ -1327,3 +1327,24 @@ test("never shows one change view's rows under the other's headings", async ({ p
   await expect(page.getByRole("status").filter({ hasText: "Showing" })).toBeVisible();
   await expect(page.locator("body")).not.toHaveAttribute("data-stale");
 });
+
+test("ranks the moves over the stored sessions", async ({ page }) => {
+  const stored = (symbol: string, from: number) => ({
+    symbol, session_date: "2026-12-11", today: [], week: [from, from], week_days: [5, 1],
+  });
+  const history = [stored("AAPL", 152.2), stored("MSFT", 821)];
+  await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], history } });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Week movers" }).click();
+  await expect(page.getByText("over the last 5 stored sessions", { exact: false })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Biggest gains" }).getByRole("row", { name: /AAPL/ }))
+    .toContainText("$152.20$190.25+25.00%");
+  await expect(page.getByRole("table", { name: "Biggest falls" }).getByRole("row", { name: /MSFT/ }))
+    .toContainText("-50.00%");
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});

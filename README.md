@@ -118,6 +118,9 @@ it on your own machine.
 The "Compare" view lets you pick two stocks to see their facts and rankings side by side, and see them on a market map of market cap against P/E, on a
 chart of how P/E is spread, and against their sector's median. It uses only the rows already loaded, and the picks
 are not saved.
+The "Week movers" view lists the 20 biggest gains and falls over the last stored sessions (five
+at most), from the first half-hour price of the oldest one to now, so it does not include the move
+into that session.
 The "Gaps" view lists the stocks that opened 2% or more above or below the previous session's
 last close, using the first and last collected prices. It needs `private_change_baselines` too, and shows no
 table when the previous session stopped early, today's first sweep is missing, or a day was skipped. A stock

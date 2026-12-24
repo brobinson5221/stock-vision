@@ -22,6 +22,7 @@ formatting, and commit style to CI.
 - Flag a load that can overwrite newer data, or report an old failure after a
   newer success. Safe path: an abort signal or a newest-request id.
 - Flag a freshness label that stops aging while the store is unreachable.
+- Flag a period label that claims more sessions than the stored prices cover.
 
 ### View and filter state
 

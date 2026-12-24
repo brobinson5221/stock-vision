@@ -17,6 +17,9 @@ progress, one line per item.
   Nothing here starts building by itself.
 - The owner approves each screen's look before its UI is built.
 
+**Added December 24:** 44, five-day movers on the private page
+([plan](../week-movers/plan.md)).
+
 ## Rules that apply to every item
 
 - The repo stays public. No sensitive details in it: real prices, owner ids,

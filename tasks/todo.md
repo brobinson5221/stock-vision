@@ -85,6 +85,8 @@ The first real snapshot arrived on December 14. Wait for the owner-only view (Ta
 - [ ] 36 Backtest a screen against stored history (after 37).
 - [ ] 39 Second price source cross-check on about 20 tickers per sweep.
 
+- [x] 44 Five-day movers ([plan](plans/week-movers/plan.md)).
+
 ## Task: PR 151 review follow-ups
 
 Claimed-by: Claude, `claude/fix/review-follow-ups`; [plan](plans/review-fixes/plan.md).
