@@ -36,6 +36,7 @@ export const PRIVATE_ONLY = [
   "not the official open",
   "Gap up",
   "gap filled",
+  "S&P 500 sectors",
   "Gap down",
   "first sweep is missing",
   "so there is no last close",

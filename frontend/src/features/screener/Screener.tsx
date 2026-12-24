@@ -45,8 +45,8 @@ export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload
   onReload?: () => void;
   /** Controls shown above the filters, such as the private page's view switch. */
   toolbar?: ReactNode;
-  /** Shown under the toolbar, such as the public page's movers tiles. */
-  board?: ReactNode;
+  /** Shown under the toolbar, such as movers tiles; a function also gets the sector filter. */
+  board?: ReactNode | ((sector: string, onSector: (sector: string) => void) => ReactNode);
   /** Replaces the filters, table, and pages; the search, filters, and sort are kept for the way back. */
   panel?: ReactNode;
   /** Extra last columns on every row. */
@@ -153,7 +153,7 @@ export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload
       <h2 id="stocks-heading">Stocks</h2>
       {sourceNote ?? (metadata && <SourceLine {...metadata} />)}
       {toolbar}
-      {board}
+      {typeof board === "function" ? board(sector, (next) => changeTextFilter("sector", next)) : board}
       {panel ?? <>
       <div className="filter-panel">
       <div className="stock-filters">

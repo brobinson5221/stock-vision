@@ -7,6 +7,7 @@ import { baselineFor, CHANGE_SCREENS, changeNote, readBaselines, withChange, typ
 import { supabase } from "./client";
 import { buildPrivateData, withFundamentals, type PrivateData } from "./data";
 import GapsPanel from "./GapsPanel";
+import SectorStrip from "./SectorStrip";
 import { readHistory, type Histories } from "./history";
 import { describeFreshness, easternDate, formatDay, formatTime } from "./market";
 import Sparkline, { changeText } from "./Sparkline";
@@ -230,7 +231,10 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
   const movers = view === "all" ? baselineFor(baselines, "movers", snapshot) : undefined;
 
   return <Screener fetchPage={fetchPage} sourceNote={sourceNote} onReload={reload} toolbar={toolbar}
-    board={movers && <MoversBoard rows={withChange(data.rows, movers)} note={changeNote("movers", movers)} />}
+    board={view === "all" ? (sector, onSector) => <>
+      <SectorStrip rows={data.rows} baselines={baselines} snapshot={snapshot} sector={sector} onSector={onSector} />
+      {movers && <MoversBoard rows={withChange(data.rows, movers)} note={changeNote("movers", movers)} />}
+    </> : undefined}
     rowActions={actions} resetKey={resetKey}
     panel={view === "compare" ? <Compare rows={data.rows} picks={picks} onPick={setPicks} />
       : view === "gaps" ? <GapsPanel rows={data.rows} baselines={baselines} snapshot={snapshot} />

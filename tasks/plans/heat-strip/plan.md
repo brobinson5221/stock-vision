@@ -9,8 +9,8 @@ each with an arrow and a signed percent; pressing one shows only that sector.
 1. `gaps.ts`: move the "is the last close usable" rules (previous NYSE session, not
    stopped early) into `closeProblem`, used by both screens.
 2. `features/private/sectors.ts`: median change since the last close per sector, from
-   stocks with a price, a last close, and a closing bar within 5 minutes of the
-   scheduled close. `Unclassified` is left out. Largest rise first. Unit test.
+   stocks with a price that is not an `older_bar`, a last close, and a closing bar
+   within 5 minutes of the scheduled close. `Unclassified` is left out. Largest rise first. Unit test.
 3. `SectorStrip.tsx`: buttons with `aria-pressed`; the arrow and sign carry direction,
    colour only repeats it. Pressing the pressed one clears the filter.
 4. `Screener.tsx`: `board` may be a function of the sector filter and its setter, so

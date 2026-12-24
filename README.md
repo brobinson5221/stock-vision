@@ -152,6 +152,9 @@ The private page's "Gaps" view lists the stocks that opened 2% or more above or 
 last close, using the first and last collected prices. It needs `private_change_baselines` too, and shows no
 table when the previous session stopped early, today's first sweep is missing, or a day was skipped. A stock
 split shows as a large gap.
+Above the movers tiles, the private "All stocks" view shows one block per S&P 500 sector with the median
+stock's change since the previous session's last close; pressing one sets the Sector filter. It hides under the
+same conditions as "Gaps".
 The private table also draws each stock's collected prices as two lines, today and the last five stored
 sessions, with the percent change from the first price; the public demo does not.
 The public demo has the same watchlist over its fictional sample, also in the browser only; its build never includes
