@@ -94,4 +94,4 @@ Claimed-by: Claude, `claude/fix/review-follow-ups`; [plan](plans/review-fixes/pl
 Claimed-by: Claude, `claude/fix/class-share-prices`; [plan](plans/class-share-prices/plan.md).
 
 - [x] Owner: redeploy the collector outside market hours.
-- [ ] A full session stores their closes and reports `never_priced: 0`.
+- [x] A full session stores their closes and reports `never_priced: 0`.

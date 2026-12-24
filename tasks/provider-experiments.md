@@ -829,7 +829,7 @@ sweep after restoring recurring IJR remain unverified.
 | Worker summary | All 77 scheduled sweeps passed, with no sustained throttling (worker log, read December 22). |
 | Data-quality record | `flagged`: 77 sweeps checked, 2 never priced, 0 bad prices, 0 price jumps, `close_checked` true. |
 | Cause of the two never priced | A read-only query found both are class shares that had no close in any stored session. The collector asked Public for the hyphen form, which Public does not know, so this is unrelated to the December 21 list change. |
-| Fix | The collector now asks with a period. An unpublished run on the owner's PC returned the 3:59 PM ET bar for both. Confirmation in a full hosted session is pending the redeploy. |
+| Fix | The collector now asks with a period. An unpublished run on the owner's PC returned the 3:59 PM ET bar for both. The December 23 session, on `293ed72`, stored a close for both in all 77 sweeps; its record was `ok` with `never_priced` 0 and `close_checked` true. |
 
 ## Hand off a collector review
 
