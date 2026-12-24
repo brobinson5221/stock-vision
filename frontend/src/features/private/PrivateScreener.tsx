@@ -8,6 +8,8 @@ import { supabase } from "./client";
 import { buildPrivateData, withFundamentals, type PrivateData } from "./data";
 import GapsPanel from "./GapsPanel";
 import SectorStrip from "./SectorStrip";
+import { relativeStrength, sectorMoves } from "./sectors";
+import Strength, { strengthText } from "./Strength";
 import { readHistory, type Histories } from "./history";
 import { describeFreshness, easternDate, formatDay, formatTime } from "./market";
 import Sparkline, { changeText } from "./Sparkline";
@@ -76,13 +78,28 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
     // `prices` is new after every reload, which is what retries a failed fetch.
   }, [cutoff, prices]);
 
+  const moves = useMemo(
+    () => data && sectorMoves(data.rows, baselines, data.snapshot),
+    [data, baselines],
+  );
+  const strength = useMemo(() => moves && relativeStrength(data!.rows, moves), [data, moves]);
+
   const session = prices?.snapshot?.session_date;
   const actions = useMemo<RowAction[]>(() => {
     const of = (symbol: string) => history?.bySymbol.get(symbol);
     // Lines from another session than the shown prices would not be "today".
     const today = (symbol: string) => (history?.session_date === session ? of(symbol)?.today ?? [] : []);
     const week = (symbol: string) => of(symbol)?.week ?? [];
+    const against: RowAction[] = strength ? ([["market", "vs S&P 500"], ["sector", "vs sector"]] as const).map(
+      ([key, header]) => ({
+        header,
+        afterPrice: true,
+        text: ({ symbol }) => strengthText(strength.get(symbol)?.[key]),
+        render: ({ symbol }) => <Strength value={strength.get(symbol)?.[key]} />,
+      }),
+    ) : [];
     return [
+      ...against,
       {
         header: "Today",
         afterPrice: true,
@@ -99,7 +116,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       },
       ...rowActions,
     ];
-  }, [history, session, rowActions]);
+  }, [history, session, strength, rowActions]);
 
   const reload = useCallback(() => {
     // Only the newest reload may update the page, so a slow older response can't
@@ -223,6 +240,12 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
         : baselines === undefined ? "Loading comparison prices…"
         : baselines === null ? "Comparison prices are unavailable right now."
         : "There are no comparison prices for this view yet."}</p>}
+      {moves && <p>
+        vs S&P 500 and vs sector: each stock’s change since the last close, {formatDay(moves.close.session_date)}{" "}
+        {formatTime(moves.close.cutoff)}, minus the median stock’s, in percentage points. The median is not the
+        cap-weighted index.
+      </p>}
+      {baselines !== undefined && snapshot && !moves && <p>Relative strength is unavailable right now.</p>}
       {unavailable}
       {signOut}
     </div>

@@ -476,6 +476,9 @@ test("shows each sector since the last close, and filters by the pressed one", a
   await signIn(page);
   const block = page.getByRole("button", { name: /^Info Tech/ });
   await expect(block).toHaveText("Info Tech▲ +25.00%");
+  // One stock has a last close, too few of the three to stand for the S&P 500.
+  await expect(page.getByRole("columnheader", { name: "vs sector" })).toBeVisible();
+  await expect(page.getByRole("row", { name: /AAPL/ })).toContainText("0.00 pts");
   await block.click();
   await expect(block).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByText("Filters (1)")).toBeVisible();
