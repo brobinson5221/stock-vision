@@ -106,6 +106,9 @@ consolidated bars while the private `ALPACA_API_KEY_ID` and
 `ALPACA_API_SECRET_KEY` are set. It runs on a thread nobody waits for and logs
 counts only; follow the
 [price check runbook](../../tasks/provider-experiments.md#cross-check-prices-against-alpaca).
+Each passing sweep also stores the session's volume through
+`private_prices.publish_volume`, after the snapshot and within the same publish
+budget; a failure there is logged as `volume` and never fails the sweep.
 
 A sweep has five minutes. `public_bars.py` paces requests and never waits for one
 answer before sending the next; grouping them caused the December 16 timeouts.

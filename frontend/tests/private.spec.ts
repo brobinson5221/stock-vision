@@ -47,7 +47,7 @@ const reference = [
 interface Fake {
   aal: "aal1" | "aal2";
   factors: object[];
-  data: { snapshot: object | null; reference: object[]; days: object[]; fundamentals?: object[]; history?: object[]; moves?: object[]; diary?: object[]; closes?: object[] };
+  data: { snapshot: object | null; reference: object[]; days: object[]; fundamentals?: object[]; history?: object[]; moves?: object[]; diary?: object[]; closes?: object[]; volume?: object[] };
   storeDown: boolean;
   /** When set, snapshot requests wait for this before answering. */
   hold?: Promise<void>;
@@ -110,6 +110,9 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
       }
       if (view === "private_close_diary" && fake.data.diary) return json(route, fake.data.diary);
       if (view === "private_daily_closes" && fake.data.closes) return json(route, fake.data.closes);
+      if (view === "private_day_volume") {
+        return fake.data.volume ? json(route, fake.data.volume) : json(route, { message: "relation does not exist" }, 404);
+      }
       if (view === "private_change_baselines") {
         return fake.data.baselines
           ? json(route, fake.data.baselines)
@@ -1467,4 +1470,27 @@ test("tests a screen against stored sessions and says how few they are", async (
   await page.getByLabel("Screen").selectOption("losers");
   await expect(picks.getByRole("row", { name: /MSFT \+3\.66% \$396\.00 \$410\.50/ })).toBeVisible();
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
+});
+
+test("shows the session's volume beside the price, and a dash without one", async ({ page }) => {
+  const fake = await fakeSupabase(page, {
+    data: { snapshot, reference, days: [], volume: [{ cutoff: snapshot.cutoff, volumes: { AAPL: 1234567 } }] },
+  });
+  await open(page);
+  await signIn(page);
+  await page.getByLabel("6-digit code from your authenticator app").fill("123456");
+  await page.getByRole("button", { name: "Verify" }).click();
+
+  const table = page.getByRole("table");
+  await expect(table.getByRole("columnheader", { name: "Volume" })).toBeVisible();
+  await expect(table.getByRole("row", { name: /AAPL/ })).toContainText("1.2M");
+  await expect(table.getByRole("row", { name: /MSFT/ })).toContainText("—");
+  await expect(page.getByText("Volume is shares traded so far this session", { exact: false })).toBeVisible();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  // Without the view there is no column.
+  fake.data.volume = undefined;
+  await page.reload();
+  await expect(page.getByText("Volume is unavailable right now.")).toBeVisible();
+  await expect(table.getByRole("columnheader", { name: "Volume" })).toHaveCount(0);
 });
