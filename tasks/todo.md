@@ -89,6 +89,8 @@ The first real snapshot arrived on December 14. Wait for the owner-only view (Ta
   140 MB of the 500 MB free limit.
 - [x] 36 Backtest a screen against stored history ([plan](plans/backtest/plan.md)).
 - [ ] 36 live step: the owner applies `20261224220000_private_daily_closes.sql`.
+- [x] 44 Stocks crossing above or below their 20-day average ([plan](plans/average-crosses/plan.md)).
+  Claimed-by: Claude, `claude/feat/average-crosses`. Lists nothing until 20 sessions are stored.
 - [ ] 39 Second price source cross-check on about 20 tickers per sweep.
 
 ### Added on December 24

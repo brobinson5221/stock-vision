@@ -179,6 +179,10 @@ choices stay in this browser. It is your own ranking, not advice.
 The "Sector" view lists every stock of the sector you pick, ranked by its change since the previous session's last
 close, beside the sector's median change and each stock's gap from it in percentage points. Stocks without a
 current price or a last close are listed last.
+The "20-day average" view lists the stocks whose latest price is on the other side of their 20-day average
+from where they ended the previous session. The average covers the 20 sessions before the shown one. It reads
+`private_daily_closes`, and shows no list until all 20 are stored with none skipped, or when the previous
+session stopped early. A stock split shows as a false crossing.
 Above the movers tiles, the "All stocks" view shows one block per S&P 500 sector with the median
 stock's change since the previous session's last close; pressing one sets the Sector filter. The strip hides when a day
 was skipped or the previous session stopped early, and a block hides when fewer than half its stocks have
