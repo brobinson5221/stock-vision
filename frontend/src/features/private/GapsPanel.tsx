@@ -1,4 +1,5 @@
 import type { ScreenerRow } from "../screener/browse";
+import { barNote } from "../screener/StockTable";
 import type { Baselines } from "./changes";
 import type { PrivateSnapshot } from "./data";
 import { findGaps, type Gap } from "./gaps";
@@ -32,7 +33,10 @@ function GapTable({ id, title, empty, gaps }: { id: string; title: string; empty
                   <td className="numeric">{usd.format(row.lastClose)}</td>
                   <td className="numeric">{usd.format(row.opened)}</td>
                   <td className={`numeric ${tone(row.gap)}`}>{percent.format(row.gap)}</td>
-                  <td className="numeric">{usd.format(row.now)}</td>
+                  <td className="numeric">
+                    {usd.format(row.now)}
+                    {row.row.older_bar && <span className="bar-time older-bar">{barNote(row.row)}</span>}
+                  </td>
                   <td className="numeric">
                     <span className={tone(row.sinceOpen)}>{percent.format(row.sinceOpen)}</span>
                     {row.filled && " · gap filled"}

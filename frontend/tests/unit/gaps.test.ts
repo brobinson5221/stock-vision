@@ -39,14 +39,13 @@ test("leaves out a stock with an old bar or no price", () => {
   const baselines = views(OPEN, CLOSE, [["OLD", 11], ["GONE", 11], ["LATE", 11, 6]],
     [["OLD", 10, 8], ["GONE", 10], ["LATE", 10]]);
   const found = findGaps([row("OLD", 11), row("GONE", null), row("LATE", 11)], baselines, FRIDAY);
-  assert.ok("up" in found);
-  assert.deepEqual(found.up, []);
+  assert.deepEqual(found, { reason: "No stock has usable prices to compare right now." });
 });
 
 test("shows nothing unless both prices come from the right end of their session", () => {
   const prices: [string, number][] = [["AAA", 10]];
   const reason = (openAt: string, closeAt: string, day = openAt.slice(0, 10)) => {
-    const found = findGaps([], views(openAt, closeAt, prices, prices), on(day));
+    const found = findGaps([row("AAA", 10)], views(openAt, closeAt, prices, prices), on(day));
     return "reason" in found ? found.reason : "";
   };
   assert.equal(reason(OPEN, CLOSE), "");

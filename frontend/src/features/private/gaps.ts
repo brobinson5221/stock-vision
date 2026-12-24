@@ -13,6 +13,8 @@ export interface Gap {
   /** Fraction of the last close. */
   gap: number;
   now: number;
+  /** The loaded row, which says when its price is from. */
+  row: ScreenerRow;
   /** Fraction of the opening price. */
   sinceOpen: number;
   filled: boolean;
@@ -48,20 +50,25 @@ export function findGaps(
   const openEnd = Date.parse(open.cutoff) - OLDER_BAR;
   const up: Gap[] = [];
   const down: Gap[] = [];
-  for (const { symbol, price: now } of rows) {
+  let compared = 0;
+  for (const row of rows) {
+    const { symbol, price: now } = row;
     const lastClose = close.prices.get(symbol);
     const opened = open.prices.get(symbol);
     if (now === null || lastClose === undefined || opened === undefined) continue;
     // A passing sweep can still carry one stock's old bar.
     if (!((close.barEnds.get(symbol) ?? 0) >= before.close - OLDER_BAR && (open.barEnds.get(symbol) ?? 0) >= openEnd)) continue;
+    compared += 1;
     // Rounded so that exactly 2% counts.
     const gap = Math.round(((opened - lastClose) / lastClose) * 1e10) / 1e10;
     if (Math.abs(gap) < GAP) continue;
     (gap > 0 ? up : down).push({
-      symbol, lastClose, opened, gap, now, sinceOpen: (now - opened) / opened,
+      symbol, lastClose, opened, gap, now, row, sinceOpen: (now - opened) / opened,
       filled: gap > 0 ? now <= lastClose : now >= lastClose,
     });
   }
+  // Two empty lists must mean no gaps, never that nothing could be checked.
+  if (compared === 0) return { reason: "No stock has usable prices to compare right now." };
   const largest = (a: Gap, b: Gap) => Math.abs(b.gap) - Math.abs(a.gap) || a.symbol.localeCompare(b.symbol);
   return { open, close, up: up.sort(largest), down: down.sort(largest) };
 }

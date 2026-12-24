@@ -36,6 +36,8 @@ export const PRIVATE_ONLY = [
   "not the official open",
   "Gap up",
   "gap filled",
+  "Gap down",
+  "first sweep is missing",
 ];
 
 export function listBuildFiles(root) {
