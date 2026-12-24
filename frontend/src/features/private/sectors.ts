@@ -32,7 +32,7 @@ export function sectorMoves(
   }
   if (changes.size === 0) return undefined;
   const sectors = [...changes]
-    .map(([sector, list]) => ({ sector, change: Math.round(median(list)! * 100) / 100 }))
+    .map(([sector, list]) => ({ sector, change: median(list)! }))
     .sort((a, b) => b.change - a.change || a.sector.localeCompare(b.sector));
   return { close, sectors };
 }

@@ -20,7 +20,7 @@ test("takes each sector's median, largest rise first, and skips what it cannot c
     row("X", "Unclassified", 130),
   ];
   const moves = sectorMoves(rows, stored(CLOSE, ["A", "B", "C", "D", "OLD", "NONE", "X"]), snapshot);
-  assert.deepEqual(moves?.sectors, [{ sector: "Energy", change: 2 }, { sector: "Utilities", change: -1 }]);
+  assert.deepEqual(moves?.sectors.map(({ sector, change }) => [sector, Math.round(change * 100) / 100]), [["Energy", 2], ["Utilities", -1]]);
 });
 
 test("shows nothing without the previous session's close", () => {
