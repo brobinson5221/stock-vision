@@ -14,11 +14,11 @@ the rollback. The December 11 session left 11 slots with no log
 record; treat them as evidence gaps. Publishing has been on since the evening
 of December 11; remove `STOCK_VISION_PUBLISH_DSN` to stop it. Record each production collector change in the
 [deployment history](../../tasks/deployment-history.md).
+The weekly email is followed by a weekend recap of the week's biggest movers, from
+`private_prices.weekend_recap`, logged as `weekend_recap`.
 `scripts/weekly_report.py` emails stored sweep counts after the week's last close when the private
 `STOCK_VISION_REPORT_RESEND_KEY` and `STOCK_VISION_REPORT_EMAIL` are both set; see
 `tasks/plans/weekly-report/plan.md`. It logs `weekly_report` outcomes and at most an HTTP status.
-After that email, a weekend recap of the week's biggest movers follows from
-`private_prices.weekend_recap`, logged as `weekend_recap`.
 The optional private `STOCK_VISION_HEARTBEAT_URL` makes the collector ping Healthchecks.io after each passing
 sweep, from a thread nobody waits for; never log the URL or an exception text. Ben set it on the Hostless
 worker on December 13 (the first green ping is pending the first passing sweep on December 14); remove it to stop
