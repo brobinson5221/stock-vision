@@ -546,6 +546,7 @@ has the full rule and the table of where each fact lives.
 The December 13 [improvements plan](tasks/plans/improvements/plan.md) lists the
 approved, parked, and denied improvement ideas with their order and cost notes;
 its [checklist](tasks/todo.md#task-approved-improvements) tracks each item.
+The [ideas plan](tasks/plans/ideas/plan.md) holds the December 24 ideas for later.
 
 ## Repository agent guidance
 
