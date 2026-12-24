@@ -7,6 +7,8 @@ import { baselineFor, CHANGE_SCREENS, changeNote, readBaselines, withChange, typ
 import { supabase } from "./client";
 import { buildPrivateData, withFundamentals, type PrivateData } from "./data";
 import GapsPanel from "./GapsPanel";
+import { readMoves, type Moves } from "./moves";
+import LastMove, { moveText } from "./LastMove";
 import SectorStrip from "./SectorStrip";
 import { readHistory, type Histories } from "./history";
 import { describeFreshness, easternDate, formatDay, formatTime } from "./market";
@@ -76,13 +78,41 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
     // `prices` is new after every reload, which is what retries a failed fetch.
   }, [cutoff, prices]);
 
+  // Optional too, and fetched like the price lines.
+  const [moves, setMoves] = useState<Moves | null>();
+  const movesFor = useRef<string>(undefined);
+  useEffect(() => {
+    if (cutoff === undefined || movesFor.current === cutoff) return;
+    movesFor.current = cutoff;
+    const failed = () => {
+      if (movesFor.current !== cutoff) return;
+      movesFor.current = undefined;
+      setMoves(null);
+    };
+    supabase.from("private_move_baselines").select("symbol, cutoff, move, usual, samples").then((result) => {
+      const next = result.error ? null : readMoves(result.data);
+      if (!next) failed();
+      else if (movesFor.current === cutoff) setMoves(next);
+    }, failed);
+  }, [cutoff, prices]);
+
   const session = prices?.snapshot?.session_date;
   const actions = useMemo<RowAction[]>(() => {
     const of = (symbol: string) => history?.bySymbol.get(symbol);
     // Lines from another session than the shown prices would not be "today".
     const today = (symbol: string) => (history?.session_date === session ? of(symbol)?.today ?? [] : []);
     const week = (symbol: string) => of(symbol)?.week ?? [];
+    // Moves of another sweep than the shown prices would not be the last five minutes.
+    const moveOf = (symbol: string) =>
+      (moves?.cutoff === Date.parse(cutoff ?? "") ? moves.bySymbol.get(symbol) : undefined);
+    const lastMove: RowAction = {
+      header: "Last 5 min",
+      afterPrice: true,
+      text: ({ symbol }) => moveText(moveOf(symbol)),
+      render: ({ symbol }) => <LastMove move={moveOf(symbol)} />,
+    };
     return [
+      ...(moves ? [lastMove] : []),
       {
         header: "Today",
         afterPrice: true,
@@ -99,7 +129,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       },
       ...rowActions,
     ];
-  }, [history, session, rowActions]);
+  }, [history, session, moves, cutoff, rowActions]);
 
   const reload = useCallback(() => {
     // Only the newest reload may update the page, so a slow older response can't
@@ -223,6 +253,8 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
         : baselines === undefined ? "Loading comparison prices…"
         : baselines === null ? "Comparison prices are unavailable right now."
         : "There are no comparison prices for this view yet."}</p>}
+      {moves === null && <p>Unusual-move flags are unavailable right now.</p>}
+      {moves && <p>⚡ marks a 5-minute move at least 3 times that stock’s usual one over the last five sessions.</p>}
       {unavailable}
       {signOut}
     </div>

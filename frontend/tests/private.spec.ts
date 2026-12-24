@@ -47,7 +47,7 @@ const reference = [
 interface Fake {
   aal: "aal1" | "aal2";
   factors: object[];
-  data: { snapshot: object | null; reference: object[]; days: object[]; fundamentals?: object[]; history?: object[] };
+  data: { snapshot: object | null; reference: object[]; days: object[]; fundamentals?: object[]; history?: object[]; moves?: object[] };
   storeDown: boolean;
   /** When set, snapshot requests wait for this before answering. */
   hold?: Promise<void>;
@@ -105,6 +105,9 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
       if (view === "private_reference") return json(route, fake.data.reference);
       if (view === "private_collector_days") return json(route, fake.data.days);
       if (view === "private_price_history" && fake.data.history) return json(route, fake.data.history);
+      if (view === "private_move_baselines") {
+        return fake.data.moves ? json(route, fake.data.moves) : json(route, { message: "relation does not exist" }, 404);
+      }
       if (view === "private_change_baselines") {
         return fake.data.baselines
           ? json(route, fake.data.baselines)
@@ -487,6 +490,26 @@ test("shows each sector since the last close, and filters by the pressed one", a
   await page.setViewportSize({ width: 320, height: 720 });
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test("flags an unusual 5-minute move, and drops the column without the view", async ({ page }) => {
+  const move = (symbol: string, value: number) => ({ symbol, cutoff: snapshot.cutoff, move: value, usual: 0.2, samples: 300 });
+  const fake = await fakeSupabase(page, {
+    aal: "aal2", data: { snapshot, reference, days: [], moves: [move("AAPL", 1.3), move("MSFT", -0.1)] },
+  });
+  await open(page);
+  await signIn(page);
+  const table = page.getByRole("table");
+  await expect(table.getByRole("row", { name: /AAPL/ })).toContainText("+1.30%⚡ 6.5× usual");
+  await expect(table.getByRole("row", { name: /MSFT/ })).toContainText("-0.10%");
+  await expect(table.getByRole("row", { name: /MSFT/ })).not.toContainText("usual");
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  fake.data = { ...fake.data, moves: undefined };
+  await page.reload();
+  await expect(page.getByText("Unusual-move flags are unavailable right now.")).toBeVisible();
+  await expect(table.getByRole("columnheader", { name: "Last 5 min" })).toHaveCount(0);
+  await expect(table.getByRole("row", { name: /AAPL/ })).toContainText("$190.25");
 });
 
 test("a slow older reload never replaces newer prices", async ({ page }) => {
