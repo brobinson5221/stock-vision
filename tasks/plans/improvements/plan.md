@@ -111,6 +111,12 @@ owner's sign-off on that PR.**
 | 36 | Backtest a screen | Test a screen against stored history. | Free; only 7 days of history today |
 | 39 | Second price source | Cross-check about 20 tickers per sweep against Alpaca or Finnhub free. | Free with limits |
 
+## Added on December 24
+
+- **Own score ranking:** the owner picks how much price move, P/E and company
+  size matter, and the private page ranks the stocks by it. Free.
+  [Plan](../own-score/plan.md).
+
 ## Parked and denied
 
 | # | Item | Status |
