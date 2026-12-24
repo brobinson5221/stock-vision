@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { browseRows } from "../screener/browse";
+import BacktestPanel from "./BacktestPanel";
 import MoversBoard from "../screener/MoversBoard";
 import Compare, { type Picks } from "../screener/Compare";
 import Screener, { type FetchPage } from "../screener/Screener";
@@ -22,6 +23,7 @@ const OLD_FUNDAMENTALS_MS = 4 * 86_400_000;
 const VIEWS = [
   ...CHANGE_SCREENS.map((screen) => ({ ...screen, note: "" })),
   { id: "gaps", label: "Gaps", note: "" },
+  { id: "backtest", label: "Backtest", note: "" },
 ];
 const BIGGEST_FIRST = { sortBy: "change_pct", sortDir: "desc" } as const;
 
@@ -238,6 +240,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
     rowActions={actions} resetKey={resetKey}
     panel={view === "compare" ? <Compare rows={data.rows} picks={picks} onPick={setPicks} />
       : view === "gaps" ? <GapsPanel rows={data.rows} baselines={baselines} snapshot={snapshot} />
+      : view === "backtest" ? <BacktestPanel rows={data.rows} cutoff={snapshot?.cutoff} />
       : undefined}
     baselineLabel={changeScreen?.baselineLabel} defaultSort={changeScreen && BIGGEST_FIRST} />;
 }

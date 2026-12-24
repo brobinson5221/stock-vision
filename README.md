@@ -122,6 +122,11 @@ The "Gaps" view lists the stocks that opened 2% or more above or below the previ
 last close, using the first and last collected prices. It needs `private_change_baselines` too, and shows no
 table when the previous session stopped early, today's first sweep is missing, or a day was skipped. A stock
 split shows as a large gap.
+The "Backtest" view picks stocks as of an earlier stored session (that day's 20 biggest gainers or
+losers, or a saved filter) and shows how they did up to the latest price, beside all stocks. It uses
+each session's last collected price and only prices known that day, so filters on market cap or P/E
+can't be tested. It reads `private_daily_closes`, covers only the stored sessions, and uses today's
+stock list; a few sessions prove little.
 Above the movers tiles, the "All stocks" view shows one block per S&P 500 sector with the median
 stock's change since the previous session's last close; pressing one sets the Sector filter. The strip hides when a day
 was skipped or the previous session stopped early, and a block hides when fewer than half its stocks have

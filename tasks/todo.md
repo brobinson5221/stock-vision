@@ -82,7 +82,8 @@ The first real snapshot arrived on December 14. Wait for the owner-only view (Ta
 
 - [ ] 37 Keep longer history. Check the stored size first; 30 days is about
   140 MB of the 500 MB free limit.
-- [ ] 36 Backtest a screen against stored history (after 37).
+- [x] 36 Backtest a screen against stored history ([plan](plans/backtest/plan.md)).
+- [ ] 36 live step: the owner applies `20261224220000_private_daily_closes.sql`.
 - [ ] 39 Second price source cross-check on about 20 tickers per sweep.
 
 ## Task: PR 151 review follow-ups
