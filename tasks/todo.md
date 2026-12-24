@@ -68,6 +68,7 @@ The first real snapshot arrived on December 14. Wait for the owner-only view (Ta
 - [ ] 14 Relative strength versus the S&P 500 and the sector.
 - [ ] 15 New high and new low list.
 - [ ] 16 Volume proxy. First check whether Public's bars include volume.
+- [x] 44 Sector page: one sector's stocks ranked by their move.
 
 ### Daily rhythm
 

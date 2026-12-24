@@ -88,6 +88,7 @@ migration from Task 10 exist. Show real prices only on the private page.
 | 14 | Relative strength | Versus the S&P 500 and versus the stock's sector. | Free |
 | 15 | New high and new low list | Of the day or week. | Free |
 | 16 | Volume proxy | Store volume so moves show real activity. | Free **only if Public's bars include volume (not checked yet)**; grows storage |
+| 44 | Sector page | Every stock in one sector ranked by its move, against the sector's median. Owner asked on December 24. | Free |
 
 ### 5. Daily rhythm (after the data and views it reads)
 

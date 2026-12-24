@@ -122,6 +122,9 @@ The "Gaps" view lists the stocks that opened 2% or more above or below the previ
 last close, using the first and last collected prices. It needs `private_change_baselines` too, and shows no
 table when the previous session stopped early, today's first sweep is missing, or a day was skipped. A stock
 split shows as a large gap.
+The "Sector" view lists every stock of the sector you pick, ranked by its change since the previous session's last
+close, beside the sector's median change and each stock's gap from it in percentage points. Stocks without a
+current price or a last close are listed last.
 Above the movers tiles, the "All stocks" view shows one block per S&P 500 sector with the median
 stock's change since the previous session's last close; pressing one sets the Sector filter. The strip hides when a day
 was skipped or the previous session stopped early, and a block hides when fewer than half its stocks have
