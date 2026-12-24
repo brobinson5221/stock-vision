@@ -13,6 +13,7 @@ import GapsPanel from "./GapsPanel";
 import { readMoves, type Moves } from "./moves";
 import LastMove, { moveText } from "./LastMove";
 import HighsPanel from "./HighsPanel";
+import EarningsPanel from "./EarningsPanel";
 import SectorStrip from "./SectorStrip";
 import { relativeStrength, sectorMoves } from "./sectors";
 import Strength, { strengthText } from "./Strength";
@@ -39,6 +40,7 @@ const VIEWS = [
   { id: "diary", label: "Close diary", note: "" },
   { id: "backtest", label: "Backtest", note: "" },
   { id: "alerts", label: "Alerts", note: "" },
+  { id: "earnings", label: "Earnings", note: "" },
 ];
 const BIGGEST_FIRST = { sortBy: "change_pct", sortDir: "desc" } as const;
 
@@ -352,6 +354,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       : view === "diary" ? <DiaryPanel />
       : view === "backtest" ? <BacktestPanel rows={data.rows} cutoff={snapshot?.cutoff} />
       : view === "alerts" ? <AlertsPanel watched={watchlist} />
+      : view === "earnings" ? <EarningsPanel rows={data.rows} now={now} reloaded={prices} />
       : undefined}
     baselineLabel={changeScreen?.baselineLabel} defaultSort={changeScreen && BIGGEST_FIRST} />;
 }

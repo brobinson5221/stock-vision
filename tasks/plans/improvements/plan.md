@@ -17,6 +17,11 @@ progress, one line per item.
   Nothing here starts building by itself.
 - The owner approves each screen's look before its UI is built.
 
+## Added on 2026-12-24
+
+- Earnings dates: which stocks report this week. See the
+  [earnings dates plan](../earnings-dates/plan.md). Cost: free (Finnhub).
+
 ## Rules that apply to every item
 
 - The repo stays public. No sensitive details in it: real prices, owner ids,

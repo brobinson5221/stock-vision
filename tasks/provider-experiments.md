@@ -311,6 +311,24 @@ version numbers into its migration ledger and point the CLI at it with
 On December 11 this dry run listed only writer hardening and left the copied
 ledger intact. Repeat the dry run on the hosted connection before deployment.
 
+## Turn on earnings dates
+
+`scripts/publish_earnings.py` stores this week's and next week's report dates
+after each close ([plan](plans/earnings-dates/plan.md)). It uses the same
+Finnhub key and terms as the fundamentals below, and is off until both steps
+are done, each with the owner's approval:
+
+1. Outside market hours, apply `20261224223000_private_earnings.sql` and record
+   it in the hosted ledger. Do this before merging the page change.
+2. After 4 PM ET, on the Hostless worker's private settings, set
+   `STOCK_VISION_EARNINGS` to `on`. The change redeploys the worker, which
+   fetches right away if the market has closed.
+
+The worker logs `{"earnings": "published", "date": "..."}`; any other word means
+the stored dates were kept. Remove the setting to stop it. To undo the
+migration, run `drop view public.private_earnings; drop function
+private_prices.publish_earnings(jsonb); drop table private_prices.earnings;`.
+
 ## Load market cap and P/E from Finnhub
 
 `scripts/publish_fundamentals.py` updates `private_prices.fundamentals` once a

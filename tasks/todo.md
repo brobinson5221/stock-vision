@@ -83,6 +83,12 @@ The first real snapshot arrived on December 14. Wait for the owner-only view (Ta
 - [ ] 36 live step: the owner applies `20261224220000_private_daily_closes.sql`.
 - [ ] 39 Second price source cross-check on about 20 tickers per sweep.
 
+### Added on December 24
+
+**Claimed by:** Claude Code on claude/feat/earnings-dates
+
+- [ ] Earnings dates this week ([plan](plans/earnings-dates/plan.md)).
+
 ## Task: PR 151 review follow-ups
 
 Claimed-by: Claude, `claude/fix/review-follow-ups`; [plan](plans/review-fixes/plan.md).
