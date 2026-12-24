@@ -776,6 +776,39 @@ test("compares two stocks from the loaded snapshot", async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
+test("opens a stock's page from the table, and returns to the same list", async ({ page }) => {
+  const history = [{ symbol: "AAPL", session_date: "2026-12-11", today: [188, 186, 190.25], week: [180, 190.25], week_days: [2, 1] }];
+  const fundamentals = [{ symbol: "AAPL", market_cap: 2_900_000_000_000, pe_ratio: 31.5, fetched_at: "2026-12-11T12:00:00Z" }];
+  await fakeSupabase(page, { data: { snapshot, reference, days: [], history, fundamentals } });
+  await open(page);
+  await signIn(page);
+  await enterCode(page);
+
+  const table = page.getByRole("table");
+  await table.getByRole("button", { name: "AAPL", exact: true }).click();
+  await expect(page.getByRole("heading", { name: /AAPL Apple Inc/ })).toBeFocused();
+  await expect(table).toHaveCount(0);
+  await expect(page.getByRole("img", { name: "AAPL price today" })).toBeVisible();
+  await expect(page.getByText("First $188.00 · Low $186.00 · High $190.25 · Last $190.25")).toBeVisible();
+  await expect(page.getByRole("img", { name: "AAPL price over five sessions" })).toBeVisible();
+  const numbers = page.locator(".stock-page dl");
+  await expect(numbers).toContainText("$2.9T");
+  await expect(numbers).toContainText("31.5");
+  await expect(numbers).toContainText("Since last closeUnavailable");
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  await page.getByRole("button", { name: "Back to the list" }).click();
+  await expect(table.getByRole("button", { name: "AAPL", exact: true })).toBeFocused();
+
+  // A stock with no lines or numbers still opens, and switching views closes it.
+  await table.getByRole("button", { name: "ZZZZ", exact: true }).click();
+  await expect(page.getByText("No price line to show.").first()).toBeVisible();
+  await page.getByRole("button", { name: /^My watchlist/ }).click();
+  await expect(page.getByRole("button", { name: "Back to the list" })).toHaveCount(0);
+});
+
 test("draws today and five-day price lines, and keeps prices without them", async ({ page }) => {
   const fake = await fakeSupabase(page, { aal: "aal2" });
   await open(page);

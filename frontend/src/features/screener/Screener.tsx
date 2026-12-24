@@ -22,7 +22,7 @@ type State =
   | { status: "invalid-range" }
   | { status: "ready"; page: ScreenerPage };
 
-export default function Screener({ fetchPage, sourceNote, onReload, toolbar, board, panel, rowActions, resetKey, baselineLabel, defaultSort }: {
+export default function Screener({ fetchPage, sourceNote, onReload, toolbar, board, panel, rowActions, resetKey, baselineLabel, defaultSort, onSymbol }: {
   /** Loads one page. */
   fetchPage: FetchPage;
   /** Says where the rows came from and how old they are. */
@@ -43,6 +43,8 @@ export default function Screener({ fetchPage, sourceNote, onReload, toolbar, boa
   baselineLabel?: string;
   /** Sort applied when resetKey changes to a change screen. */
   defaultSort?: StockSort;
+  /** See StockTable. */
+  onSymbol?: (symbol: string) => void;
 }) {
   const [attempt, setAttempt] = useState(0);
   const [query, setQuery] = useState<StockQuery>({
@@ -215,7 +217,7 @@ export default function Screener({ fetchPage, sourceNote, onReload, toolbar, boa
         </>}
       {displayedPage && displayedPage.items.length > 0 && (
         <StockTable stocks={displayedPage.items} sort={query} busy={state.status === "loading"} rowActions={rowActions}
-          columns={columns} pinned={pinned}
+          columns={columns} pinned={pinned} onSymbol={onSymbol}
           onSort={(sortBy) => changeQuery({
             ...query,
             offset: 0,

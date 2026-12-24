@@ -146,6 +146,9 @@ into that session.
 The "Calm or jumpy" view lists the ten stocks that swing the most in a day and the ten that swing the
 least: each day's highest collected price over its lowest, averaged over up to five stored sessions. It
 uses the half-hour prices behind the price lines, and leaves out today until the session closes.
+In the table, pressing a stock's symbol opens that stock's page: its collected prices today and over the
+last five sessions as charts, with its changes, market cap, P/E and ranks. It uses only what the page
+already loaded, and "Back to the list" returns to the same view.
 The "Gaps" view lists the stocks that opened 2% or more above or below the previous session's
 last close, using the first and last collected prices. It needs `private_change_baselines` too, and shows no
 table when the previous session stopped early, today's first sweep is missing, or a day was skipped. A stock
