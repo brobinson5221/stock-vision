@@ -60,6 +60,7 @@ before building its UI. Parked: 3, 4, 38. Denied: 40.
 The first real snapshot arrived on December 14. Wait for the owner-only view (Task 10 follow-up).
 
 - [ ] 5 Sector heat strip.
+  **Claimed by:** claude on claude/feat/heat-strip
 - [ ] 7 Sparkline per row from stored sweeps.
 - [ ] 11 Since-last-visit movers.
 - [ ] 12 Unusual-move flag.
