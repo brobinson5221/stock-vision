@@ -499,6 +499,20 @@ test("lists new highs and lows of the collected prices", async ({ page }) => {
   await expect(page.getByRole("table", { name: "New day low (1)" }).getByRole("row", { name: /MSFT/ })).toBeVisible();
   await expect(page.getByRole("table", { name: "New 2-session high (1)" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "New 2-session low (0)" })).toBeVisible();
+});
+
+test("lists stocks up several sessions in a row, and says when it cannot", async ({ page }) => {
+  const days = ["11", "10", "09", "08", "07"].map((day) => ({ session_date: `2026-12-${day}`, status: "collecting" }));
+  const history = [{ symbol: "AAPL", session_date: "2026-12-11", today: [],
+    week: [150, 160, 170, 180, 190.25], week_days: [5, 4, 3, 2, 1] }];
+  const fake = await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days, history } });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Streaks" }).click();
+  await expect(page.getByRole("table", { name: "Up in a row (1)" }).getByRole("row", { name: /AAPL/ }))
+    .toContainText("4++26.83%$190.25");
+  await expect(page.getByText("No stock is down 3 sessions in a row.")).toBeVisible();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
 
   await page.setViewportSize({ width: 320, height: 720 });
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
@@ -546,6 +560,12 @@ test("lists this week's earnings as estimates, and says when the view is missing
   // Next week's report is left out.
   await expect(table.getByRole("row")).toHaveText([/Expected date/, /^AAPL.*Time not given/, /^MSFT.*\(today\).*After the close/]);
   await expect(page.getByText("treat each one as an estimate")).toBeVisible();
+
+  fake.data = { ...fake.data, days: days.slice(0, 2) };
+  await page.reload();
+  await page.getByRole("button", { name: "Streaks" }).click();
+  await expect(page.getByText("Stored now: 2.", { exact: false })).toBeVisible();
+  await expect(page.getByRole("table")).toHaveCount(0);
 });
 
 test("shows each sector since the last close, and filters by the pressed one", async ({ page }) => {

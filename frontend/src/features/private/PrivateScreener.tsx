@@ -17,6 +17,7 @@ import EarningsPanel from "./EarningsPanel";
 import SectorStrip from "./SectorStrip";
 import { relativeStrength, sectorMoves } from "./sectors";
 import Strength, { strengthText } from "./Strength";
+import StreaksPanel from "./StreaksPanel";
 import { readHistory, type Histories } from "./history";
 import { describeFreshness, easternDate, formatDay, formatTime } from "./market";
 import Sparkline, { changeText } from "./Sparkline";
@@ -41,6 +42,7 @@ const VIEWS = [
   { id: "backtest", label: "Backtest", note: "" },
   { id: "alerts", label: "Alerts", note: "" },
   { id: "earnings", label: "Earnings", note: "" },
+  { id: "streaks", label: "Streaks", note: "" },
 ];
 const BIGGEST_FIRST = { sortBy: "change_pct", sortDir: "desc" } as const;
 
@@ -355,6 +357,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       : view === "backtest" ? <BacktestPanel rows={data.rows} cutoff={snapshot?.cutoff} />
       : view === "alerts" ? <AlertsPanel watched={watchlist} />
       : view === "earnings" ? <EarningsPanel rows={data.rows} now={now} reloaded={prices} />
+      : view === "streaks" ? <StreaksPanel rows={data.rows} history={history} snapshot={snapshot} days={data.days} />
       : undefined}
     baselineLabel={changeScreen?.baselineLabel} defaultSort={changeScreen && BIGGEST_FIRST} />;
 }

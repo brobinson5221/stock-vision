@@ -63,6 +63,8 @@ The private "Highs & lows" view (`features/private/HighsPanel.tsx`, rules in `hi
 lines, only when they belong to the shown snapshot; earlier sessions are half-hour samples, and its words say so.
 The "Close diary" view (`features/private/DiaryPanel.tsx`) reads `private_close_diary`, one sentence
 summary per session that a database trigger writes from the last stored sweeps.
+The private "Streaks" view (`features/private/streaks.ts`) reads the same history and counts only
+sessions the collector's daily records show as unbroken.
 The private sparkline columns read `private_price_history` (`features/private/history.ts`),
 load on their own so they never hold back prices, and reload only for a new snapshot.
 "Since last visit" compares with the prices kept in the browser from the last visit (`features/private/visit.ts`,
