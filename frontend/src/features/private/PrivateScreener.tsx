@@ -7,6 +7,7 @@ import { baselineFor, CHANGE_SCREENS, changeNote, readBaselines, withChange, typ
 import { supabase } from "./client";
 import { buildPrivateData, withFundamentals, type PrivateData } from "./data";
 import GapsPanel from "./GapsPanel";
+import HighsPanel from "./HighsPanel";
 import SectorStrip from "./SectorStrip";
 import { readHistory, type Histories } from "./history";
 import { describeFreshness, easternDate, formatDay, formatTime } from "./market";
@@ -22,6 +23,7 @@ const OLD_FUNDAMENTALS_MS = 4 * 86_400_000;
 const VIEWS = [
   ...CHANGE_SCREENS.map((screen) => ({ ...screen, note: "" })),
   { id: "gaps", label: "Gaps", note: "" },
+  { id: "highs", label: "Highs & lows", note: "" },
 ];
 const BIGGEST_FIRST = { sortBy: "change_pct", sortDir: "desc" } as const;
 
@@ -56,7 +58,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
   const baseline = changeScreen && baselineFor(baselines, changeScreen.id, data?.snapshot ?? null);
 
   // About half a megabyte, so it is fetched again only for a new snapshot or after a failure.
-  const [history, setHistory] = useState<Histories | null>();
+  const [history, setHistory] = useState<(Histories & { cutoff: string }) | null>();
   const historyFor = useRef<string>(undefined);
   const cutoff = prices?.snapshot?.cutoff;
   useEffect(() => {
@@ -71,7 +73,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
     supabase.from("private_price_history").select("symbol, session_date, today, week, week_days").then((result) => {
       const next = result.error ? null : readHistory(result.data);
       if (!next) failed();
-      else if (historyFor.current === cutoff) setHistory(next);
+      else if (historyFor.current === cutoff) setHistory({ ...next, cutoff });
     }, failed);
     // `prices` is new after every reload, which is what retries a failed fetch.
   }, [cutoff, prices]);
@@ -238,6 +240,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
     rowActions={actions} resetKey={resetKey}
     panel={view === "compare" ? <Compare rows={data.rows} picks={picks} onPick={setPicks} />
       : view === "gaps" ? <GapsPanel rows={data.rows} baselines={baselines} snapshot={snapshot} />
+      : view === "highs" ? <HighsPanel rows={data.rows} history={history} snapshot={snapshot} />
       : undefined}
     baselineLabel={changeScreen?.baselineLabel} defaultSort={changeScreen && BIGGEST_FIRST} />;
 }

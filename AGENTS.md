@@ -40,6 +40,7 @@ formatting, and commit style to CI.
 - Flag a CSV export that drops the view's filters, sort, or a text column it shows, or writes text a
   spreadsheet would run, or saves the shortened market cap shown on screen. Known gaps are in the task checklist, not new findings.
 - Flag a price line drawn under "Today" from another session than the shown prices.
+- Flag a new high or low measured against price lines from another snapshot, or described as official.
 - Flag a saved column layout that can hide a column or move Symbol from first,
   and pinned columns that leave no room to scroll to the rest.
 - Flag a view switch or an applied saved filter that keeps the page offset, a sort or hidden range filter
