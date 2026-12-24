@@ -1216,17 +1216,21 @@ test("compares two stocks with fundamentals, with unequal bars on a phone", asyn
 });
 
 test("pages back with Previous and filters the watchlist by sector", async ({ page }) => {
-  await openSample(page);
+  await openSample(page, 95); // 101 stocks: from page three, Previous is not the same as page one.
   const symbols = page.getByRole("rowheader");
+  const status = page.getByRole("status").filter({ hasText: "Showing" });
   await page.getByRole("button", { name: "Watch DEMOA" }).click();
   await page.getByRole("button", { name: "Next" }).click();
-  await page.getByRole("button", { name: "Watch TEST45" }).click();
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Watch TEST95" }).click();
+  await page.getByRole("button", { name: "Previous" }).click();
+  await expect(status).toHaveText("Showing 51–100 of 101 stocks.");
   await page.getByRole("button", { name: "Previous" }).click();
   await expect(symbols.first()).toHaveText("DEMOA");
   await page.getByRole("button", { name: "My watchlist (2)" }).click();
-  await expect(symbols).toHaveText(["DEMOA", "TEST45"]);
+  await expect(symbols).toHaveText(["DEMOA", "TEST95"]);
   await page.getByRole("combobox", { name: "Sector" }).selectOption("Utilities");
-  await expect(symbols).toHaveText(["TEST45"]);
+  await expect(symbols).toHaveText(["TEST95"]);
 });
 
 test("never shows the old view's rows under a change view's headings", async ({ page }) => {
