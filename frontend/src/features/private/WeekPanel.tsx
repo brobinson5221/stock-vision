@@ -55,7 +55,7 @@ export default function WeekPanel({ rows, history, sessionDate }: {
     <>
       <p>
         The biggest moves over the last {sessions} stored sessions, from the first half-hour price of the oldest one
-        (about 10:00 AM ET) to now. It does not include the move into that session. A stock split shows as a large move.
+        (normally about 10:00 AM ET) to now. It does not include the move into that session. A stock split shows as a large move.
         {leftOut > 0 && ` ${leftOut} ${leftOut === 1 ? "stock is" : "stocks are"} left out for missing prices.`}
       </p>
       {/* The gap list's two-column layout fits here too. */}
