@@ -11,6 +11,8 @@ sweeps as (
     select session_date, cutoff, rows,
         dense_rank() over (order by session_date desc) as back
     from private_prices.snapshot
+    -- Five sessions always fit in 14 days, so older stored sessions are never read.
+    where cutoff >= (select cutoff from latest) - interval '14 days'
 ),
 points as (
     select sweeps.session_date, sweeps.cutoff,
