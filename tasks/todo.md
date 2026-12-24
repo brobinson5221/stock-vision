@@ -34,7 +34,7 @@ records the separate automated verdict and the missing log entry.
 Approved by the owner on December 13; the order, cost notes, and decisions are
 in the [improvements plan](plans/improvements/plan.md). Each line is its own
 task and PR: claim it first, and get the owner's approval of a screen's look
-before building its UI. Parked: 3, 4, 38. Denied: 40.
+before building its UI. Denied: 3, 4, 38, 40.
 
 ### Reliability and trust
 
