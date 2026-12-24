@@ -30,6 +30,11 @@ test("lists only prices strictly past every earlier collected one", () => {
   assert.equal(found.sessions, 2);
 });
 
+test("lists nothing at the first sweep, even with earlier sessions stored", () => {
+  const first = history({ A: { today: [12], week: [10, 12], weekDays: [2, 1] } });
+  assert.ok("reason" in findHighs([row("A", 12)], first, snapshot));
+});
+
 test("gives a reason instead of empty lists", () => {
   const rows = [row("A", 10)];
   const one = history({ A: { today: [10], week: [10], weekDays: [1] } });

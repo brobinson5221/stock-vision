@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { ScreenerRow } from "../screener/browse";
 import { barNote } from "../screener/StockTable";
 import type { PrivateSnapshot } from "./data";
@@ -50,18 +51,26 @@ function ExtremeTable({ id, title, before, stocks }: {
 }
 
 /** Replaces the main table with the stocks at a new high or low of the collected prices. */
-export default function HighsPanel({ rows, history, snapshot }: {
+export default function HighsPanel(props: {
   rows: readonly ScreenerRow[];
   history: (Histories & { cutoff: string }) | null | undefined;
   snapshot: PrivateSnapshot | null;
 }) {
-  const found = findHighs(rows, history, snapshot);
-  if ("reason" in found || !snapshot) return <p role="status">{"reason" in found ? found.reason : ""}</p>;
+  const { rows, history, snapshot } = props;
+  // The last matching pair stays up, with its own time, while newer lines load, so a refresh
+  // never removes a focused table.
+  const [held, setHeld] = useState<typeof props>();
+  if (history && history.cutoff === snapshot?.cutoff && (held?.history !== history || held.rows !== rows)) {
+    setHeld(props);
+  }
+  const shown = history === null ? props : held ?? props;
+  const found = findHighs(shown.rows, shown.history, shown.snapshot);
+  if ("reason" in found || !shown.snapshot) return <p role="status">{"reason" in found ? found.reason : ""}</p>;
   const { day, multi, sessions } = found;
   return (
     <>
       <p>
-        Stocks whose price as of {formatDay(snapshot.session_date)} {formatTime(snapshot.cutoff)} is above or below
+        Stocks whose price as of {formatDay(shown.snapshot.session_date)} {formatTime(shown.snapshot.cutoff)} is above or below
         the earlier collected prices. Day lists use that day's prices. These are not official highs and lows.
       </p>
       <div className="gaps">

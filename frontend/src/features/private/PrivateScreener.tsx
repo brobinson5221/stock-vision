@@ -70,11 +70,15 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       historyFor.current = undefined;
       setHistory(null);
     };
-    supabase.from("private_price_history").select("symbol, session_date, today, week, week_days").then((result) => {
+    supabase.from("private_price_history").select("symbol, session_date, today, week, week_days").then(async (result) => {
       const next = result.error ? null : readHistory(result.data);
-      if (!next) failed();
-      else if (historyFor.current === cutoff) setHistory({ ...next, cutoff });
-    }, failed);
+      if (!next) return failed();
+      // The view carries no cutoff: a sweep published since the prices were read would be in these lines.
+      const latest = await supabase.from("latest_private_snapshot").select("cutoff").maybeSingle();
+      if (historyFor.current !== cutoff) return;
+      if (latest.data?.cutoff === cutoff) setHistory({ ...next, cutoff });
+      else historyFor.current = undefined;
+    }).then(undefined, failed);
     // `prices` is new after every reload, which is what retries a failed fetch.
   }, [cutoff, prices]);
 

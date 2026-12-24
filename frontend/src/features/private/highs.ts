@@ -26,7 +26,8 @@ export function findHighs(
   snapshot: { session_date: string; cutoff: string } | null,
 ): Highs {
   if (history === null) return { reason: "Price lines are unavailable right now." };
-  if (!snapshot || !history || history.cutoff !== snapshot.cutoff) return { reason: "Loading collected prices…" };
+  if (!snapshot) return { reason: "No private snapshot has been published yet." };
+  if (!history || history.cutoff !== snapshot.cutoff) return { reason: "Loading collected prices…" };
   if (history.session_date !== snapshot.session_date) {
     return { reason: "Collected prices are from another session than the shown prices." };
   }
@@ -52,8 +53,9 @@ export function findHighs(
       add(day, row, now, today);
     }
     const past = lines.week.filter((_, index) => lines.weekDays[index] > 1);
-    // A stock missing a stored session would be measured over a shorter span.
-    if (sessions > 1 && new Set(lines.weekDays.filter((back) => back > 1)).size === sessions - 1) {
+    // Like the day list, nothing at the first sweep. A stock missing a stored session would be
+    // measured over a shorter span.
+    if (today.length && sessions > 1 && new Set(lines.weekDays.filter((back) => back > 1)).size === sessions - 1) {
       compared += 1;
       add(multi, row, now, [...past, ...today]);
     }
