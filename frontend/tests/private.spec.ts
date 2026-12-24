@@ -586,6 +586,38 @@ test("lists this week's earnings as estimates, and says when the view is missing
   await expect(page.getByRole("table")).toHaveCount(0);
 });
 
+test("ranks stocks by the owner's own score, and keeps the choices", async ({ page }) => {
+  const cutoff = "2026-12-10T20:55:00Z";
+  const baselines = [{ screen: "close", session_date: "2026-12-10", cutoff, rows: [
+    { symbol: "AAPL", close: 152.2, bar_end: cutoff }, { symbol: "MSFT", close: 400, bar_end: cutoff },
+  ] }];
+  const value = (symbol: string, pe_ratio: number | null) =>
+    ({ symbol, market_cap: 1e12, pe_ratio, fetched_at: "2026-12-11T12:00:00Z" });
+  const fundamentals = [value("AAPL", 30), value("MSFT", -4)];
+  await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], baselines, fundamentals } });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "My score" }).click();
+  const table = page.getByRole("table", { name: /Stocks by your score/ });
+  await expect(table.getByRole("rowheader")).toHaveText(["AAPL"]);
+  await page.getByText("Not ranked (2)").click();
+  await expect(page.getByText("MSFT: no current price move, P/E is zero or negative")).toBeVisible();
+
+  const pe = page.getByRole("group", { name: /^P\/E/ });
+  await pe.getByLabel("How much it matters").selectOption("Off");
+  // MSFT still has only an older bar, so turning Price move off is what ranks it.
+  await page.getByRole("group", { name: /^Price move/ }).getByLabel("How much it matters").selectOption("Off");
+  await expect(table.getByRole("rowheader")).toHaveText(["AAPL", "MSFT"]);
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  await page.reload();
+  await page.getByRole("button", { name: "My score" }).click();
+  await expect(pe.getByLabel("How much it matters")).toHaveValue("0");
+});
+
 test("shows each sector since the last close, and filters by the pressed one", async ({ page }) => {
   const stored = (screen: string, cutoff: string) => ({
     screen, session_date: cutoff.slice(0, 10), cutoff, rows: [{ symbol: "AAPL", close: 152.2, bar_end: cutoff }],

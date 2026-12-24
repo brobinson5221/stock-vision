@@ -101,6 +101,10 @@ The first real snapshot arrived on December 14. Wait for the owner-only view (Ta
 
 Claimed-by: Claude, `claude/feat/streaks`.
 - [x] 44 Five-day movers ([plan](plans/week-movers/plan.md)).
+### Added December 24
+
+- [x] Own score ranking: the "My score" view
+  ([plan](plans/own-score/plan.md)).
 
 ## Task: PR 151 review follow-ups
 

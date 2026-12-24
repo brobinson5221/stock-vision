@@ -16,6 +16,7 @@ import LastMove, { moveText } from "./LastMove";
 import HighsPanel from "./HighsPanel";
 import EarningsPanel from "./EarningsPanel";
 import MarketPulse from "./MarketPulse";
+import ScorePanel from "./ScorePanel";
 import SectorStrip from "./SectorStrip";
 import { relativeStrength, sectorMoves } from "./sectors";
 import Strength, { strengthText } from "./Strength";
@@ -50,6 +51,7 @@ const VIEWS = [
   { id: "week", label: "Week movers", note: "" },
   { id: "screens", label: "Starter screens", note: "" },
   { id: "calm", label: "Calm or jumpy", note: "" },
+  { id: "score", label: "My score", note: "" },
 ];
 const BIGGEST_FIRST = { sortBy: "change_pct", sortDir: "desc" } as const;
 
@@ -370,6 +372,8 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       : view === "screens" ? <StarterScreens rows={data.rows} baselines={baselines} snapshot={snapshot}
         hasFundamentals={fetched != null} />
       : view === "calm" ? <CalmPanel rows={data.rows} history={history} snapshot={snapshot} />
+      : view === "score" ? <ScorePanel rows={data.rows} baselines={baselines} snapshot={snapshot}
+        fundamentalsLoaded={data.fundamentals !== null && fundamentals !== undefined} />
       : undefined}
     baselineLabel={changeScreen?.baselineLabel} defaultSort={changeScreen && BIGGEST_FIRST} />;
 }
