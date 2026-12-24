@@ -24,6 +24,16 @@ records the separate automated verdict and the missing log entry.
 - [ ] When a collector failure exposes a coverage gap, add a synthetic
   regression fixture and exercise it in existing offline CI with the fix.
 
+## Remove the public demo
+
+[Plan](plans/remove-demo/plan.md)
+
+- [x] PR 1: screen tests also run against the private page.
+- [ ] Owner: disconnect Git on the public Vercel project and turn off automatic
+  deploys on the paused Hostless web app and Render service (before PR 2).
+- [ ] PR 2: delete the demo.
+- [ ] PR 3: delete `refresh_sp500.py`.
+
 ## Keep plans and checklists current
 
 - [ ] Run the weekly staleness audit (Mondays, 8:35 AM ET); first run Monday

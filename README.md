@@ -436,6 +436,10 @@ and browser tests. The lint parser uses the TypeScript 6 API alongside the
 TypeScript 7 compiler. The build runs strict TypeScript checking and writes
 static assets to `frontend/dist/`.
 
+Screen behaviour is tested against the private page in
+`frontend/tests/private.spec.ts`; the public copies go when the
+[demo is removed](tasks/plans/remove-demo/plan.md).
+
 Stop the development servers before running the browser test. On Linux, add
 `--with-deps` to the install command if Chromium's system libraries are missing.
 

@@ -549,3 +549,732 @@ test("draws today and five-day price lines, and keeps prices without them", asyn
   await page.setViewportSize({ width: 320, height: 800 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
+
+// Six made-up stocks plus copies of the first, enough to go past one 50-row page.
+const sampleStocks = (copies: number) => [
+  ["DEMOA", "Demo Alpha", "Technology", 100, 1000000000, 25],
+  ["DEMOB", "Demo Beta", "Healthcare", 50, 500000000, null],
+  ["DEMOC", "Demo Gamma", "Industrials", 25, null, 15],
+  ["DEMOD", "Demo Delta", "Technology", 75, 750000000, 25],
+  ["DEMOE", "Demo Epsilon", "Energy", 20, 200000000, 10],
+  ["DEMOF", "Demo Zeta", "Healthcare", 40, 400000000, 20],
+  ...Array.from({ length: copies }, (_, index) => [`TEST${String(index + 1).padStart(2, "0")}`, "Demo Alpha",
+    index === copies - 1 ? "Utilities" : "Technology", 100, 1000000000, 25]),
+] as [string, string, string, number, number | null, number | null][];
+
+type Sample = ReturnType<typeof sampleStocks>;
+
+// Each comparison price sits above or below today's, so both directions of change appear.
+const baselineRows = (sample: Sample, shift: number) => sample.map(([symbol, , , price], index) =>
+  ({ symbol, close: price * (1 + ((index % 9) - 4) / 100 + shift) }));
+
+async function openSample(page: Page, copies = 45) {
+  const sample = sampleStocks(copies) as Sample;
+  const fake = await fakeSupabase(page, { aal: "aal2", data: {
+    snapshot: { ...snapshot, symbol_count: sample.length, fresh: sample.length, missing: 0,
+      rows: sample.map(([symbol, , , close]) => ({ symbol, close, bar_end: "2026-12-11T16:00:00Z" })) },
+    reference: sample.map(([symbol, name, sector]) => ({ symbol, name, sector })),
+    days: [],
+    fundamentals: sample.map(([symbol, , , , market_cap, pe_ratio]) =>
+      ({ symbol, market_cap, pe_ratio, fetched_at: "2026-12-10T22:00:00Z" })),
+    baselines: [
+      { screen: "movers", session_date: "2026-12-11", cutoff: "2026-12-11T14:35:00Z", rows: baselineRows(sample, 0.001) },
+      { screen: "close", session_date: "2026-12-10", cutoff: "2026-12-10T20:55:00Z", rows: baselineRows(sample, 0.002) },
+    ],
+  } });
+  await open(page);
+  await signIn(page);
+  await expect(page.getByRole("table")).toBeVisible();
+  return fake;
+}
+
+test("combines search and sector filters and resets to the first page", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await openSample(page);
+
+  const search = page.getByRole("searchbox", { name: "Symbol or company" });
+  const sector = page.getByRole("combobox", { name: "Sector" });
+  const status = page.getByRole("status");
+  const next = page.getByRole("button", { name: "Next" });
+  const previous = page.getByRole("button", { name: "Previous" });
+
+  await next.click();
+  await expect(status).toHaveText("Showing 51–51 of 51 stocks.");
+  await sector.selectOption("Healthcare");
+  await expect(status).toHaveText("Showing 1–2 of 2 stocks.");
+  await expect(previous).toBeDisabled();
+
+  await search.fill("beTA");
+  await expect(page.getByRole("rowheader")).toHaveText("DEMOB");
+  await expect(status).toHaveText("Showing 1–1 of 1 stock.");
+  await search.fill("Alpha");
+  await expect(page.getByText("No stocks found.")).toBeVisible();
+  await expect(status).toHaveText("Showing 0–0 of 0 stocks.");
+  await expect(next).toBeDisabled();
+
+  await page.getByRole("button", { name: "Clear filters" }).press("Enter");
+  await expect(search).toHaveValue("");
+  await expect(sector).toHaveValue("");
+  await expect(status).toHaveText("Showing 1–50 of 51 stocks.");
+  await expect(next).toBeEnabled();
+  const pageOverflows = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+  expect(pageOverflows).toBe(false);
+});
+
+test("combines financial ranges with search and sector and shows invalid bounds", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await openSample(page);
+
+  const price = page.getByRole("group", { name: "Price (USD)" });
+  const minimumPrice = price.getByLabel("Minimum");
+  const maximumPrice = price.getByLabel("Maximum");
+  const minimumCap = page.getByRole("group", { name: "Market cap (USD)" }).getByLabel("Minimum");
+  const maximumPE = page.getByRole("group", { name: "P/E ratio" }).getByLabel("Maximum");
+  const search = page.getByRole("searchbox", { name: "Symbol or company" });
+  const sector = page.getByRole("combobox", { name: "Sector" });
+  const status = page.getByRole("status");
+  const alert = page.getByRole("alert");
+
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(status).toHaveText("Showing 51–51 of 51 stocks.");
+  await maximumPrice.fill("75");
+  await expect(status).toHaveText("Showing 1–5 of 5 stocks.");
+  await expect(page.getByRole("button", { name: "Previous" })).toBeDisabled();
+
+  await minimumCap.fill("0.45B");
+  await expect(status).toHaveText("Showing 1–2 of 2 stocks.");
+  await minimumCap.fill("0");
+  await expect(status).toHaveText("Showing 1–4 of 4 stocks.");
+  await search.fill("demo");
+  await sector.selectOption("Healthcare");
+  await expect(status).toHaveText("Showing 1–2 of 2 stocks.");
+  await maximumPE.fill("20");
+  await expect(page.getByRole("rowheader")).toHaveText("DEMOF");
+  await expect(search).toHaveValue("demo");
+  await expect(sector).toHaveValue("Healthcare");
+
+  await minimumPrice.fill("80");
+  await expect(alert).toContainText("Each minimum must be at most its maximum");
+  await expect(page.getByRole("table")).toHaveCount(0);
+  await minimumPrice.fill("40");
+  await expect(alert).toHaveCount(0);
+  await expect(page.getByRole("rowheader")).toHaveText("DEMOF");
+
+  await maximumPrice.fill("invalid");
+  await expect(alert).toContainText("Enter finite numbers");
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await expect(maximumPrice).toHaveValue("");
+  await expect(minimumCap).toHaveValue("");
+  await expect(maximumPE).toHaveValue("");
+  await expect(status).toHaveText("Showing 1–50 of 51 stocks.");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("sorts by keyboard, keeps missing values last, and preserves ties between pages", async ({ page }) => {
+  const fake = await openSample(page);
+  const status = page.getByRole("status");
+  const symbols = page.getByRole("rowheader");
+  const next = page.getByRole("button", { name: "Next" });
+  const search = page.getByRole("searchbox", { name: "Symbol or company" });
+  const minimumPrice = page.getByRole("group", { name: "Price (USD)" }).getByLabel("Minimum");
+  const marketCap = page.getByRole("columnheader", { name: "Market cap (USD)" });
+  const marketCapSort = marketCap.getByRole("button");
+
+  await search.fill("demo");
+  await minimumPrice.fill("20");
+  await next.click();
+  await expect(status).toHaveText("Showing 51–51 of 51 stocks.");
+  await marketCapSort.press("Enter");
+  await expect(marketCap).toHaveAttribute("aria-sort", "ascending");
+  await expect(status).toHaveText("Showing 1–50 of 51 stocks.");
+  await expect(marketCapSort).toBeFocused();
+  await expect(symbols.first()).toHaveText("DEMOE");
+  await expect(search).toHaveValue("demo");
+  await expect(minimumPrice).toHaveValue("20");
+  await next.click();
+  await expect(symbols).toHaveText("DEMOC");
+
+  await marketCapSort.press("Space");
+  await expect(marketCap).toHaveAttribute("aria-sort", "descending");
+  await expect(symbols.first()).toHaveText("DEMOA");
+  await next.click();
+  await expect(symbols).toHaveText("DEMOC");
+
+  const sector = page.getByRole("columnheader", { name: "Sector" });
+  await sector.getByRole("button").click();
+  await expect(sector).toHaveAttribute("aria-sort", "ascending");
+  await expect(page.locator("th[aria-sort]")).toHaveCount(1);
+  await expect(status).toHaveText("Showing 1–50 of 51 stocks.");
+  await expect(symbols.last()).toHaveText("TEST44");
+  await next.click();
+  await expect(symbols).toHaveText("TEST45");
+
+  await page.getByRole("combobox", { name: "Sector" }).selectOption("Healthcare");
+  await expect(symbols).toHaveText(["DEMOB", "DEMOF"]);
+  await expect(sector).toHaveAttribute("aria-sort", "ascending");
+  await page.getByRole("columnheader", { name: "Price (USD)" }).getByRole("button").click();
+  await expect(symbols).toHaveText(["DEMOF", "DEMOB"]);
+
+  // Equal prices straddle the page break, and the store sends them in reverse order.
+  const stored = fake.data.snapshot as typeof snapshot;
+  fake.data = { ...fake.data, snapshot: { ...stored, rows: [...stored.rows].reverse() },
+    reference: [...fake.data.reference].reverse() };
+  await page.reload();
+  await page.getByRole("button", { name: "Price (USD)", exact: true }).click();
+  await expect(symbols.last()).toHaveText("TEST44");
+  await next.click();
+  await expect(symbols).toHaveText("TEST45");
+});
+
+test("has no serious accessibility problems on a wide or a narrow screen", async ({ page }) => {
+  await openSample(page);
+  await expect(page.getByRole("table").getByRole("rowheader", { name: "DEMOA" })).toBeVisible();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.getByRole("combobox", { name: "Sector" }).selectOption("Utilities");
+  await expect(page.getByRole("status")).toHaveText("Showing 1–1 of 1 stock.");
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+});
+
+test("groups watched stocks, filters by group from page two, and keeps them after reload", async ({ page }) => {
+  await openSample(page);
+  await page.evaluate((symbols) => localStorage.setItem("stock-vision:watchlist:v1", JSON.stringify(symbols)),
+    sampleStocks(45).map(([symbol]) => symbol as string));
+  await page.reload();
+  await page.getByRole("button", { name: "My watchlist (51)" }).click();
+
+  const first = page.getByRole("combobox", { name: "Group for DEMOA" });
+  await first.fill("Core");
+  await first.press("Enter");
+  await expect(first).toBeFocused();
+
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByRole("rowheader")).toHaveText("TEST45");
+  const filter = page.getByRole("combobox", { name: "Group", exact: true });
+  await filter.selectOption("g:Core");
+  await expect(page.getByRole("rowheader")).toHaveText("DEMOA");
+  // The longest, widest group name still fits a narrow phone.
+  const wide = "W".repeat(30);
+  await first.fill(wide);
+  await first.press("Enter");
+  await filter.selectOption(`g:${wide}`);
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await first.fill("Core");
+  await first.press("Enter");
+  await filter.selectOption("g:Core");
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.reload();
+  await page.getByRole("button", { name: "My watchlist (51)" }).click();
+  await expect(page.getByRole("combobox", { name: "Group for DEMOA" })).toHaveValue("Core");
+  const [download] = await Promise.all([
+    page.waitForEvent("download"), page.getByRole("button", { name: "Export CSV" }).click(),
+  ]);
+  const saved = await readFile(await download.path(), "utf8");
+  expect(saved).toContain("P/E ratio,Bar ended,Today,5 days,Group\r\n");
+  expect(saved).toMatch(/\nDEMOA,.*,Core\r\n/);
+
+  // Enter on a row that leaves the shown group keeps focus in the watchlist controls.
+  await page.getByRole("combobox", { name: "Group", exact: true }).selectOption("g:Core");
+  const kept = page.getByRole("combobox", { name: "Group for DEMOA" });
+  await kept.fill("Later");
+  await kept.press("Enter");
+  await expect(page.getByRole("button", { name: "My watchlist (51)" })).toBeFocused();
+  await page.getByRole("combobox", { name: "Group", exact: true }).selectOption("g:Later");
+  await page.getByRole("combobox", { name: "Group for DEMOA" }).fill("Core");
+  await page.getByRole("combobox", { name: "Group for DEMOA" }).press("Enter");
+
+  // So does Tab, which would otherwise land on the leaving row's own button.
+  await page.getByRole("combobox", { name: "Group", exact: true }).selectOption("g:Core");
+  await page.getByRole("combobox", { name: "Group for DEMOA" }).fill("Later");
+  await page.getByRole("combobox", { name: "Group for DEMOA" }).press("Tab");
+  await expect(page.getByRole("button", { name: "My watchlist (51)" })).toBeFocused();
+  await page.getByRole("combobox", { name: "Group", exact: true }).selectOption("g:Later");
+  await page.getByRole("combobox", { name: "Group for DEMOA" }).fill("Core");
+  await page.getByRole("combobox", { name: "Group for DEMOA" }).press("Enter");
+
+  // And Shift+Tab onto a sort button, which goes when the group's only stock leaves it.
+  await page.getByRole("combobox", { name: "Group", exact: true }).selectOption("g:Core");
+  await page.getByRole("combobox", { name: "Group for DEMOA" }).fill("Later");
+  await page.getByRole("combobox", { name: "Group for DEMOA" }).press("Shift+Tab");
+  await expect(page.getByRole("button", { name: "My watchlist (51)" })).toBeFocused();
+  await page.getByRole("combobox", { name: "Group", exact: true }).selectOption("g:Later");
+  await page.getByRole("combobox", { name: "Group for DEMOA" }).fill("Core");
+  await page.getByRole("combobox", { name: "Group for DEMOA" }).press("Enter");
+
+  // Also when a search hides the group's other stocks, so the edit empties the table.
+  await page.getByRole("combobox", { name: "Group for TEST45" }).or(page.getByRole("button", { name: "Next" })).first().waitFor();
+  await page.getByRole("combobox", { name: "Group", exact: true }).selectOption("");
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("combobox", { name: "Group for TEST45" }).fill("Core");
+  await page.getByRole("combobox", { name: "Group for TEST45" }).press("Enter");
+  await page.getByRole("combobox", { name: "Group", exact: true }).selectOption("g:Core");
+  await page.getByRole("searchbox").fill("DEMOA");
+  await expect(page.getByRole("status")).toHaveText("Showing 1–1 of 1 stock.");
+  await page.getByRole("combobox", { name: "Group for DEMOA" }).fill("Later");
+  await page.getByRole("combobox", { name: "Group for DEMOA" }).press("Shift+Tab");
+  await expect(page.getByRole("button", { name: "My watchlist (51)" })).toBeFocused();
+  await page.getByRole("searchbox").fill("");
+
+  // Removing the group's only stock falls back to all of them.
+  await page.getByRole("combobox", { name: "Group", exact: true }).selectOption("g:Core");
+  await page.getByRole("button", { name: "Remove TEST45 from watchlist" }).click();
+  await expect(page.getByRole("status")).toHaveText("Showing 1–50 of 50 stocks.");
+  await expect(page.getByRole("combobox", { name: "Group", exact: true })).toHaveValue("");
+  expect(await page.evaluate(() => localStorage.getItem("stock-vision:watchlist-groups:v1"))).toBe('{"DEMOA":"Later"}');
+});
+
+test("exports every row of the filtered, sorted view, not only the page shown", async ({ page }) => {
+  await openSample(page, 110);
+  await page.getByRole("searchbox").fill("alpha"); // DEMOA and its 110 copies, not DEMOB to DEMOF.
+  await page.getByRole("button", { name: "Symbol", exact: true }).click(); // descending
+  await expect(page.getByRole("status")).toHaveText("Showing 1–50 of 111 stocks.");
+  const button = page.getByRole("button", { name: "Export CSV" });
+  const [download] = await Promise.all([page.waitForEvent("download"), button.press("Enter")]);
+  expect(download.suggestedFilename()).toBe("stock-vision.csv");
+  const lines = (await readFile(await download.path(), "utf8")).trimEnd().split("\r\n");
+  expect(lines).toHaveLength(112);
+  expect(lines[0]).toBe("\uFEFFSymbol,Company,Sector,Price (USD),Market cap (USD),P/E ratio,Bar ended,Today,5 days");
+  // Every matching symbol, once each, in the sorted order.
+  const matching = sampleStocks(110).filter(([, name]) => name === "Demo Alpha").map(([symbol]) => symbol as string);
+  expect(lines.slice(1).map((line) => line.split(",")[0])).toEqual(matching.sort().reverse());
+  await expect(button).toBeFocused();
+
+  await page.getByRole("searchbox").fill("no such company");
+  await expect(button).toBeDisabled();
+
+  await page.getByRole("searchbox").fill("");
+  await expect(button).toBeEnabled();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+});
+
+test("switches to a readable light theme and remembers it", async ({ page }) => {
+  await openSample(page);
+  const toggle = page.getByRole("button", { name: "Light theme" });
+  const background = () => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  expect(await background()).toBe("rgb(14, 23, 38)");
+  await toggle.press("Enter");
+  expect(await background()).toBe("rgb(247, 249, 252)");
+
+  await page.reload();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  expect(await background()).toBe("rgb(247, 249, 252)");
+  await page.getByRole("button", { name: "Watch DEMOA" }).click();
+  for (const view of ["My watchlist (1)", "Today’s movers"]) {
+    await page.getByRole("button", { name: view }).click();
+    await expect(page.getByRole("table")).toBeVisible();
+    await page.getByRole("row").nth(1).hover();
+    expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  }
+  await toggle.click();
+  expect(await background()).toBe("rgb(14, 23, 38)");
+});
+
+test("moves and pins columns by keyboard, per screen, and keeps them after reload", async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 720 });
+  await openSample(page);
+  const headers = page.locator("thead th");
+  await expect(headers.first()).toBeVisible();
+  await page.getByText("Columns", { exact: true }).press("Enter");
+
+  const left = page.getByRole("button", { name: "Move left: Price (USD)" });
+  await left.press("Enter");
+  await expect(left).toBeFocused();
+  const announced = page.locator(".columns-panel [aria-live]");
+  await expect(announced).toHaveText("Price (USD) moved left, now column 3.");
+  await left.press("Enter");
+  await expect(announced).toHaveText("Price (USD) moved left, now column 2.");
+  await expect(left).toHaveAttribute("aria-disabled", "true");
+  await expect(left).toBeFocused();
+  const pin = page.getByRole("button", { name: "Pin: P/E ratio" });
+  await pin.press("Enter");
+  await expect(pin).toBeFocused();
+  await expect(headers).toHaveText(["Symbol", "P/E ratio", "Price (USD)", "Today", "5 days", "Company", "Sector", "Market cap (USD)", "Watchlist"]);
+
+  // Pinned columns stay put when the table scrolls sideways.
+  const pinned = page.locator("tbody tr").first().locator(".pinned").nth(1);
+  const before = (await pinned.boundingBox())!.x;
+  await page.locator(".table-scroll").evaluate((element) => element.scrollTo({ left: 400 }));
+  expect((await pinned.boundingBox())!.x).toBeCloseTo(before, 0);
+  // Only the last column that stays put carries the edge line.
+  await expect(page.locator("thead th[data-edge]")).toHaveText("P/E ratio");
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  // Sorting and the export follow the new order.
+  await page.getByRole("button", { name: "Price (USD)", exact: true }).click();
+  const [download] = await Promise.all([
+    page.waitForEvent("download"), page.getByRole("button", { name: "Export CSV" }).click(),
+  ]);
+  expect(await readFile(await download.path(), "utf8")).toContain("Symbol,P/E ratio,Price (USD),Company");
+
+  await page.reload();
+  await expect(headers).toHaveText(["Symbol", "P/E ratio", "Price (USD)", "Today", "5 days", "Company", "Sector", "Market cap (USD)", "Watchlist"]);
+  await page.getByRole("button", { name: "Today’s movers" }).click();
+  await expect(headers.nth(1)).toHaveText("Change (%)");
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.getByRole("button", { name: "All stocks" }).click();
+  await expect(headers.nth(1)).toHaveCSS("position", "static");
+  await expect(page.locator("thead th[data-edge]")).toHaveText("Symbol"); // the phone unsticks the pins
+  await page.getByText("Columns", { exact: true }).click();
+  await page.getByRole("button", { name: "Reset columns" }).click();
+  await expect(headers.nth(1)).toHaveText("Company");
+  await expect(page.locator("[data-edge]")).toHaveCount(0);
+});
+
+test("unsticks a pinned column that would leave no room to scroll", async ({ page }) => {
+  await page.setViewportSize({ width: 645, height: 720 });
+  await openSample(page);
+  const headers = page.locator("thead th");
+  await expect(headers.first()).toBeVisible();
+  await page.getByText("Columns", { exact: true }).click();
+  await page.getByRole("button", { name: "Pin: Company" }).click();
+  await page.getByRole("button", { name: "Pin: Price (USD)" }).click();
+  await expect(headers.nth(1)).toHaveCSS("position", "sticky");
+  await expect(headers.nth(2)).toHaveCSS("position", "static");
+  // A wider window has room for both again.
+  await page.setViewportSize({ width: 1200, height: 720 });
+  await expect(headers.nth(2)).toHaveCSS("position", "sticky");
+});
+
+test("saves, applies, and deletes filters across screens and keeps them after reload", async ({ page }) => {
+  await openSample(page);
+  const search = page.getByLabel("Symbol or company");
+  const minimumCap = page.getByRole("group", { name: "Market cap (USD)" }).getByLabel("Minimum");
+  const sorted = page.locator("th[aria-sort]");
+  await search.fill("Demo");
+  await minimumCap.fill("1");
+  await page.getByRole("button", { name: "P/E ratio", exact: true }).click();
+  await page.getByText("Saved filters", { exact: true }).press("Enter");
+  const name = page.getByLabel("Name", { exact: true });
+  await name.fill("Large");
+  await name.press("Enter");
+  await expect(page.getByRole("button", { name: "Apply: Large" })).toBeVisible();
+
+  // A change screen has no market cap, so its range and a sort it cannot show are dropped.
+  await page.getByRole("button", { name: "Today’s movers" }).click();
+  await search.fill("");
+  await page.getByRole("button", { name: "Apply: Large" }).click();
+  await expect(search).toHaveValue("Demo");
+  await expect(sorted).toHaveText("Change (%)");
+  // The saved market-cap minimum is hidden here, so DEMOC (no market cap) still shows.
+  await expect(page.getByRole("rowheader", { name: "DEMOC" })).toBeVisible();
+  await name.fill("Movers");
+  await page.getByRole("button", { name: "Save filter" }).click();
+
+  // Back on the standard table, a change sort falls back to symbol order.
+  await page.reload();
+  await page.getByText("Saved filters", { exact: true }).click();
+  await page.getByRole("button", { name: "Apply: Movers" }).click();
+  await expect(sorted).toHaveText("Symbol");
+  await expect(sorted).toHaveAttribute("aria-sort", "ascending");
+  await page.getByRole("button", { name: "Apply: Large" }).click();
+  await expect(minimumCap).toHaveValue("1");
+  await expect(sorted).toHaveText("P/E ratio");
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.getByRole("button", { name: "Delete: Large" }).press("Enter");
+  await expect(name).toBeFocused();
+  await page.reload();
+  await page.getByText("Saved filters", { exact: true }).click();
+  await expect(page.getByRole("button", { name: "Apply: Movers" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Apply: Large" })).toHaveCount(0);
+});
+
+test("says so when another tab has filled the last saved filter", async ({ page }) => {
+  await openSample(page);
+  await page.getByText("Saved filters", { exact: true }).click();
+  // Written by this page itself, so no storage event tells the panel, as before one arrives.
+  await page.evaluate(() => localStorage.setItem("stock-vision:filters:v1",
+    JSON.stringify(Array.from({ length: 20 }, (_, index) => ({ name: `f${index}` })))));
+  const name = page.getByLabel("Name", { exact: true });
+  await name.fill("One more");
+  await name.press("Enter");
+  await expect(page.locator(".saved-filters").getByRole("status"))
+    .toHaveText("You have 20 saved filters. Delete one first.");
+  await expect(name).toHaveValue("One more");
+});
+
+test("does not claim a filter was saved when the browser refuses to keep it", async ({ page }) => {
+  await page.addInitScript(() => {
+    const setItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key: string, value: string) {
+      // Only the filters: the sign-in itself must still be kept.
+      if (key === "stock-vision:filters:v1") throw new DOMException("full", "QuotaExceededError");
+      setItem.call(this, key, value);
+    };
+  });
+  await openSample(page);
+  await page.getByText("Saved filters", { exact: true }).click();
+  const name = page.getByLabel("Name", { exact: true });
+  await name.fill("Mine");
+  await name.press("Enter");
+  const note = page.locator(".saved-filters").getByRole("status");
+  await expect(note).toHaveText("Mine is kept for this visit only.");
+  await expect(page.getByRole("alert")).toHaveText("This browser wouldn't save your filters.");
+  await page.getByRole("button", { name: "Delete: Mine" }).click();
+  await expect(note).toHaveText("Mine is deleted for this visit only.");
+});
+
+test("keeps the filters behind a button that counts them", async ({ page }) => {
+  await openSample(page);
+  const panel = page.locator(".filters-panel");
+  const summary = panel.locator("summary");
+  const minimum = page.getByRole("group", { name: "Price (USD)" }).getByLabel("Minimum");
+  await expect(summary).toHaveText("Filters");
+  await minimum.fill(" ");
+  await expect(summary).toHaveText("Filters");
+  await minimum.fill("x");
+  await summary.press("Enter");
+  await expect(minimum).toBeHidden();
+  await expect(summary).toHaveText("Filters (1)");
+  // Closing the panel must not hide why nothing shows.
+  await expect(page.getByRole("alert")).toContainText("Enter finite numbers");
+  await summary.press("Enter");
+  await minimum.fill("20");
+  await page.getByRole("combobox", { name: "Sector" }).selectOption("Technology");
+  await expect(summary).toHaveText("Filters (2)");
+  // Closed, the button still counts what narrows the table.
+  await summary.press("Enter");
+  await expect(minimum).toBeHidden();
+  await expect(summary).toHaveText("Filters (2)");
+  await expect(page.getByRole("status")).toHaveText("Showing 1–46 of 46 stocks.");
+  await summary.press("Enter");
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await expect(summary).toHaveText("Filters");
+});
+
+test("shows the biggest moves as tiles on All stocks only", async ({ page }) => {
+  await openSample(page);
+  const board = page.getByRole("region", { name: /^Change from the first collected price/ });
+  await expect(board).toContainText("first collected price");
+  const moves = (await board.locator("li span").allTextContents()).map((text) => Math.abs(parseFloat(text)));
+  expect(moves).toHaveLength(7);
+  expect(moves).toEqual([...moves].sort((a, b) => b - a));
+  for (const text of await board.locator("li span").allTextContents()) expect(text).toMatch(/^[+-]/);
+  for (const scheme of ["dark", "light"]) {
+    if (scheme === "light") await page.getByRole("button", { name: "Light theme" }).click();
+    for (const width of [1280, 645, 320]) {
+      await page.setViewportSize({ width, height: 720 });
+      expect(await seriousAccessibilityProblems(page)).toEqual([]);
+      // The tiles wrap or stack; the page never scrolls sideways.
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      // Unequal widths only on one row; wrapped tiles are equal, so size can't mislead.
+      const boxes = await board.locator("li").evaluateAll((tiles) => tiles.map((tile) => {
+        const box = tile.getBoundingClientRect();
+        return { top: box.top, width: Math.round(box.width) };
+      }));
+      if (width === 1280) expect(new Set(boxes.map((box) => box.top)).size).toBe(1);
+      else expect(new Set(boxes.map((box) => box.width)).size).toBe(1);
+    }
+  }
+  await page.getByRole("button", { name: "Today’s movers" }).click();
+  await expect(board).toHaveCount(0);
+
+});
+
+test("tells a typed group apart from the built-in choices", async ({ page }) => {
+  await openSample(page);
+  await page.getByRole("button", { name: "Watch DEMOA" }).click();
+  await page.getByRole("button", { name: "Watch DEMOB" }).click();
+  await page.getByRole("button", { name: "My watchlist (2)" }).click();
+  await page.getByRole("combobox", { name: "Group for DEMOA" }).fill("All groups");
+  await page.getByRole("combobox", { name: "Group for DEMOA" }).press("Enter");
+  await expect(page.getByRole("combobox", { name: "Group", exact: true }).locator("option").nth(1))
+    .toHaveText("All groups (your group)");
+  // A second space would not show in the list, so it is the same group.
+  await page.getByRole("combobox", { name: "Group for DEMOB" }).fill("All  groups");
+  await page.getByRole("combobox", { name: "Group for DEMOB" }).press("Enter");
+  await expect(page.getByRole("combobox", { name: "Group", exact: true }).locator("option"))
+    .toHaveText(["All groups", "All groups (your group)"]);
+  await page.getByRole("combobox", { name: "Group for DEMOB" }).fill("All groups (your group)");
+  await page.getByRole("combobox", { name: "Group for DEMOB" }).press("Enter");
+
+  const options = page.getByRole("combobox", { name: "Group", exact: true }).locator("option");
+  // Built-in choice first, then the two typed names with labels that differ from it and each other.
+  await expect(options).toHaveText(["All groups", "All groups (your group) (your group)", "All groups (your group)"]);
+});
+
+test("drops a market-cap range on a change view that hides it", async ({ page }) => {
+  await openSample(page);
+  const minimumCap = page.getByRole("group", { name: "Market cap (USD)" }).getByLabel("Minimum");
+  const excluded = page.getByRole("rowheader", { name: "DEMOC" }); // No market cap.
+  const change = page.getByRole("columnheader", { name: "Change (%)" });
+  await minimumCap.fill("1");
+  await expect(page.getByRole("status")).toHaveText("Showing 1–50 of 50 stocks.");
+  await page.getByRole("button", { name: "Today’s movers" }).click();
+  await expect(change).toHaveAttribute("aria-sort", "descending");
+  const changeCells = page.locator("tbody td").filter({ hasText: /^[+-]?\d+\.\d\d%$/ });
+  const changes = async () => (await changeCells.allTextContents()).map(parseFloat);
+  await expect(page.getByRole("status")).toContainText("Showing"); // Old rows stay until the new load.
+  await expect(changeCells).toHaveCount(50); // Comparison prices load on their own.
+  const down = await changes();
+  expect(new Set(down).size).toBeGreaterThan(1);
+  expect(down).toEqual([...down].sort((a, b) => b - a));
+  await change.getByRole("button").click();
+  await expect(change).toHaveAttribute("aria-sort", "ascending");
+  await expect(page.getByRole("status")).toContainText("Showing"); // Old rows stay until the new load.
+  await expect(changeCells).toHaveCount(50); // Comparison prices load on their own.
+  const up = await changes();
+  expect(up).toEqual([...up].sort((a, b) => a - b));
+  expect(up[0]).toBeLessThan(down[0]);
+  await change.getByRole("button").click();
+  await expect(page.getByRole("group", { name: "Market cap (USD)" })).toHaveCount(0);
+  await page.getByRole("searchbox").fill("DEMOC");
+  await expect(excluded).toBeVisible();
+  await change.getByRole("button").click();
+  await expect(change).toHaveAttribute("aria-sort", "ascending");
+  await page.setViewportSize({ width: 320, height: 720 });
+  const box = await change.boundingBox();
+  expect(box!.x + box!.width).toBeLessThanOrEqual(320);
+  await page.getByRole("button", { name: "All stocks" }).click();
+  await expect(page.getByRole("columnheader", { name: "Symbol" })).toHaveAttribute("aria-sort", "ascending");
+  await expect(minimumCap).toHaveValue("");
+  await expect(excluded).toBeVisible();
+});
+
+test("returns to the previous page when results shrink", async ({ page }) => {
+  const fake = await openSample(page, 95); // 101 stocks: three pages.
+  const status = page.getByRole("status").filter({ hasText: "Showing" });
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(status).toHaveText("Showing 101–101 of 101 stocks.");
+  // The next snapshot has one stock fewer, so page three is empty.
+  const before = fake.data.snapshot as typeof snapshot;
+  fake.data = { ...fake.data, snapshot: { ...before, symbol_count: 100, fresh: 100, rows: before.rows.slice(0, 100) },
+    reference: fake.data.reference.slice(0, 100) };
+  await page.getByRole("button", { name: "Reload stocks" }).click();
+  await expect(status).toHaveText("Showing 51–100 of 100 stocks.");
+  await expect(page.getByRole("button", { name: "Next" })).toBeDisabled();
+});
+
+test("goes back to page one when a filter or view changes, even if later pages still have rows", async ({ page }) => {
+  await openSample(page, 110); // 116 stocks, so every change below still leaves more than one page.
+  const status = page.getByRole("status").filter({ hasText: "Showing" });
+  const symbols = sampleStocks(110).map(([symbol]) => symbol as string);
+  await page.evaluate((all) => {
+    localStorage.setItem("stock-vision:watchlist:v1", JSON.stringify(all));
+    localStorage.setItem("stock-vision:watchlist-groups:v1",
+      JSON.stringify(Object.fromEntries(all.slice(0, 60).map((symbol) => [symbol, "Core"]))));
+  }, symbols);
+  await page.reload();
+  const fromPageTwo = async (change: () => Promise<unknown>, total: number) => {
+    await page.getByRole("button", { name: "Next" }).click();
+    await expect(status).toContainText("Showing 51–");
+    await change();
+    await expect(status).toHaveText(`Showing 1–50 of ${total} stocks.`);
+  };
+  const search = page.getByRole("searchbox", { name: "Symbol or company" });
+  const price = page.getByRole("group", { name: "Price (USD)" });
+  await expect(status).toHaveText("Showing 1–50 of 116 stocks.");
+  await fromPageTwo(() => page.getByRole("combobox", { name: "Sector" }).selectOption("Technology"), 111);
+  await fromPageTwo(() => search.fill("alpha"), 110); // DEMOA and the copies still in Technology.
+  await fromPageTwo(() => price.getByLabel("Minimum").fill("30"), 110);
+  await fromPageTwo(() => price.getByLabel("Maximum").fill("200"), 110);
+  await fromPageTwo(() => page.getByRole("button", { name: "Clear filters" }).click(), 116);
+  await fromPageTwo(() => page.getByRole("button", { name: "Today’s movers" }).click(), 116);
+  await fromPageTwo(() => page.getByRole("button", { name: "My watchlist (116)" }).click(), 116);
+  await fromPageTwo(() => page.getByRole("combobox", { name: "Group", exact: true }).selectOption("g:Core"), 60);
+  await page.getByRole("combobox", { name: "Group", exact: true }).selectOption("");
+  await page.getByText("Saved filters", { exact: true }).click();
+  await page.getByLabel("Name", { exact: true }).fill("Everything");
+  await page.getByRole("button", { name: "Save filter" }).click();
+  await fromPageTwo(() => page.getByRole("button", { name: "Apply: Everything" }).click(), 116);
+});
+
+test("compares two stocks with fundamentals, with unequal bars on a phone", async ({ page }) => {
+  await openSample(page);
+  await page.getByRole("button", { name: "Compare" }).click();
+
+  const first = page.getByRole("combobox", { name: "First stock" });
+  await expect(first).toBeVisible();
+  await expect(page.getByRole("button", { name: "Export CSV" })).toHaveCount(0);
+  await first.selectOption("TEST45");
+  await expect(page.getByRole("heading", { name: /TEST45 against Utilities/ })).toBeVisible();
+  await expect(page.getByRole("img", { name: /Market cap and P\/E ratio of \d+ stocks, with TEST45/ })).toBeVisible();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await expect(page.getByText(/ times the size of | about the same size /)).toBeVisible();
+  await expect(page.getByRole("row", { name: /^P\/E higher than, its sector/ })).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+  // Unequal values keep unequal bars on a phone.
+  await first.selectOption("DEMOB");
+  const widths = await page.locator(".sector-card").first().locator("dl").nth(1).locator(".bar")
+    .evaluateAll((bars) => bars.map((bar) => bar.getBoundingClientRect().width));
+  expect(widths[1]).toBeLessThan(widths[0]);
+
+  await page.getByRole("button", { name: "All stocks" }).click();
+  await expect(page.getByRole("button", { name: "Export CSV" })).toBeVisible();
+});
+
+test("pages back with Previous and filters the watchlist by sector", async ({ page }) => {
+  await openSample(page, 95); // 101 stocks: from page three, Previous is not the same as page one.
+  const symbols = page.getByRole("rowheader");
+  const status = page.getByRole("status").filter({ hasText: "Showing" });
+  await page.getByRole("button", { name: "Watch DEMOA" }).click();
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Watch TEST95" }).click();
+  await page.getByRole("button", { name: "Previous" }).click();
+  await expect(status).toHaveText("Showing 51–100 of 101 stocks.");
+  await page.getByRole("button", { name: "Previous" }).click();
+  await expect(symbols.first()).toHaveText("DEMOA");
+  await page.getByRole("button", { name: "My watchlist (2)" }).click();
+  await expect(symbols).toHaveText(["DEMOA", "TEST95"]);
+  await page.getByRole("combobox", { name: "Sector" }).selectOption("Utilities");
+  await expect(symbols).toHaveText(["TEST95"]);
+});
+
+test("never shows the old view's rows under a change view's headings", async ({ page }) => {
+  await openSample(page);
+  await expect(page.getByRole("region", { name: /^Change from/ })).toBeVisible(); // Comparison prices are in.
+  // Old rows have no change yet, so any "Unavailable" under the Change heading is a stale row.
+  await page.evaluate(() => {
+    new MutationObserver(() => {
+      const headers = [...document.querySelectorAll("thead th")];
+      const column = headers.findIndex((th) => th.textContent?.includes("Change (%)"));
+      if (column < 0) return;
+      for (const row of document.querySelectorAll<HTMLTableRowElement>("tbody tr")) {
+        if (row.cells[column]?.textContent === "Unavailable") document.body.dataset.stale = "yes";
+      }
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  });
+  await page.getByRole("button", { name: "Today’s movers" }).click();
+  await expect(page.getByRole("columnheader", { name: "Change (%)" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Showing" })).toBeVisible();
+  await expect(page.locator("body")).not.toHaveAttribute("data-stale");
+});
+
+test("never shows one change view's rows under the other's headings", async ({ page }) => {
+  await openSample(page);
+  await expect(page.getByRole("region", { name: /^Change from/ })).toBeVisible(); // Comparison prices are in.
+  await page.getByRole("button", { name: "Since last close" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Showing" })).toBeVisible();
+  // The two views compare against different prices, so a last-close price under the movers heading is stale.
+  await page.evaluate(() => {
+    const read = (heading: string) => {
+      const column = [...document.querySelectorAll("thead th")].findIndex((th) => th.textContent?.includes(heading));
+      if (column < 0) return [];
+      return [...document.querySelectorAll<HTMLTableRowElement>("tbody tr")]
+        .map((row) => `${row.cells[0].textContent} ${row.cells[column].textContent}`);
+    };
+    const before = new Set(read("Previous session"));
+    document.body.dataset.before = String(before.size);
+    new MutationObserver(() => {
+      if (read("First price today").some((row) => before.has(row))) document.body.dataset.stale = "yes";
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  });
+  await expect(page.locator("body")).toHaveAttribute("data-before", "50");
+  await page.getByRole("button", { name: "Today’s movers" }).click();
+  await expect(page.getByRole("columnheader", { name: "First price today (USD)" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Showing" })).toBeVisible();
+  await expect(page.locator("body")).not.toHaveAttribute("data-stale");
+});

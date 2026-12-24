@@ -51,6 +51,8 @@ formatting, and commit style to CI.
   filters take `500B`, expanded in the browser so the API and CSV keep plain numbers.
 - Flag a browsing change made in only one of `stocks/service.py` and
   `browse.ts`, or without a shared case in `tests/fixtures/browse_cases.json`.
+- Flag a new screen test added only to `screener.spec.ts`; it belongs in
+  `private.spec.ts`, which stays when the public demo is removed.
 
 - Flag a sign-in kept past the tab without the owner's tick, stored before the
   code is verified, or surviving sign-out or its 7 days.
