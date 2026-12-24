@@ -125,4 +125,7 @@ The writer may also run `snapshot_symbols`, `publish_fundamentals` and
 `publish_earnings`, and still reads no table. `publish_earnings.py` runs after
 the fundamentals fetch only while `STOCK_VISION_EARNINGS` is `on`
 ([steps](../../tasks/provider-experiments.md#turn-on-earnings-dates)). Finnhub data is personal use only: keep it out of Git, logs, and
+`publish_news`, and still reads no table. `publish_news.py` runs after the
+fundamentals fetch only while `STOCK_VISION_NEWS` is `on`
+([steps](../../tasks/provider-experiments.md#turn-on-news-headlines)). Finnhub data is personal use only: keep it out of Git, logs, and
 any build.

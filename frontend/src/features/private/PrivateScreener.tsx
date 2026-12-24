@@ -29,6 +29,7 @@ import { describeFreshness, easternDate, formatDay, formatTime } from "./market"
 import Sparkline, { changeText } from "./Sparkline";
 import { formatVolume, readVolume } from "./volume";
 import WeekPanel from "./WeekPanel";
+import StockNews from "./StockNews";
 import StockPage from "./StockPage";
 import type { RowAction } from "../screener/StockTable";
 import { useWatchlist } from "../screener/useWatchlist";
@@ -388,7 +389,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       ? <MoversBoard rows={withChange(data.rows, visitBase)} note="Biggest moves since your last visit" />
       : undefined}
     rowActions={actions} resetKey={resetKey}
-    panel={stockPage || (view === "compare" ? <Compare rows={data.rows} picks={picks} onPick={setPicks} />
+    panel={stock ? <>{stockPage}<StockNews symbol={stock} now={now} /></> : view === "compare" ? <Compare rows={data.rows} picks={picks} onPick={setPicks} />
       : view === "gaps" ? <GapsPanel rows={data.rows} baselines={baselines} snapshot={snapshot} />
       : view === "highs" ? <HighsPanel rows={data.rows} history={history} snapshot={snapshot} />
       : view === "diary" ? <DiaryPanel />
@@ -404,6 +405,6 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
         fundamentalsLoaded={data.fundamentals !== null && fundamentals !== undefined} />
       : view === "sector" ? <SectorPage rows={data.rows} baselines={baselines} snapshot={snapshot} />
       : view === "crosses" ? <CrossesPanel rows={data.rows} snapshot={snapshot} />
-      : undefined)}
+      : undefined}
     baselineLabel={changeScreen?.baselineLabel} defaultSort={changeScreen && BIGGEST_FIRST} />;
 }
