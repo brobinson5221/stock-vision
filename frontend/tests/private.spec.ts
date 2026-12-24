@@ -1252,3 +1252,29 @@ test("never shows the old view's rows under a change view's headings", async ({ 
   await expect(page.getByRole("status").filter({ hasText: "Showing" })).toBeVisible();
   await expect(page.locator("body")).not.toHaveAttribute("data-stale");
 });
+
+test("never shows one change view's rows under the other's headings", async ({ page }) => {
+  await openSample(page);
+  await expect(page.getByRole("region", { name: /^Change from/ })).toBeVisible(); // Comparison prices are in.
+  await page.getByRole("button", { name: "Since last close" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Showing" })).toBeVisible();
+  // The two views compare against different prices, so a last-close price under the movers heading is stale.
+  await page.evaluate(() => {
+    const read = (heading: string) => {
+      const column = [...document.querySelectorAll("thead th")].findIndex((th) => th.textContent?.includes(heading));
+      if (column < 0) return [];
+      return [...document.querySelectorAll<HTMLTableRowElement>("tbody tr")]
+        .map((row) => `${row.cells[0].textContent} ${row.cells[column].textContent}`);
+    };
+    const before = new Set(read("Previous session"));
+    document.body.dataset.before = String(before.size);
+    new MutationObserver(() => {
+      if (read("First price today").some((row) => before.has(row))) document.body.dataset.stale = "yes";
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  });
+  await expect(page.locator("body")).toHaveAttribute("data-before", "50");
+  await page.getByRole("button", { name: "Today’s movers" }).click();
+  await expect(page.getByRole("columnheader", { name: "First price today (USD)" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Showing" })).toBeVisible();
+  await expect(page.locator("body")).not.toHaveAttribute("data-stale");
+});
