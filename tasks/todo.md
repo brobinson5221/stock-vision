@@ -62,7 +62,7 @@ The first real snapshot arrived on December 14. Wait for the owner-only view (Ta
 
 - [x] 5 Sector heat strip.
 - [ ] 7 Sparkline per row from stored sweeps.
-- [ ] 11 Since-last-visit movers.
+- [x] 11 Since-last-visit movers.
 - [ ] 12 Unusual-move flag.
 - [x] 13 Gap-up and gap-down list.
 - [ ] 14 Relative strength versus the S&P 500 and the sector.

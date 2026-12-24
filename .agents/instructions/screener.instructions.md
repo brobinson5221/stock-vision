@@ -55,6 +55,8 @@ The private "Gaps" view (`features/private/GapsPanel.tsx`, rules in `gaps.ts`) u
 from the previous NYSE session's close and today's first sweep.
 The private sparkline columns read `private_price_history` (`features/private/history.ts`),
 load on their own so they never hold back prices, and reload only for a new snapshot.
+"Since last visit" compares with the prices kept in the browser from the last visit (`features/private/visit.ts`,
+saved through `useStored`); it needs no view.
 The movers tiles are `MoversBoard.tsx`. The owner picked the market board look on
 December 16, and restyles the screens only with their approval of the new look. A view switch clears the table while
 it loads, so rows never show under another view's headings. Those views hide

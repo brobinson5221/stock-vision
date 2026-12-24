@@ -126,6 +126,9 @@ Above the movers tiles, the "All stocks" view shows one block per S&P 500 sector
 stock's change since the previous session's last close; pressing one sets the Sector filter. The strip hides when a day
 was skipped or the previous session stopped early, and a block hides when fewer than half its stocks have
 current prices.
+"Since last visit" shows the change from the prices the page showed the last time you had it open, with the biggest
+moves as tiles. It is kept only in this browser, prices included, and stays after sign-out. A visit ends after
+30 minutes away, so a refresh keeps the same comparison; a stock split shows as a false move.
 The table also draws each stock's collected prices as two lines, today and the last five stored
 sessions, with the percent change from the first price. "Today's movers" and "Since last close" use real stored sweeps:
 "today" starts from the first collected price (about 9:35 AM ET) and "last close" is the previous session's
