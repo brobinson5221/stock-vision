@@ -119,3 +119,9 @@ owner's sign-off on that PR.**
 | 4 | Keyboard shortcuts | Later, not scheduled |
 | 38 | Installable phone app (PWA) | Later, not scheduled; if revived, the service worker must never cache private prices |
 | 40 | Natural-language screener | Denied |
+
+## Added on December 24
+
+- Stock page: on the private page, pressing a stock shows its price lines and key numbers in one
+  place, from data the page already loads. No database change. The owner judges the look from
+  screenshots in the PR instead of a mockup.

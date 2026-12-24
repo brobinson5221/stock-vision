@@ -118,6 +118,9 @@ it on your own machine.
 The "Compare" view lets you pick two stocks to see their facts and rankings side by side, and see them on a market map of market cap against P/E, on a
 chart of how P/E is spread, and against their sector's median. It uses only the rows already loaded, and the picks
 are not saved.
+In the table, pressing a stock's symbol opens that stock's page: its collected prices today and over the
+last five sessions as charts, with its changes, market cap, P/E and ranks. It uses only what the page
+already loaded, and "Back to the list" returns to the same view.
 The "Gaps" view lists the stocks that opened 2% or more above or below the previous session's
 last close, using the first and last collected prices. It needs `private_change_baselines` too, and shows no
 table when the previous session stopped early, today's first sweep is missing, or a day was skipped. A stock
