@@ -193,7 +193,7 @@ def test_a_stalled_send_does_not_hold_the_collector(monkeypatch, capsys):
     assert '"reason": "timeout"' in capsys.readouterr().out
 
 
-MOVES = {
+RECAP_MOVES = {
     "session_date": "2026-12-18",
     "prior_date": "2026-12-11",
     "up": 301,
@@ -205,13 +205,13 @@ MOVES = {
 
 
 def test_recap_lists_the_weeks_moves():
-    subject, text = weekly_report.build_recap(SESSIONS, MOVES)
+    subject, text = weekly_report.build_recap(SESSIONS, RECAP_MOVES)
     assert subject == "Stock Vision recap, week of Dec 14: 301 up, 199 down"
     assert "Fri Dec 18 against Fri Dec 11:" in text
     assert "AAA +4.20% to $1,234.50" in text
     assert "Top losers:\nNone." in text
     for missing in ("session_date", "prior_date"):
-        _, empty = weekly_report.build_recap(SESSIONS, MOVES | {missing: None})
+        _, empty = weekly_report.build_recap(SESSIONS, RECAP_MOVES | {missing: None})
         assert "Not enough stored sessions" in empty
 
 
@@ -229,7 +229,7 @@ def test_recap_goes_out_after_the_weeks_last_close(monkeypatch, capsys, day, exp
 
     monkeypatch.setitem(namespace, "now", lambda: closed)
     monkeypatch.setitem(namespace, "build_opener", lambda _handler: SimpleNamespace(open=open_url))
-    publisher = SimpleNamespace(weekend_recap=lambda _first, _last: MOVES)
+    publisher = SimpleNamespace(weekend_recap=lambda _first, _last: RECAP_MOVES)
     session["send_weekend_recap"](
         publisher,
         closed.date(),
