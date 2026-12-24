@@ -111,6 +111,12 @@ owner's sign-off on that PR.**
 | 36 | Backtest a screen | Test a screen against stored history. | Free; only 7 days of history today |
 | 39 | Second price source | Cross-check about 20 tickers per sweep against Alpaca or Finnhub free. | Free with limits |
 
+### Added on December 24
+
+| Item | What it does | Cost note |
+| --- | --- | --- |
+| Calm or jumpy | Which stocks swing the most and least in a day, over the stored sessions. Look judged from PR screenshots. | Free; uses `private_price_history` |
+
 ## Parked and denied
 
 | # | Item | Status |

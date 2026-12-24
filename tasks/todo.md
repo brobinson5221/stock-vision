@@ -52,6 +52,10 @@ before building its UI. Parked: 3, 4, 38. Denied: 40.
 - [ ] 41 ntfy.sh push notifications (long random private topic).
 - [ ] 42 UptimeRobot checks for the Vercel pages (optional).
 
+### Added on December 24
+
+- [x] Calm or jumpy list.
+
 ### Screens that need no real data
 
 - [ ] 17 Watchlist notes.

@@ -118,6 +118,9 @@ it on your own machine.
 The "Compare" view lets you pick two stocks to see their facts and rankings side by side, and see them on a market map of market cap against P/E, on a
 chart of how P/E is spread, and against their sector's median. It uses only the rows already loaded, and the picks
 are not saved.
+The "Calm or jumpy" view lists the ten stocks that swing the most in a day and the ten that swing the
+least: each day's highest collected price over its lowest, averaged over up to five stored sessions. It
+uses the half-hour prices behind the price lines, and leaves out today until the session closes.
 The "Gaps" view lists the stocks that opened 2% or more above or below the previous session's
 last close, using the first and last collected prices. It needs `private_change_baselines` too, and shows no
 table when the previous session stopped early, today's first sweep is missing, or a day was skipped. A stock
