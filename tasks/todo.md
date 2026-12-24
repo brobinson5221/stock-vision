@@ -64,6 +64,7 @@ The first real snapshot arrived on December 14. Wait for the owner-only view (Ta
 - [ ] 7 Sparkline per row from stored sweeps.
 - [ ] 11 Since-last-visit movers.
 - [ ] 12 Unusual-move flag.
+  **Claimed by:** claude on claude/feat/unusual-move
 - [x] 13 Gap-up and gap-down list.
 - [ ] 14 Relative strength versus the S&P 500 and the sector.
 - [ ] 15 New high and new low list.
