@@ -48,7 +48,7 @@ class GuardTests(unittest.TestCase):
 
     def test_allows_source_tests_reviewer_toml_and_outside_paths(self):
         for path in (
-            "src/stock_vision/main.py",
+            "scripts/public_bars.py",
             "frontend/src/App.tsx",
             ".codex/agents/stock-vision-collector-reviewer.toml",
             ".agents/skills/pr/SKILL.md",
@@ -77,7 +77,7 @@ class GuardTests(unittest.TestCase):
         self.assertEqual(quiet(hooks["guard"], data), BLOCKED)
 
     def test_allows_codex_patches_to_ordinary_files(self):
-        data = patch("*** Update File: src/stock_vision/main.py", "*** Add File: tests/new.py")
+        data = patch("*** Update File: scripts/public_bars.py", "*** Add File: tests/new.py")
         self.assertEqual(quiet(hooks["guard"], data), 0)
 
     def test_reads_patches_passed_as_an_argument_list(self):

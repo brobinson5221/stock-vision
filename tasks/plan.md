@@ -9,6 +9,10 @@ proposal for review; no application implementation is included in the planning P
 
 ## Current state
 
+The FastAPI app, its sample dataset, and the public screener described below
+were removed with the [public demo](plans/remove-demo/plan.md); what remains is
+the private page and the collector.
+
 The fixed-session S&P 500 pilot passed 76 of 77 sweeps on December 9. Since
 the December 10 close, the Hostless worker runs `--recurring --stay-alive @sp500`
 on the dated private list from PR #83, with the December 21 changes pinned in

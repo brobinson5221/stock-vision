@@ -14,11 +14,8 @@ formatting, and commit style to CI.
 ### Public and private boundary
 
 - Flag real prices, owner ids, passwords, connection strings, Supabase or
-  Hostless identifiers, or ticker lists that reach Git, the public build or demo,
+  Hostless identifiers, or ticker lists that reach Git, built files,
   logs, or error text. Safe path: synthetic values and private settings; a recorded rollback points at the private input instead of naming symbols.
-- Flag public code that imports `features/private/`, any importer of
-  `sampleChange.ts` other than `PublicScreener.tsx`, and a new private-only
-  string missing from `check:public-bundle`.
 
 ### Stale and superseded responses
 
@@ -48,11 +45,9 @@ formatting, and commit style to CI.
 - Flag a view switch or an applied saved filter that keeps the page offset, a sort or hidden range filter
   the new view cannot show, or old rows under new headings.
 - Flag a market cap shown or typed only as a long number: the page shows T, B, M and its
-  filters take `500B`, expanded in the browser so the API and CSV keep plain numbers.
-- Flag a browsing change made in only one of `stocks/service.py` and
-  `browse.ts`, or without a shared case in `tests/fixtures/browse_cases.json`.
-- Flag a new screen test added only to `screener.spec.ts`; it belongs in
-  `private.spec.ts`, which stays when the public demo is removed.
+  filters take `500B`, expanded in the browser so sorting and CSV keep plain numbers.
+- Flag a browsing change in `browse.ts` without a case in
+  `tests/fixtures/browse_cases.json`.
 
 - Flag a sign-in kept past the tab without the owner's tick, stored before the
   code is verified, or surviving sign-out or its 7 days.
@@ -83,7 +78,7 @@ formatting, and commit style to CI.
 
 - Read `README.md`, `pyproject.toml`, and `.github/workflows/` before making changes.
 - Keep real prices, owner ids, passwords, connection strings, Supabase or Hostless
-  identifiers, and ticker lists out of Git, logs, and public builds. Private storage
+  identifiers, and ticker lists out of Git, logs, and built files. Private storage
   holds real prices, so a hosted check reports only counts and times.
 - Hosted writes (Supabase writes, Vercel production deploys, promotions, and
   rollbacks) need Ben's approval. After approval, run that one write by itself,
@@ -92,8 +87,8 @@ formatting, and commit style to CI.
   rule still applies there. Claude Code's permission rules also ask before the
   project Vercel server's deploy, promote, rollback, alias, and environment
   variable tools, and before `gh pr merge`.
-- The public demos are off since 2026-12-21. Resuming or redeploying one needs
-  Ben's approval.
+- The public demo was removed from the repository. Resuming its paused Hostless
+  app or Render service needs Ben's approval.
 - An open `S&P 500 change:` issue means a pin, the Hostless changes setting, and
   the names are due before each effective date in the notice. Draft the pin only from the private list, never in CI.
   Close a test alert at once, so an open one is always real. After the session,

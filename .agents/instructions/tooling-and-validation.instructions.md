@@ -56,12 +56,10 @@ Apply formatting with `uv run ruff format .`. Review hook changes and stage them
 before retrying a commit. Run relevant tests; report
 what ran and what could not be checked. Lint success is not a passing test suite.
 
-## Build and packaging
+## Build
 
-Build the package with `uv build`. Verify wheel imports in a clean environment
-outside the checkout when changing packaging; never add source-path overrides.
-For runtime changes, build the image and run `scripts/smoke_container.py`
-against the published localhost port using the [Docker runbook](../../README.md#run-with-docker).
+The repository builds no Python package. For collector image changes, run the
+[collector image check](../../README.md#github-verification) that CI runs.
 
 ## Secrets
 

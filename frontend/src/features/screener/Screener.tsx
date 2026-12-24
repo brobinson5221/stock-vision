@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { fetchStocks, StockRangeError, type StockPage, type StockQuery, type StockSort } from "./api";
+import { StockRangeError, type StockPage, type StockQuery, type StockSort } from "./api";
 import type { ScreenerRow } from "./browse";
 import ColumnsPanel from "./ColumnsPanel";
 import { arrange, cleanLayouts, COLUMNS_KEY, fetchAllRows, tableColumns, toCsv } from "./csv";
@@ -22,25 +22,11 @@ type State =
   | { status: "invalid-range" }
   | { status: "ready"; page: ScreenerPage };
 
-const snapshotTime = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
-
-export function SourceLine({ provenance, source_name, as_of, stale }: Pick<ScreenerPage, "provenance" | "source_name" | "as_of" | "stale">) {
-  return (
-    <p>
-      Data source: {source_name ?? provenance}.{" "}
-      {as_of === null ? "Snapshot time unavailable." : (
-        <>As of <time dateTime={as_of}>{snapshotTime.format(new Date(as_of))} UTC</time>.</>
-      )}
-      {stale && " Snapshot is stale."}
-    </p>
-  );
-}
-
-export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload, toolbar, board, panel, rowActions, resetKey, baselineLabel, defaultSort }: {
-  /** Loads one page; the public screener calls /api/stocks. */
-  fetchPage?: FetchPage;
-  /** Replaces the default data source line. */
-  sourceNote?: ReactNode;
+export default function Screener({ fetchPage, sourceNote, onReload, toolbar, board, panel, rowActions, resetKey, baselineLabel, defaultSort }: {
+  /** Loads one page. */
+  fetchPage: FetchPage;
+  /** Says where the rows came from and how old they are. */
+  sourceNote: ReactNode;
   /** Runs before the reload button fetches again. */
   onReload?: () => void;
   /** Controls shown above the filters, such as the private page's view switch. */
@@ -63,7 +49,7 @@ export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload
     limit: 50, offset: 0, q: "", sector: "", ranges: {}, sortBy: "symbol", sortDir: "asc",
   });
   const [state, setState] = useState<State>({ status: "loading" });
-  const [metadata, setMetadata] = useState<Pick<ScreenerPage, "provenance" | "source_name" | "as_of" | "stale" | "sectors">>();
+  const [sectors, setSectors] = useState<string[]>();
   const [exporting, setExporting] = useState(false);
   // About the export that was pressed, so it stays even if the view has moved on since.
   const [exportNote, setExportNote] = useState("");
@@ -84,7 +70,7 @@ export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload
   if (lastResetKey !== resetKey) {
     setLastResetKey(resetKey);
     setState({ status: "loading" }); // The old view's rows must not appear under the new headings.
-    // The API can't sort by change, so leaving a change screen returns to symbol order.
+    // Only a change screen can sort by change, so leaving a change screen returns to symbol order.
     const changeSort = query.sortBy === "change_pct" || query.sortBy === "baseline_price";
     const sort = defaultSort ?? (changeSort ? { sortBy: "symbol", sortDir: "asc" } as const : undefined);
     // A change screen hides the market cap and P/E filters, so none may stay applied out of sight.
@@ -108,8 +94,7 @@ export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload
     fetchPage(controller.signal, query).then(
       (page) => {
         if (!controller.signal.aborted) {
-          const { provenance, source_name, as_of, stale, sectors } = page;
-          setMetadata({ provenance, source_name, as_of, stale, sectors });
+          setSectors(page.sectors);
           // The results shrank under a later page: go to the last page that has rows.
           const last = Math.floor((page.total - 1) / query.limit) * query.limit;
           if (page.items.length === 0 && page.total > 0 && last < query.offset) {
@@ -151,7 +136,7 @@ export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload
   return (
     <section aria-labelledby="stocks-heading">
       <h2 id="stocks-heading">Stocks</h2>
-      {sourceNote ?? (metadata && <SourceLine {...metadata} />)}
+      {sourceNote}
       {toolbar}
       {typeof board === "function" ? board(sector, (next) => changeTextFilter("sector", next)) : board}
       {panel ?? <>
@@ -181,11 +166,11 @@ export default function Screener({ fetchPage = fetchStocks, sourceNote, onReload
         <div className="stock-filters">
           <div>
             <label htmlFor="stock-sector">Sector</label>
-            <select id="stock-sector" value={sector} disabled={!metadata}
+            <select id="stock-sector" value={sector} disabled={!sectors}
               onChange={(event) => changeTextFilter("sector", event.target.value)}>
               <option value="">All sectors</option>
-              {sector && !metadata?.sectors.includes(sector) && <option>{sector}</option>}
-              {metadata?.sectors.map((option) => <option key={option}>{option}</option>)}
+              {sector && !sectors?.includes(sector) && <option>{sector}</option>}
+              {sectors?.map((option) => <option key={option}>{option}</option>)}
             </select>
           </div>
           <button type="button" onClick={() => changeQuery({ ...query, offset: 0, q: "", sector: "", ranges: {} })}>

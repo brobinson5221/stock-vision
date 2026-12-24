@@ -1,5 +1,8 @@
 # Stock screener scalability benchmark
 
+The FastAPI app this measured, and its benchmark script, were removed with the
+[public demo](plans/remove-demo/plan.md). This is kept as a record.
+
 Measure the existing `/api/stocks` path before choosing where to optimize for
 live data. Keep this separate from the delivered sample and cleanup plans.
 

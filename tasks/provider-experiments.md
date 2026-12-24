@@ -210,8 +210,7 @@ Set up, in this order, without real prices until step 4 passes:
 4. Publish one synthetic snapshot as the writer, then check every view as
    anonymous, the owner without TOTP, a temporary second user with TOTP, and
    the owner with TOTP. Only the last may read rows. Delete the synthetic rows
-   and the temporary user. If the public sample is hosted again, confirm it still
-   reports `synthetic-sample`.
+   and the temporary user.
 5. Confirm the Hostless account is on the Free plan and the worker runs
    `--recurring --stay-alive @sp500` within its current allocation. Then add
    `STOCK_VISION_PUBLISH_DSN=postgresql://stock_vision_writer.<project-ref>:<password>@<pooler host>:5432/postgres`.
@@ -450,9 +449,7 @@ is still pending.
 
 The private page is a second static build of `frontend/` that reads the three
 owner-only views straight from Supabase in the browser. It has no server, no
-`/api` path, and no relay through Hostless or Vercel functions. The public
-Vercel project and the Hostless demo stay on `synthetic-sample` and contain
-no Supabase code (`npm --prefix frontend run check:public-bundle`).
+`/api` path, and no relay through Hostless or Vercel functions.
 
 - `npm --prefix frontend run build:private` needs `VITE_SUPABASE_URL`
   (`https://<project-ref>.supabase.co`) and `VITE_SUPABASE_PUBLISHABLE_KEY`.
@@ -488,8 +485,6 @@ no Supabase code (`npm --prefix frontend run check:public-bundle`).
   watchlist" toggle shows only those rows with the same filters and sorting,
   and switching views returns to the first page.
   Damaged data is ignored, and a browser that refuses to save shows a warning.
-  The public demo has the same watchlist over its fictional sample, in its own
-  browser storage (a different site, so the two lists don't mix).
 
 Set up after the PR merges (the owner does each step):
 

@@ -22,7 +22,7 @@ function groupLabel(name: string, names: readonly string[]) {
 }
 
 /**
- * Watchlist state and controls shared by the public and private screeners.
+ * Watchlist state and controls for the screener.
  * Tickers stay in this browser's local storage; nothing here reaches a server.
  * `known` lists the tickers the page can show; the count counts only those. Without it, the count is
  * the saved list's length.
