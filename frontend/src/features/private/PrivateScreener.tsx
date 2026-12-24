@@ -379,21 +379,13 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
     }} />;
 
   return <Screener fetchPage={fetchPage} sourceNote={sourceNote} onReload={reload} toolbar={toolbar}
-    board={view === "all" ? (sector, onSector) => <>
-      <MarketPulse rows={data.rows} baselines={baselines} snapshot={snapshot} history={history} />
     onSymbol={(symbol) => setOpened({ symbol, view })}
-    board={view === "all" && !stock ? (sector, onSector) => <>
+    board={stock ? undefined : view === "all" ? (sector, onSector) => <>
+      <MarketPulse rows={data.rows} baselines={baselines} snapshot={snapshot} history={history} />
       <SectorStrip rows={data.rows} baselines={baselines} snapshot={snapshot} sector={sector} onSector={onSector} />
       {movers && <MoversBoard rows={withChange(data.rows, movers)} note={changeNote("movers", movers)} />}
     </> : view === "visit" && visitBase && snapshot && visitBase.cutoff !== snapshot.cutoff
       ? <MoversBoard rows={withChange(data.rows, visitBase)} note="Biggest moves since your last visit" />
-    </> : undefined}
-    rowActions={actions} resetKey={resetKey}
-    panel={view === "compare" ? <Compare rows={data.rows} picks={picks} onPick={setPicks} />
-      : view === "gaps" ? <GapsPanel rows={data.rows} baselines={baselines} snapshot={snapshot} />
-      : view === "sector" ? <SectorPage rows={data.rows} baselines={baselines} snapshot={snapshot} />
-      : view === "backtest" ? <BacktestPanel rows={data.rows} cutoff={snapshot?.cutoff} />
-      : view === "crosses" ? <CrossesPanel rows={data.rows} snapshot={snapshot} />
       : undefined}
     rowActions={actions} resetKey={resetKey}
     panel={stockPage || (view === "compare" ? <Compare rows={data.rows} picks={picks} onPick={setPicks} />
@@ -410,7 +402,8 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       : view === "calm" ? <CalmPanel rows={data.rows} history={history} snapshot={snapshot} />
       : view === "score" ? <ScorePanel rows={data.rows} baselines={baselines} snapshot={snapshot}
         fundamentalsLoaded={data.fundamentals !== null && fundamentals !== undefined} />
-      : undefined}
+      : view === "sector" ? <SectorPage rows={data.rows} baselines={baselines} snapshot={snapshot} />
+      : view === "crosses" ? <CrossesPanel rows={data.rows} snapshot={snapshot} />
       : undefined)}
     baselineLabel={changeScreen?.baselineLabel} defaultSort={changeScreen && BIGGEST_FIRST} />;
 }
