@@ -72,6 +72,7 @@ formatting, and commit style to CI.
   a change that lets a zero or unusable close in any completed bar go uncounted, or a `close_checked`
   that can be true without the final minute's bars.
 - Flag a provider request that sends a class-share ticker to Public with a hyphen.
+- Flag a price check that can delay a sweep, or that logs a key, ticker, or price.
 
 - Flag report or email code that can log the Resend key, the recipient address,
   or exception text, or that can delay the next session or its first sweep.
