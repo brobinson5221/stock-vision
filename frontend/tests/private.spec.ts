@@ -440,6 +440,32 @@ test("shows the change views against stored sweeps, and says when it cannot", as
   await expect(row).toContainText("$190.25");
 });
 
+test("lists opening gaps, and withholds them after an early stop", async ({ page }) => {
+  const stored = (screen: string, cutoff: string, close: number) => ({
+    screen, session_date: cutoff.slice(0, 10), cutoff, rows: [{ symbol: "AAPL", close, bar_end: cutoff }],
+  });
+  const opening = stored("movers", "2026-12-11T14:35:00Z", 200);
+  const baselines = [opening, stored("close", "2026-12-10T20:55:00Z", 190)];
+  const fake = await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], baselines } });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Gaps" }).click();
+  await expect(page.getByRole("table", { name: "Gap up (1)" }).getByRole("row", { name: /AAPL/ }))
+    .toContainText("$190.00$200.00+5.26%$190.25-4.88%");
+  await expect(page.getByText("No stocks opened 2% or more below the last close.")).toBeVisible();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  fake.data = { ...fake.data, baselines: [opening, stored("close", "2026-12-10T17:15:00Z", 190)] };
+  await page.reload();
+  await page.getByRole("button", { name: "Gaps" }).click();
+  await expect(page.getByText("Collection stopped early in the previous session", { exact: false })).toBeVisible();
+  await expect(page.getByRole("table")).toHaveCount(0);
+});
+
 test("a slow older reload never replaces newer prices", async ({ page }) => {
   const fake = await fakeSupabase(page, { aal: "aal2" });
   await open(page);

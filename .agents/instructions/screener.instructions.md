@@ -51,6 +51,8 @@ The "Compare" view (`features/screener/Compare.tsx`, arithmetic in `compareMath.
 replaces the table through `Screener`'s `panel` and reads only the rows already
 loaded; price over time would need an owner-only view of stored sweeps.
 Its words state facts and never say which stock is better.
+The private "Gaps" view (`features/private/GapsPanel.tsx`, rules in `gaps.ts`) uses the change baselines, but only
+from the previous NYSE session's close and today's first sweep.
 The private sparkline columns read `private_price_history` (`features/private/history.ts`),
 load on their own so they never hold back prices, and reload only for a new snapshot.
 The movers tiles are `MoversBoard.tsx`. The owner picked the market board look on

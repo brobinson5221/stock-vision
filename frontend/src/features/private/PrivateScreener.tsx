@@ -6,6 +6,7 @@ import Screener, { type FetchPage } from "../screener/Screener";
 import { baselineFor, CHANGE_SCREENS, changeNote, readBaselines, withChange, type Baselines } from "./changes";
 import { supabase } from "./client";
 import { buildPrivateData, withFundamentals, type PrivateData } from "./data";
+import GapsPanel from "./GapsPanel";
 import { readHistory, type Histories } from "./history";
 import { describeFreshness, easternDate, formatDay, formatTime } from "./market";
 import Sparkline, { changeText } from "./Sparkline";
@@ -17,7 +18,10 @@ const CLOCK_MS = 30_000;
 // Covers a long weekend; older than this means the daily fetch has stopped.
 const OLD_FUNDAMENTALS_MS = 4 * 86_400_000;
 // The extra buttons need a note line; theirs is shown with the data source, once it is known.
-const VIEWS = CHANGE_SCREENS.map((screen) => ({ ...screen, note: "" }));
+const VIEWS = [
+  ...CHANGE_SCREENS.map((screen) => ({ ...screen, note: "" })),
+  { id: "gaps", label: "Gaps", note: "" },
+];
 const BIGGEST_FIRST = { sortBy: "change_pct", sortDir: "desc" } as const;
 
 async function loadPrivateData(): Promise<PrivateData> {
@@ -228,6 +232,8 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
   return <Screener fetchPage={fetchPage} sourceNote={sourceNote} onReload={reload} toolbar={toolbar}
     board={movers && <MoversBoard rows={withChange(data.rows, movers)} note={changeNote("movers", movers)} />}
     rowActions={actions} resetKey={resetKey}
-    panel={view === "compare" ? <Compare rows={data.rows} picks={picks} onPick={setPicks} /> : undefined}
+    panel={view === "compare" ? <Compare rows={data.rows} picks={picks} onPick={setPicks} />
+      : view === "gaps" ? <GapsPanel rows={data.rows} baselines={baselines} snapshot={snapshot} />
+      : undefined}
     baselineLabel={changeScreen?.baselineLabel} defaultSort={changeScreen && BIGGEST_FIRST} />;
 }
