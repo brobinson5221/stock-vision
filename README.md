@@ -101,6 +101,9 @@ code; then that browser opens without either until the 7 days end or the owner
 signs out. Only the page enforces the 7 days, so tick it on your own computer only. The page keeps a
 watchlist of up to 200 tickers in the browser only; use Watch on a row, then "My watchlist" (switching views returns to page one). In that view, type a group name on a row and
 use "Group" to show one group; group names stay in the browser too, and removing a stock drops its group.
+The "Alerts" view sets an "at or above" or "at or below" price on a watched ticker. Those levels alone are stored in
+private storage, and the collector sends a phone notification through ntfy.sh when a stored price reaches one, once
+you [turn alerts on](tasks/provider-experiments.md#turn-on-price-alerts).
 Extra spaces in a group name are dropped, and a name that matches a built-in choice is listed with "(your group)".
 When results shrink under a later page, the table loads the last page that has rows.
 Pressing Enter, Tab, or Shift+Tab on a row that leaves the shown group moves focus back to "My watchlist",

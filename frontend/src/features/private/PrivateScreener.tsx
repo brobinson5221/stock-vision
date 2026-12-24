@@ -3,6 +3,7 @@ import { browseRows } from "../screener/browse";
 import MoversBoard from "../screener/MoversBoard";
 import Compare, { type Picks } from "../screener/Compare";
 import Screener, { type FetchPage } from "../screener/Screener";
+import AlertsPanel from "./AlertsPanel";
 import { baselineFor, CHANGE_SCREENS, changeNote, readBaselines, withChange, type Baselines } from "./changes";
 import { supabase } from "./client";
 import { buildPrivateData, withFundamentals, type PrivateData } from "./data";
@@ -22,6 +23,7 @@ const OLD_FUNDAMENTALS_MS = 4 * 86_400_000;
 const VIEWS = [
   ...CHANGE_SCREENS.map((screen) => ({ ...screen, note: "" })),
   { id: "gaps", label: "Gaps", note: "" },
+  { id: "alerts", label: "Alerts", note: "" },
 ];
 const BIGGEST_FIRST = { sortBy: "change_pct", sortDir: "desc" } as const;
 
@@ -51,7 +53,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
   const latestReload = useRef(0);
   const [picks, setPicks] = useState<Picks>(["", ""]);
 
-  const { grouped, view, toolbar, rowActions, resetKey } = useWatchlist(data?.rows.map((row) => row.symbol) ?? [], VIEWS);
+  const { watchlist, grouped, view, toolbar, rowActions, resetKey } = useWatchlist(data?.rows.map((row) => row.symbol) ?? [], VIEWS);
   const changeScreen = CHANGE_SCREENS.find((screen) => screen.id === view);
   const baseline = changeScreen && baselineFor(baselines, changeScreen.id, data?.snapshot ?? null);
 
@@ -238,6 +240,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
     rowActions={actions} resetKey={resetKey}
     panel={view === "compare" ? <Compare rows={data.rows} picks={picks} onPick={setPicks} />
       : view === "gaps" ? <GapsPanel rows={data.rows} baselines={baselines} snapshot={snapshot} />
+      : view === "alerts" ? <AlertsPanel watched={watchlist} />
       : undefined}
     baselineLabel={changeScreen?.baselineLabel} defaultSort={changeScreen && BIGGEST_FIRST} />;
 }

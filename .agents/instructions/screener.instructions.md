@@ -29,7 +29,9 @@ change views read the optional `private_change_baselines` the same way, and use 
 baseline only when its session fits the shown snapshot (`changes.ts`). The
 watchlist lives only in the browser's `localStorage`
 (`features/screener/useWatchlist.tsx`, `watchlist.ts`). Keep it out of Supabase, as with its
-groups and other browser settings (`useStored.ts`), keep
+groups and other browser settings (`useStored.ts`). The one exception is price alerts
+(`features/private/AlertsPanel.tsx`): the ticker and levels of each alert are stored through
+`private_price_alerts`, which only the owner can read or write; store nothing else there. Keep
 focus on a control when an edit removes its row, and keep the
 page reset (`resetKey`) when the view switches. Keep
 `private-site/vercel.json` free of rewrites and its CSP in step with
@@ -65,9 +67,7 @@ after he approves it.
 The owner approved a longer improvements list on December 13; see the
 [improvements plan](../../tasks/plans/improvements/plan.md) and its
 [checklist](../../tasks/todo.md#task-approved-improvements). Claim each item as its
-own task. Only the PR that builds
-price alerts (item 27) may relax the browser-only watchlist rule, with the
-owner's sign-off on that PR.
+own task.
 
 The header's "Light theme" button (`ThemeButton.tsx`) sets `data-theme` on the page. Dark is the
 default. Colours are variables in `styles.css`; give each one a value for both themes.
