@@ -22,7 +22,9 @@ export function sectorMoves(
   if (typeof before !== "object") return undefined;
 
   const changes = new Map<string, number[]>();
+  const sizes = new Map<string, number>();
   for (const { symbol, sector, price, older_bar } of rows) {
+    sizes.set(sector, (sizes.get(sector) ?? 0) + 1);
     const last = close.prices.get(symbol);
     if (price === null || older_bar || last === undefined || sector === UNCLASSIFIED) continue;
     if (!((close.barEnds.get(symbol) ?? 0) >= before.close - OLDER_BAR)) continue;
@@ -30,9 +32,10 @@ export function sectorMoves(
     list.push(((price - last) / last) * 100);
     changes.set(sector, list);
   }
-  if (changes.size === 0) return undefined;
   const sectors = [...changes]
+    // Fewer than half of a sector's stocks cannot speak for it.
+    .filter(([sector, list]) => list.length * 2 >= sizes.get(sector)!)
     .map(([sector, list]) => ({ sector, change: median(list)! }))
     .sort((a, b) => b.change - a.change || a.sector.localeCompare(b.sector));
-  return { close, sectors };
+  return sectors.length ? { close, sectors } : undefined;
 }

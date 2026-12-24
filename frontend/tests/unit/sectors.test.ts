@@ -23,6 +23,11 @@ test("takes each sector's median, largest rise first, and skips what it cannot c
   assert.deepEqual(moves?.sectors.map(({ sector, change }) => [sector, Math.round(change * 100) / 100]), [["Energy", 2], ["Utilities", -1]]);
 });
 
+test("drops a sector when fewer than half its stocks can be compared", () => {
+  const rows = [row("A", "Energy", 101), row("B", "Energy", null), row("C", "Energy", null)];
+  assert.equal(sectorMoves(rows, stored(CLOSE, ["A", "B", "C"]), snapshot), undefined);
+});
+
 test("shows nothing without the previous session's close", () => {
   const rows = [row("A", "Energy", 101)];
   assert.equal(sectorMoves(rows, stored("2026-12-09T20:55:00Z", ["A"]), snapshot), undefined);
