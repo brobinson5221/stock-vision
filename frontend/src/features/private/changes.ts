@@ -14,6 +14,8 @@ export interface Baseline {
   session_date: string;
   cutoff: string;
   prices: Map<string, number>;
+  /** When each price's bar ended, for the rows that say. */
+  barEnds: Map<string, number>;
 }
 
 export type Baselines = Partial<Record<ChangeScreen, Baseline>>;
@@ -27,12 +29,15 @@ export function readBaselines(values: unknown): Baselines | null {
     if (!screen || typeof value.session_date !== "string" || typeof value.cutoff !== "string" ||
       !Number.isFinite(Date.parse(value.cutoff)) || !Array.isArray(value.rows)) return null;
     const prices = new Map<string, number>();
+    const barEnds = new Map<string, number>();
     for (const row of value.rows as Record<string, unknown>[]) {
       if (typeof row?.symbol === "string" && typeof row.close === "number" && row.close > 0) {
         prices.set(row.symbol, row.close);
+        const end = typeof row.bar_end === "string" ? Date.parse(row.bar_end) : Number.NaN;
+        if (Number.isFinite(end)) barEnds.set(row.symbol, end);
       }
     }
-    baselines[screen] = { session_date: value.session_date, cutoff: value.cutoff, prices };
+    baselines[screen] = { session_date: value.session_date, cutoff: value.cutoff, prices, barEnds };
   }
   return baselines;
 }

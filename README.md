@@ -148,6 +148,10 @@ it on your own machine.
 Both builds have a "Compare" view: pick two stocks to see their facts and rankings side by side, and see them on a market map of market cap against P/E, on a
 chart of how P/E is spread, and against their sector's median. It uses only the rows already loaded, and the picks
 are not saved.
+The private page's "Gaps" view lists the stocks that opened 2% or more above or below the previous session's
+last close, using the first and last collected prices. It needs `private_change_baselines` too, and shows no
+table when the previous session stopped early, today's first sweep is missing, or a day was skipped. A stock
+split shows as a large gap.
 The private table also draws each stock's collected prices as two lines, today and the last five stored
 sessions, with the percent change from the first price; the public demo does not.
 The public demo has the same watchlist over its fictional sample, also in the browser only; its build never includes

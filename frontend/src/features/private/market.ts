@@ -5,7 +5,7 @@ import calendar from "./nyse_calendar.json" with { type: "json" };
 export const EASTERN = "America/New_York";
 const MINUTE = 60_000;
 /** Sweeps run every 5 minutes; a cutoff is its sweep's start minute. */
-const INTERVAL = 5 * MINUTE;
+export const INTERVAL = 5 * MINUTE;
 /** A slow sweep (up to 5 min), the publish wait (15 s) and the 60 s reload. */
 export const GRACE = 12 * MINUTE;
 /** The last sweep may publish just after the close. */
@@ -90,6 +90,17 @@ export function sessionOn(date: string, source: MarketCalendar = calendar): Sess
   if (weekday === 0 || weekday === 6 || holidays.includes(`${month}${day}`)) return null;
   const closeHour = source.early_closes[year]?.includes(`${month}${day}`) ? 13 : 16;
   return { date, open: easternInstant(date, 9, 30), close: easternInstant(date, closeHour, 0) };
+}
+
+/** The session before a date, undefined past the calendar's years. */
+export function previousSession(date: string, source: MarketCalendar = calendar): Session | undefined {
+  for (let step = 0; step < 15; step += 1) {
+    date = addDays(date, -1);
+    const session = sessionOn(date, source);
+    if (session === "unavailable") return undefined;
+    if (session) return session;
+  }
+  return undefined;
 }
 
 /** The most recent session that ended (with the settle time) before now. */
