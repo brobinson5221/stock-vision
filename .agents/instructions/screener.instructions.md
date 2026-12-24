@@ -51,6 +51,8 @@ The "Compare" view (`features/screener/Compare.tsx`, arithmetic in `compareMath.
 replaces the table through `Screener`'s `panel` and reads only the rows already
 loaded; price over time would need an owner-only view of stored sweeps.
 Its words state facts and never say which stock is better.
+The "vs S&P 500" and "vs sector" columns (`relativeStrength` in `sectors.ts`) use the heat strip's changes and medians,
+so keep one rule for which stocks can be compared.
 The private "Gaps" view (`features/private/GapsPanel.tsx`, rules in `gaps.ts`) uses the change baselines, but only
 from the previous NYSE session's close and today's first sweep.
 The "Last 5 min" column reads `private_move_baselines` (`features/private/moves.ts`) and uses it only when its

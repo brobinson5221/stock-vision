@@ -11,6 +11,8 @@ import { readMoves, type Moves } from "./moves";
 import LastMove, { moveText } from "./LastMove";
 import HighsPanel from "./HighsPanel";
 import SectorStrip from "./SectorStrip";
+import { relativeStrength, sectorMoves } from "./sectors";
+import Strength, { strengthText } from "./Strength";
 import { readHistory, type Histories } from "./history";
 import { describeFreshness, easternDate, formatDay, formatTime } from "./market";
 import Sparkline, { changeText } from "./Sparkline";
@@ -108,6 +110,11 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       else if (movesFor.current === cutoff) setMoves(next);
     }, failed);
   }, [cutoff, prices]);
+  const sinceClose = useMemo(
+    () => data && sectorMoves(data.rows, baselines, data.snapshot),
+    [data, baselines],
+  );
+  const strength = useMemo(() => sinceClose && relativeStrength(data!.rows, sinceClose), [data, sinceClose]);
 
   const session = prices?.snapshot?.session_date;
   const actions = useMemo<RowAction[]>(() => {
@@ -115,6 +122,14 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
     // Lines from another session than the shown prices would not be "today".
     const today = (symbol: string) => (history?.session_date === session ? of(symbol)?.today ?? [] : []);
     const week = (symbol: string) => of(symbol)?.week ?? [];
+    const against: RowAction[] = strength ? ([["market", "vs S&P 500"], ["sector", "vs sector"]] as const).map(
+      ([key, header]) => ({
+        header,
+        afterPrice: true,
+        text: ({ symbol }) => strengthText(strength.get(symbol)?.[key]),
+        render: ({ symbol }) => <Strength value={strength.get(symbol)?.[key]} />,
+      }),
+    ) : [];
     // Moves of another sweep than the shown prices would not be the last five minutes.
     const moveOf = (symbol: string) =>
       (moves?.cutoff === Date.parse(cutoff ?? "") ? moves.bySymbol.get(symbol) : undefined);
@@ -125,6 +140,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       render: ({ symbol }) => <LastMove move={moveOf(symbol)} />,
     };
     return [
+      ...against,
       ...(moves ? [lastMove] : []),
       {
         header: "Today",
@@ -142,7 +158,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       },
       ...rowActions,
     ];
-  }, [history, session, moves, cutoff, rowActions]);
+  }, [history, session, moves, cutoff, strength, rowActions]);
 
   const reload = useCallback(() => {
     // Only the newest reload may update the page, so a slow older response can't
@@ -274,6 +290,12 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
         : "There are no comparison prices for this view yet."}</p>}
       {moves === null && <p>Unusual-move flags are unavailable right now.</p>}
       {moves && <p>⚡ marks a 5-minute move at least 3 times that stock’s usual one over the last five sessions.</p>}
+      {sinceClose && <p>
+        vs S&P 500 and vs sector: each stock’s change since the last close, {formatDay(sinceClose.close.session_date)}{" "}
+        {formatTime(sinceClose.close.cutoff)}, minus the median stock’s, in percentage points. The median is not the
+        cap-weighted index.
+      </p>}
+      {baselines !== undefined && snapshot && !sinceClose && <p>Relative strength is unavailable right now.</p>}
       {unavailable}
       {signOut}
     </div>

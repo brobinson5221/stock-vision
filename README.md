@@ -139,6 +139,9 @@ least 3 times that stock's usual 5-minute move over the last five stored session
 "Since last visit" shows the change from the prices the page showed the last time you had it open, with the biggest
 moves as tiles. It is kept only in this browser, prices included, and stays after sign-out. A visit ends after
 30 minutes away, so a refresh keeps the same comparison; a stock split shows as a false move.
+The table's "vs S&P 500" and "vs sector" columns show how far each stock's change since the last close is above
+or below the median stock's, of all of them and of its own sector, in percentage points. The median is not the
+cap-weighted index. To rank them, sort "Since last close" by change, with a sector picked for a sector ranking.
 The table also draws each stock's collected prices as two lines, today and the last five stored
 sessions, with the percent change from the first price. "Today's movers" and "Since last close" use real stored sweeps:
 "today" starts from the first collected price (about 9:35 AM ET) and "last close" is the previous session's
