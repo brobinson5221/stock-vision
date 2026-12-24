@@ -1327,3 +1327,33 @@ test("never shows one change view's rows under the other's headings", async ({ p
   await expect(page.getByRole("status").filter({ hasText: "Showing" })).toBeVisible();
   await expect(page.locator("body")).not.toHaveAttribute("data-stale");
 });
+
+test("lists each starter screen's matches under its rule", async ({ page }) => {
+  // Made-up stocks: symbol, name, price now, first price today, market cap, P/E.
+  const made = [
+    ["DEMOA", "Demo Alpha", 104, 100, 320e9, 12], ["DEMOB", "Demo Beta", 48.5, 50, 410e9, 31],
+    ["DEMOC", "Demo Gamma", 25.4, 25, 8e9, 9.5], ["DEMOD", "Demo Delta", 70, 75, 250e9, 22],
+    ["DEMOE", "Demo Epsilon", 20.9, 20, 75e9, 14], ["DEMOF", "Demo Zeta", 39.9, 40, 4e9, 20],
+  ] as const;
+  const baselines = [{ screen: "movers", session_date: "2026-12-11", cutoff: "2026-12-11T14:35:00Z",
+    rows: made.map(([symbol, , , close]) => ({ symbol, close })) }];
+  await fakeSupabase(page, { aal: "aal2", data: {
+    snapshot: { ...snapshot, symbol_count: made.length, fresh: made.length, missing: 0,
+      rows: made.map(([symbol, , close]) => ({ symbol, close, bar_end: "2026-12-11T16:00:00Z" })) },
+    reference: made.map(([symbol, name]) => ({ symbol, name, sector: "Technology" })),
+    days: [], baselines,
+    fundamentals: made.map(([symbol, , , , market_cap, pe_ratio]) =>
+      ({ symbol, market_cap, pe_ratio, fetched_at: "2026-12-10T22:00:00Z" })),
+  } });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Starter screens" }).click();
+  const symbols = page.getByRole("rowheader");
+  await expect(symbols).toHaveText(["DEMOE", "DEMOA", "DEMOC"]);
+  await expect(page.getByText("P/E from 0.01 to 15, and up today.", { exact: false })).toBeVisible();
+  await page.getByRole("button", { name: "Big companies down today" }).click();
+  await expect(symbols).toHaveText(["DEMOD", "DEMOB"]);
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});

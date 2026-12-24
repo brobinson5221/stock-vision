@@ -122,6 +122,9 @@ The "Gaps" view lists the stocks that opened 2% or more above or below the previ
 last close, using the first and last collected prices. It needs `private_change_baselines` too, and shows no
 table when the previous session stopped early, today's first sweep is missing, or a day was skipped. A stock
 split shows as a large gap.
+The "Starter screens" view has four one-tap screens (low P/E and rising, big companies down today, up 3%
+or more today, and large with a low P/E). Each shows its exact rule, uses only the loaded rows, and says why
+when comparison prices or P/E and market cap are missing.
 Above the movers tiles, the "All stocks" view shows one block per S&P 500 sector with the median
 stock's change since the previous session's last close; pressing one sets the Sector filter. The strip hides when a day
 was skipped or the previous session stopped early, and a block hides when fewer than half its stocks have

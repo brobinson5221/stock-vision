@@ -87,6 +87,7 @@ migration from Task 10 exist. Show real prices only on the private page.
 | 13 | Gap-up and gap-down list | Stocks that opened well away from the prior close. | Free |
 | 14 | Relative strength | Versus the S&P 500 and versus the stock's sector. | Free |
 | 15 | New high and new low list | Of the day or week. | Free |
+| 43 | Starter screens | Four one-tap screens with their rules shown, over the loaded rows. Approved December 24. | Free, browser-only |
 | 16 | Volume proxy | Store volume so moves show real activity. | Free **only if Public's bars include volume (not checked yet)**; grows storage |
 
 ### 5. Daily rhythm (after the data and views it reads)
