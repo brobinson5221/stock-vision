@@ -53,6 +53,10 @@ PUBLISH_DSN_ENV = "STOCK_VISION_PUBLISH_DSN"
 ALPACA_ENVS = ("ALPACA_API_KEY_ID", "ALPACA_API_SECRET_KEY")
 HEARTBEAT_ENV = "STOCK_VISION_HEARTBEAT_URL"
 HEARTBEAT_TIMEOUT_SECONDS = 5
+NTFY_ENV = "STOCK_VISION_NTFY_TOPIC"
+# Anyone who knows an ntfy.sh topic can read it, so a short, guessable one is refused.
+NTFY_TOPIC = re.compile(r"[A-Za-z0-9_-]{24,64}")
+NTFY_TIMEOUT_SECONDS = 5
 FINNHUB_ENV = "FINNHUB_API_KEY"
 # A late restart or a throttled provider must never run into the next open.
 FUNDAMENTALS_SECONDS = 1800
@@ -528,6 +532,70 @@ def add_price_check(extra):
         start_price_check(check, bars)
 
     extra["after"] = after
+def send_notification(topic, message):
+    """Post to the private ntfy.sh topic; the topic is a secret, so nothing may echo it."""
+    request = Request(
+        f"https://ntfy.sh/{topic}",
+        data=message.encode(),
+        headers={"Title": "Stock Vision price alert"},
+        method="POST",
+    )
+    with build_opener(NoRedirects).open(request, timeout=NTFY_TIMEOUT_SECONDS):
+        pass
+
+
+def send_price_alerts(publisher, topic, sender=send_notification):
+    """Send each reached level once, and record only the ones that went out."""
+    due = publisher.due_price_alerts()
+    if not due:
+        return {"price_alerts": "none" if due == [] else "unavailable"}
+    delivered = []
+    for alert in due:
+        word = "above" if alert["side"] == "above" else "below"
+        message = (
+            f"{alert['symbol']} is at ${alert['close']:,.2f}, "
+            f"at or {word} your ${alert['level']:,.2f}."
+        )
+        try:
+            sender(topic, message)
+        except Exception:  # noqa: BLE001 -- Never logged: it may carry the topic. Retried next sweep.
+            break
+        delivered.append(alert)
+    if delivered:
+        publisher.mark_price_alerts(delivered)
+    return {"price_alerts": "sent", "sent": len(delivered), "failed": len(due) - len(delivered)}
+
+
+def start_price_alerts(publisher, topic):
+    """Check alerts on a daemon thread that nobody waits for, so a sweep is never delayed."""
+
+    def run():
+        try:
+            result = send_price_alerts(publisher, topic)
+        except Exception:  # noqa: BLE001 -- An alert problem must never stop collection.
+            result = {"price_alerts": "failed"}
+        emit(result)
+
+    worker = Thread(target=run, daemon=True)
+    worker.start()
+    return worker
+
+
+def load_price_alerts(publisher):
+    """Alert only when the private setting holds a long random ntfy.sh topic."""
+    topic = (getenv(NTFY_ENV) or "").strip()
+    if not topic:
+        return None
+    if not NTFY_TOPIC.fullmatch(topic):
+        emit({"price_alerts": "disabled", "reason": "weak_topic"})
+        return None
+    return lambda: start_price_alerts(publisher, topic)
+
+
+def after_publish(alerts, result):
+    """Levels are checked against the stored prices, so only once they are stored."""
+    if alerts is not None and result["publish"] in ("published", "duplicate"):
+        alerts()
 
 
 def record_day(publisher, day, status):
@@ -902,19 +970,20 @@ def run_pilot(path, manifest, opened, closed, *, single_sweep, publisher=None): 
         extra["ping"] = heartbeat
     if publisher is not None:
         session = publisher.session(opened, closed, universe_sha256)
+        alerts = load_price_alerts(publisher)
 
         def publish(report, bars):
-            emit(
-                storage_call(
-                    lambda: publisher.publish_sweep(
-                        bars,
-                        report["cutoff"],
-                        report["fresh"],
-                        session,
-                    ),
-                    {"publish": "failed", "cutoff": report["cutoff"]},
+            result = storage_call(
+                lambda: publisher.publish_sweep(
+                    bars,
+                    report["cutoff"],
+                    report["fresh"],
+                    session,
                 ),
+                {"publish": "failed", "cutoff": report["cutoff"]},
             )
+            emit(result)
+            after_publish(alerts, result)
 
         extra["after"] = publish
     add_price_check(extra)
