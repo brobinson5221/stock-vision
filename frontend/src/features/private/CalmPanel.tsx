@@ -20,7 +20,6 @@ function SwingTable({ id, title, swings, rows }: {
           <thead>
             <tr>
               <th scope="col">Symbol</th>
-              <th scope="col">Sector</th>
               <th scope="col" className="numeric">Daily swing</th>
               <th scope="col" className="numeric">Price</th>
             </tr>
@@ -31,7 +30,6 @@ function SwingTable({ id, title, swings, rows }: {
               return (
                 <tr key={symbol}>
                   <th scope="row">{symbol}</th>
-                  <td>{row?.sector}</td>
                   <td className="numeric">{percent.format(swing)}</td>
                   <td className="numeric">{row?.price == null ? "No price" : usd.format(row.price)}</td>
                 </tr>
