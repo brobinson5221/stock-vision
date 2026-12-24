@@ -452,6 +452,7 @@ def test_reference_sql_loads_reruns_and_keeps_newer_rows(admin):
 def test_only_the_owner_with_mfa_reads_private_rows(admin):
     connection = writer()
     publish(connection, payload(5))
+    publish(connection, payload(10))  # The move view needs a pair of sweeps.
     connection.run(
         "SELECT private_prices.record_collector_day(CAST(:day AS date), 'collecting')",
         day=DAY,
@@ -483,10 +484,10 @@ def test_only_the_owner_with_mfa_reads_private_rows(admin):
     for view in views:
         with pytest.raises(pg8000.exceptions.DatabaseError, match="permission denied"):
             visible("anon", "{}", (view,))
-    assert visible("authenticated", claims(OWNER, "aal1")) == [0] * 6
-    assert visible("authenticated", claims(OTHER, "aal2")) == [0] * 6
+    assert visible("authenticated", claims(OWNER, "aal1")) == [0] * len(views)
+    assert visible("authenticated", claims(OTHER, "aal2")) == [0] * len(views)
     # One session so far: it has a "movers" baseline and no earlier close.
-    assert visible("authenticated", claims(OWNER, "aal2")) == [1] * 6
+    assert visible("authenticated", claims(OWNER, "aal2")) == [1] * len(views)
     for function in ("publish_snapshot(CAST('{}' AS jsonb))", "record_collector_day(NULL, NULL)"):
         admin.run("BEGIN")
         try:
