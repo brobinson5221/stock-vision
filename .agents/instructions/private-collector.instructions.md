@@ -14,8 +14,8 @@ the rollback. The December 11 session left 11 slots with no log
 record; treat them as evidence gaps. Publishing has been on since the evening
 of December 11; remove `STOCK_VISION_PUBLISH_DSN` to stop it. Record each production collector change in the
 [deployment history](../../tasks/deployment-history.md).
-The weekly email is followed by a weekend recap of the week's biggest movers, from
-`private_prices.weekend_recap`, logged as `weekend_recap`.
+With the same two settings the collector also sends a weekend recap of the week's biggest movers, from
+`private_prices.weekend_recap`, after the week's last close; it logs `weekend_recap` outcomes.
 `scripts/weekly_report.py` emails stored sweep counts after the week's last close when the private
 `STOCK_VISION_REPORT_RESEND_KEY` and `STOCK_VISION_REPORT_EMAIL` are both set; see
 `tasks/plans/weekly-report/plan.md`. It logs `weekly_report` outcomes and at most an HTTP status.
