@@ -91,8 +91,9 @@ formatting, and commit style to CI.
   app or Render service needs Ben's approval.
 - An open `S&P 500 change:` issue means a pin, the Hostless changes setting, and
   the names are due before each effective date in the notice. Draft the pin only from the private list, never in CI.
-  Close a test alert at once, so an open one is always real. After the session,
-  confirm the opening record's list checksum and the names check, and record both.
+  Close a test alert at once, so an open one is always real. A missing alert is
+  not proof of no change: the PC check can be offline, so read its log if in doubt.
+  After the session, confirm the opening record's list checksum and the names check, and record both.
 - A Hostless setting change redeploys the collector, so ask for it before 9:20 AM
   or after 4 PM ET.
 - Never hand-edit generated reviewers, lockfiles, `.env` files, or private

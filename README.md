@@ -84,7 +84,7 @@ storage about three minutes after its bar closes (four to five before December 1
 and the private page's stale label was checked. Changing a
 Hostless setting redeploys the collector, so do it before 9:20 AM or after 4 PM ET on a trading day.
 A daily task on the owner's PC checks S&P's announcements page and has GitHub open an issue for each new
-S&P 500 change ([runbook](tasks/provider-experiments.md#watch-for-sp-500-changes), set up December 17, 2026). It is best effort: read every
+S&P 500 change ([runbook](tasks/provider-experiments.md#watch-for-sp-500-changes), set up December 17, 2026). A run missed while the PC was off or asleep starts when it is back and waits for the network. It is best effort: read every
 effective date in the notice, including additions that start the same day.
 `scripts/load_reference.py` writes the SQL that gives the private page its company names and sectors; run it
 at setup and before each S&P 500 change ([runbook](tasks/provider-experiments.md#load-company-names-and-sectors)).
