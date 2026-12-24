@@ -106,3 +106,8 @@ Claimed-by: Claude, `claude/fix/class-share-prices`; [plan](plans/class-share-pr
 
 - [x] Owner: redeploy the collector outside market hours.
 - [x] A full session stores their closes and reports `never_priced: 0`.
+
+## Task: PR 200 review follow-ups
+
+- [ ] If an automatic reload removes the focused sector block, move focus to another block or to
+  the Filters button.

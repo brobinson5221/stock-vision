@@ -391,6 +391,7 @@ per PR, under the [shared workflow](../AGENTS.md#working-with-another-agent).
 Each task and its status live in the [task checklist](todo.md).
 
 - PR 151 (watchlist groups): [follow-ups](todo.md#task-pr-151-review-follow-ups).
+- PR 200 (sector heat strip): [follow-ups](todo.md#task-pr-200-review-follow-ups).
 
 ## Approved improvements
 

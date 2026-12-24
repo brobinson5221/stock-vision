@@ -30,7 +30,7 @@ export default function SectorStrip({ rows, baselines, snapshot, sector: picked,
     <section aria-labelledby="heat-note">
       <p id="heat-note" className="heat-note">
         S&P 500 sectors since the last close, {formatDay(close.session_date)} {formatTime(close.cutoff)} (median
-        of the stocks with current prices). Press one to show only that sector.
+        of the stocks with a current price and a last close). Press one to show only that sector.
       </p>
       <ul className="heat">
         {sectors.map(({ sector, change }) => (
