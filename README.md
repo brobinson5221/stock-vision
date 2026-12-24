@@ -127,6 +127,10 @@ losers, or a saved filter) and shows how they did up to the latest price, beside
 each session's last collected price and only prices known that day, so filters on market cap or P/E
 can't be tested. It reads `private_daily_closes`, covers only the stored sessions, and uses today's
 stock list; a few sessions prove little.
+The "20-day average" view lists the stocks whose latest price is on the other side of their 20-day average
+from where they ended the previous session. The average covers the 20 sessions before the shown one. It reads
+`private_daily_closes`, and shows no list until all 20 are stored with none skipped, or when the previous
+session stopped early. A stock split shows as a false crossing.
 Above the movers tiles, the "All stocks" view shows one block per S&P 500 sector with the median
 stock's change since the previous session's last close; pressing one sets the Sector filter. The strip hides when a day
 was skipped or the previous session stopped early, and a block hides when fewer than half its stocks have

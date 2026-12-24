@@ -58,6 +58,8 @@ load on their own so they never hold back prices, and reload only for a new snap
 The private "Backtest" view (`BacktestPanel.tsx`, rules in `backtest.ts`) reads `private_daily_closes`
 only while open. A screen may use nothing that was unknown on the picked day, and the result always
 says how many sessions it covers.
+The private "20-day average" view (`features/private/crosses.ts`) reads the same daily closes and lists
+nothing until 20 sessions in a row are stored; never average fewer.
 The movers tiles are `MoversBoard.tsx`. The owner picked the market board look on
 December 16, and restyles the screens only with their approval of the new look. A view switch clears the table while
 it loads, so rows never show under another view's headings. Those views hide

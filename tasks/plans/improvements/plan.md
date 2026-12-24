@@ -119,3 +119,9 @@ owner's sign-off on that PR.**
 | 4 | Keyboard shortcuts | Later, not scheduled |
 | 38 | Installable phone app (PWA) | Later, not scheduled; if revived, the service worker must never cache private prices |
 | 40 | Natural-language screener | Denied |
+
+## Added December 24: 20-day average
+
+| # | Item | What it does | Cost note |
+| --- | --- | --- | --- |
+| 44 | 20-day average crossings | A private list of stocks that just crossed above or below their 20-day average. [Plan](../average-crosses/plan.md). | Free; needs items 36 and 37 applied, then 20 sessions |
