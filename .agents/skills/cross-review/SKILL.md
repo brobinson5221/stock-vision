@@ -49,7 +49,7 @@ question the diff raises:
 | `scripts/public_session.py`, `scripts/check_collector_log.py`, collector scheduling | `stock-vision-collector-reviewer` |
 | Ticker manifests, `scripts/prepare_sp500.py`, `scripts/refresh_sp500.py`, bar freshness | `stock-vision-market-data-reviewer` |
 | Snapshot writes, retention, or recovery | `stock-vision-data-engineering-reviewer` |
-| `src/stock_vision/main.py`, routes, source boundaries, authentication | `stock-vision-architecture-reviewer` |
+| `features/private/`, `supabase/`, source boundaries, authentication | `stock-vision-architecture-reviewer` |
 | `frontend/src/` keyboard, focus, labels, announcements | `stock-vision-accessibility-reviewer` |
 | README runbooks, `tasks/` setup or recovery steps | `stock-vision-documentation-reviewer` |
 | A fix or new behavior in `src/`, `scripts/`, or `frontend/src/` | `stock-vision-test-gap-reviewer` |

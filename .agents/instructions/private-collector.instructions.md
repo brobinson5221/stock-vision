@@ -122,4 +122,4 @@ on the worker, after each trading day's close, while the private
 [fundamentals runbook](../../tasks/provider-experiments.md#load-market-cap-and-pe-from-finnhub).
 The writer may also run `snapshot_symbols` and `publish_fundamentals`, and still
 reads no table. Finnhub data is personal use only: keep it out of Git, logs, and
-the public build.
+any build.

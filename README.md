@@ -1,20 +1,13 @@
 # Stock Vision
 
-Stock Vision is a local stock screener with a FastAPI API and a React frontend.
-Search by company or symbol, filter by sector and financial ranges, and sort
-the results.
+Stock Vision is a private stock screener for its owner: a React page that reads
+stored prices from Supabase, and a Python collector that writes them. Search by
+company or symbol, filter by sector and financial ranges, and sort the results.
 
-**Sample data only.** The screener uses six fictional companies and synthetic
-USD values. It has no live market feed. The API labels the data
-`synthetic-sample`. All six rows fit on one page. Unavailable metrics are
-labeled in the table, and browser tests use a larger synthetic fixture to verify
-pagination. See the [implementation plan](tasks/plan.md) and
-[task checklist](tasks/todo.md).
-The offline API suite verifies that the public API stays on the sample dataset
-even when a separate app instance has a private snapshot fixture.
-
-For development, start with the [sample app launch steps](#run-the-sample-api)
-or the [private collector runbook](tasks/provider-experiments.md).
+To try the screen with made-up data and no account, use
+[replay](#replay-a-market-day). The collector is covered by the
+[private collector runbook](tasks/provider-experiments.md). See the
+[implementation plan](tasks/plan.md) and [task checklist](tasks/todo.md).
 The [harness engineering plan](tasks/plan.md#harness-engineering-priorities)
 tracks collector log verification, repository navigation, and public data isolation.
 Use the [collector log checker](tasks/provider-experiments.md#check-an-exported-collector-log)
@@ -74,33 +67,10 @@ Use its `--stay-alive` option to keep a Hostless smoke worker running after it p
 The [hosted smoke result](tasks/intraday-pilot-todo.md#task-5--run-the-collector-image-on-hostless)
 records the standalone worker verification.
 
-## Run with Docker
-
-With Docker running and localhost port 8000 free, build and run from the
-repository root:
-
-```sh
-docker build -t stock-vision:local .
-docker run --rm --name stock-vision-sample -p 127.0.0.1:8000:8000 stock-vision:local
-```
-
-Open [the screener](http://127.0.0.1:8000/). The same process serves the API at
-`/api` and the built frontend at `/`. Open [API health](http://127.0.0.1:8000/api/health)
-to check startup. If you have uv, run the smoke check in a second terminal from
-the repository root:
-
-```sh
-uv run --locked python scripts/smoke_container.py
-```
-
-The smoke test checks health, stock data, HTML, JS/CSS, and JSON errors. Press
-Ctrl+C in the Docker terminal to stop and remove the container.
-
-## Review a hosted preview
+## Hosting
 
 For the recurring collector and private S&P 500 screener milestones, see the
-[intraday pilot checklist](tasks/intraday-pilot-todo.md). The public build
-serves the bundled sample data.
+[intraday pilot checklist](tasks/intraday-pilot-todo.md).
 The [collector runbook](tasks/provider-experiments.md#record-hosted-collector-evidence)
 records the first recurring session and its post-close billing.
 Passing `@sp500` sweeps can also be saved to an owner-only Supabase schema
@@ -123,7 +93,7 @@ The December 21 names were loaded December 17 and
 checked against that day's stored prices ([record](tasks/deployment-history.md)).
 Set `STOCK_VISION_HEARTBEAT_URL` to a private Healthchecks.io ping URL and the collector pings it after each passing sweep (and while the market is closed on a weekday); see the
 [heartbeat alert runbook](tasks/provider-experiments.md#set-up-the-collector-heartbeat-alert).
-The public demo never reads it; the separate
+The
 [private screener page](tasks/provider-experiments.md#deploy-the-private-screener-page)
 does, after the owner signs in with a password and a TOTP code. Closing the tab
 signs out, unless "Keep me signed in on this device for 7 days" is ticked with the
@@ -145,26 +115,20 @@ browser. Applying one on a change screen drops the market cap and P/E ranges.
 "Export CSV" saves every row of the current view with its filters and sort (up to 2,000), with raw
 numbers, each row's bar time when there is one, and group names in "My watchlist". The private page's file holds real prices, so keep
 it on your own machine.
-Both builds have a "Compare" view: pick two stocks to see their facts and rankings side by side, and see them on a market map of market cap against P/E, on a
+The "Compare" view lets you pick two stocks to see their facts and rankings side by side, and see them on a market map of market cap against P/E, on a
 chart of how P/E is spread, and against their sector's median. It uses only the rows already loaded, and the picks
 are not saved.
-The private table also draws each stock's collected prices as two lines, today and the last five stored
-sessions, with the percent change from the first price; the public demo does not.
-The public demo has the same watchlist over its fictional sample, also in the browser only; its build never includes
-Supabase, sign-in, or private-only text (`check:public-bundle` enforces this).
-The public demo also has "Today's movers" and "Since last close" mockups; the owner approved the look on December 12. Their
-comparison prices are made up in the browser. The private page has both views with real stored sweeps:
+The table also draws each stock's collected prices as two lines, today and the last five stored
+sessions, with the percent change from the first price. "Today's movers" and "Since last close" use real stored sweeps:
 "today" starts from the first collected price (about 9:35 AM ET) and "last close" is the previous session's
 last collected price, so neither is the official figure, and a stock split shows as a false move until the
 comparison passes it. They need the `private_change_baselines` view
 ([runbook](tasks/provider-experiments.md#add-the-change-views)). Switching views
 clears the table until the new rows load. The two change views show only the price range filter and put
 the change next to the symbol in green or red with its sign. The screener looks like a market board
-(picked by the owner on December 16): navy, condensed type, and a dense table. On "All stocks" the public
-demo shows the seven biggest made-up moves as tiles above it (sized by the move on a wide screen, equal and wrapped on narrow ones); the private page shows the same tiles
-from today's first collected prices. The sector and range filters sit behind "Filters", which counts the ones in use. Both
-builds share the page header, which says only what both builds do, and one stylesheet,
-`frontend/src/styles.css`, so a look change reaches the private page too.
+(picked by the owner on December 16): navy, condensed type, and a dense table. On "All stocks" it shows the
+seven biggest moves from today's first collected prices as tiles above it (sized by the move on a wide screen,
+equal and wrapped on narrow ones). The sector and range filters sit behind "Filters", which counts the ones in use.
 Its other saved screens are in an [approved proposal](tasks/private-screens-proposal.md). CI checks that schema against a disposable
 PostgreSQL 17 server whose image is pinned by digest; locally, set `STOCK_VISION_TEST_DATABASE_URL` to an
 administrator URL for a throwaway server to run those tests, or they skip.
@@ -210,14 +174,9 @@ describes the larger-universe capacity test. The December 11 step 0 projection
 put 604-symbol sweeps over the five-minute deadline, so the hosted trial day
 is skipped.
 
-Stock Vision is for its owner's own use, so the public demos have been off since December 21, 2026
-([record](tasks/deployment-history.md)): the Hostless web app is paused, the Render service is suspended, and the
-public Vercel project asks for the owner's Vercel login. The repository stays public, and the private page and the
+Stock Vision is for its owner's own use. The public demo (a FastAPI server and a sample screener) was taken offline on
+December 21, 2026 and then removed from the repository ([plan](tasks/plans/remove-demo/plan.md)). The private page and the
 collector are unaffected.
-
-`frontend/vercel.json` still forwards `/api/*` to Hostless, so a `stock-vision` Vercel preview cannot load stocks
-while that app is paused. Check a change locally with the [sample API](#run-the-sample-api) or
-[Docker](#run-with-docker). To host the demo again, the owner resumes the Hostless app first.
 
 See the [production deployment history](tasks/deployment-history.md) for live revisions, smoke results, and rollback targets.
 
@@ -275,7 +234,7 @@ uv run --locked ty check
 uv run --locked zizmor --offline .github
 ```
 
-Test coverage of `src/` and `scripts/` is advisory and never blocks a change:
+Test coverage of `scripts/` is advisory and never blocks a change:
 
 ```sh
 uv run --locked pytest tests --cov
@@ -310,7 +269,7 @@ history, both blocking). Findings are redacted. Run it by hand with
 `.gitleaks.toml` with a case in `tests/unit/test_gitleaks_rules.py`; allow a
 harmless test value with an allowlist entry there, not by weakening a rule.
 
-Tests cover branch validation, package imports, sample data, and schema bounds.
+Tests cover branch validation, the collector and its tooling, and the private schema.
 Format with `uv run ruff format .`.
 `.editorconfig` mirrors the Ruff settings in `pyproject.toml` (100-column Python
 lines, 4-space Python, TOML and SQL, 2-space frontend and YAML, LF endings), so an
@@ -323,83 +282,24 @@ development tools. Commit `pyproject.toml` and `uv.lock` together when they chan
 The frontend's `npm audit` is clean since Dependabot's bump in PR 124; the
 [task checklist](tasks/todo.md) records the check.
 
-The package lives in `src/stock_vision/` and installs during locked sync. Verify
-it with `uv run --locked python -c "import stock_vision"`. Build a source archive
-and wheel with `uv build`; outputs go to the ignored `dist/` directory. FastAPI
-and Uvicorn are runtime dependencies. pytest and httpx2 support API testing.
-
-`stock_vision.stocks.source.load_sample_stocks()` loads validated, immutable
-records from package resources, independent of the working directory. The
-first successful load is reused until the server process restarts. Price is
-USD per share and market capitalization is USD; unavailable market cap and P/E
-remain `None`. Pagination inputs default to limit 50 and offset 0, with limit
-1–100 and nonnegative offset.
-
-## Run the sample API
-
-From the repository root, start the API in terminal 1 and leave it running:
-
-```sh
-uv run --locked uvicorn stock_vision.main:app --reload
-```
-
-Open [the API explorer](http://127.0.0.1:8000/docs) to try requests.
-`GET /api/health` returns `{"status":"ok"}`. `GET /api/stocks?limit=2&offset=0`
-returns `items`, `total`, `limit`, `offset`, `provenance`, `source_name`,
-`as_of`, `sectors`, and `currency`. `source_name` is an optional display label.
-`as_of` is a timezone-aware timestamp or `null` when the source supplies none.
-`sectors` lists sectors from the full dataset, independent of filters and pages.
-The default sort is symbol ascending. The API applies the selected sort before
-pagination. Out-of-range pages are empty with the total preserved. Invalid page
-bounds return HTTP 422.
-
-Add `q` to search for part of a symbol or company name and `sector` to match a
-full sector name. For example, `/api/stocks?q=demo&sector=Technology&limit=1`
-returns DEMOA with a matching total of two. Both filters ignore case and trim
-surrounding whitespace. Blank filters are ignored. Each parameter accepts up to
-100 characters. The API applies both filters before ordering and pagination.
-
-Use `min_price` / `max_price` or `min_market_cap` / `max_market_cap` for
-USD bounds, and `min_pe_ratio` / `max_pe_ratio` for P/E. For example,
-`/api/stocks?sector=Technology&max_price=75` returns DEMOD. Bounds are
-inclusive and combine with search and sector. Omit either bound for an
-open-ended range. A stock with an unavailable metric is excluded only when
-that metric has an active range. Malformed, nonfinite, or reversed bounds
-return HTTP 422, as do negative price or market cap bounds. P/E may be negative.
-
-Use `sort_by` with `symbol`, `name`, `sector`, `price`, `market_cap`, or
-`pe_ratio` and set `sort_dir` to `asc` or `desc`. The default is symbol
-ascending. For example, `/api/stocks?sector=Technology&sort_by=price&sort_dir=desc`
-returns DEMOA before DEMOD. Sorting happens after filtering and before
-pagination. Unavailable values appear last in either direction, and equal
-values use ascending symbol order. Unsupported sort options return HTTP 422.
-
 ## Run the frontend
 
-From the repository root in terminal 2, start Vite:
+`npm --prefix frontend run dev` serves the private page. It needs
+`VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`, as the
+[private page runbook](tasks/provider-experiments.md#deploy-the-private-screener-page)
+describes; without a project, use replay.
 
-```sh
-npm --prefix frontend run dev -- --host 127.0.0.1 --port 5173 --strictPort
-```
-
-Open [the screener](http://127.0.0.1:5173/). Vite forwards `/api` requests to
-`127.0.0.1:8000`. The screener displays the source and snapshot time when
-available. The packaged source is labeled synthetic sample data. The table
-displays prices and market capitalization in USD and marks unavailable metrics. Previous/Next
-controls browse 50-row pages, preserve the API query, announce result ranges,
-and disable invalid navigation. On narrow screens, focus the table region and
+Previous/Next controls browse 50-row pages and announce result ranges. On narrow screens, focus the table region and
 use arrow keys to scroll horizontally; row and column headers stay visible.
-Loading, empty, and retryable error states remain available. Reload cancels the
-previous request; late responses cannot replace current results.
-
-Combine a symbol or company search and sector with minimum or maximum values
-for price, market cap, and P/E. Leave either bound blank to leave that side
-open. Enter USD amounts as plain numbers; market cap also takes K, M, B, or T, such as `400M` or `1.5T`.
-Changing a filter returns to the first page. **Clear filters** restores the
-unfiltered list. Select another column heading to sort it ascending, or select
-the active heading to reverse the order. Sorting keeps your filters and returns
-to the first page. Heading buttons also work with Enter or Space. Press Ctrl+C in each
-terminal to stop the services.
+Loading, empty, and retryable error states remain available, and late responses
+cannot replace current results. Combine a symbol or company search and sector
+with minimum or maximum values for price, market cap, and P/E. Leave either
+bound blank to leave that side open. Enter USD amounts as plain numbers; market
+cap also takes K, M, B, or T, such as `400M` or `1.5T`. Changing a filter returns
+to the first page. **Clear filters** restores the unfiltered list. Select another
+column heading to sort it ascending, or select the active heading to reverse the
+order. Unavailable values appear last in either direction. Heading buttons also
+work with Enter or Space.
 
 ## Replay a market day
 
@@ -416,9 +316,9 @@ project, and it sends nothing to one. The page runs the private screen's own
 loading, validation, and freshness code. Add `?at=10:55` to start at an Eastern
 time, or `?speed=60` to change the speed. Nothing is published from 11:00 to
 11:45, so the stale warning shows. Replay is a development server page only;
-neither deployed build contains it. Its watchlist is saved apart from your
-real one. Movers and since-last-close are still sample-data
-mockups on the public page, so replay does not cover them.
+the deployed build does not contain it. Its watchlist is saved apart from your
+real one. Replay has no stored baselines, so it does not cover movers or
+since-last-close.
 
 ## Verify the frontend
 
@@ -427,18 +327,16 @@ From the repository root, run:
 ```sh
 npm --prefix frontend run lint
 npm --prefix frontend run build
-npm --prefix frontend run check:public-bundle
 npm --prefix frontend run test:unit
 ```
 
 ESLint checks TypeScript and TSX, including the frontend's tool configuration
 and browser tests. The lint parser uses the TypeScript 6 API alongside the
-TypeScript 7 compiler. The build runs strict TypeScript checking and writes
-static assets to `frontend/dist/`.
+TypeScript 7 compiler. `build` runs strict TypeScript checking;
+`build:private` also writes the deployed page.
 
 Screen behaviour is tested against the private page in
-`frontend/tests/private.spec.ts`; the public copies go when the
-[demo is removed](tasks/plans/remove-demo/plan.md).
+`frontend/tests/private.spec.ts`.
 
 Stop the development servers before running the browser test. On Linux, add
 `--with-deps` to the install command if Chromium's system libraries are missing.
@@ -448,37 +346,28 @@ npm --prefix frontend exec -- playwright install chromium
 npm --prefix frontend run test:e2e
 ```
 
-`check:public-bundle` fails if the public build contains Supabase code, sign-in code, or any other private-only text listed in `frontend/scripts/check-public-bundle.mjs`.
-`vite.config.ts` loads the private build's checks from
-`frontend/private-site/policy.ts`, so the Docker image copies that file as well.
-Both Vercel projects build only from `main`; branch pushes make no
+The Vercel project builds only from `main`; branch pushes make no
 preview, which saves the Hobby deployment limit. Vercel reads this from the
 pushed branch, so merge `main` into older branches to stop their previews.
 `test:unit` runs Node's test runner on the browser-side browsing, calendar,
 freshness, and data checks. The browsing cases in
-`tests/fixtures/browse_cases.json` also run against the API in pytest.
+`tests/fixtures/browse_cases.json` are the browsing rules.
 
-Each build also has an accessibility test that runs the axe checker
+The browser suite also has an accessibility test that runs the axe checker
 (`@axe-core/playwright`, `frontend/tests/axe.ts`) on its main pages, wide and at
 320 pixels, and fails on any serious or critical WCAG 2.0/2.1 A or AA problem. The
 check finds only what a tool can see, so it does not replace trying the page
 with a keyboard. The row buttons are named "Watch SYMBOL" so the spoken name
 starts with the visible word.
 
-Leave ports 8000, 4173, 4174, and 4175 free. Playwright starts and stops the sample
-API, the public Vite preview, and a private build on port 4174 that points at a
-fake Supabase project answered by the tests. The private preview runs with `--mode private`, because Vite 8.4 refuses a second
-preview process with the same project and mode, and the two previews start together. The private tests cover sign-in,
-the TOTP code and setup, bar times, missing prices, stale and missed-day
-labels, a store outage, a slow older reload that must not replace newer
-prices, sign-out, and that the page never calls `/api` or
-breaks its CSP. The suite extends the sample to 51 rows to exercise real pagination,
-combined filters, range validation, keyboard sorting, and page reset. It also
-tests recovery from an HTTP 503 and from a page that becomes out of range,
-plus cancellation of a superseded search. A replay test runs the development
-server on port 4175 and checks that nothing leaves the machine.
-Failed runs retain `trace.zip`
-under `dist/e2e-results/`. CI uploads available traces as `browser-failure-traces`.
+Leave ports 4174 and 4175 free. Playwright starts and stops a private build on
+port 4174 that points at a fake Supabase project answered by the tests, and a
+replay server on port 4175. The private tests cover sign-in, the TOTP code and
+setup, bar times, missing prices, stale and missed-day labels, a store outage, a
+slow older reload that must not replace newer prices, sign-out, paging, filters,
+sorting, and that the page never calls `/api` or breaks its CSP. The replay test
+checks that nothing leaves the machine. Failed runs retain `trace.zip` under
+`dist/e2e-results/`. CI uploads available traces as `browser-failure-traces`.
 
 Make focused Conventional Commits with working code and its tests together.
 Use `uv run cz commit` for prompts, or `git commit -m "ci: validate conventions"`.
@@ -508,22 +397,6 @@ branch from freshly fetched `main` and avoid stacked PRs. Use squash
 merging with the Conventional Commit PR title; development commits remain
 reviewable within the PR. Follow the boundaries in the task checklist.
 
-## Benchmark the stock endpoint
-
-From the repository root, run the synthetic benchmark with one local API worker.
-The smoke run checks response correctness. The full run prints JSON lines with
-latency, throughput, errors, and server peak memory on Windows and Linux.
-If a workload reports errors, the runner skips the rest of that dataset and
-source combination, continues with the other groups, and exits nonzero.
-
-```sh
-uv run --locked python scripts/benchmark_stocks.py --smoke
-uv run --locked python scripts/benchmark_stocks.py
-```
-
-Use `--sizes`, `--clients`, `--requests`, and `--warmup` to narrow a run. See the
-[benchmark plan](tasks/benchmark-plan.md) for the workload and interpretation.
-
 ## GitHub verification
 
 Use the [PR template](.github/pull_request_template.md) to record what changed,
@@ -533,9 +406,7 @@ Use Conventional Commits labels such as `feat`, `fix`, and `docs` to filter
 by the type of change in the PR title.
 
 The [Checks workflow](.github/workflows/checks.yml) runs locked installation,
-Ruff, pytest, and a stock benchmark correctness smoke check on pushes and PRs.
-It also builds and installs a wheel outside the checkout to verify the API
-import and packaged sample data. The same job lists type errors and adds a
+Ruff and pytest on pushes and PRs. The same job lists type errors and adds a
 coverage table to the run summary; neither one fails the run, and the coverage
 step stops after three minutes. The frontend job uses Node.js 24 and `npm ci`
 before linting, checking types, building, and running the Chromium browser
@@ -560,20 +431,9 @@ proposes a version update. Turn on Dependabot alerts
 and security updates, and set code scanning to Advanced (not Default setup),
 under Settings > Code security; the files alone do not enable them.
 
-The [Docker smoke workflow](.github/workflows/docker.yml) lints the Dockerfile
-with Hadolint, builds the runtime image, and checks the API and frontend assets
-on pushes and pull requests. It also measures performance and accessibility
-against the local container. Download `lighthouse-results` for the three
-Lighthouse reports. Scores are advisory while we establish a baseline.
-If the container checks fail, look for the `docker-smoke-logs` artifact.
-
-If the owner hosts the demo again, run the smoke checks over HTTPS after a Hostless deploy:
-
-```sh
-uv run --locked python scripts/smoke_container.py --https-host stock-vision.hostless.app
-```
-
-See [hosted previews](#review-a-hosted-preview) for what is hosted now.
+The [Docker smoke workflow](.github/workflows/docker.yml) lints the collector
+Dockerfile with Hadolint, builds the image, and runs its offline checks on pushes
+and pull requests.
 
 To check the local commit range after fetching `origin/main`:
 
@@ -586,15 +446,14 @@ uv run --locked cz check --rev-range origin/main..HEAD
 | Symptom | What to check |
 | --- | --- |
 | `vite` is not recognized | Run `npm --prefix frontend ci` from the repository root, then retry. If npm omits development dependencies, add `--include=dev`. |
-| The page opens but stocks fail to load | Open [API health](http://127.0.0.1:8000/api/health). For source development, keep the API running in terminal 1 while Vite runs in terminal 2. For Docker, inspect the container output. |
-| Port already in use | Stop the source API before running Docker on port 8000. To keep it running, publish Docker with `-p 127.0.0.1:8080:8000`, open port 8080, and pass `--port 8080` to the smoke script. Playwright needs ports 8000 and 4173 free. |
-| Docker fails to build or start | Use `docker info` to check the engine. Inspect the failing build step or run `docker logs stock-vision-sample` while the container exists. If it exited, use the output from the Docker terminal. |
+| The dev server stops on a missing URL or key | Set the two `VITE_` settings, or use replay. |
+| Port already in use | Playwright needs ports 4174 and 4175 free. |
 
 1. Save the failing command, expected result, and output. In Actions, open the
-   failing step and download any pytest report, browser trace, or Docker log
+   failing step and download any pytest report or browser trace
    artifact from that run.
-2. Reproduce the failure at the smallest relevant boundary: API, browser, or
-   packaged image. Record setup or runner failures separately from code failures.
+2. Reproduce the failure at the smallest relevant boundary: script, browser, or
+   collector image. Record setup or runner failures separately from code failures.
 3. Add a focused regression check where coverage is missing. Confirm it fails
    before the fix and passes after it. Extend CI only where coverage is missing.
 4. Rerun the applicable checks and inspect Actions for the latest PR commit.

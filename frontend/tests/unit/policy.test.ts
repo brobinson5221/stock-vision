@@ -26,13 +26,11 @@ test("refuses a URL that is not a Supabase project", () => {
   }
 });
 
-test("both Vercel sites build only from main, so branch pushes don't use up the limit", () => {
-  for (const path of ["../../private-site/vercel.json", "../../vercel.json"]) {
-    const config = JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8")) as {
-      git?: { deploymentEnabled?: unknown };
-    };
-    assert.deepEqual(config.git?.deploymentEnabled, { "**": false, main: true }, path);
-  }
+test("the Vercel site builds only from main, so branch pushes don't use up the limit", () => {
+  const config = JSON.parse(readFileSync(new URL("../../private-site/vercel.json", import.meta.url), "utf8")) as {
+    git?: { deploymentEnabled?: unknown };
+  };
+  assert.deepEqual(config.git?.deploymentEnabled, { "**": false, main: true });
 });
 
 test("the Vercel header policy matches the meta policy except where it must differ", () => {

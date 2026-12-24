@@ -4,13 +4,12 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --mode private",
     "replay": "vite --mode replay --port 5180 --strictPort --open /replay.html",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit",
     "build:private": "tsc --noEmit && vite build --mode private",
-    "check:public-bundle": "node scripts/check-public-bundle.mjs dist",
     "preview": "vite preview",
-    "lint": "eslint --max-warnings 0 src vite.config.ts playwright.config.ts tests private-site scripts",
+    "lint": "eslint --max-warnings 0 src vite.config.ts playwright.config.ts tests private-site",
     "test:unit": "node --experimental-strip-types --test \"tests/unit/*.test.ts\"",
     "test:e2e": "playwright test"
   },
