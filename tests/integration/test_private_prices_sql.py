@@ -108,7 +108,7 @@ def database():
 def admin(database):
     database.run(
         "TRUNCATE private_prices.snapshot, private_prices.collector_day,"
-        " private_prices.fundamentals",
+        " private_prices.fundamentals, private_prices.day_volume",
     )
     return database
 
@@ -232,6 +232,38 @@ def test_writer_replaces_fundamentals_and_reads_only_tickers(admin):
     connection.close()
     stored = admin.run("SELECT symbol, pe_ratio FROM private_prices.fundamentals ORDER BY 1")
     assert stored == [["AAPL", -2], ["MSFT", None]]
+
+
+def test_volume_keeps_each_sessions_newest_totals(admin):
+    connection = writer()
+    query = (
+        "SELECT private_prices.publish_volume("
+        "CAST(:day AS date), CAST(:cutoff AS timestamptz), CAST(:volumes AS jsonb))"
+    )
+
+    def store(minutes, volumes, day=DAY):
+        cutoff = (OPEN + timedelta(minutes=minutes)).isoformat()
+        return connection.run(query, day=day, cutoff=cutoff, volumes=json.dumps(volumes))[0][0]
+
+    for minutes in (5, 10):
+        publish(connection, payload(minutes))
+    old = OPEN.date() - timedelta(days=91)
+    admin.run(
+        "INSERT INTO private_prices.day_volume VALUES (CAST(:day AS date), now(), '{}')",
+        day=old.isoformat(),
+    )
+    assert store(10, {"AAPL": 900}) == "stored"
+    assert store(5, {"AAPL": 400}) == "stored"  # A late retry never moves the totals back.
+    for bad in ({"aapl": 1}, {"AAPL": -1}, {"AAPL": 1.5}, {"AAPL": "1"}, [1]):
+        with pytest.raises(pg8000.exceptions.DatabaseError, match="invalid volumes"):
+            store(10, bad)
+    with pytest.raises(pg8000.exceptions.DatabaseError, match="no snapshot"):
+        store(10, {"AAPL": 1}, day=LATER_DAY)
+    with pytest.raises(pg8000.exceptions.DatabaseError, match="permission denied"):
+        connection.run("SELECT * FROM private_prices.day_volume")
+    connection.close()
+    found = admin.run("SELECT session_date, volumes FROM private_prices.day_volume ORDER BY 1")
+    assert found == [[OPEN.date(), {"AAPL": 900}]]
 
 
 def test_writer_publishes_and_replays_but_cannot_touch_tables(admin):
@@ -447,10 +479,15 @@ def test_only_the_owner_with_mfa_reads_private_rows(admin):
     )
     connection.close()
     admin.run(
+        "INSERT INTO private_prices.day_volume VALUES (CAST(:day AS date), now(), '{}')",
+        day=DAY,
+    )
+    admin.run(
         "INSERT INTO private_prices.reference VALUES ('AAPL', 'Apple', 'Technology', '2026-12-07')",
     )
     views = ("latest_private_snapshot", "private_reference", "private_collector_days")
     views += ("private_fundamentals", "private_change_baselines", "private_price_history")
+    views += ("private_day_volume",)
 
     def visible(role, claims, names=views):
         admin.run("BEGIN")
@@ -467,10 +504,10 @@ def test_only_the_owner_with_mfa_reads_private_rows(admin):
     for view in views:
         with pytest.raises(pg8000.exceptions.DatabaseError, match="permission denied"):
             visible("anon", "{}", (view,))
-    assert visible("authenticated", claims(OWNER, "aal1")) == [0] * 6
-    assert visible("authenticated", claims(OTHER, "aal2")) == [0] * 6
+    assert visible("authenticated", claims(OWNER, "aal1")) == [0] * 7
+    assert visible("authenticated", claims(OTHER, "aal2")) == [0] * 7
     # One session so far: it has a "movers" baseline and no earlier close.
-    assert visible("authenticated", claims(OWNER, "aal2")) == [1] * 6
+    assert visible("authenticated", claims(OWNER, "aal2")) == [1] * 7
     for function in ("publish_snapshot(CAST('{}' AS jsonb))", "record_collector_day(NULL, NULL)"):
         admin.run("BEGIN")
         try:

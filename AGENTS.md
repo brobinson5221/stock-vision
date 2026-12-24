@@ -52,6 +52,9 @@ formatting, and commit style to CI.
 - Flag a sign-in kept past the tab without the owner's tick, stored before the
   code is verified, or surviving sign-out or its 7 days.
 
+- Flag a volume write that can fail or delay the price publish, or a page that shows
+  one sweep's volume beside another's prices.
+
 ### Shell-command hooks
 
 - In `scripts/agent_hooks.py`, check launcher forms such as

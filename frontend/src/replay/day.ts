@@ -82,6 +82,12 @@ export function replayViews(now: number) {
         week_days: week.map((point) => point.days),
       };
     }),
+    private_day_volume: [{
+      cutoff: latest.cutoff,
+      volumes: Object.fromEntries(stocks.flatMap(({ symbol }, index) =>
+        latest.rows[index].close === null ? []
+          : [[symbol, ((index * 7919) % 900 + 40) * 1000 * Math.max(1, sweep)]])),
+    }],
     private_reference: stocks,
     private_fundamentals: stocks.map(({ symbol }, index) => ({
       symbol, market_cap: (index + 1) * 1e9, pe_ratio: index % 9 === 4 ? null : 8 + (index % 30),

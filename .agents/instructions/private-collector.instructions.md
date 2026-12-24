@@ -112,6 +112,10 @@ An S&P 500 list change also needs its company names and sectors in private
 storage; see
 [Load company names and sectors](../../tasks/provider-experiments.md#load-company-names-and-sectors).
 
+Each passing sweep also stores the session's volume through
+`private_prices.publish_volume`, after the snapshot and within the same publish
+budget; a failure there is logged as `volume` and never fails the sweep.
+
 A sweep has five minutes. `public_bars.py` paces requests and never waits for one
 answer before sending the next; grouping them caused the December 16 timeouts.
 
