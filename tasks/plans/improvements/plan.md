@@ -111,6 +111,9 @@ owner's sign-off on that PR.**
 | 36 | Backtest a screen | Test a screen against stored history. | Free; only 7 days of history today |
 | 39 | Second price source | Cross-check about 20 tickers per sweep against Alpaca or Finnhub free. | Free with limits |
 
+Added December 24: a market pulse line (stocks up and down since the last close, through the day), from
+prices already stored.
+
 ## Parked and denied
 
 | # | Item | Status |

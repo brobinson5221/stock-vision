@@ -7,6 +7,7 @@ import { baselineFor, CHANGE_SCREENS, changeNote, readBaselines, withChange, typ
 import { supabase } from "./client";
 import { buildPrivateData, withFundamentals, type PrivateData } from "./data";
 import GapsPanel from "./GapsPanel";
+import MarketPulse from "./MarketPulse";
 import SectorStrip from "./SectorStrip";
 import { readHistory, type Histories } from "./history";
 import { describeFreshness, easternDate, formatDay, formatTime } from "./market";
@@ -232,6 +233,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
 
   return <Screener fetchPage={fetchPage} sourceNote={sourceNote} onReload={reload} toolbar={toolbar}
     board={view === "all" ? (sector, onSector) => <>
+      <MarketPulse rows={data.rows} baselines={baselines} snapshot={snapshot} history={history} />
       <SectorStrip rows={data.rows} baselines={baselines} snapshot={snapshot} sector={sector} onSector={onSector} />
       {movers && <MoversBoard rows={withChange(data.rows, movers)} note={changeNote("movers", movers)} />}
     </> : undefined}
