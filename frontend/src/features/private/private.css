@@ -18,6 +18,8 @@
 .gaps h3 { margin: 0.25rem 0; font-size: 1rem; }
 .gaps table { min-inline-size: 0; font-size: 0.875rem; }
 .highs-scroll { max-block-size: 24rem; overflow-y: auto; }
+.sector-page h3 { margin: 0.25rem 0; font-size: 1rem; }
+.sector-page table { min-inline-size: 0; font-size: 0.875rem; }
 .heat-note { margin: 0.75rem 0 0.375rem; font-size: 0.8125rem; color: var(--muted); }
 .heat { display: flex; flex-wrap: wrap; gap: 2px; margin: 0 0 0.75rem; padding: 0; list-style: none; }
 .heat li { flex: 1 1 5.5rem; display: flex; }
