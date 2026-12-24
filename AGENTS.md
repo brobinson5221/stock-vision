@@ -72,7 +72,7 @@ formatting, and commit style to CI.
 - Flag a provider request that sends a class-share ticker to Public with a hyphen.
 
 - Flag report or email code that can log the Resend key, the recipient address,
-  or exception text, or that can delay the next session.
+  or exception text, or that can delay the next session or its first sweep.
 
 ## Always
 

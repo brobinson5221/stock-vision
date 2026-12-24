@@ -1,13 +1,14 @@
 # ruff: noqa: INP001 -- Standalone weekly report for the collector.
-"""Email the owner how many sweeps of the week were stored, as counts only."""
+"""The owner's emails: the week's stored sweep counts and the morning briefing."""
 
 import json
-from datetime import timedelta
+from datetime import date, datetime, timedelta
 from functools import partial
 from http import HTTPStatus
 from os import getenv
 from urllib.error import HTTPError
 from urllib.request import Request
+from zoneinfo import ZoneInfo
 
 KEY_ENV = "STOCK_VISION_REPORT_RESEND_KEY"
 EMAIL_ENV = "STOCK_VISION_REPORT_EMAIL"
@@ -15,6 +16,7 @@ RESEND_URL = "https://api.resend.com/emails"
 # Without a verified domain this sender reaches only the Resend account's own address.
 SENDER = "Stock Vision <onboarding@resend.dev>"
 RETRY = timedelta(minutes=10)
+REGULAR_CLOSE_HOUR = 16
 SEND_TIMEOUT_SECONDS = 10
 # Resend's 409 names that mean "not finished yet", unlike a reused key.
 BUSY = ("concurrent_idempotent_requests", "resource_locked")
@@ -50,9 +52,37 @@ def build_message(sessions, counts):
     return subject, "\n".join(lines)
 
 
-def post_email(settings, week, subject, text, open_url):
+def build_brief(sessions, data):
+    """Return the subject and text for ``[(day, (opened, closed))]`` and the stored moves."""
+    day, (opened, closed) = sessions[0]
+    eastern = ZoneInfo("America/New_York")
+    early = " (early close)" if closed.hour < REGULAR_CLOSE_HOUR else ""
+    subject = f"Stock Vision brief for {day:%a %b} {day.day}"
+    lines = [f"Today: {opened:%I:%M %p} to {closed:%I:%M %p} ET{early}.".replace(" 0", " "), ""]
+    if data["prior_date"] is None:
+        lines.append("Not enough stored sessions to compare yet.")
+        return subject, "\n".join(lines)
+    latest, prior = (date.fromisoformat(data[key]) for key in ("session_date", "prior_date"))
+    at = datetime.fromisoformat(data["cutoff"]).astimezone(eastern)
+    subject += f": {data['up']} up, {data['down']} down"
+    lines.append(
+        f"{latest:%a %b} {latest.day} against {prior:%a %b} {prior.day}, "
+        f"last stored prices ({at.hour % 12 or 12}:{at:%M %p} ET):",
+    )
+    lines.append(f"{data['up']} up, {data['down']} down, {data['unchanged']} unchanged.")
+    for title, key in (("Top gainers", "gainers"), ("Top losers", "losers")):
+        lines += ["", f"{title}:"]
+        lines += [
+            f"{move['symbol']} {move['change']:+.2f}% to ${move['close']:,.2f}"
+            for move in data[key]
+        ] or ["None."]
+    return subject, "\n".join(lines)
+
+
+def post_email(settings, key_suffix, subject, text, open_url, *, report="weekly_report"):  # noqa: PLR0913 -- Injected opener.
     """Send once; the result never carries the key, address, or response text."""
     key, email = settings
+    period = "week" if report == "weekly_report" else "brief"
     body = {"from": SENDER, "to": [email], "subject": subject, "text": text}
     request = Request(
         RESEND_URL,
@@ -63,12 +93,12 @@ def post_email(settings, week, subject, text, open_url):
             "Content-Type": "application/json",
             # Resend rejects requests without one.
             "User-Agent": "stock-vision-collector",
-            "Idempotency-Key": f"stock-vision-week-{week}",
+            "Idempotency-Key": f"stock-vision-{period}-{key_suffix}",
         },
     )
     try:
         with open_url(request, timeout=SEND_TIMEOUT_SECONDS):
-            return {"weekly_report": "sent"}
+            return {report: "sent"}
     except HTTPError as error:
         retry = (
             error.code == HTTPStatus.TOO_MANY_REQUESTS
@@ -80,15 +110,27 @@ def post_email(settings, week, subject, text, open_url):
             except AttributeError, OSError, ValueError:
                 name = None
             if name == "invalid_idempotent_request":
-                # An earlier process already used this week's key, so that email went out.
-                return {"weekly_report": "already_sent"}
+                # An earlier process already used this key, so that email went out.
+                return {report: "already_sent"}
             retry = name in BUSY
-        return {"weekly_report": "failed", "status": error.code, "retry": retry}
+        return {report: "failed", "status": error.code, "retry": retry}
     except OSError:
-        return {"weekly_report": "failed"}
+        return {report: "failed"}
 
 
-def deliver(sessions, fetch, post, deadline, *, bounded, emit, clock, wait):  # noqa: PLR0913 -- Injected for tests.
+def deliver(  # noqa: PLR0913 -- Injected for tests.
+    sessions,
+    fetch,
+    post,
+    deadline,
+    *,
+    bounded,
+    emit,
+    clock,
+    wait,
+    build=build_message,
+    name="weekly_report",
+):
     """Try every ten minutes until sent, a hopeless answer, or the deadline.
 
     ``bounded(call, failed)`` runs a call with a time limit, so nothing here can
@@ -99,11 +141,11 @@ def deliver(sessions, fetch, post, deadline, *, bounded, emit, clock, wait):  # 
         if message is None:
             counted = bounded(lambda: {"counts": fetch(sessions[0][0], sessions[-1][0])}, {})
             if counted.get("counts") is not None:
-                message = build_message(sessions, counted["counts"])
-        result = {"weekly_report": "failed"}
+                message = build(sessions, counted["counts"])
+        result = {name: "failed"}
         if message is not None:
             result = bounded(partial(post, *message), result)
-        retry = result.pop("retry", True) and result["weekly_report"] == "failed"
+        retry = result.pop("retry", True) and result[name] == "failed"
         emit(result)
         if not retry or clock() + RETRY >= deadline:
             return

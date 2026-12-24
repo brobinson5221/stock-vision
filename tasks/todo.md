@@ -71,7 +71,7 @@ The first real snapshot arrived on December 14. Wait for the owner-only view (Ta
 
 ### Daily rhythm
 
-- [ ] 25 Morning briefing email, sent from the collector worker through Resend.
+- [x] 25 Morning briefing email, sent from the collector worker through Resend.
 - [ ] 26 Close diary, template-based, stored privately (no paid AI model).
 - [ ] 28 Weekend recap, template-based (no paid AI model).
 - [ ] 27 Price alerts through ntfy.sh. Needs the watchlist on the server; relax
