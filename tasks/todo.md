@@ -49,6 +49,8 @@ before building its UI. Denied: 3, 4, 38, 40.
 
 The first real snapshot arrived on December 14. Wait for the owner-only view (Task 10 follow-up).
 
+- [x] 5 Sector heat strip.
+- [ ] Market pulse line, added December 24; in review.
 - [ ] 7 Sparkline per row from stored sweeps.
 - [x] 11 Since-last-visit movers.
 - [x] 12 Unusual-move flag.
