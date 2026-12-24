@@ -1,12 +1,14 @@
 import { useState } from "react";
-import { GROUP_NAME_LIMIT } from "./watchlist";
+import { GROUP_NAME_LIMIT, NOTE_LIMIT } from "./watchlist";
 
 export const GROUP_LIST_ID = "watchlist-group-names";
 
-/** A row's group name, saved when the field is left or Enter is pressed. */
-export default function GroupInput({ symbol, group, onSave }: {
+/** A row's group name or note, saved when the field is left or Enter is pressed. */
+export default function GroupInput({ symbol, group, note = false, onSave }: {
   symbol: string;
+  /** The saved text. */
   group: string;
+  note?: boolean;
   /** `next` says where focus is heading, since a save can remove it. */
   onSave: (name: string, next: "table" | "outside") => void;
 }) {
@@ -22,8 +24,10 @@ export default function GroupInput({ symbol, group, onSave }: {
     onSave(draft, next instanceof Node && input.closest("table")?.contains(next) ? "table" : "outside");
   };
   return (
-    <input className="group-input" aria-label={`Group for ${symbol}`} list={GROUP_LIST_ID}
-      maxLength={GROUP_NAME_LIMIT} value={draft} onChange={(event) => setDraft(event.target.value)}
+    <input className={note ? "group-input note-input" : "group-input"}
+      aria-label={`${note ? "Note" : "Group"} for ${symbol}`} list={note ? undefined : GROUP_LIST_ID}
+      title={note ? group || undefined : undefined}
+      maxLength={note ? NOTE_LIMIT : GROUP_NAME_LIMIT} value={draft} onChange={(event) => setDraft(event.target.value)}
       onBlur={(event) => save(event.currentTarget, event.relatedTarget)}
       onKeyDown={(event) => event.key === "Enter" && save(event.currentTarget, event.currentTarget)} />
   );

@@ -101,6 +101,8 @@ code; then that browser opens without either until the 7 days end or the owner
 signs out. Only the page enforces the 7 days, so tick it on your own computer only. The page keeps a
 watchlist of up to 200 tickers in the browser only; use Watch on a row, then "My watchlist" (switching views returns to page one). In that view, type a group name on a row and
 use "Group" to show one group; group names stay in the browser too, and removing a stock drops its group.
+The "Note" field on the same row keeps one line of up to 100 characters per stock, also only in the browser;
+it goes into the CSV export, and removing the stock deletes it.
 Extra spaces in a group name are dropped, and a name that matches a built-in choice is listed with "(your group)".
 When results shrink under a later page, the table loads the last page that has rows.
 Pressing Enter, Tab, or Shift+Tab on a row that leaves the shown group moves focus back to "My watchlist",
@@ -113,7 +115,7 @@ Market cap shows in short form, such as $4.91T or $504.07B; sorting, filters, an
 "Saved filters" keeps the current search, sector, ranges, and sort under a name, up to 20, in this
 browser. Applying one on a change screen drops the market cap and P/E ranges.
 "Export CSV" saves every row of the current view with its filters and sort (up to 2,000), with raw
-numbers, each row's bar time when there is one, and group names in "My watchlist". The private page's file holds real prices, so keep
+numbers, each row's bar time when there is one, and group names and notes in "My watchlist". The private page's file holds real prices, so keep
 it on your own machine.
 The "Compare" view lets you pick two stocks to see their facts and rankings side by side, and see them on a market map of market cap against P/E, on a
 chart of how P/E is spread, and against their sector's median. It uses only the rows already loaded, and the picks

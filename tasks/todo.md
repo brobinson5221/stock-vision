@@ -54,7 +54,7 @@ before building its UI. Parked: 3, 4, 38. Denied: 40.
 
 ### Screens that need no real data
 
-- [ ] 17 Watchlist notes.
+- [x] 17 Watchlist notes.
 
 ### Screens and signals that need the first real snapshot
 

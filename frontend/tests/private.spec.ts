@@ -825,8 +825,8 @@ test("groups watched stocks, filters by group from page two, and keeps them afte
     page.waitForEvent("download"), page.getByRole("button", { name: "Export CSV" }).click(),
   ]);
   const saved = await readFile(await download.path(), "utf8");
-  expect(saved).toContain("P/E ratio,Bar ended,Today,5 days,Group\r\n");
-  expect(saved).toMatch(/\nDEMOA,.*,Core\r\n/);
+  expect(saved).toContain("P/E ratio,Bar ended,Today,5 days,Group,Note\r\n");
+  expect(saved).toMatch(/\nDEMOA,.*,Core,\r\n/);
 
   // Enter on a row that leaves the shown group keeps focus in the watchlist controls.
   await page.getByRole("combobox", { name: "Group", exact: true }).selectOption("g:Core");
@@ -876,6 +876,31 @@ test("groups watched stocks, filters by group from page two, and keeps them afte
   await expect(page.getByRole("status")).toHaveText("Showing 1–50 of 50 stocks.");
   await expect(page.getByRole("combobox", { name: "Group", exact: true })).toHaveValue("");
   expect(await page.evaluate(() => localStorage.getItem("stock-vision:watchlist-groups:v1"))).toBe('{"DEMOA":"Later"}');
+});
+
+test("keeps a note per watched stock, exports it, and drops it with the stock", async ({ page }) => {
+  await openSample(page, 0);
+  await page.getByRole("button", { name: "Watch DEMOA" }).click();
+  await page.getByRole("button", { name: "My watchlist (1)" }).click();
+  const note = page.getByRole("textbox", { name: "Note for DEMOA" });
+  await note.fill("=waiting on earnings, then decide");
+  await note.press("Enter");
+  await expect(note).toBeFocused();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.setViewportSize({ width: 1280, height: 720 });
+
+  await page.reload();
+  await page.getByRole("button", { name: "My watchlist (1)" }).click();
+  await expect(note).toHaveValue("=waiting on earnings, then decide");
+  const [download] = await Promise.all([
+    page.waitForEvent("download"), page.getByRole("button", { name: "Export CSV" }).click(),
+  ]);
+  expect(await readFile(await download.path(), "utf8")).toContain(`"'=waiting on earnings, then decide"\r\n`);
+
+  await page.getByRole("button", { name: "Remove DEMOA from watchlist" }).click();
+  expect(await page.evaluate(() => localStorage.getItem("stock-vision:watchlist-notes:v1"))).toBe("{}");
 });
 
 test("exports every row of the filtered, sorted view, not only the page shown", async ({ page }) => {
