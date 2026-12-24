@@ -537,6 +537,18 @@ unavailable and prices still show.
 
 To roll back, run `drop view public.private_change_baselines;`.
 
+## Add the unusual-move flags
+
+The private page's "Last 5 min" column reads `private_move_baselines`. Until the view exists the
+page leaves the column out, says the flags are unavailable, and prices still show.
+
+1. With the owner's approval, outside market hours, apply
+   `20261224000000_private_move_baselines.sql` and record it in the hosted ledger.
+2. Sign in to the private page during a session and confirm the column shows moves. Record the
+   result in the [deployment history](deployment-history.md).
+
+To roll back, run `drop view public.private_move_baselines;`.
+
 ## Prepare the S&P 500 trial manifest
 
 Use a saved copy of the [IVV holdings CSV](https://www.ishares.com/us/products/239726/ishares-core-s-p-500-etf/latest-holdings.csv)

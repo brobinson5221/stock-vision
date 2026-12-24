@@ -174,6 +174,21 @@ def test_change_baselines_are_first_sweep_and_previous_close(admin):
     ]
 
 
+def test_move_baselines_compare_the_latest_pair_with_earlier_ones(admin):
+    connection = writer()
+    # 9:40 to 9:45 moves 1%, 9:45 to 9:50 none; 10:00 is a missed sweep's gap; 10:05 moves 2%.
+    for minutes, close in ((10, 100.0), (15, 101.0), (20, 101.0), (30, 100.0), (35, 102.0)):
+        publish(connection, payload(minutes, close))
+    connection.close()
+    rows = admin.run(
+        "SELECT symbol, cutoff, move, usual, samples FROM public.private_move_baselines",
+    )
+    [(symbol, cutoff, move, usual, samples)] = rows
+    assert (symbol, cutoff, samples) == ("AAPL", OPEN + timedelta(minutes=35), 2)
+    assert move == pytest.approx(2.0)
+    assert usual == pytest.approx(0.5)
+
+
 def test_writer_reads_only_weekly_counts(admin):
     connection = writer()
     publish(connection, payload(5))
@@ -451,6 +466,7 @@ def test_only_the_owner_with_mfa_reads_private_rows(admin):
     )
     views = ("latest_private_snapshot", "private_reference", "private_collector_days")
     views += ("private_fundamentals", "private_change_baselines", "private_price_history")
+    views += ("private_move_baselines",)
 
     def visible(role, claims, names=views):
         admin.run("BEGIN")
