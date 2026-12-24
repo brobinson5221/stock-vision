@@ -78,11 +78,11 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
     // `prices` is new after every reload, which is what retries a failed fetch.
   }, [cutoff, prices]);
 
-  const moves = useMemo(
+  const sinceClose = useMemo(
     () => data && sectorMoves(data.rows, baselines, data.snapshot),
     [data, baselines],
   );
-  const strength = useMemo(() => moves && relativeStrength(data!.rows, moves), [data, moves]);
+  const strength = useMemo(() => sinceClose && relativeStrength(data!.rows, sinceClose), [data, sinceClose]);
 
   const session = prices?.snapshot?.session_date;
   const actions = useMemo<RowAction[]>(() => {
@@ -240,12 +240,12 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
         : baselines === undefined ? "Loading comparison prices…"
         : baselines === null ? "Comparison prices are unavailable right now."
         : "There are no comparison prices for this view yet."}</p>}
-      {moves && <p>
-        vs S&P 500 and vs sector: each stock’s change since the last close, {formatDay(moves.close.session_date)}{" "}
-        {formatTime(moves.close.cutoff)}, minus the median stock’s, in percentage points. The median is not the
+      {sinceClose && <p>
+        vs S&P 500 and vs sector: each stock’s change since the last close, {formatDay(sinceClose.close.session_date)}{" "}
+        {formatTime(sinceClose.close.cutoff)}, minus the median stock’s, in percentage points. The median is not the
         cap-weighted index.
       </p>}
-      {baselines !== undefined && snapshot && !moves && <p>Relative strength is unavailable right now.</p>}
+      {baselines !== undefined && snapshot && !sinceClose && <p>Relative strength is unavailable right now.</p>}
       {unavailable}
       {signOut}
     </div>
