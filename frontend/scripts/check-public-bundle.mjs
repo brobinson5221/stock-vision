@@ -38,6 +38,9 @@ export const PRIVATE_ONLY = [
   "gap filled",
   "Gap down",
   "first sweep is missing",
+  "so there is no last close",
+  "usable prices to compare",
+  "opened 2% or more",
 ];
 
 export function listBuildFiles(root) {
