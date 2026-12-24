@@ -311,6 +311,24 @@ version numbers into its migration ledger and point the CLI at it with
 On December 11 this dry run listed only writer hardening and left the copied
 ledger intact. Repeat the dry run on the hosted connection before deployment.
 
+## Turn on news headlines
+
+`scripts/publish_news.py` stores up to five headlines per stock after each close
+([plan](plans/news-headlines/plan.md)). It uses the same Finnhub key and terms
+as the fundamentals below, takes about ten more minutes on the worker, and is
+off until both steps are done, each with the owner's approval:
+
+1. Outside market hours, apply `20261224235000_private_news.sql` and record it
+   in the hosted ledger.
+2. After 4 PM ET, on the Hostless worker's private settings, set
+   `STOCK_VISION_NEWS` to `on`. The change redeploys the worker, which fetches
+   right away if the market has closed.
+
+The worker logs `{"news": "published", "date": "..."}`; any other word means the
+stored headlines were kept. Remove the setting to stop it. To undo the
+migration, run `drop view public.private_news; drop function
+private_prices.publish_news(jsonb); drop table private_prices.news;`.
+
 ## Load market cap and P/E from Finnhub
 
 `scripts/publish_fundamentals.py` updates `private_prices.fundamentals` once a

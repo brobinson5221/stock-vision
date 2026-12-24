@@ -118,3 +118,11 @@ Claimed-by: Claude, `claude/feat/stock-page`; [plan](plans/improvements/plan.md#
 
 - [x] A stock's symbol opens its price lines and key numbers, with a browser test.
 - [ ] Owner: approve the look from the PR screenshots.
+
+## Task: News headlines
+
+Claimed-by: Claude, `claude/feat/stock-news`; [plan](plans/news-headlines/plan.md).
+
+- [x] Fetch, storage and the list on the stock page, with tests.
+- [ ] Owner: approve the look from the PR screenshots.
+- [ ] Owner: apply the migration and set `STOCK_VISION_NEWS` to `on`.

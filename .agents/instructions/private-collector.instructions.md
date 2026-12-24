@@ -120,6 +120,8 @@ on the worker, after each trading day's close, while the private
 `FINNHUB_API_KEY` is set. It stops asking Finnhub after 30 minutes and logs one
 `fundamentals` record; it must never delay or stop a sweep. Follow the
 [fundamentals runbook](../../tasks/provider-experiments.md#load-market-cap-and-pe-from-finnhub).
-The writer may also run `snapshot_symbols` and `publish_fundamentals`, and still
-reads no table. Finnhub data is personal use only: keep it out of Git, logs, and
+The writer may also run `snapshot_symbols`, `publish_fundamentals` and
+`publish_news`, and still reads no table. `publish_news.py` runs after the
+fundamentals fetch only while `STOCK_VISION_NEWS` is `on`
+([steps](../../tasks/provider-experiments.md#turn-on-news-headlines)). Finnhub data is personal use only: keep it out of Git, logs, and
 any build.

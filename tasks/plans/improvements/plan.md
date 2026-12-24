@@ -125,3 +125,5 @@ owner's sign-off on that PR.**
 - Stock page: on the private page, pressing a stock shows its price lines and key numbers in one
   place, from data the page already loads. No database change. The owner judges the look from
   screenshots in the PR instead of a mockup.
+- News headlines: recent stories under each stock's page. See the
+  [news headlines plan](../news-headlines/plan.md). Cost: free (Finnhub).

@@ -11,6 +11,7 @@ import SectorStrip from "./SectorStrip";
 import { readHistory, type Histories } from "./history";
 import { describeFreshness, easternDate, formatDay, formatTime } from "./market";
 import Sparkline, { changeText } from "./Sparkline";
+import StockNews from "./StockNews";
 import StockPage from "./StockPage";
 import type { RowAction } from "../screener/StockTable";
 import { useWatchlist } from "../screener/useWatchlist";
@@ -261,8 +262,8 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       {movers && <MoversBoard rows={withChange(data.rows, movers)} note={changeNote("movers", movers)} />}
     </> : undefined}
     rowActions={actions} resetKey={resetKey}
-    panel={stockPage || (view === "compare" ? <Compare rows={data.rows} picks={picks} onPick={setPicks} />
+    panel={stock ? <>{stockPage}<StockNews symbol={stock} now={now} /></> : view === "compare" ? <Compare rows={data.rows} picks={picks} onPick={setPicks} />
       : view === "gaps" ? <GapsPanel rows={data.rows} baselines={baselines} snapshot={snapshot} />
-      : undefined)}
+      : undefined}
     baselineLabel={changeScreen?.baselineLabel} defaultSort={changeScreen && BIGGEST_FIRST} />;
 }

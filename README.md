@@ -121,6 +121,8 @@ are not saved.
 In the table, pressing a stock's symbol opens that stock's page: its collected prices today and over the
 last five sessions as charts, with its changes, market cap, P/E and ranks. It uses only what the page
 already loaded, and "Back to the list" returns to the same view.
+Under it, "News" links up to five recent headlines from Finnhub, which the collector stores after each
+close once [news headlines are turned on](tasks/provider-experiments.md#turn-on-news-headlines).
 The "Gaps" view lists the stocks that opened 2% or more above or below the previous session's
 last close, using the first and last collected prices. It needs `private_change_baselines` too, and shows no
 table when the previous session stopped early, today's first sweep is missing, or a day was skipped. A stock
