@@ -2,7 +2,7 @@
 """Email the owner how many sweeps of the week were stored, as counts only."""
 
 import json
-from datetime import timedelta
+from datetime import date, timedelta
 from functools import partial
 from http import HTTPStatus
 from os import getenv
@@ -25,6 +25,27 @@ def load_settings():
     key = (getenv(KEY_ENV) or "").strip()
     email = (getenv(EMAIL_ENV) or "").strip()
     return (key, email) if key and email else None
+
+
+def build_recap(sessions, data):
+    """Return the subject and text for the week's sessions and stored moves."""
+    week = sessions[0][0] - timedelta(days=sessions[0][0].weekday())
+    subject = f"Stock Vision recap, week of {week:%b} {week.day}"
+    if data["session_date"] is None or data["prior_date"] is None:
+        return subject, "Not enough stored sessions to compare this week."
+    latest, prior = (date.fromisoformat(data[key]) for key in ("session_date", "prior_date"))
+    subject += f": {data['up']} up, {data['down']} down"
+    lines = [
+        f"Last stored prices, {latest:%a %b} {latest.day} against {prior:%a %b} {prior.day}:",
+        f"{data['up']} up, {data['down']} down, {data['unchanged']} unchanged.",
+    ]
+    for title, key in (("Top gainers", "gainers"), ("Top losers", "losers")):
+        lines += ["", f"{title}:"]
+        lines += [
+            f"{move['symbol']} {move['change']:+.2f}% to ${move['close']:,.2f}"
+            for move in data[key]
+        ] or ["None."]
+    return subject, "\n".join(lines)
 
 
 def build_message(sessions, counts):
@@ -50,9 +71,10 @@ def build_message(sessions, counts):
     return subject, "\n".join(lines)
 
 
-def post_email(settings, week, subject, text, open_url):
+def post_email(settings, key_suffix, subject, text, open_url, *, report="weekly_report"):  # noqa: PLR0913 -- Injected opener.
     """Send once; the result never carries the key, address, or response text."""
     key, email = settings
+    period = "week" if report == "weekly_report" else "brief"
     body = {"from": SENDER, "to": [email], "subject": subject, "text": text}
     request = Request(
         RESEND_URL,
@@ -63,12 +85,12 @@ def post_email(settings, week, subject, text, open_url):
             "Content-Type": "application/json",
             # Resend rejects requests without one.
             "User-Agent": "stock-vision-collector",
-            "Idempotency-Key": f"stock-vision-week-{week}",
+            "Idempotency-Key": f"stock-vision-{period}-{key_suffix}",
         },
     )
     try:
         with open_url(request, timeout=SEND_TIMEOUT_SECONDS):
-            return {"weekly_report": "sent"}
+            return {report: "sent"}
     except HTTPError as error:
         retry = (
             error.code == HTTPStatus.TOO_MANY_REQUESTS
@@ -80,15 +102,27 @@ def post_email(settings, week, subject, text, open_url):
             except AttributeError, OSError, ValueError:
                 name = None
             if name == "invalid_idempotent_request":
-                # An earlier process already used this week's key, so that email went out.
-                return {"weekly_report": "already_sent"}
+                # An earlier process already used this key, so that email went out.
+                return {report: "already_sent"}
             retry = name in BUSY
-        return {"weekly_report": "failed", "status": error.code, "retry": retry}
+        return {report: "failed", "status": error.code, "retry": retry}
     except OSError:
-        return {"weekly_report": "failed"}
+        return {report: "failed"}
 
 
-def deliver(sessions, fetch, post, deadline, *, bounded, emit, clock, wait):  # noqa: PLR0913 -- Injected for tests.
+def deliver(  # noqa: PLR0913 -- Injected for tests.
+    sessions,
+    fetch,
+    post,
+    deadline,
+    *,
+    bounded,
+    emit,
+    clock,
+    wait,
+    build=build_message,
+    name="weekly_report",
+):
     """Try every ten minutes until sent, a hopeless answer, or the deadline.
 
     ``bounded(call, failed)`` runs a call with a time limit, so nothing here can
@@ -99,11 +133,11 @@ def deliver(sessions, fetch, post, deadline, *, bounded, emit, clock, wait):  # 
         if message is None:
             counted = bounded(lambda: {"counts": fetch(sessions[0][0], sessions[-1][0])}, {})
             if counted.get("counts") is not None:
-                message = build_message(sessions, counted["counts"])
-        result = {"weekly_report": "failed"}
+                message = build(sessions, counted["counts"])
+        result = {name: "failed"}
         if message is not None:
             result = bounded(partial(post, *message), result)
-        retry = result.pop("retry", True) and result["weekly_report"] == "failed"
+        retry = result.pop("retry", True) and result[name] == "failed"
         emit(result)
         if not retry or clock() + RETRY >= deadline:
             return

@@ -191,3 +191,51 @@ def test_a_stalled_send_does_not_hold_the_collector(monkeypatch, capsys):
     run_send(monkeypatch, date(2026, 12, 18), "2026-12-18T16:00:00-05:00", open_url)
     release.set()
     assert '"reason": "timeout"' in capsys.readouterr().out
+
+
+MOVES = {
+    "session_date": "2026-12-18",
+    "prior_date": "2026-12-11",
+    "up": 301,
+    "down": 199,
+    "unchanged": 3,
+    "gainers": [{"symbol": "AAA", "change": 4.2, "close": 1234.5}],
+    "losers": [],
+}
+
+
+def test_recap_lists_the_weeks_moves():
+    subject, text = weekly_report.build_recap(SESSIONS, MOVES)
+    assert subject == "Stock Vision recap, week of Dec 14: 301 up, 199 down"
+    assert "Fri Dec 18 against Fri Dec 11:" in text
+    assert "AAA +4.20% to $1,234.50" in text
+    assert "Top losers:\nNone." in text
+    for missing in ("session_date", "prior_date"):
+        _, empty = weekly_report.build_recap(SESSIONS, MOVES | {missing: None})
+        assert "Not enough stored sessions" in empty
+
+
+@pytest.mark.parametrize(("day", "expected"), [(17, 0), (18, 1)])
+def test_recap_goes_out_after_the_weeks_last_close(monkeypatch, capsys, day, expected):
+    monkeypatch.setenv(weekly_report.KEY_ENV, SETTINGS[0])
+    monkeypatch.setenv(weekly_report.EMAIL_ENV, SETTINGS[1])
+    namespace = session["main"].__globals__
+    closed = datetime(2026, 12, day, 16, tzinfo=EASTERN)
+    sent = []
+
+    def open_url(request, *, timeout):
+        sent.append(request.get_header("Idempotency-key"))
+        return io.BytesIO()
+
+    monkeypatch.setitem(namespace, "now", lambda: closed)
+    monkeypatch.setitem(namespace, "build_opener", lambda _handler: SimpleNamespace(open=open_url))
+    publisher = SimpleNamespace(weekend_recap=lambda _first, _last: MOVES)
+    session["send_weekend_recap"](
+        publisher,
+        closed.date(),
+        closed,
+        closed + timedelta(minutes=1),
+        EASTERN,
+    )
+    assert sent == ["stock-vision-brief-recap-2026-12-14"] * expected
+    assert ('{"weekend_recap": "sent"}' in capsys.readouterr().out) == bool(expected)

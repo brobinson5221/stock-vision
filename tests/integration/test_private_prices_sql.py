@@ -196,6 +196,30 @@ def test_writer_reads_only_weekly_counts(admin):
     admin.run("RESET ROLE")
 
 
+def test_writer_reads_the_weekend_recap_moves(admin):
+    connection = writer()
+    query = "SELECT private_prices.weekend_recap(CAST(:first AS date), CAST(:last AS date))"
+    opens = OPEN + timedelta(days=3)
+    week = {"first": opens.date(), "last": opens.date() + timedelta(days=4)}
+    empty = json.loads(connection.run(query, **week)[0][0])
+    assert empty["session_date"] is None
+    assert empty["gainers"] == []
+    later = publish_snapshot.Session(opens, opens.replace(hour=16), SESSION.universe_sha256)
+    for session, start, close in ((SESSION, OPEN, 100), (later, opens, 90)):
+        bar = {"bar_start": (start + timedelta(minutes=4)).isoformat(), "close": close}
+        cutoff = start + timedelta(minutes=5)
+        publish(connection, publish_snapshot.build_payload({"AAA": bar}, cutoff, 1, session))
+    moves = json.loads(connection.run(query, **week)[0][0])
+    assert (moves["prior_date"], moves["down"], moves["gainers"]) == (DAY, 1, [])
+    assert moves["losers"] == [{"symbol": "AAA", "close": 90, "change": -10.0}]
+    connection.close()
+    with pytest.raises(pg8000.exceptions.DatabaseError):
+        admin.run(
+            "SET ROLE authenticated; SELECT private_prices.weekend_recap(now()::date, now()::date)",
+        )
+    admin.run("RESET ROLE")
+
+
 def fundamentals_row(symbol, **values: object):
     empty = dict.fromkeys(
         ("market_cap", "pe_ratio", "eps", "dividend_yield", "week52_high", "week52_low"),
