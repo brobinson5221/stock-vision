@@ -108,7 +108,7 @@ def database():
 def admin(database):
     database.run(
         "TRUNCATE private_prices.snapshot, private_prices.collector_day,"
-        " private_prices.fundamentals",
+        " private_prices.fundamentals, private_prices.close_diary",
     )
     return database
 
@@ -155,6 +155,67 @@ def test_price_history_keeps_every_close_today_and_half_hours_for_the_week(admin
     # The first session keeps 10:00 and its last sweep; the latest keeps only its last.
     assert days == [2, 2, 1]
     assert week[-1] == today[-1]
+
+
+def test_close_diary_is_written_near_the_close_and_read_only_by_the_owner(admin):
+    opens = OPEN + timedelta(days=3)
+    later = publish_snapshot.Session(opens, opens.replace(hour=16, minute=0), "b" * 64)
+
+    def sweep(session, minutes, closes):
+        cutoff = session.opened + timedelta(minutes=minutes)
+        start = (cutoff - timedelta(minutes=1)).isoformat()
+        bars = {symbol: {"bar_start": start, "close": close} for symbol, close in closes.items()}
+        return publish_snapshot.build_payload(bars, cutoff, len(bars), session)
+
+    def diary():
+        return admin.run("SELECT session_date::text, summary FROM public.private_close_diary")
+
+    connection = writer()
+    publish(connection, sweep(SESSION, 390, {"AA": 100.0, "BB": 100.0, "CC": 100.0}))
+    # The first session has nothing to compare with.
+    assert diary() == []
+    publish(connection, sweep(later, 5, {"AA": 90.0, "BB": 90.0, "CC": 90.0}))
+    assert diary() == []  # The open is not a close.
+    publish(connection, sweep(later, 380, {"AA": 101.0, "BB": 99.0, "CC": 100.0}))
+    assert "1 of 3 stocks were up" in diary()[0][1]
+    publish(connection, sweep(later, 390, {"AA": 102.0, "BB": 103.0, "CC": 99.5}))
+    connection.close()
+    [[day, summary]] = diary()
+    assert day == LATER_DAY
+    assert summary.startswith("At 4:00 PM ET, 2 of 3 stocks were up, 1 down and 0 unchanged")
+    assert summary.endswith(
+        "The median move was +2.00%. Biggest rises: BB +3.00%, AA +2.00%. "
+        "Biggest falls: CC -0.50%.",
+    )
+    for user, seen in ((OWNER, 1), (OTHER, 0)):
+        claims = json.dumps({"sub": user, "aal": "aal2", "role": "authenticated"})
+        admin.run("BEGIN")
+        try:
+            admin.run("SET LOCAL ROLE authenticated")
+            admin.run("SELECT set_config('request.jwt.claims', :claims, true)", claims=claims)
+            assert len(diary()) == seen
+        finally:
+            admin.run("ROLLBACK")
+
+
+def test_a_failing_close_diary_never_costs_the_sweep(admin):
+    connection = writer()
+    publish(connection, payload(390))
+    later = publish_snapshot.Session(
+        OPEN + timedelta(days=3),
+        CLOSE + timedelta(days=3),
+        "b" * 64,
+    )
+    cutoff = later.closed
+    bars = {"AAPL": {"bar_start": (cutoff - timedelta(minutes=1)).isoformat(), "close": 1.0}}
+    admin.run("ALTER TABLE private_prices.close_diary ADD CONSTRAINT broken CHECK (false)")
+    try:
+        body = publish_snapshot.build_payload(bars, cutoff, 1, later)
+        assert publish(connection, body) == "published"
+    finally:
+        admin.run("ALTER TABLE private_prices.close_diary DROP CONSTRAINT broken")
+        connection.close()
+    assert cutoffs(admin)[-1] == cutoff
 
 
 def test_change_baselines_are_first_sweep_and_previous_close(admin):

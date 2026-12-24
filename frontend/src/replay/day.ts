@@ -82,6 +82,11 @@ export function replayViews(now: number) {
         week_days: week.map((point) => point.days),
       };
     }),
+    private_close_diary: [{
+      session_date: PREVIOUS,
+      summary: "At 4:00 PM ET, 31 of 59 stocks were up, 27 down and 1 unchanged since Wed Dec 9, 4:00 PM ET. "
+        + "The median move was +0.12%. Biggest rises: SYN04 +2.10%. Biggest falls: SYN11 -1.80%.",
+    }],
     private_reference: stocks,
     private_fundamentals: stocks.map(({ symbol }, index) => ({
       symbol, market_cap: (index + 1) * 1e9, pe_ratio: index % 9 === 4 ? null : 8 + (index % 30),

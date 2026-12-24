@@ -47,7 +47,7 @@ const reference = [
 interface Fake {
   aal: "aal1" | "aal2";
   factors: object[];
-  data: { snapshot: object | null; reference: object[]; days: object[]; fundamentals?: object[]; history?: object[] };
+  data: { snapshot: object | null; reference: object[]; days: object[]; diary?: object[]; fundamentals?: object[]; history?: object[] };
   storeDown: boolean;
   /** When set, snapshot requests wait for this before answering. */
   hold?: Promise<void>;
@@ -105,6 +105,7 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
       if (view === "private_reference") return json(route, fake.data.reference);
       if (view === "private_collector_days") return json(route, fake.data.days);
       if (view === "private_price_history" && fake.data.history) return json(route, fake.data.history);
+      if (view === "private_close_diary" && fake.data.diary) return json(route, fake.data.diary);
       if (view === "private_change_baselines") {
         return fake.data.baselines
           ? json(route, fake.data.baselines)
@@ -464,6 +465,25 @@ test("lists opening gaps, and withholds them after an early stop", async ({ page
   await page.getByRole("button", { name: "Gaps" }).click();
   await expect(page.getByText("Collection stopped early in the previous session", { exact: false })).toBeVisible();
   await expect(page.getByRole("table")).toHaveCount(0);
+});
+
+test("lists the close diary newest first, and says when it cannot", async ({ page }) => {
+  const diary = [
+    { session_date: "2026-12-10", summary: "At 4:00 PM ET, 2 of 3 stocks were up." },
+    { session_date: "2026-12-09", summary: "At 4:00 PM ET, 1 of 3 stocks were up." },
+  ];
+  const fake = await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], diary } });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Close diary" }).click();
+  await expect(page.getByRole("heading", { level: 3 })).toHaveText(["Thu, Dec 10, 2026", "Wed, Dec 9, 2026"]);
+  await expect(page.getByText("2 of 3 stocks were up.")).toBeVisible();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  fake.data = { ...fake.data, diary: undefined };
+  await page.getByRole("button", { name: "All stocks" }).click();
+  await page.getByRole("button", { name: "Close diary" }).click();
+  await expect(page.getByText("The close diary is unavailable right now.")).toBeVisible();
 });
 
 test("shows each sector since the last close, and filters by the pressed one", async ({ page }) => {

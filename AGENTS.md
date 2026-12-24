@@ -61,6 +61,7 @@ formatting, and commit style to CI.
 
 ### Collector and storage
 
+- Flag a database trigger on snapshots that can fail or slow a publish.
 - Flag a storage or heartbeat call that can delay or stop a sweep, publishing a
   sweep that did not pass, and exception text that can carry a URL or secret.
 - Flag reference SQL that lets an older file overwrite newer rows.
