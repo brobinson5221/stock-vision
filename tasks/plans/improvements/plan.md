@@ -119,3 +119,9 @@ owner's sign-off on that PR.**
 | 4 | Keyboard shortcuts | Later, not scheduled |
 | 38 | Installable phone app (PWA) | Later, not scheduled; if revived, the service worker must never cache private prices |
 | 40 | Natural-language screener | Denied |
+
+## Added December 24
+
+| # | Item | What it does | Cost note |
+| --- | --- | --- | --- |
+| 43 | Streaks | A private list of stocks up or down 3 or more sessions in a row. The owner approved it on December 24 and judges the look from the PR's screenshots. [Plan](../streaks/plan.md). | Free; no database change |

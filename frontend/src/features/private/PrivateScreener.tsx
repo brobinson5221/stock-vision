@@ -8,6 +8,7 @@ import { supabase } from "./client";
 import { buildPrivateData, withFundamentals, type PrivateData } from "./data";
 import GapsPanel from "./GapsPanel";
 import SectorStrip from "./SectorStrip";
+import StreaksPanel from "./StreaksPanel";
 import { readHistory, type Histories } from "./history";
 import { describeFreshness, easternDate, formatDay, formatTime } from "./market";
 import Sparkline, { changeText } from "./Sparkline";
@@ -22,6 +23,7 @@ const OLD_FUNDAMENTALS_MS = 4 * 86_400_000;
 const VIEWS = [
   ...CHANGE_SCREENS.map((screen) => ({ ...screen, note: "" })),
   { id: "gaps", label: "Gaps", note: "" },
+  { id: "streaks", label: "Streaks", note: "" },
 ];
 const BIGGEST_FIRST = { sortBy: "change_pct", sortDir: "desc" } as const;
 
@@ -238,6 +240,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
     rowActions={actions} resetKey={resetKey}
     panel={view === "compare" ? <Compare rows={data.rows} picks={picks} onPick={setPicks} />
       : view === "gaps" ? <GapsPanel rows={data.rows} baselines={baselines} snapshot={snapshot} />
+      : view === "streaks" ? <StreaksPanel rows={data.rows} history={history} snapshot={snapshot} days={data.days} />
       : undefined}
     baselineLabel={changeScreen?.baselineLabel} defaultSort={changeScreen && BIGGEST_FIRST} />;
 }

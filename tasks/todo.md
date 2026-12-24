@@ -85,6 +85,12 @@ The first real snapshot arrived on December 14. Wait for the owner-only view (Ta
 - [ ] 36 Backtest a screen against stored history (after 37).
 - [ ] 39 Second price source cross-check on about 20 tickers per sweep.
 
+### Added December 24
+
+- [x] 43 Streaks: stocks up or down several sessions in a row. [Plan](plans/streaks/plan.md).
+
+Claimed-by: Claude, `claude/feat/streaks`.
+
 ## Task: PR 151 review follow-ups
 
 Claimed-by: Claude, `claude/fix/review-follow-ups`; [plan](plans/review-fixes/plan.md).

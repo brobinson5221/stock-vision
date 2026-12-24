@@ -122,6 +122,9 @@ The "Gaps" view lists the stocks that opened 2% or more above or below the previ
 last close, using the first and last collected prices. It needs `private_change_baselines` too, and shows no
 table when the previous session stopped early, today's first sweep is missing, or a day was skipped. A stock
 split shows as a large gap.
+The "Streaks" view lists the stocks whose last collected price rose, or fell, 3 or more sessions
+in a row. It reads `private_price_history`, which holds five sessions, so it can show at most 4 days
+and marks a streak with "+" when it may be longer. A skipped session ends the count.
 Above the movers tiles, the "All stocks" view shows one block per S&P 500 sector with the median
 stock's change since the previous session's last close; pressing one sets the Sector filter. The strip hides when a day
 was skipped or the previous session stopped early, and a block hides when fewer than half its stocks have
