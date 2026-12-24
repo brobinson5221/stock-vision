@@ -469,6 +469,26 @@ test("lists opening gaps, and withholds them after an early stop", async ({ page
   await expect(page.getByRole("table")).toHaveCount(0);
 });
 
+test("lists new highs and lows of the collected prices", async ({ page }) => {
+  const history = [
+    { symbol: "AAPL", session_date: "2026-12-11", today: [188, 190.25], week: [189, 190.25], week_days: [2, 1] },
+    { symbol: "MSFT", session_date: "2026-12-11", today: [412, 410.5], week: [400, 410.5], week_days: [2, 1] },
+  ];
+  await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], history } });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Highs & lows" }).click();
+  await expect(page.getByRole("table", { name: "New day high (1)" }).getByRole("row", { name: /AAPL/ }))
+    .toContainText("$190.25$188.00+1.20%");
+  await expect(page.getByRole("table", { name: "New day low (1)" }).getByRole("row", { name: /MSFT/ })).toBeVisible();
+  await expect(page.getByRole("table", { name: "New 2-session high (1)" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "New 2-session low (0)" })).toBeVisible();
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
 test("shows each sector since the last close, and filters by the pressed one", async ({ page }) => {
   const stored = (screen: string, cutoff: string) => ({
     screen, session_date: cutoff.slice(0, 10), cutoff, rows: [{ symbol: "AAPL", close: 152.2, bar_end: cutoff }],

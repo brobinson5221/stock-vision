@@ -55,6 +55,8 @@ The private "Gaps" view (`features/private/GapsPanel.tsx`, rules in `gaps.ts`) u
 from the previous NYSE session's close and today's first sweep.
 The "Last 5 min" column reads `private_move_baselines` (`features/private/moves.ts`) and uses it only when its
 cutoff is the shown snapshot's.
+The private "Highs & lows" view (`features/private/HighsPanel.tsx`, rules in `highs.ts`) reads the same price
+lines, only when they belong to the shown snapshot; earlier sessions are half-hour samples, and its words say so.
 The private sparkline columns read `private_price_history` (`features/private/history.ts`),
 load on their own so they never hold back prices, and reload only for a new snapshot.
 The movers tiles are `MoversBoard.tsx`. The owner picked the market board look on
