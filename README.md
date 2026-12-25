@@ -148,6 +148,9 @@ Its other saved screens are in an [approved proposal](tasks/private-screens-prop
 PostgreSQL 17 server whose image is pinned by digest; locally, set `STOCK_VISION_TEST_DATABASE_URL` to an
 administrator URL for a throwaway server to run those tests, or they skip.
 The tests apply the migration as a non-superuser, as hosted Supabase does.
+Private storage keeps 90 days of sweeps, about 55 MB of the 500 MB free database; each
+publish deletes anything older. A project set up earlier keeps 7 days until it applies
+`20261224160000_keep_90_days.sql` ([runbook](tasks/provider-experiments.md#keep-90-days-of-history)).
 `scripts/writer_password.py` reads the writer's password at a hidden prompt and
 prints only SQL that holds its SCRAM verifier, and the database refuses snapshots dated in the future.
 The writer role holds at most five connections, its sessions default to a
