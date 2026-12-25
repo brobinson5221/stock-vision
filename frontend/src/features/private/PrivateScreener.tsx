@@ -25,7 +25,7 @@ import Strength, { strengthText } from "./Strength";
 import StreaksPanel from "./StreaksPanel";
 import StarterScreens from "./StarterScreens";
 import { readHistory, type Histories } from "./history";
-import { describeFreshness, easternDate, formatDay, formatTime } from "./market";
+import { describeFreshness, describeMarket, easternDate, formatDay, formatTime } from "./market";
 import Sparkline, { changeText } from "./Sparkline";
 import StockNews from "./StockNews";
 import { formatVolume, readVolume } from "./volume";
@@ -311,6 +311,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
   }
 
   const freshness = describeFreshness(now, data.snapshot, data.days);
+  const market = describeMarket(now);
   const snapshot = data.snapshot;
   const fetched = data.fundamentals?.fetched_at;
   const oldFundamentals = fetched != null && now - Date.parse(fetched) > OLD_FUNDAMENTALS_MS;
@@ -323,6 +324,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
     : "Market cap and P/E have not been loaded yet.";
   const sourceNote = (
     <div className="private-source">
+      {market && <p>{market}</p>}
       <p>
         Data source: Public.com 1-minute bars (private).{" "}
         {snapshot && <>
