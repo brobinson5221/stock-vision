@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { browseRows } from "../screener/browse";
+import BackupPanel from "../screener/BackupPanel";
 import BacktestPanel from "./BacktestPanel";
 import CrossesPanel from "./CrossesPanel";
 import MoversBoard from "../screener/MoversBoard";
@@ -379,7 +380,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       setOpened(undefined);
     }} />;
 
-  return <Screener fetchPage={fetchPage} sourceNote={sourceNote} onReload={reload} toolbar={toolbar}
+  return <Screener fetchPage={fetchPage} sourceNote={sourceNote} onReload={reload} toolbar={<>{toolbar}<BackupPanel /></>}
     onSymbol={(symbol) => setOpened({ symbol, view })}
     board={stock ? undefined : view === "all" ? (sector, onSector) => <>
       <MarketPulse rows={data.rows} baselines={baselines} snapshot={snapshot} history={history} />

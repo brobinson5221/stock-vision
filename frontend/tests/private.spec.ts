@@ -1817,3 +1817,28 @@ test("lists each starter screen's matches under its rule", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
+
+test("saves a backup file and restores it without removing what is saved", async ({ page }) => {
+  await fakeSupabase(page, { aal: "aal2" });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Watch MSFT" }).click();
+  await page.getByText("Backup", { exact: true }).click();
+  const [download] = await Promise.all([
+    page.waitForEvent("download"), page.getByRole("button", { name: "Save backup file" }).click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/^stock-vision-backup-\d{4}-\d{2}-\d{2}\.json$/);
+  const saved = await readFile(await download.path());
+
+  await page.getByRole("button", { name: "Remove MSFT from watchlist" }).click();
+  await page.getByRole("button", { name: "Watch AAPL" }).click();
+  const input = page.getByLabel("Restore from a file");
+  await input.setInputFiles({ name: "backup.json", mimeType: "application/json", buffer: saved });
+  await expect(page.getByText("Added 1 stock.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "My watchlist (2)" })).toBeVisible();
+
+  await input.setInputFiles({ name: "other.json", mimeType: "application/json", buffer: Buffer.from("{}") });
+  await expect(page.getByText("That file isn't a Stock Vision backup. Nothing was changed.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "My watchlist (2)" })).toBeVisible();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+});

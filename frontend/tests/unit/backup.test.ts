@@ -1,0 +1,75 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { makeBackup, restoreBackup } from "../../src/features/screener/backup.ts";
+
+const WATCH = "stock-vision:watchlist:v1";
+const GROUPS = "stock-vision:watchlist-groups:v1";
+const NOTES = "stock-vision:watchlist-notes:v1";
+const FILTERS = "stock-vision:filters:v1";
+
+function memory(items: Record<string, unknown> = {}) {
+  const saved = new Map(Object.entries(items).map(([key, value]) => [key, JSON.stringify(value)]));
+  return {
+    getItem: (key: string) => saved.get(key) ?? null,
+    setItem: (key: string, value: string) => void saved.set(key, value),
+    read: (key: string) => JSON.parse(saved.get(key) ?? "null"),
+  };
+}
+
+const full = {
+  [WATCH]: ["AAA", "BBB"],
+  [GROUPS]: { AAA: "Later" },
+  [NOTES]: { BBB: "Check this" },
+  [FILTERS]: [{ name: "Cheap", q: "", sector: "", ranges: { max_price: "10" }, sortBy: "price", sortDir: "asc" }],
+};
+const file = (data: unknown, extra = {}) => JSON.stringify({ app: "stock-vision-backup", version: 1, data, ...extra });
+
+test("a backup restores into an empty browser unchanged", () => {
+  const next = memory();
+  const { ok, message } = restoreBackup(next, makeBackup(memory(full)).text);
+  assert.equal(ok, true);
+  assert.equal(message, "Added 2 stocks, 1 group, 1 note, 1 saved filter.");
+  for (const [key, value] of Object.entries(full)) assert.deepEqual(next.read(key), value);
+});
+
+test("restoring keeps everything already saved and adds only what is missing", () => {
+  const here = memory({ [WATCH]: ["CCC", "AAA"], [GROUPS]: { AAA: "Mine" }, [NOTES]: { CCC: "New" } });
+  const { message } = restoreBackup(here, makeBackup(memory(full)).text);
+  assert.deepEqual(here.read(WATCH), ["CCC", "AAA", "BBB"]);
+  assert.deepEqual(here.read(GROUPS), { AAA: "Mine" });
+  assert.deepEqual(here.read(NOTES), { CCC: "New", BBB: "Check this" });
+  assert.match(message, /Kept what you had for 1 entry that differs/);
+});
+
+test("an empty backup changes nothing", () => {
+  const here = memory(full);
+  assert.equal(restoreBackup(here, makeBackup(memory()).text).message, "Nothing new to add.");
+  for (const [key, value] of Object.entries(full)) assert.deepEqual(here.read(key), value);
+});
+
+test("refuses files that are not a readable backup, writing nothing", () => {
+  const bad = ["not json", "[]", "{}", file([]), file({ watchlist: {} }), file({ notes: [] }),
+    file({ watchlist: ["ZZZ"] }, { version: 2 })];
+  for (const text of bad) {
+    const here = memory({ [WATCH]: ["AAA"] });
+    const { ok, message } = restoreBackup(here, text);
+    assert.equal(ok, false, text);
+    assert.match(message, /Nothing was changed/);
+    assert.deepEqual(here.read(WATCH), ["AAA"]);
+  }
+});
+
+test("leaves out invalid, unwatched, and over-limit entries and says so", () => {
+  const symbols = Array.from({ length: 200 }, (_, index) => `S${index}`);
+  const here = memory({ [WATCH]: symbols });
+  const { message } = restoreBackup(here, file({ watchlist: ["<b>", "NEW"], notes: { NEW: "x" }, later: [] }));
+  assert.deepEqual(here.read(WATCH), symbols);
+  assert.equal(here.read(NOTES), null);
+  assert.match(message, /Left out 3 entries/);
+  assert.match(message, /can't restore/);
+});
+
+test("says when the browser won't keep the restored data", () => {
+  const here = { getItem: () => null, setItem: () => { throw new Error("full"); } };
+  assert.equal(restoreBackup(here, makeBackup(memory(full)).text).ok, false);
+});

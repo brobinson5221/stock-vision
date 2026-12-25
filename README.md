@@ -114,6 +114,9 @@ watchlist of up to 200 tickers in the browser only; use Watch on a row, then "My
 use "Group" to show one group; group names stay in the browser too, and removing a stock drops its group.
 The "Note" field on the same row keeps one line of up to 100 characters per stock, also only in the browser;
 it goes into the CSV export, and removing the stock deletes it.
+Open "Backup" to save the watchlist, groups, notes, and saved filters to a file, or restore them from one.
+Restoring only adds what is missing: it never changes or removes what the browser already holds. The file
+is read in the browser and sent nowhere. Column layouts, score choices, and the theme are not in it.
 The "Alerts" view sets an "at or above" or "at or below" price on a watched ticker. Those levels alone are stored in
 private storage, and the collector sends a phone notification through ntfy.sh when a stored price reaches one, once
 you [turn alerts on](tasks/provider-experiments.md#turn-on-price-alerts).

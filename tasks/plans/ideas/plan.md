@@ -76,7 +76,7 @@ not the exchange's official figures. Say so on screen.
 
 ### 3. Watchlist, kept in the browser
 
-- [ ] 44 Backup and restore: watchlist, notes, groups and filters in a file (S; do first, so later browser data is included)
+- [x] 44 Backup and restore: watchlist, notes, groups and filters in a file (S; do first, so later browser data is included)
 - [ ] 50 Paste a list of tickers (S)
 - [ ] 48 Target prices, and how close each stock is (S)
 - [ ] 51 Look again on a date (S)
