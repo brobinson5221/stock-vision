@@ -53,6 +53,7 @@ interface Fake {
   hold?: Promise<void>;
   holdFundamentals?: Promise<void>;
   alerts?: { symbol: string; above: number | null; below: number | null }[];
+  limits?: { quiet_start: string | null; quiet_end: string | null; daily_limit: number | null };
   calls: string[];
 }
 
@@ -143,6 +144,11 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
       }
       if (view === "private_database_size") {
         return json(route, [{ bytes: 61 * 1024 * 1024, snapshot_bytes: 1024 * 1024, sessions: 1 }]);
+      }
+      if (view === "private_alert_settings" && fake.limits) {
+        if (request.method() === "GET") return json(route, [fake.limits]);
+        fake.limits = request.postDataJSON();
+        return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*" } });
       }
       if (view === "private_day_candles") {
         return fake.data.candles
@@ -2100,6 +2106,26 @@ test("sets and removes a price alert on a ticker", async ({ page }) => {
   await panel.getByRole("button", { name: "Remove alert for MSFT" }).click();
   await expect(panel.getByRole("listitem")).toHaveText(["AAPL at or above $200.00Remove"]);
   await expect(panel.getByLabel("Ticker")).toBeFocused();
+});
+
+test("sets quiet hours and a daily alert limit", async ({ page }) => {
+  const fake = await fakeSupabase(page, {
+    aal: "aal2", alerts: [], limits: { quiet_start: null, quiet_end: null, daily_limit: null },
+  });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Alerts", exact: true }).click();
+
+  const note = page.getByRole("status").filter({ hasText: /quiet|limit|number/i });
+  await page.getByLabel("Quiet from (Eastern)").fill("12:00");
+  await page.getByRole("button", { name: "Save limits" }).click();
+  await expect(note).toHaveText("Enter two different quiet times, or leave both empty.");
+  await page.getByLabel("Quiet until (Eastern)").fill("13:00");
+  await page.getByLabel("Most alerts a day").fill("5");
+  await page.getByRole("button", { name: "Save limits" }).click();
+  await expect(note).toHaveText("Alert limits saved.");
+  expect(fake.limits).toEqual({ quiet_start: "12:00", quiet_end: "13:00", daily_limit: 5 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
 });
 
 test("ranks the moves over the stored sessions", async ({ page }) => {
