@@ -10,6 +10,7 @@ import subprocess
 import sys
 from collections import Counter
 from datetime import UTC, date, datetime, time, timedelta
+from functools import partial
 from hashlib import sha256
 from os import getenv
 from pathlib import Path
@@ -730,6 +731,53 @@ def send_weekend_recap(publisher, day, closed, deadline, eastern):
     )
 
 
+def month_sessions(day, eastern):
+    """Return ``(date, session)`` for each trading day of ``day``'s month."""
+    first = day.replace(day=1)
+    days = (first + timedelta(days=offset) for offset in range(31))
+    return [
+        (current, session)
+        for current in days
+        if current.month == day.month and (session := market_session(current, eastern))
+    ]
+
+
+def send_monthly_recap(publisher, day, closed, deadline, eastern):
+    """After the month's last close, email the month's movers and sectors if set up."""
+    sessions = month_sessions(day, eastern)
+    if publisher is None or sessions[-1][0] != day:
+        return
+    from weekly_report import build_month, deliver, load_settings, post_email  # noqa: PLC0415 -- Private only.
+
+    if (settings := load_settings()) is None:
+        return
+    while (delay := (closed - now()).total_seconds()) > 0:
+        sleep(min(delay, 60))
+    previous = day.replace(day=1) - timedelta(days=1)
+    while market_session(previous, eastern) is None:
+        previous -= timedelta(days=1)
+    open_url = build_opener(NoRedirects).open
+    deliver(
+        sessions,
+        publisher.monthly_recap,
+        lambda subject, text: post_email(
+            settings,
+            f"recap-month-{day:%Y-%m}",
+            subject,
+            text,
+            open_url,
+            report="monthly_recap",
+        ),
+        deadline,
+        bounded=storage_call,
+        emit=emit,
+        clock=now,
+        wait=sleep,
+        build=partial(build_month, previous),
+        name="monthly_recap",
+    )
+
+
 def load_earnings(publisher, day):
     """Once after the close, fetch this week's earnings dates if switched on.
 
@@ -815,6 +863,7 @@ def run_market_days(path, manifest, selector="@pilot", publisher=None):
             send_weekly_report(publisher, day, session[1], next_day, eastern)
             load_fundamentals(publisher, day, session[1])
             send_weekend_recap(publisher, day, session[1], next_day, eastern)
+            send_monthly_recap(publisher, day, session[1], next_day, eastern)
             load_earnings(publisher, day)
             load_news(publisher, day)
         while (delay := (next_day - now()).total_seconds()) > 0:

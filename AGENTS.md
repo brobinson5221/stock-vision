@@ -86,6 +86,8 @@ formatting, and commit style to CI.
   that can be true without the final minute's bars.
 - Flag a weekend recap that compares anything but the week's last stored sweep with
   the last one stored before the week.
+- Flag a monthly recap that calls a month full unless it runs from the previous
+  month's final close to this month's, with every trading day stored.
 - Flag a provider request that sends a class-share ticker to Public with a hyphen.
 - Flag a price check that can delay a sweep, or that logs a key, ticker, or price.
 

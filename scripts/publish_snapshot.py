@@ -168,6 +168,15 @@ class Publisher:
         )
         return json.loads(result["result"]) if "result" in result else None
 
+    def monthly_recap(self, first, last):
+        """Return the month's moves, or None if unavailable."""
+        result = self._call(
+            "SELECT private_prices.monthly_recap(CAST(:first AS date), CAST(:last AS date))",
+            first=first.isoformat(),
+            last=last.isoformat(),
+        )
+        return json.loads(result["result"]) if "result" in result else None
+
     def due_price_alerts(self):
         """Return the owner's reached price levels, or None if unavailable."""
         result = self._call("SELECT private_prices.due_price_alerts()::text")
