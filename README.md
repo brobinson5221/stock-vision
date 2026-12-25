@@ -143,6 +143,9 @@ at one price each half hour. These are not official highs and lows, and a stock 
 The "Today" view holds lists about the latest session, chosen from a picker inside it. "Biggest
 recoveries" lists the 25 stocks that have climbed furthest from their low, which is the lowest stored
 five-minute price and not the exchange's official low. A stock that only rose still counts from its lowest price.
+"Past hour" lists the 25 biggest moves, up or down, since the stored sweep closest to one hour before the
+shown prices (within 10 minutes), shows both times, and leaves out stocks without a price near either one.
+It needs migration `20261225030000_private_hour_baseline.sql`, applied by the owner.
 The "Week movers" view lists the 20 biggest gains and falls over the last stored sessions (five
 at most), from the first half-hour price of the oldest one to now, so it does not include the move
 into that session.

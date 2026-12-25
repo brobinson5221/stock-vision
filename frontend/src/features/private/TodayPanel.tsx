@@ -3,6 +3,7 @@ import type { ScreenerRow } from "../screener/browse";
 import type { Baselines } from "./changes";
 import type { PrivateSnapshot } from "./data";
 import type { CollectorDay } from "./market";
+import HourMoversList from "./HourMoversList";
 import RecoveriesList from "./RecoveriesList";
 import type { TodayHistory } from "./today";
 
@@ -18,6 +19,7 @@ export interface TodayProps {
 // A new list is one component taking TodayProps and one line here.
 const LISTS: { id: string; label: string; List: ComponentType<TodayProps> }[] = [
   { id: "recoveries", label: "Biggest recoveries", List: RecoveriesList },
+  { id: "hour", label: "Past hour", List: HourMoversList },
 ];
 
 /** Replaces the main table with one of the day's lists, picked here. */

@@ -111,6 +111,7 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
       }
       if (view === "private_close_diary" && fake.data.diary) return json(route, fake.data.diary);
       if (view === "private_daily_closes" && fake.data.closes) return json(route, fake.data.closes);
+      if (view === "private_hour_baseline" && fake.data.hour) return json(route, fake.data.hour);
       if (view === "private_day_volume") {
         return fake.data.volume ? json(route, fake.data.volume) : json(route, { message: "relation does not exist" }, 404);
       }
@@ -522,6 +523,24 @@ test("ranks today's recoveries from the lowest stored price", async ({ page }) =
   await expect(page.getByRole("table", { name: "Biggest recoveries (1 of 1)" }).getByRole("row", { name: /AAPL/ }))
     .toContainText("$180.00$190.25+5.69%");
   await expect(page.getByText("lowest stored five-minute price", { exact: false })).toBeVisible();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test("ranks the past hour's moves with the times compared", async ({ page }) => {
+  const start = new Date(Date.parse(snapshot.cutoff) - 3_600_000).toISOString();
+  const hour = [{ latest_cutoff: snapshot.cutoff, cutoff: start, rows: [{ symbol: "AAPL", close: 200, bar_end: start }] }];
+  await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], hour } });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Today", exact: true }).click();
+  await page.getByLabel("List").selectOption("hour");
+  await expect(page.getByRole("table", { name: "Biggest moves (1 of 1)" }).getByRole("row", { name: /AAPL/ }))
+    .toContainText("$200.00$190.25-4.88%");
+  await expect(page.getByText("left out", { exact: false })).toBeVisible();
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
 
   await page.setViewportSize({ width: 320, height: 720 });
