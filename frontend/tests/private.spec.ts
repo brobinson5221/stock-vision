@@ -133,6 +133,9 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
         if (request.method() === "POST") fake.alerts.push(request.postDataJSON());
         return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*" } });
       }
+      if (view === "private_database_size") {
+        return json(route, [{ bytes: 61 * 1024 * 1024, snapshot_bytes: 1024 * 1024, sessions: 1 }]);
+      }
       // Left unset, the view answers like a project without the migration.
       if (view === "private_fundamentals") {
         if (fake.holdFundamentals) await fake.holdFundamentals;
@@ -197,6 +200,7 @@ test("signs in with a password and code, shows bar times, and signs out", async 
   await page.getByRole("button", { name: "Verify" }).click();
 
   const table = page.getByRole("table");
+  await expect(page.getByText("Database: 61 MB of the free 500 MB used.", { exact: false })).toBeVisible();
   await expect(page.getByText("Data source: Public.com 1-minute bars (private).")).toBeVisible();
   await expect(page.getByText(/^Market open\. Closes in 4 h \d+ min \(Sat, /)).toBeVisible();
   await expect(page.getByText("Live session: snapshots every 5 minutes.")).toBeVisible();
