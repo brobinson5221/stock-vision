@@ -51,8 +51,13 @@ export function addToWatchlist(symbols: readonly string[], symbol: string): stri
 
 /** Splits pasted text on commas, spaces and new lines, and sorts each ticker by what happens to it. */
 export function pasteTickers(symbols: readonly string[], text: string, known: readonly string[]) {
-  const pasted = [...new Set(text.toUpperCase().split(/[\s,;]+/).filter(Boolean))];
   const listed = new Set(known);
+  // Other sites write share classes as BRK-B or BRK/B.
+  const dotted = (symbol: string) => {
+    const dot = symbol.replace(/[-/]/, ".");
+    return !listed.has(symbol) && listed.has(dot) ? dot : symbol;
+  };
+  const pasted = [...new Set(text.toUpperCase().split(/[\s,;]+/).filter(Boolean).map(dotted))];
   const watched = new Set(symbols);
   const already = pasted.filter((symbol) => watched.has(symbol));
   const found = pasted.filter((symbol) => !watched.has(symbol) && listed.has(symbol) && SYMBOL.test(symbol));

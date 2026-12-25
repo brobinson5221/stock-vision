@@ -81,6 +81,8 @@ test("pasted tickers are split, matched against the known list and capped at the
   assert.deepEqual(pasteTickers(["AAPL"], " aapl, msft;\nbrk.b\tMSFT nope,,", known), {
     next: ["AAPL", "MSFT", "BRK.B"], added: ["MSFT", "BRK.B"], already: ["AAPL"], notFound: ["NOPE"], noRoom: [],
   });
+  assert.deepEqual(pasteTickers([], "brk-b BRK/B brk.b no-pe", known).added, ["BRK.B"]);
+  assert.deepEqual(pasteTickers([], "no-pe", known).notFound, ["NO-PE"]);
   const full = Array.from({ length: WATCHLIST_LIMIT - 1 }, (_, index) => `S${index}`);
   const result = pasteTickers(full, "MSFT NVDA", known);
   assert.deepEqual([result.added, result.noRoom, result.next.length], [["MSFT"], ["NVDA"], WATCHLIST_LIMIT]);
