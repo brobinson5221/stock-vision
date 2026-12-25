@@ -66,7 +66,7 @@ body { margin: 0; padding: 0.75rem clamp(0.75rem, 2vw, 2rem); font-size: 0.9375r
 h2 { margin: 0.5rem 0 0; font-size: 1rem; color: var(--accent); }
 p { margin-block: 0.5rem; }
 h2 + p, [role="status"], .watchlist-bar p { color: var(--muted); }
-button, .stock-filters input, .stock-filters select, .group-filter select, .group-input {
+button, .stock-filters input, .stock-filters select, .group-filter select, .group-input, .panel input, .panel select {
   font: inherit;
   min-block-size: 2rem;
   padding: 0.25rem 0.625rem;

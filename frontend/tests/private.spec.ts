@@ -52,6 +52,7 @@ interface Fake {
   /** When set, snapshot requests wait for this before answering. */
   hold?: Promise<void>;
   holdFundamentals?: Promise<void>;
+  alerts?: { symbol: string; above: number | null; below: number | null }[];
   calls: string[];
 }
 
@@ -117,6 +118,15 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
         return fake.data.baselines
           ? json(route, fake.data.baselines)
           : json(route, { message: "relation does not exist" }, 404);
+      }
+      if (view === "private_price_alerts" && fake.alerts) {
+        if (request.method() === "GET") return json(route, fake.alerts);
+        const gone = request.method() === "POST"
+          ? (request.postDataJSON() as { symbol: string }).symbol
+          : url.searchParams.get("symbol")?.replace("eq.", "");
+        fake.alerts = fake.alerts.filter((alert) => alert.symbol !== gone);
+        if (request.method() === "POST") fake.alerts.push(request.postDataJSON());
+        return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*" } });
       }
       // Left unset, the view answers like a project without the migration.
       if (view === "private_fundamentals") {
@@ -1493,4 +1503,29 @@ test("shows the session's volume beside the price, and a dash without one", asyn
   await page.reload();
   await expect(page.getByText("Volume is unavailable right now.")).toBeVisible();
   await expect(table.getByRole("columnheader", { name: "Volume" })).toHaveCount(0);
+});
+
+test("sets and removes a price alert on a ticker", async ({ page }) => {
+  const fake = await fakeSupabase(page, { aal: "aal2", alerts: [{ symbol: "MSFT", above: null, below: 400 }] });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Watch AAPL" }).click();
+  await page.getByRole("button", { name: "Alerts", exact: true }).click();
+
+  const panel = page.getByRole("region", { name: "Price alerts" });
+  await expect(panel.getByRole("listitem")).toHaveText(["MSFT at or below $400.00Remove"]);
+  await panel.getByLabel("Ticker").selectOption("AAPL");
+  await panel.getByRole("button", { name: "Save alert" }).click();
+  await expect(panel.getByText("Enter a price above 0 in one or both boxes.")).toBeVisible();
+  await panel.getByLabel("At or above (USD)").fill("200");
+  await panel.getByRole("button", { name: "Save alert" }).click();
+  await expect(panel.getByText("Alert saved for AAPL.")).toBeVisible();
+  expect(fake.alerts).toContainEqual({ symbol: "AAPL", above: 200, below: null });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  await panel.getByRole("button", { name: "Remove alert for MSFT" }).click();
+  await expect(panel.getByRole("listitem")).toHaveText(["AAPL at or above $200.00Remove"]);
+  await expect(panel.getByLabel("Ticker")).toBeFocused();
 });

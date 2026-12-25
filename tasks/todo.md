@@ -38,7 +38,7 @@ before building its UI. Denied: 3, 4, 38, 40.
 
 ### Reliability and trust
 
-- [ ] 41 ntfy.sh push notifications (long random private topic).
+- [x] 41 ntfy.sh push notifications (long random private topic).
 - [ ] 42 UptimeRobot checks for the Vercel pages (optional).
 
 ### Screens that need no real data
@@ -63,7 +63,7 @@ The first real snapshot arrived on December 14. Wait for the owner-only view (Ta
 - [x] 25 Morning briefing email, sent from the collector worker through Resend.
 - [x] 26 Close diary, template-based, stored privately (no paid AI model).
 - [x] 28 Weekend recap, template-based (no paid AI model).
-- [ ] 27 Price alerts through ntfy.sh. Needs the watchlist on the server; relax
+- [x] 27 Price alerts through ntfy.sh. Needs the watchlist on the server; relax
   the browser-only rule in `AGENTS.md` only in this PR, with the owner's
   sign-off on it.
 

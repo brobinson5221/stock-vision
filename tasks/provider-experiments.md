@@ -620,6 +620,32 @@ page leaves the column out, says the flags are unavailable, and prices still sho
 
 To roll back, run `drop view public.private_move_baselines;`.
 
+## Turn on price alerts
+
+The private page's "Alerts" view stores levels in `private_prices.price_alert`, and the collector sends each
+reached level to ntfy.sh. Until the migration is applied, the view says alerts are unavailable. Until the topic is
+set, nothing is sent.
+
+Anyone who knows an ntfy.sh topic can read it, and ntfy.sh sees each message (ticker, price, and level). Keep the
+topic out of Git and chat.
+
+1. With the owner's approval, outside market hours, apply `20261224221500_price_alerts.sql` and record it in the
+   hosted ledger. Apply it before the collector runs this code with a topic set.
+2. Deploy the private page, sign in, and save one level in "Alerts".
+3. Make a topic on your own computer and keep it private:
+   `python -c "import secrets; print('sv-' + secrets.token_urlsafe(24))"`.
+4. In the ntfy phone app, subscribe to that topic on `ntfy.sh`.
+5. Before 9:20 AM or after 4 PM ET, set `STOCK_VISION_NTFY_TOPIC` to the topic on the Hostless collector worker.
+   A topic shorter than 24 characters is refused.
+6. To test, save a level the latest price has already passed. The notification arrives after the next published
+   sweep, and the worker logs a `price_alerts` record with counts only.
+
+A level fires once, waits until the price is back on the other side, and fires at most once a day. A failed send is
+tried again after the next sweep. Changing a level starts it over. To switch alerts off, remove the setting. To
+roll back the database, run `drop view public.private_price_alerts; drop function private_prices.due_price_alerts();
+drop function private_prices.mark_price_alerts(jsonb); drop table private_prices.price_alert;
+drop function private_prices.rearm_price_alert();`.
+
 ## Prepare the S&P 500 trial manifest
 
 Use a saved copy of the [IVV holdings CSV](https://www.ishares.com/us/products/239726/ishares-core-s-p-500-etf/latest-holdings.csv)

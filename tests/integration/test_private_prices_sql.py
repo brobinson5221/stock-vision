@@ -684,3 +684,81 @@ def test_only_the_owner_with_mfa_reads_private_rows(admin):
                 admin.run(f"SELECT private_prices.{function}")
         finally:
             admin.run("ROLLBACK")
+
+
+def test_owner_sets_levels_and_each_crossing_alerts_once(admin):  # noqa: PLR0915 -- One ordered story.
+    admin.run("TRUNCATE private_prices.price_alert")
+
+    def as_user(user, aal, sql, role="authenticated"):
+        claims = json.dumps({"sub": user, "aal": aal, "role": role})
+        admin.run("BEGIN")
+        try:
+            admin.run(f"SET LOCAL ROLE {role}")
+            admin.run("SELECT set_config('request.jwt.claims', :claims, true)", claims=claims)
+            rows = admin.run(sql)
+            admin.run("COMMIT")
+        except pg8000.exceptions.DatabaseError:
+            admin.run("ROLLBACK")
+            raise
+        return rows
+
+    # The statement PostgREST runs for the page's upsert.
+    def upsert(above, user=OWNER, aal="aal2"):
+        return as_user(
+            user,
+            aal,
+            "INSERT INTO public.private_price_alerts (symbol, above, below)"  # noqa: S608 -- Test values.
+            f" VALUES ('AAPL', {above}, NULL) ON CONFLICT (symbol) DO UPDATE SET"
+            " symbol = excluded.symbol, above = excluded.above, below = excluded.below",
+        )
+
+    read = "SELECT symbol, above FROM public.private_price_alerts"
+    for user, aal in ((OTHER, "aal2"), (OWNER, "aal1")):
+        with pytest.raises(pg8000.exceptions.DatabaseError, match="row-level security"):
+            upsert(100, user, aal)
+    with pytest.raises(pg8000.exceptions.DatabaseError, match="permission denied"):
+        as_user(OWNER, "aal2", read, role="anon")
+    for bad in ("0", "'NaN'", "NULL"):
+        with pytest.raises(pg8000.exceptions.DatabaseError, match="check constraint"):
+            upsert(bad)
+    upsert(100)
+    assert as_user(OTHER, "aal2", read) == []
+    as_user(OTHER, "aal2", "DELETE FROM public.private_price_alerts")
+    assert as_user(OWNER, "aal2", read) == [["AAPL", 100]]
+
+    connection = writer()
+    with pytest.raises(pg8000.exceptions.DatabaseError, match="permission denied"):
+        connection.run("SELECT * FROM private_prices.price_alert")
+
+    minutes = 0
+
+    def sweep(close, *, send=True):
+        nonlocal minutes
+        minutes += 5
+        publish(connection, payload(minutes, close))
+        text = connection.run("SELECT private_prices.due_price_alerts()::text")[0][0]
+        due = json.loads(text)
+        if send and due:
+            connection.run(
+                "SELECT private_prices.mark_price_alerts(CAST(:sent AS jsonb))::text",
+                sent=text,
+            )
+        return [(item["symbol"], item["side"]) for item in due]
+
+    above = [("AAPL", "above")]
+    assert sweep(99) == []
+    assert sweep(101, send=False) == above  # Not delivered, so it is still due.
+    assert sweep(102) == above
+    assert sweep(103) == []
+    next_day = "UPDATE private_prices.price_alert SET above_sent = above_sent - 1"
+    admin.run(next_day)
+    assert sweep(104) == []  # A new day alone is not a new crossing.
+    assert sweep(99) == []
+    assert sweep(101) == above
+    assert sweep(99) == []
+    assert sweep(101) == []  # Crossed again, but once a day is enough.
+    upsert(101)  # A changed level starts over; the same level does not.
+    assert sweep(101) == above
+    upsert(101)
+    assert sweep(102) == []
+    connection.close()

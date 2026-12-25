@@ -159,6 +159,18 @@ class Publisher:
         result = self._call("SELECT private_prices.snapshot_symbols()")
         return json.loads(result["result"]) if "result" in result else None
 
+    def due_price_alerts(self):
+        """Return the owner's reached price levels, or None if unavailable."""
+        result = self._call("SELECT private_prices.due_price_alerts()::text")
+        return json.loads(result["result"]) if "result" in result else None
+
+    def mark_price_alerts(self, delivered):
+        """Record delivered notifications so they are not sent again."""
+        self._call(
+            "SELECT private_prices.mark_price_alerts(CAST(:delivered AS jsonb))::text",
+            delivered=json.dumps(delivered, allow_nan=False),
+        )
+
     def weekend_recap(self, first, last):
         """Return the week's moves, or None if unavailable."""
         result = self._call(
