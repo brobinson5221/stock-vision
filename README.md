@@ -31,7 +31,7 @@ to exercise snapshot publication and recovery. The screener shows the source,
 bar timestamp, and a stale label when a published snapshot has expired. The
 private page starts its warning with "Data is stale." when prices are older than
 the NYSE session calendar expects. A sweep's price requests overlap, at a fixed
-rate, to stay inside five minutes. Its market cap and P/E come from Finnhub,
+rate, to stay inside five minutes. Its market cap, P/E and dividend yield come from Finnhub,
 loaded by the hosted collector after each trading day's close (first on December 16); follow the
 [fundamentals runbook](tasks/provider-experiments.md#load-market-cap-and-pe-from-finnhub).
 See the
@@ -133,17 +133,22 @@ When results shrink under a later page, the table loads the last page that has r
 Pressing Enter, Tab, or Shift+Tab on a row that leaves the shown group moves focus back to "My watchlist",
 as does tabbing from that edit to anything else in the table.
 The "Light theme" button in the header switches from the dark look, and the browser remembers it.
+The "Compact rows" button beside it shortens the table rows to fit more stocks on screen, also remembered.
 Open "Columns" above the table to move columns or pin up to two beside Symbol; a pin holds only
 while it fits, and pins are off on a phone-width screen. The browser remembers the layout for the standard table and each change screen,
 and the CSV export follows it.
 The Volume column is the shares traded so far in the shown session, from the collector's
 one-minute bars. It appears once the [volume table](tasks/provider-experiments.md#add-the-volume-column)
 is applied, shows a dash for a sweep collected without volume, and cannot be sorted yet.
-The private page keeps company names and sectors in the browser for a quarter, and market cap and P/E
+The "Past-year profit per share" column is the trailing twelve months' earnings per share from the same
+Finnhub load as market cap and P/E. A loss shows with a minus sign. The change screens leave it out.
+
+The private page keeps company names and sectors in the browser for a quarter, and market cap, P/E and the other company figures
 until a newer set is published, so a refresh does not download them again. Signing out clears them.
 Market cap shows in short form, such as $4.91T or $504.07B; sorting, filters, and CSV use the full number.
+"From 52-week high (%)" shows how far each price is below the daily fetched 52-week high; a price at or above it shows "At high".
 "Saved filters" keeps the current search, sector, ranges, and sort under a name, up to 20, in this
-browser. Applying one on a change screen drops the market cap and P/E ranges.
+browser. Applying one on a change screen drops the market cap, P/E and dividend yield ranges.
 In "My watchlist" you can give a stock a target price, and the row shows how far the price is above
 or below it. Targets stay in this browser and never notify you; price alerts do that.
 In "My watchlist" you can also give a stock a "Look again" date. On that day, by your device's calendar,
@@ -163,6 +168,13 @@ into that session.
 The "Calm or jumpy" view lists the ten stocks that swing the most in a day and the ten that swing the
 least: each day's highest collected price over its lowest, averaged over up to five stored sessions. It
 uses the half-hour prices behind the price lines, and leaves out today until the session closes.
+The table's "52-week range" column marks where each price sits between its 52-week low and high, with
+the position as a percentage. Both ends come from the daily Finnhub fetch, so a newer price past either end
+shows as 0% or 100%.
+
+The "P/E vs peers" column says how far each stock's P/E is below or above the middle P/E of its sector's
+profitable companies, and the stock page repeats it. A missing, zero, or negative P/E is never compared,
+so a loss does not read as cheap; "Compare" leaves those out too. A sector needs three profitable companies.
 In the table, pressing a stock's symbol opens that stock's page: its collected prices today and over the
 last five sessions as charts, with its changes, market cap, P/E and ranks. It uses only what the page
 already loaded, and "Back to the list" returns to the same view.
@@ -191,9 +203,11 @@ A market pulse line at the top of "All stocks" counts the S&P 500 stocks up, dow
 previous session's last close, with a small chart of the up and down counts through the day. The chart counts only
 stocks priced at every collection, and needs `private_price_history`. The line hides when a day was skipped or the
 previous session stopped early.
-The "Starter screens" view has four one-tap screens (low P/E and rising, big companies down today, up 3%
-or more today, and large with a low P/E). Each shows its exact rule, uses only the loaded rows, and says why
-when comparison prices or P/E and market cap are missing.
+The "Starter screens" view has five one-tap screens (low P/E and rising, big companies down today, up 3%
+or more today, large with a low P/E, and dividend payers). Each shows its exact rule, uses only the loaded rows,
+and says why when comparison prices, P/E and market cap, or dividend yields are missing. "Dividend payers"
+ranks by yield and marks 6% or more "High, may not last"; an unmarked payout can be cut too. A stock with no
+yield from the source is left out, which does not mean it pays nothing.
 The "My score" view ranks the stocks by your own choice of how much price move (since the previous session's last
 close), P/E and company size matter, and which end of each scores higher. Each row shows the points for each part.
 A stock missing something you turned on, including a zero or negative P/E, is listed as not ranked instead. The
@@ -222,7 +236,9 @@ moves as tiles. It is kept only in this browser, prices included, and stays afte
 
 A "Last 5 min" column shows each stock's change between the last two sweeps, with a ⚡ chip when it is at
 least 3 times that stock's usual 5-minute move over the last five stored sessions. It needs the
-`private_move_baselines` view ([runbook](tasks/provider-experiments.md#add-the-unusual-move-flags)).
+`private_move_baselines` view ([runbook](tasks/provider-experiments.md#add-the-unusual-move-flags)). "About the columns", under the filters, says what each column on the screen is and where it
+comes from; pressing a column name still sorts.
+
 The table also draws each stock's collected prices as two lines, today and the last five stored
 sessions, with the percent change from the first price. "Today's movers" and "Since last close" use real stored sweeps:
 "today" starts from the first collected price (about 9:35 AM ET) and "last close" is the previous session's
@@ -395,13 +411,16 @@ Previous/Next controls browse 50-row pages and announce result ranges. On narrow
 use arrow keys to scroll horizontally; row and column headers stay visible.
 Loading, empty, and retryable error states remain available, and late responses
 cannot replace current results. Combine a symbol or company search and sector
-with minimum or maximum values for price, market cap, and P/E. Leave either
+with minimum or maximum values for price, market cap, P/E, and dividend yield (the
+yearly payout as a percent of the price; "Unavailable" when the source gives none). Leave either
 bound blank to leave that side open. Enter USD amounts as plain numbers; market
 cap also takes K, M, B, or T, such as `400M` or `1.5T`. Changing a filter returns
 to the first page. **Clear filters** restores the unfiltered list. Select another
 column heading to sort it ascending, or select the active heading to reverse the
 order. Unavailable values appear last in either direction. Heading buttons also
-work with Enter or Space.
+work with Enter or Space. Three buttons set the market cap range in one press:
+Giant ($200B or more), Large ($50B to $200B), and Smaller (under $50B).
+Pressing the same one again clears it.
 
 ## Replay a market day
 

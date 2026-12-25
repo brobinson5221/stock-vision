@@ -150,6 +150,7 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
   };
   const noteColumn: RowAction = {
     header: "Note",
+    about: "Your own note on the stock, kept only in this browser.",
     text: ({ symbol }) => notes[symbol] ?? "",
     render: ({ symbol }) => (
       <GroupInput note symbol={symbol} group={notes[symbol] ?? ""}
@@ -160,6 +161,7 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
   };
   const groupColumn: RowAction = {
     header: "Group",
+    about: "The group you put the stock in, kept only in this browser.",
     text: ({ symbol }) => groups[symbol] ?? "",
     render: ({ symbol }) => (
       <GroupInput symbol={symbol} group={groups[symbol] ?? ""}
@@ -179,6 +181,7 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
 
   const targetColumn: RowAction = {
     header: "Target price",
+    about: "Your own target price, and how far the price is above or below it. Kept only in this browser; it never notifies you.",
     text: ({ symbol }) => String(targets[symbol] ?? ""),
     render: ({ symbol, price }) => (
       <TargetInput symbol={symbol} price={price} target={targets[symbol]}
@@ -190,6 +193,7 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
 
   const dateColumn: RowAction = {
     header: "Look again",
+    about: "The day you want to check the stock again; it is then listed first and marked Due. Kept only in this browser.",
     text: ({ symbol }) => dates[symbol] ?? "",
     render: ({ symbol }) => <>
       <GroupInput date symbol={symbol} group={dates[symbol] ?? ""}

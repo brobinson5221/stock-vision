@@ -16,8 +16,10 @@ import {
 } from "./data";
 import DiaryPanel from "./DiaryPanel";
 import GapsPanel from "./GapsPanel";
+import { peText, sectorPes } from "./peSector";
 import HighsPanel from "./HighsPanel";
 import { readMoves, type Moves } from "./moves";
+import RangeBar, { rangeText } from "./RangeBar";
 import LastMove, { moveText } from "./LastMove";
 import EarningsPanel from "./EarningsPanel";
 import MarketPulse from "./MarketPulse";
@@ -65,6 +67,8 @@ const VIEWS = [
   { id: "crosses", label: "20-day average", note: "" },
   { id: "mystery", label: "Mystery chart", note: "" },
 ];
+const HIGH_COLUMNS = [{ key: "from_high_pct", label: "From 52-week high (%)", numeric: true,
+  about: "How far the price is below its highest of the past 52 weeks. The high is from Finnhub and the price from Public.com." }] as const;
 const BIGGEST_FIRST = { sortBy: "change_pct", sortDir: "desc" } as const;
 
 async function fetchReference(): Promise<ReferenceRow[]> {
@@ -113,7 +117,7 @@ async function loadFundamentals(): Promise<unknown> {
   if (typeof stamp !== "string") return newest.data;
   const saved = savedFigures(stamp);
   if (readFundamentals(saved)) return saved;
-  const result = await supabase.from("private_fundamentals").select("symbol, market_cap, pe_ratio, fetched_at");
+  const result = await supabase.from("private_fundamentals").select("symbol, market_cap, pe_ratio, eps, dividend_yield, week52_high, week52_low, fetched_at");
   if (result.error) return null;
   if (readFundamentals(result.data)) saveFigures(stamp, result.data, since);
   return result.data;
@@ -201,12 +205,21 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       else if (movesFor.current === cutoff) setMoves(next);
     }, failed);
   }, [cutoff, prices]);
+  // The change views have no P/E column to stand beside.
+  const middles = useMemo(
+    () => (data?.fundamentals && !changeScreen ? sectorPes(data.rows) : undefined),
+    [data, changeScreen],
+  );
 
   const session = prices?.snapshot?.session_date;
   const volumes = useMemo(
     () => (volumeRows === undefined ? undefined : readVolume(volumeRows, cutoff)),
     [volumeRows, cutoff],
   );
+  const ranges = useMemo(() => {
+    const rows = data?.fundamentals?.rows;
+    return rows && [...rows.values()].some((row) => row.week52_high !== null && row.week52_low !== null) ? rows : undefined;
+  }, [data]);
   const actions = useMemo<RowAction[]>(() => {
     const of = (symbol: string) => history?.bySymbol.get(symbol);
     // Lines from another session than the shown prices would not be "today".
@@ -215,6 +228,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
     const against: RowAction[] = strength ? ([["market", "vs S&P 500"], ["sector", "vs sector"]] as const).map(
       ([key, header]) => ({
         header,
+        about: `The stock's change since the last close minus ${key === "market" ? "the median stock's" : "its sector's median stock's"}, in percentage points. Worked out from Public.com prices.`,
         afterPrice: true,
         text: ({ symbol }) => strengthText(strength.get(symbol)?.[key]),
         render: ({ symbol }) => <Strength value={strength.get(symbol)?.[key]} />,
@@ -225,6 +239,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       (moves?.cutoff === Date.parse(cutoff ?? "") ? moves.bySymbol.get(symbol) : undefined);
     const lastMove: RowAction = {
       header: "Last 5 min",
+      about: "The price change over the latest five minutes. ⚡ marks a move at least 3 times the stock's usual one over the last five sessions. Worked out from Public.com prices.",
       afterPrice: true,
       text: ({ symbol }) => moveText(moveOf(symbol)),
       render: ({ symbol }) => <LastMove move={moveOf(symbol)} />,
@@ -234,21 +249,35 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       ...(moves ? [lastMove] : []),
       {
         header: "Today",
+        about: "A line of today's collected prices, with the change from the first one, not the official open. From Public.com.",
         afterPrice: true,
         text: ({ symbol }) => changeText(today(symbol)),
         render: ({ symbol }) => <Sparkline label={`${symbol} price today`} values={today(symbol)} />,
       },
       {
         header: "5 days",
+        about: "A line of the stored prices over up to five sessions, with the change across it. From Public.com.",
         afterPrice: true,
         text: ({ symbol }) => changeText(week(symbol)),
         render: ({ symbol }) => (
           <Sparkline label={`${symbol} price over five sessions`} values={week(symbol)} days={of(symbol)?.weekDays} width={130} />
         ),
       },
+      // No stored range means no column.
+      ...(ranges ? [{
+        header: "52-week range",
+        about: "Where the price sits between the stock's 52-week low (0%) and high (100%). Both ends are from Finnhub.",
+        afterPrice: true,
+        text: ({ symbol, price }) => rangeText(price, ranges.get(symbol)?.week52_low ?? null, ranges.get(symbol)?.week52_high ?? null),
+        render: ({ symbol, price }) => (
+          <RangeBar symbol={symbol} price={price} low={ranges.get(symbol)?.week52_low ?? null}
+            high={ranges.get(symbol)?.week52_high ?? null} />
+        ),
+      } satisfies RowAction] : []),
       // Without the view there is no column, rather than a column of dashes.
       ...(volumes ? [{
         header: "Volume",
+        about: "Shares traded so far this session, during regular hours. From Public.com.",
         afterPrice: true,
         text: ({ symbol }) => String(volumes.get(symbol) ?? ""),
         render: ({ symbol }) => {
@@ -256,9 +285,15 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
           return shares === undefined ? "—" : <span title={`${shares.toLocaleString("en-US")} shares`}>{formatVolume(shares)}</span>;
         },
       } satisfies RowAction] : []),
+      ...(middles ? [{
+        header: "P/E vs peers",
+        about: "How far the stock's P/E is below or above the middle P/E of its sector's profitable companies. Worked out from Finnhub figures.",
+        text: ({ pe_ratio, sector }) => peText(pe_ratio, middles.get(sector)),
+        render: ({ pe_ratio, sector }) => peText(pe_ratio, middles.get(sector)),
+      } satisfies RowAction] : []),
       ...rowActions,
     ];
-  }, [history, session, moves, cutoff, strength, volumes, rowActions]);
+  }, [history, session, moves, cutoff, strength, ranges, volumes, middles, rowActions]);
 
   const reload = useCallback(() => {
     // Only the newest reload may update the page, so a slow older response can't
@@ -367,12 +402,12 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
   const fetched = data.fundamentals?.fetched_at;
   const oldFundamentals = fetched != null && now - Date.parse(fetched) > OLD_FUNDAMENTALS_MS;
   const fundamentalsNote = fundamentals === undefined
-    ? "Loading market cap and P/E…"
+    ? "Loading market cap, P/E and dividend yield…"
     : !data.fundamentals
-    ? "Market cap and P/E are unavailable right now."
+    ? "Market cap, P/E and dividend yield are unavailable right now."
     : fetched
-    ? `Market cap and P/E from Finnhub, fetched ${formatDay(easternDate(Date.parse(fetched)))}.`
-    : "Market cap and P/E have not been loaded yet.";
+    ? `Market cap, P/E and dividend yield from Finnhub, fetched ${formatDay(easternDate(Date.parse(fetched)))}.`
+    : "Market cap, P/E and dividend yield have not been loaded yet.";
   const sourceNote = (
     <div className="private-source">
       <p>
@@ -387,8 +422,12 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
         {freshness.message}
       </p>
       <p className={oldFundamentals ? "freshness warning" : undefined}>
-        {fundamentalsNote}{oldFundamentals ? " These values are old; the daily fetch may have stopped." : ""}
+        {fundamentalsNote}{fetched ? " The 52-week figures are from the same fetch." : ""}{oldFundamentals ? " These values are old; the daily fetch may have stopped." : ""}
       </p>
+      {middles && <p>
+        P/E vs peers: how far the stock’s P/E is below or above the middle P/E of the profitable companies in its
+        sector. A company with no profit is not compared.
+      </p>}
       {!snapshot && data.referenceCount === 0 && (
         <p>No private data is visible to this account yet. The owner account sees data once the stock list and the first snapshot are loaded.</p>
       )}
@@ -432,7 +471,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       setOpened(undefined);
     }} />;
 
-  return <Screener fetchPage={fetchPage} sourceNote={sourceNote} onReload={reload} toolbar={<>{toolbar}<BackupPanel /></>}
+  return <Screener addedColumns={HIGH_COLUMNS} fetchPage={fetchPage} sourceNote={sourceNote} onReload={reload} toolbar={<>{toolbar}<BackupPanel /></>}
     onSymbol={(symbol) => setOpened({ symbol, view })}
     board={view === "all" && !stock ? (sector, onSector) => <>
       <MarketPulse rows={data.rows} baselines={baselines} snapshot={snapshot} history={history} />
