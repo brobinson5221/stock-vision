@@ -135,8 +135,8 @@ browser. Applying one on a change screen drops the market cap and P/E ranges.
 numbers, each row's bar time when there is one, and group names and notes in "My watchlist". The private page's file holds real prices, so keep
 it on your own machine.
 The "Compare" view lets you pick two stocks to see their facts and rankings side by side, and see them on a market map of market cap against P/E, on a
-chart of how P/E is spread, and against their sector's median. It uses only the rows already loaded, and the picks
-are not saved.
+chart of how P/E is spread, and against their sector's median. A line chart draws those two and up to three more
+as percent change from the same stored session, using one stored price a session. The picks are not saved.
 The "Highs & lows" view lists the stocks whose price is above or below every earlier collected
 price today, and separately over the stored sessions (up to five), where earlier sessions are compared
 at one price each half hour. These are not official highs and lows, and a stock split shows as a false one.

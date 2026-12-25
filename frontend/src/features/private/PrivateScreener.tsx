@@ -26,6 +26,7 @@ import StreaksPanel from "./StreaksPanel";
 import StarterScreens from "./StarterScreens";
 import { readHistory, type Histories } from "./history";
 import { describeFreshness, easternDate, formatDay, formatTime } from "./market";
+import OverlayChart from "./OverlayChart";
 import Sparkline, { changeText } from "./Sparkline";
 import { formatVolume, readVolume } from "./volume";
 import WeekPanel from "./WeekPanel";
@@ -88,6 +89,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
 
   const latestReload = useRef(0);
   const [picks, setPicks] = useState<Picks>(["", ""]);
+  const [extraPicks, setExtraPicks] = useState<string[]>([]);
   const [visit, updateVisit, visitSaveFailed] = useStored(VISIT_KEY, cleanVisit);
   const visitBase = useMemo(() => visitBaseline(visit), [visit]);
 
@@ -389,7 +391,9 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       ? <MoversBoard rows={withChange(data.rows, visitBase)} note="Biggest moves since your last visit" />
       : undefined}
     rowActions={actions} resetKey={resetKey}
-    panel={stock ? <>{stockPage}<StockNews symbol={stock} now={now} /></> : view === "compare" ? <Compare rows={data.rows} picks={picks} onPick={setPicks} />
+    panel={stock ? <>{stockPage}<StockNews symbol={stock} now={now} /></> : view === "compare" ? <Compare rows={data.rows} picks={picks} onPick={setPicks}
+      chart={(first) => <OverlayChart rows={data.rows} first={first} extras={extraPicks} onExtras={setExtraPicks}
+        cutoff={snapshot?.cutoff} />} />
       : view === "gaps" ? <GapsPanel rows={data.rows} baselines={baselines} snapshot={snapshot} />
       : view === "highs" ? <HighsPanel rows={data.rows} history={history} snapshot={snapshot} />
       : view === "diary" ? <DiaryPanel />
