@@ -328,6 +328,7 @@ The worker logs `{"earnings": "published", "date": "..."}`; any other word means
 the stored dates were kept. Remove the setting to stop it. To undo the
 migration, run `drop view public.private_earnings; drop function
 private_prices.publish_earnings(jsonb); drop table private_prices.earnings;`.
+
 ## Turn on news headlines
 
 `scripts/publish_news.py` stores up to five headlines per stock after each close
@@ -594,6 +595,7 @@ says the diary is unavailable and everything else still shows.
    confirm the entry, and record the result in the [deployment history](deployment-history.md).
 
 To roll back, run `drop trigger write_close_diary on private_prices.snapshot;`. Past entries stay.
+
 ## Add the volume column
 
 The private page's "Volume" column reads `private_day_volume`, one row per
@@ -639,6 +641,7 @@ page leaves the column out, says the flags are unavailable, and prices still sho
    result in the [deployment history](deployment-history.md).
 
 To roll back, run `drop view public.private_move_baselines;`.
+
 ## Keep 90 days of history
 
 Until `20261224160000_keep_90_days.sql` is applied, each publish still deletes sweeps
@@ -653,6 +656,7 @@ December 24, 2026), so 90 days is about 55 MB of the 500 MB free database.
 
 To roll back, apply the function from `20261211120000_writer_hardening.sql` again. The next
 publish then deletes everything older than 7 days, for good.
+
 ## Turn on price alerts
 
 The private page's "Alerts" view stores levels in `private_prices.price_alert`, and the collector sends each
@@ -678,6 +682,57 @@ tried again after the next sweep. Changing a level starts it over. To switch ale
 roll back the database, run `drop view public.private_price_alerts; drop function private_prices.due_price_alerts();
 drop function private_prices.mark_price_alerts(jsonb); drop table private_prices.price_alert;
 drop function private_prices.rearm_price_alert();`.
+
+## Back up and restore the history
+
+`scripts/backup_history.py` copies every table in `private_prices` to a dated
+file in `stock-vision-backups` in your user folder, outside any Git checkout.
+It reads with `db query --read-only` and the Supabase CLI login already on the
+PC, so it needs no password or key and adds no load to the collector. It depends
+on the PC being on and signed in, Node.js, the network, and that login.
+
+```powershell
+uv run --locked python scripts/backup_history.py save --remote <project-ref>
+```
+
+It prints the file's path and a row count for each table. Each run writes a new
+file and deletes none, so a row removed later is still in an older file. The
+files hold real prices, headlines, price levels and your user id: keep them
+private, and delete them if the Finnhub account ends, as its terms require.
+Delete old ones yourself when you want the space.
+
+To run it weekly (Saturday at 10 AM; a missed run starts when the PC is next
+on), from a separate copy of `main`:
+
+```powershell
+git clone --single-branch --branch main https://github.com/brobinson5221/stock-vision.git "$HOME\stock-vision-backup"
+$dir = "$HOME\stock-vision-backup"; $git = (Get-Command git).Source; $uv = (Get-Command uv).Source
+$pull = New-ScheduledTaskAction -Execute conhost.exe -WorkingDirectory $dir -Argument "--headless `"$git`" pull --ff-only -q"
+$run = New-ScheduledTaskAction -Execute conhost.exe -WorkingDirectory $dir -Argument "--headless cmd.exe /c `"`"$uv`" run --locked python scripts/backup_history.py save --remote <project-ref> > `"$HOME\stock-vision-backup.log`" 2>&1`""
+$trigger = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Saturday -At 10am
+Register-ScheduledTask StockVisionBackup -Action $pull, $run -Trigger $trigger -Settings (New-ScheduledTaskSettingsSet -StartWhenAvailable -RunOnlyIfNetworkAvailable)
+```
+
+Judge a run by `stock-vision-backup.log` and the newest file, not the task's
+result, which shows success even when the script failed.
+
+### Restore
+
+Restoring is a hosted write: do it outside market hours. It only adds rows that
+are missing (sweeps older than 90 days are dropped again by the next publish). It never changes or deletes a row, so it does not undo a value that
+was overwritten with a wrong one.
+
+```powershell
+uv run --locked python scripts/backup_history.py restore <file> --remote <project-ref> --table <table>
+```
+
+Leave out `--table` to restore every table. It asks you to type `restore`, adds
+each table or session day in its own transaction with that table's triggers off,
+and prints the rows added. If it stops partway, run it again.
+
+For a new, empty project, apply `supabase/migrations/` first, then restore, then
+[set up the writer and the owner](#publish-sp-500-sweeps-to-private-storage)
+again; the restored `owner` row holds the old project's user id.
 
 ## Prepare the S&P 500 trial manifest
 

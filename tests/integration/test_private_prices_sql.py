@@ -21,7 +21,8 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
-import load_reference  # noqa: E402 -- The script directory holds the publisher.
+import backup_history  # noqa: E402 -- The script directory holds the publisher.
+import load_reference  # noqa: E402
 import publish_snapshot  # noqa: E402
 import writer_password  # noqa: E402
 
@@ -836,3 +837,30 @@ def test_owner_sets_levels_and_each_crossing_alerts_once(admin):  # noqa: PLR091
     upsert(101)
     assert sweep(102) == []
     connection.close()
+
+
+def test_history_backup_restores_deleted_rows_without_changing_others(admin, tmp_path):
+    def run(sql):
+        rows = admin.run(sql) or []
+        return [
+            dict(zip([column["name"] for column in admin.columns or []], row, strict=True))
+            for row in rows
+        ]
+
+    connection = writer()
+    publish(connection, payload(375))
+    connection.close()
+    diary = "SELECT summary FROM private_prices.close_diary"
+    stored = "SELECT cutoff, rows FROM private_prices.snapshot"
+    before = admin.run(stored)
+    path, _ = backup_history.save(run, tmp_path)
+    admin.run("DELETE FROM private_prices.snapshot")
+    admin.run("UPDATE private_prices.close_diary SET summary = 'kept as it is'")
+
+    added = backup_history.restore(run, run, path)
+
+    assert added["snapshot"] == 1
+    assert admin.run(stored) == before
+    # The restore neither overwrites a row nor lets the diary trigger rewrite it.
+    assert all(row == ["kept as it is"] for row in admin.run(diary))
+    assert backup_history.restore(run, run, path)["snapshot"] == 0
