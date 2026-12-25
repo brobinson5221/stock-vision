@@ -72,7 +72,7 @@ formatting, and commit style to CI.
 - Flag a provider request that sends a class-share ticker to Public with a hyphen.
 
 - Flag report or email code that can log the Resend key, the recipient address,
-  or exception text, or that can delay the next session.
+  or exception text, or that can delay the next session or its first sweep.
 
 ## Always
 
@@ -88,8 +88,8 @@ formatting, and commit style to CI.
   rule still applies there. Claude Code's permission rules also ask before the
   project Vercel server's deploy, promote, rollback, alias, and environment
   variable tools, and before `gh pr merge`.
-- The public demo was removed from the repository. Resuming its paused Hostless
-  app or Render service needs Ben's approval.
+- The public demo was removed from the repository. Its Hostless web app was
+  deleted on December 24, 2026. Resuming the suspended Render service needs Ben's approval.
 - An open `S&P 500 change:` issue means a pin, the Hostless changes setting, and
   the names are due before each effective date in the notice. Draft the pin only from the private list, never in CI.
   Close a test alert at once, so an open one is always real. After the session,

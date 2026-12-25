@@ -182,6 +182,49 @@ def test_change_baselines_are_first_sweep_and_previous_close(admin):
     ]
 
 
+def test_writer_reads_the_morning_brief_moves(admin):
+    connection = writer()
+    query = "SELECT private_prices.morning_brief(CAST(:day AS date))"
+    empty = json.loads(connection.run(query, day=DAY)[0][0])
+    assert empty["session_date"] is None
+    assert empty["gainers"] == []
+    bar = {"bar_start": (OPEN + timedelta(minutes=4)).isoformat(), "close": 100}
+    publish(
+        connection,
+        publish_snapshot.build_payload({"AAA": bar}, OPEN + timedelta(minutes=5), 1, SESSION),
+    )
+    opens = OPEN + timedelta(days=3)
+    later = publish_snapshot.Session(opens, opens.replace(hour=16), SESSION.universe_sha256)
+    bar = {"bar_start": (opens + timedelta(minutes=4)).isoformat(), "close": 110}
+    publish(
+        connection,
+        publish_snapshot.build_payload({"AAA": bar}, opens + timedelta(minutes=5), 1, later),
+    )
+    day = (opens + timedelta(days=1)).date()
+    moves = json.loads(connection.run(query, day=day)[0][0])
+    assert (moves["up"], moves["down"], moves["losers"]) == (1, 0, [])
+    assert moves["gainers"] == [{"symbol": "AAA", "close": 110, "change": 10.0}]
+    connection.close()
+    with pytest.raises(pg8000.exceptions.DatabaseError):
+        admin.run("SET ROLE authenticated; SELECT private_prices.morning_brief(now()::date)")
+    admin.run("RESET ROLE")
+
+
+def test_move_baselines_compare_the_latest_pair_with_earlier_ones(admin):
+    connection = writer()
+    # 9:40 to 9:45 moves 1%, 9:45 to 9:50 none; 10:00 is a missed sweep's gap; 10:05 moves 2%.
+    for minutes, close in ((10, 100.0), (15, 101.0), (20, 101.0), (30, 100.0), (35, 102.0)):
+        publish(connection, payload(minutes, close))
+    connection.close()
+    rows = admin.run(
+        "SELECT symbol, cutoff, move, usual, samples FROM public.private_move_baselines",
+    )
+    [(symbol, cutoff, move, usual, samples)] = rows
+    assert (symbol, cutoff, samples) == ("AAPL", OPEN + timedelta(minutes=35), 2)
+    assert move == pytest.approx(2.0)
+    assert usual == pytest.approx(0.5)
+
+
 def test_writer_reads_only_weekly_counts(admin):
     connection = writer()
     publish(connection, payload(5))
@@ -453,6 +496,7 @@ def test_reference_sql_loads_reruns_and_keeps_newer_rows(admin):
 def test_only_the_owner_with_mfa_reads_private_rows(admin):
     connection = writer()
     publish(connection, payload(5))
+    publish(connection, payload(10))  # The move view needs a pair of sweeps.
     connection.run(
         "SELECT private_prices.record_collector_day(CAST(:day AS date), 'collecting')",
         day=DAY,
@@ -467,6 +511,7 @@ def test_only_the_owner_with_mfa_reads_private_rows(admin):
     )
     views = ("latest_private_snapshot", "private_reference", "private_collector_days")
     views += ("private_fundamentals", "private_change_baselines", "private_price_history")
+    views += ("private_move_baselines",)
 
     def visible(role, claims, names=views):
         admin.run("BEGIN")
@@ -483,10 +528,10 @@ def test_only_the_owner_with_mfa_reads_private_rows(admin):
     for view in views:
         with pytest.raises(pg8000.exceptions.DatabaseError, match="permission denied"):
             visible("anon", "{}", (view,))
-    assert visible("authenticated", claims(OWNER, "aal1")) == [0] * 6
-    assert visible("authenticated", claims(OTHER, "aal2")) == [0] * 6
+    assert visible("authenticated", claims(OWNER, "aal1")) == [0] * len(views)
+    assert visible("authenticated", claims(OTHER, "aal2")) == [0] * len(views)
     # One session so far: it has a "movers" baseline and no earlier close.
-    assert visible("authenticated", claims(OWNER, "aal2")) == [1] * 6
+    assert visible("authenticated", claims(OWNER, "aal2")) == [1] * len(views)
     for function in ("publish_snapshot(CAST('{}' AS jsonb))", "record_collector_day(NULL, NULL)"):
         admin.run("BEGIN")
         try:
