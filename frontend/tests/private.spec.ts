@@ -1759,3 +1759,29 @@ test("lists each starter screen's matches under its rule", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
+
+test("lists 20-day average crossings only once 20 sessions are stored", async ({ page }) => {
+  // Made-up prices: AAPL ended the previous session under a flat $100 average, then rose past it.
+  const dates = ["11-12", "11-13", "11-16", "11-17", "11-18", "11-19", "11-20", "11-23", "11-24", "11-25",
+    "11-27", "11-30", "12-01", "12-02", "12-03", "12-04", "12-07", "12-08", "12-09", "12-10"];
+  const closes = dates.map((date, index) => ({ session_date: `2026-${date}`, cutoff: `2026-${date}T21:00:00Z`,
+    closes: { AAPL: index === 19 ? 90 : 100, MSFT: index === 19 ? 490 : 500 } }));
+  const fake = await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], closes: closes.slice(1) } });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "20-day average" }).click();
+  await expect(page.getByText("Stored now: 19.", { exact: false })).toBeVisible();
+  await expect(page.getByRole("table")).toHaveCount(0);
+
+  fake.data = { ...fake.data, closes };
+  await page.reload();
+  await page.getByRole("button", { name: "20-day average" }).click();
+  await expect(page.getByRole("table", { name: "Crossed above (1)" }).getByRole("row", { name: /AAPL/ }))
+    .toContainText("$99.50$190.25");
+  await expect(page.getByText("No stock crossed below its 20-day average.")).toBeVisible();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});

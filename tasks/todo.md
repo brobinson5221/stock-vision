@@ -104,6 +104,11 @@ Claimed-by: Claude, `claude/feat/streaks`.
 - [x] Own score ranking: the "My score" view
   ([plan](plans/own-score/plan.md)).
 
+### 20-day average, added December 24
+
+- [x] 44 Stocks crossing above or below their 20-day average ([plan](plans/average-crosses/plan.md)).
+  Claimed-by: Claude, `claude/feat/average-crosses`. Lists nothing until 20 sessions are stored.
+
 ## Ideas for later
 
 Approved on December 24, to build when the owner has time; the boxes are in the

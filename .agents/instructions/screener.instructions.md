@@ -84,6 +84,8 @@ only while open. A screen may use nothing that was unknown on the picked day, an
 says how many sessions it covers.
 The Volume column reads `private_day_volume` (`features/private/volume.ts`) and shows totals
 only when their cutoff is the shown snapshot's.
+The private "20-day average" view (`features/private/crosses.ts`) reads the same daily closes and lists
+nothing until 20 sessions in a row are stored; never average fewer.
 The movers tiles are `MoversBoard.tsx`. The owner picked the market board look on
 December 16, and restyles the screens only with their approval of the new look. A view switch clears the table while
 it loads, so rows never show under another view's headings. Those views hide

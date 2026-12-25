@@ -56,6 +56,7 @@ formatting, and commit style to CI.
 
 - Flag a sign-in kept past the tab without the owner's tick, stored before the
   code is verified, or surviving sign-out or its 7 days.
+- Flag a moving average taken over fewer sessions than its name says, or over sessions with one skipped.
 
 - Flag a "My score" ranking that scores a missing or non-positive P/E or market cap instead of listing the
   stock as not ranked.

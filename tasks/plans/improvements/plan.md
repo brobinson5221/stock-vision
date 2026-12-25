@@ -155,3 +155,9 @@ prices already stored.
 - Stock page: on the private page, pressing a stock shows its price lines and key numbers in one
   place, from data the page already loads. No database change. The owner judges the look from
   screenshots in the PR instead of a mockup.
+
+## Added December 24: 20-day average
+
+| # | Item | What it does | Cost note |
+| --- | --- | --- | --- |
+| 44 | 20-day average crossings | A private list of stocks that just crossed above or below their 20-day average. [Plan](../average-crosses/plan.md). | Free; needs items 36 and 37 applied, then 20 sessions |
