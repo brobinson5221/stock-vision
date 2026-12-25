@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { findRecoveries } from "../../src/features/private/today.ts";
+import { findRecoveries, outdated } from "../../src/features/private/today.ts";
 
 const snapshot = { session_date: "2026-12-11", cutoff: "2026-12-11T16:00:00Z" };
 const row = (symbol: string, price: number | null) =>
@@ -42,4 +42,11 @@ test("gives a reason instead of an empty list", () => {
   ] as const) {
     assert.ok("reason" in findRecoveries(rows, lines, shown));
   }
+});
+
+test("refreshes the held inputs when comparison prices arrive after the lines", () => {
+  const held = { history: {}, rows: [], baselines: undefined as object | undefined };
+  assert.equal(outdated(undefined, held), true);
+  assert.equal(outdated(held, { ...held }), false);
+  assert.equal(outdated(held, { ...held, baselines: {} }), true);
 });
