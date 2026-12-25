@@ -199,6 +199,9 @@ Above the movers tiles, the "All stocks" view shows one block per S&P 500 sector
 stock's change since the previous session's last close; pressing one sets the Sector filter. The strip hides when a day
 was skipped or the previous session stopped early, and a block hides when fewer than half its stocks have
 current prices.
+Under the strip, "Stock blocks" (closed until you open it) shows every stock as a block, grouped by sector, or
+only the pressed sector's. "Colour by" picks the change since the last close, today, against the S&P 500 or over
+the stored sessions, or the P/E ratio or market cap; each block also shows the number, and "—" marks none.
 The table's "vs S&P 500" and "vs sector" columns show how far each stock's change since the last close is above
 or below the median stock's, of all of them and of its own sector, in percentage points. The median is not the
 cap-weighted index. To rank them, sort "Since last close" by change, with a sector picked for a sector ranking.

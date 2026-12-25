@@ -659,6 +659,29 @@ test("shows each sector since the last close, and filters by the pressed one", a
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
+test("colours a block per stock by the chosen measure", async ({ page }) => {
+  const baselines = [{ screen: "close", session_date: "2026-12-10", cutoff: "2026-12-10T20:55:00Z",
+    rows: [{ symbol: "AAPL", close: 152.2, bar_end: "2026-12-10T20:55:00Z" }] }];
+  await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], baselines } });
+  await open(page);
+  await signIn(page);
+  const map = page.locator(".stock-blocks");
+  await map.getByText("Stock blocks").click();
+  await expect(map.getByRole("listitem").filter({ hasText: "AAPL" })).toHaveText("AAPL▲ +25.00%");
+  await expect(map.getByRole("listitem").filter({ hasText: "MSFT" })).toHaveText("MSFT—");
+  await page.getByRole("button", { name: /^Info Tech/ }).click();
+  await expect(map.getByRole("listitem")).toHaveCount(2);
+  for (const measure of ["cap", "pe", "close"]) {
+    await map.getByLabel("Colour by").selectOption(measure);
+    expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  }
+  await page.getByRole("button", { name: "Light theme" }).click();
+  await map.getByLabel("Colour by").selectOption("cap");
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
 test("flags an unusual 5-minute move, and drops the column without the view", async ({ page }) => {
   const move = (symbol: string, value: number) => ({ symbol, cutoff: snapshot.cutoff, move: value, usual: 0.2, samples: 300 });
   const fake = await fakeSupabase(page, {
