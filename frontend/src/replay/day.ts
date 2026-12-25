@@ -70,6 +70,9 @@ export function replayViews(now: number) {
       baseline("movers", latest.session_date, 1),
       ...(sweep > 0 ? [baseline("close", PREVIOUS, SWEEPS)] : []),
     ],
+    private_move_baselines: stocks.map(({ symbol }, index) => ({
+      symbol, cutoff: latest.cutoff, move: ((index % 7) - 3) / 10, usual: index % 11 === 0 ? 0.05 : 0.2, samples: 300,
+    })),
     private_price_history: stocks.map(({ symbol }, index) => {
       const points = stored.flatMap(({ days, cutoff, rows }) =>
         rows[index].close === null ? [] : [{ days, cutoff, close: rows[index].close }]);
@@ -82,6 +85,11 @@ export function replayViews(now: number) {
         week_days: week.map((point) => point.days),
       };
     }),
+    private_close_diary: [{
+      session_date: PREVIOUS,
+      summary: "At 4:00 PM ET, 31 of 59 stocks were up, 27 down and 1 unchanged since Wed Dec 9, 4:00 PM ET. "
+        + "The median move was +0.12%. Biggest rises: SYN04 +2.10%. Biggest falls: SYN11 -1.80%.",
+    }],
     private_day_volume: [{
       cutoff: latest.cutoff,
       volumes: Object.fromEntries(stocks.flatMap(({ symbol }, index) =>
