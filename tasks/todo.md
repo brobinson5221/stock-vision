@@ -95,5 +95,5 @@ Claimed-by: Claude, `claude/fix/review-follow-ups`; [plan](plans/review-fixes/pl
 
 ## Task: PR 200 review follow-ups
 
-- [ ] If an automatic reload removes the focused sector block, move focus to another block or to
+- [x] If an automatic reload removes the focused sector block, move focus to another block or to
   the Filters button.

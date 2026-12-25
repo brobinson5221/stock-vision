@@ -569,6 +569,28 @@ test("flags an unusual 5-minute move, and drops the column without the view", as
   await expect(table.getByRole("row", { name: /AAPL/ })).toContainText("$190.25");
 });
 
+test("keeps keyboard focus when an automatic reload removes the focused sector block", async ({ page }) => {
+  const cutoff = "2026-12-10T20:55:00Z";
+  const baselines = [{ screen: "close", session_date: "2026-12-10", cutoff,
+    rows: ["AAPL", "MSFT"].map((symbol) => ({ symbol, close: 152.2, bar_end: cutoff })) }];
+  const sectors = [reference[0], { ...reference[1], sector: "Energy" }];
+  const current = { ...snapshot, rows: snapshot.rows.map((row) => row.close === null ? row : { ...row, bar_end: snapshot.cutoff }) };
+  const fake = await fakeSupabase(page, { aal: "aal2", data: { snapshot: current, reference: sectors, days: [], baselines } });
+  await open(page);
+  await signIn(page);
+
+  const tech = page.getByRole("button", { name: /^Info Tech/ });
+  await page.getByRole("button", { name: /^Energy/ }).focus();
+  fake.data = { ...fake.data, reference: sectors.slice(0, 1) };
+  await page.clock.fastForward("01:00");
+  await expect(tech).toBeFocused();
+
+  // The whole strip goes, so focus moves to the Filters button.
+  fake.data = { ...fake.data, reference: [] };
+  await page.clock.fastForward("01:00");
+  await expect(page.locator(".filters-panel summary")).toBeFocused();
+});
+
 test("a slow older reload never replaces newer prices", async ({ page }) => {
   const fake = await fakeSupabase(page, { aal: "aal2" });
   await open(page);
