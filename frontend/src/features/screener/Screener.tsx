@@ -5,6 +5,7 @@ import ColumnsPanel from "./ColumnsPanel";
 import { arrange, cleanLayouts, COLUMNS_KEY, fetchAllRows, tableColumns, toCsv } from "./csv";
 import RangeFilters from "./RangeFilters";
 import SavedFilters from "./SavedFilters";
+import SizeBands from "./SizeBands";
 import { applyFilter } from "./filters";
 import StockTable, { type RowAction } from "./StockTable";
 import { useStored } from "./useStored";
@@ -150,6 +151,8 @@ export default function Screener({ fetchPage, sourceNote, onReload, toolbar, boa
             onChange={(event) => changeTextFilter("q", event.target.value)} />
         </div>
       </div>
+      {baselineLabel === undefined && <SizeBands ranges={query.ranges}
+        onChange={(ranges) => changeQuery({ ...query, offset: 0, ranges })} />}
       <button type="button" onClick={() => {
         setState({ status: "loading" });
         onReload?.();

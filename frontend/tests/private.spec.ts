@@ -1817,3 +1817,20 @@ test("lists each starter screen's matches under its rule", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
+
+test("narrows to a company size in one press, and clears on a second", async ({ page }) => {
+  await openSample(page);
+  const bands = page.getByRole("group", { name: "Company size by market cap" });
+  const giant = bands.getByRole("button", { name: "Giant ($200B+)" });
+  await giant.click();
+  await expect(giant).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("Filters (1)")).toBeVisible();
+  await bands.getByRole("button", { name: "Large ($50B–$200B)" }).click();
+  await expect(giant).toHaveAttribute("aria-pressed", "false");
+  await page.getByText("Filters (2)").click();
+  await expect(page.locator("#stock-min_market_cap")).toHaveValue("50B");
+  await expect(page.locator("#stock-max_market_cap")).toHaveValue("200B");
+  await bands.getByRole("button", { name: "Large ($50B–$200B)" }).click();
+  await expect(page.locator("#stock-min_market_cap")).toHaveValue("");
+  await expect(page.locator("#stock-max_market_cap")).toHaveValue("");
+});

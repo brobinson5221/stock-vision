@@ -376,7 +376,9 @@ cap also takes K, M, B, or T, such as `400M` or `1.5T`. Changing a filter return
 to the first page. **Clear filters** restores the unfiltered list. Select another
 column heading to sort it ascending, or select the active heading to reverse the
 order. Unavailable values appear last in either direction. Heading buttons also
-work with Enter or Space.
+work with Enter or Space. Three buttons set the market cap range in one press:
+Giant ($200B or more), Large ($50B to $200B), and Smaller (under $50B).
+Pressing the same one again clears it.
 
 ## Replay a market day
 
