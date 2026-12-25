@@ -29,6 +29,8 @@ THROTTLE_LIMIT = 2
 PRICE_JUMP_LIMIT = 0.10
 # A storage call gets the publisher's 10-second budget plus slack, then sweeps go on.
 STORAGE_WAIT_SECONDS = 15
+# The briefing goes out an hour before a regular open.
+BRIEF_TIME = time(8, 30)
 
 # https://www.nyse.com/trade/hours-calendars
 # shortcut: published regular calendar only, extend before the last listed year ends.
@@ -48,8 +50,13 @@ SP500_SIZE = 503
 SP500_SHA256 = "881b86cad7a1d67a7372c5203ae7fb937f3223b30db0f20f007a48e7750f68b7"
 SP500_CHANGES_ENV = "STOCK_VISION_SP500_CHANGES"
 PUBLISH_DSN_ENV = "STOCK_VISION_PUBLISH_DSN"
+ALPACA_ENVS = ("ALPACA_API_KEY_ID", "ALPACA_API_SECRET_KEY")
 HEARTBEAT_ENV = "STOCK_VISION_HEARTBEAT_URL"
 HEARTBEAT_TIMEOUT_SECONDS = 5
+NTFY_ENV = "STOCK_VISION_NTFY_TOPIC"
+# Anyone who knows an ntfy.sh topic can read it, so a short, guessable one is refused.
+NTFY_TOPIC = re.compile(r"[A-Za-z0-9_-]{24,64}")
+NTFY_TIMEOUT_SECONDS = 5
 FINNHUB_ENV = "FINNHUB_API_KEY"
 # A late restart or a throttled provider must never run into the next open.
 FUNDAMENTALS_SECONDS = 1800
@@ -480,6 +487,119 @@ def load_heartbeat():
     return lambda: start_ping(url)
 
 
+def send_notification(topic, message):
+    """Post to the private ntfy.sh topic; the topic is a secret, so nothing may echo it."""
+    request = Request(
+        f"https://ntfy.sh/{topic}",
+        data=message.encode(),
+        headers={"Title": "Stock Vision price alert"},
+        method="POST",
+    )
+    with build_opener(NoRedirects).open(request, timeout=NTFY_TIMEOUT_SECONDS):
+        pass
+
+
+def send_price_alerts(publisher, topic, sender=send_notification):
+    """Send each reached level once, and record only the ones that went out."""
+    due = publisher.due_price_alerts()
+    if not due:
+        return {"price_alerts": "none" if due == [] else "unavailable"}
+    delivered = []
+    for alert in due:
+        word = "above" if alert["side"] == "above" else "below"
+        message = (
+            f"{alert['symbol']} is at ${alert['close']:,.2f}, "
+            f"at or {word} your ${alert['level']:,.2f}."
+        )
+        try:
+            sender(topic, message)
+        except Exception:  # noqa: BLE001 -- Never logged: it may carry the topic. Retried next sweep.
+            break
+        delivered.append(alert)
+    if delivered:
+        publisher.mark_price_alerts(delivered)
+    return {"price_alerts": "sent", "sent": len(delivered), "failed": len(due) - len(delivered)}
+
+
+def start_price_alerts(publisher, topic):
+    """Check alerts on a daemon thread that nobody waits for, so a sweep is never delayed."""
+
+    def run():
+        try:
+            result = send_price_alerts(publisher, topic)
+        except Exception:  # noqa: BLE001 -- An alert problem must never stop collection.
+            result = {"price_alerts": "failed"}
+        emit(result)
+
+    worker = Thread(target=run, daemon=True)
+    worker.start()
+    return worker
+
+
+def load_price_alerts(publisher):
+    """Alert only when the private setting holds a long random ntfy.sh topic."""
+    topic = (getenv(NTFY_ENV) or "").strip()
+    if not topic:
+        return None
+    if not NTFY_TOPIC.fullmatch(topic):
+        emit({"price_alerts": "disabled", "reason": "weak_topic"})
+        return None
+    return lambda: start_price_alerts(publisher, topic)
+
+
+def after_publish(alerts, result):
+    """Levels are checked against the stored prices, so only once they are stored."""
+    if alerts is not None and result["publish"] in ("published", "duplicate"):
+        alerts()
+
+
+def load_price_check():
+    """Cross-check a few closes against Alpaca only when both private keys are set."""
+    key_id, secret = ((getenv(name) or "").strip() for name in ALPACA_ENVS)
+    if not key_id or not secret:
+        return None
+    from price_check import PriceCheck  # noqa: PLC0415 -- Private only.
+
+    return PriceCheck(key_id, secret, build_opener(NoRedirects).open)
+
+
+def start_price_check(check, bars):
+    """Ask from a daemon thread that nobody waits for, so a sweep is never delayed."""
+
+    def run(sample):
+        try:
+            result = check.compare(sample)
+        except Exception:  # noqa: BLE001 -- A check problem must never stop collection.
+            result = {"price_check": "failed"}  # Never log the exception: it may carry tickers.
+        emit(result)
+
+    try:
+        check.keep(bars)
+        sample = check.due(now())
+        if sample is None:
+            return None
+        worker = Thread(target=run, args=(sample,), daemon=True)
+        worker.start()
+    except Exception:  # noqa: BLE001 -- As above.
+        emit({"price_check": "failed"})
+        return None
+    return worker
+
+
+def add_price_check(extra):
+    """Run the cross-check after each passing sweep's publish, when it is set up."""
+    if (check := load_price_check()) is None:
+        return
+    publish = extra.get("after")
+
+    def after(report, bars):
+        if publish is not None:
+            publish(report, bars)
+        start_price_check(check, bars)
+
+    extra["after"] = after
+
+
 def record_day(publisher, day, status):
     if publisher is not None:
         emit(
@@ -526,6 +646,40 @@ def send_weekly_report(publisher, day, closed, deadline, eastern):
     )
 
 
+def send_morning_brief(publisher, day, session, eastern):
+    """Before the open, email the last session's moves if set up; give up at the open."""
+    opened = session[0]
+    if publisher is None or now() >= opened:
+        return
+    from weekly_report import build_brief, deliver, load_settings, post_email  # noqa: PLC0415 -- Private only.
+
+    if (settings := load_settings()) is None:
+        return
+    send_at = datetime.combine(day, BRIEF_TIME, eastern)
+    while (delay := (send_at - now()).total_seconds()) > 0:
+        sleep(min(delay, 60))
+    open_url = build_opener(NoRedirects).open
+    deliver(
+        [(day, session)],
+        lambda first, _last: publisher.morning_brief(first),
+        lambda subject, text: post_email(
+            settings,
+            day.isoformat(),
+            subject,
+            text,
+            open_url,
+            report="morning_brief",
+        ),
+        opened,
+        bounded=storage_call,
+        emit=emit,
+        clock=now,
+        wait=sleep,
+        build=build_brief,
+        name="morning_brief",
+    )
+
+
 def load_fundamentals(publisher, day, closed):
     """After the close, fetch market cap and P/E once if the private key is set."""
     key = (getenv(FINNHUB_ENV) or "").strip()
@@ -540,6 +694,40 @@ def load_fundamentals(publisher, day, closed):
     except Exception:  # noqa: BLE001 -- A fetch problem must never stop collection.
         result = "error"  # Never log the exception: it may carry the key or DSN.
     emit({"fundamentals": result, "date": day.isoformat()})
+
+
+def send_weekend_recap(publisher, day, closed, deadline, eastern):
+    """After the week's last close, email the week's biggest movers if set up."""
+    sessions = week_sessions(day, eastern)
+    if publisher is None or sessions[-1][0] != day:
+        return
+    from weekly_report import build_recap, deliver, load_settings, post_email  # noqa: PLC0415 -- Private only.
+
+    if (settings := load_settings()) is None:
+        return
+    while (delay := (closed - now()).total_seconds()) > 0:
+        sleep(min(delay, 60))
+    week = (day - timedelta(days=day.weekday())).isoformat()
+    open_url = build_opener(NoRedirects).open
+    deliver(
+        sessions,
+        publisher.weekend_recap,
+        lambda subject, text: post_email(
+            settings,
+            f"recap-{week}",
+            subject,
+            text,
+            open_url,
+            report="weekend_recap",
+        ),
+        deadline,
+        bounded=storage_call,
+        emit=emit,
+        clock=now,
+        wait=sleep,
+        build=build_recap,
+        name="weekend_recap",
+    )
 
 
 def cover_closed_hours(start, eastern):
@@ -581,6 +769,7 @@ def run_market_days(path, manifest, selector="@pilot", publisher=None):
         else:
             path.write_bytes(manifest)
             record_day(publisher, day, "collecting")
+            send_morning_brief(publisher, day, session, eastern)
             # Only the pinned S&P 500 list reaches the private screener.
             extra = {"publisher": publisher} if publisher is not None else {}
             if run_pilot(path, manifest, *session, single_sweep=False, **extra) == 0:
@@ -591,6 +780,7 @@ def run_market_days(path, manifest, selector="@pilot", publisher=None):
         if session is not None:
             send_weekly_report(publisher, day, session[1], next_day, eastern)
             load_fundamentals(publisher, day, session[1])
+            send_weekend_recap(publisher, day, session[1], next_day, eastern)
         while (delay := (next_day - now()).total_seconds()) > 0:
             sleep(min(delay, 60))
 
@@ -782,21 +972,23 @@ def run_pilot(path, manifest, opened, closed, *, single_sweep, publisher=None): 
         extra["ping"] = heartbeat
     if publisher is not None:
         session = publisher.session(opened, closed, universe_sha256)
+        alerts = load_price_alerts(publisher)
 
         def publish(report, bars):
-            emit(
-                storage_call(
-                    lambda: publisher.publish_sweep(
-                        bars,
-                        report["cutoff"],
-                        report["fresh"],
-                        session,
-                    ),
-                    {"publish": "failed", "cutoff": report["cutoff"]},
+            result = storage_call(
+                lambda: publisher.publish_sweep(
+                    bars,
+                    report["cutoff"],
+                    report["fresh"],
+                    session,
                 ),
+                {"publish": "failed", "cutoff": report["cutoff"]},
             )
+            emit(result)
+            after_publish(alerts, result)
 
         extra["after"] = publish
+    add_price_check(extra)
     return int(
         not run_session(
             opened,

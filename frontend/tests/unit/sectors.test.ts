@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readBaselines } from "../../src/features/private/changes.ts";
-import { sectorMoves } from "../../src/features/private/sectors.ts";
+import { relativeStrength, sectorMoves } from "../../src/features/private/sectors.ts";
 
 const snapshot = { session_date: "2026-12-11" } as Parameters<typeof sectorMoves>[2];
 const row = (symbol: string, sector: string, price: number | null, older_bar = false) =>
@@ -33,4 +33,16 @@ test("shows nothing without the previous session's close", () => {
   assert.equal(sectorMoves(rows, stored("2026-12-09T20:55:00Z", ["A"]), snapshot), undefined);
   assert.equal(sectorMoves(rows, stored("2026-12-10T17:00:00Z", ["A"]), snapshot), undefined);
   assert.equal(sectorMoves(rows, null, snapshot), undefined);
+});
+
+test("measures each stock against the median stock and its sector's", () => {
+  const rows = [row("A", "Energy", 101), row("B", "Energy", 103), row("C", "Utilities", 99), row("X", "Unclassified", 110), row("NONE", "Utilities", null)];
+  const moves = sectorMoves(rows, stored(CLOSE, ["A", "B", "C", "X"]), snapshot)!;
+  const strength = relativeStrength(rows, moves);
+  const rounded = (symbol: string) => Object.values(strength.get(symbol)!).map((v) => v === undefined ? v : Math.round(v * 100) / 100);
+  // Median of 1, 3, -1 and 10 is 2.
+  assert.deepEqual(rounded("A"), [-1, -1]);
+  assert.deepEqual(rounded("C"), [-3, 0]);
+  assert.deepEqual(rounded("X"), [8, undefined]);
+  assert.equal(strength.get("NONE"), undefined);
 });
