@@ -79,7 +79,9 @@ once its private setting exists; see
 Set `STOCK_VISION_REPORT_RESEND_KEY` and `STOCK_VISION_REPORT_EMAIL` privately to get an email after the week's last
 close with how many sweeps were stored each day, counts only ([plan](tasks/plans/weekly-report/plan.md)). The email
 address must be your Resend account's own, and the `sweep_counts` migration must be applied first (the hosted
-project has it since December 14). A sweep reaches private
+project has it since December 14). The same two settings send a morning briefing at 8:30 AM ET on each trading day: the day's hours and
+the last stored session's advancers, decliners, and five largest moves each way. It needs the
+`morning_brief` migration; apply it before redeploying the collector. A sweep reaches private
 storage about three minutes after its bar closes (four to five before December 17); the first real one did on December 14, when 76 of 77 sweeps were stored
 and the private page's stale label was checked. Changing a
 Hostless setting redeploys the collector, so do it before 9:20 AM or after 4 PM ET on a trading day.
