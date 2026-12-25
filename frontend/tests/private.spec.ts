@@ -763,13 +763,20 @@ test("has no serious accessibility problems on the sign-in form or the prices ta
 });
 
 test("shows market cap and P/E with their date, and keeps prices without them", async ({ page }) => {
-  const fundamentals = [{ symbol: "AAPL", market_cap: 3_000_000_000_000, pe_ratio: 31.25, fetched_at: "2026-12-10T22:00:00Z" }];
+  const fundamentals = [{ symbol: "AAPL", market_cap: 3_000_000_000_000, pe_ratio: 31.25,
+    week52_low: 150, week52_high: 200, fetched_at: "2026-12-10T22:00:00Z" }];
   const fake = await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], fundamentals } });
   await open(page);
   await signIn(page);
   const apple = page.getByRole("row", { name: /AAPL/ });
   await expect(apple).toContainText("$3T");
   await expect(apple).toContainText("31.25");
+  // $190.25 between $150 and $200.
+  await expect(apple.getByRole("img", { name: "AAPL price is 81% of the way up its range: 52-week low $150.00, high $200.00" })).toBeVisible();
+  await expect(apple).toContainText("81%");
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await expect(page.getByText("Market cap and P/E from Finnhub, fetched Thu, Dec 10, 2026.")).toBeVisible();
 
   fake.data.fundamentals = undefined;

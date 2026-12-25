@@ -18,7 +18,7 @@ export interface ReferenceRow {
 }
 
 export interface Fundamentals {
-  rows: Map<string, { market_cap: number | null; pe_ratio: number | null }>;
+  rows: Map<string, Record<"market_cap" | "pe_ratio" | "week52_high" | "week52_low", number | null>>;
   fetched_at: string | null;
 }
 
@@ -112,11 +112,14 @@ function readFundamentals(values: unknown): Fundamentals | null {
   let oldest: string | null = null;
   for (const value of values as unknown[]) {
     if (!isRecord(value) || typeof value.symbol !== "string" || !optional(value.market_cap) ||
-      !optional(value.pe_ratio) || typeof value.fetched_at !== "string" ||
+      !optional(value.pe_ratio) || !optional(value.week52_high ?? null) ||
+      !optional(value.week52_low ?? null) || typeof value.fetched_at !== "string" ||
       !Number.isFinite(Date.parse(value.fetched_at))) return null;
     rows.set(value.symbol, {
       market_cap: value.market_cap as number | null,
       pe_ratio: value.pe_ratio as number | null,
+      week52_high: (value.week52_high ?? null) as number | null,
+      week52_low: (value.week52_low ?? null) as number | null,
     });
     if (oldest === null || Date.parse(value.fetched_at) < Date.parse(oldest)) oldest = value.fetched_at;
   }

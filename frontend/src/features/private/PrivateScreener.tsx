@@ -13,6 +13,7 @@ import { buildPrivateData, withFundamentals, type PrivateData } from "./data";
 import DiaryPanel from "./DiaryPanel";
 import GapsPanel from "./GapsPanel";
 import { readMoves, type Moves } from "./moves";
+import RangeBar, { rangeText } from "./RangeBar";
 import LastMove, { moveText } from "./LastMove";
 import HighsPanel from "./HighsPanel";
 import EarningsPanel from "./EarningsPanel";
@@ -160,6 +161,10 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
     () => (volumeRows === undefined ? undefined : readVolume(volumeRows, cutoff)),
     [volumeRows, cutoff],
   );
+  const ranges = useMemo(() => {
+    const rows = data?.fundamentals?.rows;
+    return rows && [...rows.values()].some((row) => row.week52_high !== null && row.week52_low !== null) ? rows : undefined;
+  }, [data]);
   const actions = useMemo<RowAction[]>(() => {
     const of = (symbol: string) => history?.bySymbol.get(symbol);
     // Lines from another session than the shown prices would not be "today".
@@ -199,6 +204,16 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
           <Sparkline label={`${symbol} price over five sessions`} values={week(symbol)} days={of(symbol)?.weekDays} width={130} />
         ),
       },
+      // No stored range means no column.
+      ...(ranges ? [{
+        header: "52-week range",
+        afterPrice: true,
+        text: ({ symbol, price }) => rangeText(price, ranges.get(symbol)?.week52_low ?? null, ranges.get(symbol)?.week52_high ?? null),
+        render: ({ symbol, price }) => (
+          <RangeBar symbol={symbol} price={price} low={ranges.get(symbol)?.week52_low ?? null}
+            high={ranges.get(symbol)?.week52_high ?? null} />
+        ),
+      } satisfies RowAction] : []),
       // Without the view there is no column, rather than a column of dashes.
       ...(volumes ? [{
         header: "Volume",
@@ -211,7 +226,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       } satisfies RowAction] : []),
       ...rowActions,
     ];
-  }, [history, session, moves, cutoff, strength, volumes, rowActions]);
+  }, [history, session, moves, cutoff, strength, ranges, volumes, rowActions]);
 
   const reload = useCallback(() => {
     // Only the newest reload may update the page, so a slow older response can't
@@ -230,7 +245,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
         if (id === latestReload.current) setFailedAt(Date.now());
       },
     );
-    supabase.from("private_fundamentals").select("symbol, market_cap, pe_ratio, fetched_at").then(
+    supabase.from("private_fundamentals").select("symbol, market_cap, pe_ratio, week52_high, week52_low, fetched_at").then(
       (result) => {
         if (id === latestReload.current) setFundamentals(result.error ? null : result.data);
       },
@@ -334,7 +349,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
         {freshness.message}
       </p>
       <p className={oldFundamentals ? "freshness warning" : undefined}>
-        {fundamentalsNote}{oldFundamentals ? " These values are old; the daily fetch may have stopped." : ""}
+        {fundamentalsNote}{ranges ? " The 52-week range is from the same fetch." : ""}{oldFundamentals ? " These values are old; the daily fetch may have stopped." : ""}
       </p>
       {!snapshot && data.referenceCount === 0 && (
         <p>No private data is visible to this account yet. The owner account sees data once the stock list and the first snapshot are loaded.</p>
