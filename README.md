@@ -128,6 +128,9 @@ Above the movers tiles, the "All stocks" view shows one block per S&P 500 sector
 stock's change since the previous session's last close; pressing one sets the Sector filter. The strip hides when a day
 was skipped or the previous session stopped early, and a block hides when fewer than half its stocks have
 current prices.
+A "Last 5 min" column shows each stock's change between the last two sweeps, with a ⚡ chip when it is at
+least 3 times that stock's usual 5-minute move over the last five stored sessions. It needs the
+`private_move_baselines` view ([runbook](tasks/provider-experiments.md#add-the-unusual-move-flags)).
 The table also draws each stock's collected prices as two lines, today and the last five stored
 sessions, with the percent change from the first price. "Today's movers" and "Since last close" use real stored sweeps:
 "today" starts from the first collected price (about 9:35 AM ET) and "last close" is the previous session's
@@ -161,13 +164,7 @@ on a local filesystem that supports hard links.
 Use the [fixed-session trial steps](tasks/provider-experiments.md#run-the-separate-sp-500-trial)
 to validate the hosted setting and run the 503-symbol coverage check.
 The [December 9 trial](tasks/provider-experiments.md#december-9-2026-sp-500-trial)
-passed 76 of 77 sweeps. The [offline membership refresh](tasks/provider-experiments.md#verify-an-sp-500-membership-refresh-offline)
-validates a dated export and retains the last verified list on failure. Its
-session mode holds announced index changes until their effective session,
-remembers every announced change in a history file beside the list and
-refuses to run without it or for a weekend session,
-flags a stale saved list with exit code 3, and records before-and-after
-snapshots without saving them. Recurring collection can also run on the
+passed 76 of 77 sweeps. Recurring collection can also run on the
 S&P 500 with `--recurring --stay-alive @sp500`: each morning it applies the
 announced changes in a private setting on their effective date and checks the
 result against a checksum pinned in the code, so the December 21 change
