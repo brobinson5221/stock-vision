@@ -22,6 +22,7 @@ formatting, and commit style to CI.
 - Flag a load that can overwrite newer data, or report an old failure after a
   newer success. Safe path: an abort signal or a newest-request id.
 - Flag a freshness label that stops aging while the store is unreachable.
+- Flag a big-board state that shows an old price without greying it and saying so.
 - Flag a period label that claims more sessions than the stored prices cover.
 
 ### View and filter state
@@ -31,6 +32,7 @@ formatting, and commit style to CI.
   give a new colour a variable with a value for both, including in `private.css`.
 - Flag a layout that scrolls the whole page sideways at any width from 320px, or a sized mark
   (such as a movers tile) whose size stops matching its value when it wraps.
+- Flag a multi-stock chart whose lines are told apart by colour alone, or do not start on the same session.
 - Flag a compact-rows style that shrinks a row's button below 24px or hides a cell's text.
 - Flag a filter that applies while the closed "Filters" button does not count it.
 - Flag two "Group" choices that can show the same label.
@@ -41,6 +43,7 @@ formatting, and commit style to CI.
 - Flag a compare view that tells the two picks apart by colour alone, or stays empty when it is
   opened before its stocks load, or words that advise for or against a stock.
 - Flag a private change that compares a price with a sweep from the wrong session.
+- Flag a storage estimate that projects growth past the kept 90 days, or a size anyone but the owner reads.
 - Flag a change that lets a reload within 30 minutes replace the "Since last visit" comparison.
 - Flag a watchlist target price that is sent anywhere: targets stay in the browser, unlike price
   alert levels.

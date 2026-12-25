@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { barSpan, capPosition, median, PE_BINS, PE_TOP, peBin, pePosition, percentBelow, rank, usablePe } from "./compareMath";
 import type { ScreenerRow } from "./browse";
 import { barNote, compactUsd as big } from "./StockTable";
@@ -222,11 +223,12 @@ function SectorCard({ rows, pick, second }: { rows: readonly ScreenerRow[]; pick
   );
 }
 
-/** Two picked stocks against the whole list and their sectors. */
-export default function Compare({ rows, picks, onPick }: {
+/** Two picked stocks, with an optional chart under them, against the whole list and their sectors. */
+export default function Compare({ rows, picks, onPick, chart }: {
   rows: readonly ScreenerRow[];
   picks: Picks;
   onPick: (picks: Picks) => void;
+  chart?: (symbols: string[]) => ReactNode;
 }) {
   if (rows.length === 0) return <p role="status">No stocks to compare yet.</p>;
   const compared = rows.map((row) => ({ ...row, pe_ratio: usablePe(row.pe_ratio) }));
@@ -250,6 +252,7 @@ export default function Compare({ rows, picks, onPick }: {
         ))}
       </div>
       <Facts rows={compared} picks={chosen} />
+      {chart?.(chosen.map((pick) => pick.symbol))}
       <MarketMap rows={compared} picks={chosen} />
       <Histogram rows={compared} picks={chosen} />
       <section aria-labelledby="sector-heading">

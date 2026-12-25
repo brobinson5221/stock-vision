@@ -50,8 +50,8 @@ already stored or kept in the browser.
 - [x] 7 Income list: payers ranked by yield, with a caution on unsustainably high ones (M)
 - [x] 80 Explain this number: press a column name for what it is and its source (S)
 - [x] 43 Compact rows (S)
-- [ ] 77 Market clock: open, closed or early close, time left, in your time zone (S)
-- [ ] 42 Big board mode: full screen, updates by itself (S)
+- [x] 77 Market clock: open, closed or early close, time left, in your time zone (S)
+- [x] 42 Big board mode: full screen, updates by itself (S)
 
 1 to 7 all read the stored fundamentals and add table columns or filters.
 
@@ -66,7 +66,7 @@ already stored or kept in the browser.
 - [ ] 13 Gaps that closed: back to yesterday's price (S)
 - [ ] 17 Day-after list: yesterday's biggest moves and what they do today (S)
 - [ ] 9 Going against the sector (S)
-- [ ] 39 How the whole market moved: counts down 3%, 2%, 1% and so on (S; check the market up/down chart, PR 222)
+- [x] 39 How the whole market moved: counts down 3%, 2%, 1% and so on (S; check the market up/down chart, PR 222)
 - [ ] 18 Near misses: stocks that only just fail your filter (M)
 - [ ] 8 Several signals at once: on more than one list (M; after the other lists)
 - [ ] 33 Time machine: a slider over today (M)
@@ -91,10 +91,10 @@ The watchlist stays in the browser (see idea 47 below), so 44 is what protects i
 ### 4. Charts and layout
 
 - [ ] 41 Two lists side by side (M)
-- [ ] 36 Up to five stocks on one chart (M)
+- [x] 36 Up to five stocks on one chart (M)
 - [x] 37 Half-hour candles from the five-minute prices (M)
-- [ ] 34 Plot any two numbers, one dot per stock (M)
-- [ ] 35 Market map: colored blocks, you choose what sets the color (M)
+- [x] 34 Plot any two numbers, one dot per stock (M)
+- [x] 35 Market map: colored blocks, you choose what sets the color (M)
 - [ ] 85 Mystery chart: guess the stock (S)
 - [ ] 86 Stock of the day (S)
 - [ ] 32 Home screen you arrange (L; after the lists it would hold)
@@ -151,7 +151,7 @@ when you start each one**.
 
 ### 7. Upkeep
 
-- [ ] 81 Storage gauge: space used and when it would fill (S)
+- [x] 81 Storage gauge: space used and when it would fill (S)
 - [ ] 83 Look-change tests: screenshots that catch a broken view (M)
 - [ ] 78 Status page: last update, what is missing, whether emails went out (M)
 - [x] 79 Weekly private database backup (M; [how to](../../provider-experiments.md#back-up-and-restore-the-history); the Saturday task is created after the merge)

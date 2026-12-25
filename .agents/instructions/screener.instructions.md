@@ -39,7 +39,8 @@ page reset (`resetKey`) when the view switches. Keep
 `private-site/vercel.json` free of rewrites and its CSP in step with
 `private-site/policy.ts`. Browsing runs in `features/screener/browse.ts`; change it
 together with the cases in `tests/fixtures/browse_cases.json`. Keep
-`features/private/nyse_calendar.json` equal to the collector's calendar. Follow
+`features/private/nyse_calendar.json` equal to the collector's calendar. The market line
+(`describeMarket` in `market.ts`) shows times in the viewer's zone; freshness labels stay Eastern. Follow
 the [private page runbook](../../tasks/provider-experiments.md#deploy-the-private-screener-page).
 The hosted private page is the Vercel Hobby project `stock-vision-private-site`;
 record each change to it in the deployment history. It builds only from `main`
@@ -78,8 +79,12 @@ The private "Calm or jumpy" view (`CalmPanel.tsx`, rules in `calm.ts`) ranks fro
 half-hour history and needs no view of its own.
 The private "My score" view (`features/private/ScorePanel.tsx`, rules in `score.ts`) never scores a missing or
 non-positive value: the stock is listed as not ranked. Its words call it the owner's ranking, not advice.
+The private "Stock blocks" (`StockBlocks.tsx`, values in `blockValues.ts`) sits under the heat strip and follows its
+pressed sector. Its changes come from the same rules as the views that show them, and every block shows its number.
 The private "Sector" view (`features/private/SectorPage.tsx`, ranking in `sectorRanking.ts`) takes its changes and
 median from `sectorMoves`, the heat strip's rule.
+The private "Scatter plot" view (`ScatterPanel.tsx`, scales in `scatter.ts`) reads only loaded data. A stock
+missing either number is left out and counted, never drawn at zero.
 The "P/E vs peers" column and the stock page's P/E lines (`peSector.ts`) count only positive P/Es,
 so a loss or a missing value never reads as cheap, and need three of them in a sector.
 Names and sectors are kept in the browser for a quarter (fetched again at once for an unknown stock), and market

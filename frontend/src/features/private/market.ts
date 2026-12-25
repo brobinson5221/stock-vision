@@ -122,6 +122,39 @@ export function formatTime(instant: number | string): string {
   return `${timeFormat.format(new Date(instant))} ET`;
 }
 
+/** A wall time in the viewer's own zone; a test passes one. */
+function localTime(instant: number, timeZone?: string): string {
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone, weekday: "short", hour: "numeric", minute: "2-digit", timeZoneName: "short",
+  }).format(instant);
+}
+
+function timeLeft(milliseconds: number): string {
+  const minutes = Math.ceil(milliseconds / MINUTE);
+  const days = Math.floor(minutes / 1440);
+  const hours = Math.floor(minutes / 60) % 24;
+  if (days) return `${days} d ${hours} h`;
+  return hours ? `${hours} h ${minutes % 60} min` : `${minutes} min`;
+}
+
+/** Whether the market is open, and how long until that changes; null past the calendar's years. */
+export function describeMarket(now: number, timeZone?: string, source: MarketCalendar = calendar): string | null {
+  let date = easternDate(now);
+  for (let step = 0; step < 15; step += 1, date = addDays(date, 1)) {
+    const session = sessionOn(date, source);
+    if (session === "unavailable") return null;
+    if (!session || session.close <= now) continue;
+    const early = session.close < easternInstant(date, 16, 0);
+    if (now >= session.open) {
+      return `Market open${early ? ", closing early" : ""}. Closes in ${timeLeft(session.close - now)} ` +
+        `(${localTime(session.close, timeZone)}).`;
+    }
+    return `Market closed. Opens in ${timeLeft(session.open - now)} (${localTime(session.open, timeZone)}).` +
+      (early ? ` It closes early (${localTime(session.close, timeZone)}).` : "");
+  }
+  return null;
+}
+
 function collectorNote(days: readonly CollectorDay[], date: string): string {
   switch (days.find((day) => day.session_date === date)?.status) {
     case "start_window_missed": return " Collection didn't start (the worker started too late).";

@@ -783,6 +783,7 @@ def test_only_the_owner_with_mfa_reads_private_rows(admin):
     views += ("private_day_volume",)
     views += ("private_earnings",)
     views += ("private_news", "private_day_candles")
+    views += ("private_database_size",)
 
     def visible(role, claims, names=views):
         admin.run("BEGIN")

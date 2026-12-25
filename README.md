@@ -157,8 +157,8 @@ and until you change it, the stock is listed first and marked Due, and the "My w
 numbers, each row's bar time when there is one, and target prices, look-again dates, group names and notes in "My watchlist". The private page's file holds real prices, so keep
 it on your own machine.
 The "Compare" view lets you pick two stocks to see their facts and rankings side by side, and see them on a market map of market cap against P/E, on a
-chart of how P/E is spread, and against their sector's median. It uses only the rows already loaded, and the picks
-are not saved.
+chart of how P/E is spread, and against their sector's median. A line chart draws those two and up to three more
+as percent change from the same stored session, using one stored price a session. The picks are not saved.
 The "Highs & lows" view lists the stocks whose price is above or below every earlier collected
 price today, and separately over the stored sessions (up to five), where earlier sessions are compared
 at one price each half hour. These are not official highs and lows, and a stock split shows as a false one.
@@ -183,6 +183,8 @@ not the exchange's figures: a hollow candle rose and a filled one fell. It needs
 `private_day_candles` view ([how to add it](tasks/provider-experiments.md#add-half-hour-candles)).
 Under it, "News" links up to five recent headlines from Finnhub, which the collector stores after each
 close once [news headlines are turned on](tasks/provider-experiments.md#turn-on-news-headlines).
+A line under the page shows how much of the free 500 MB database is used and where it should level off,
+once the `private_database_size` migration is applied.
 The "Gaps" view lists the stocks that opened 2% or more above or below the previous session's
 last close, using the first and last collected prices. It needs `private_change_baselines` too, and shows no
 table when the previous session stopped early, today's first sweep is missing, or a day was skipped. A stock
@@ -199,10 +201,18 @@ stock list; a few sessions prove little.
 The "Streaks" view lists the stocks whose last collected price rose, or fell, 3 or more sessions
 in a row. It reads `private_price_history`, which holds five sessions, so it can show at most 4 days
 and marks a streak with "+" when it may be longer. A skipped session ends the count.
+"Big board" fills the screen, for a second monitor or TV, with the up and down counts and the biggest
+moves since the last close. It follows the page's own reload, leaves out stocks with an older last bar,
+and greys out with a "Not current prices" warning when prices are stale, from the previous session
+during a live one, or the last reload failed; if the comparison prices cannot be reloaded, the tiles go
+away instead. It does not stop the screen from sleeping.
+
 A market pulse line at the top of "All stocks" counts the S&P 500 stocks up, down, and unchanged since the
 previous session's last close, with a small chart of the up and down counts through the day. The chart counts only
 stocks priced at every collection, and needs `private_price_history`. The line hides when a day was skipped or the
 previous session stopped early.
+"Size of moves" under that line, closed until opened, counts the same stocks by how far they moved: under 1%,
+1% to 2%, 2% to 3%, and 3% or more, up and down, plus unchanged.
 The "Starter screens" view has five one-tap screens (low P/E and rising, big companies down today, up 3%
 or more today, large with a low P/E, and dividend payers). Each shows its exact rule, uses only the loaded rows,
 and says why when comparison prices, P/E and market cap, or dividend yields are missing. "Dividend payers"
@@ -215,6 +225,10 @@ choices stay in this browser. It is your own ranking, not advice.
 The "Sector" view lists every stock of the sector you pick, ranked by its change since the previous session's last
 close, beside the sector's median change and each stock's gap from it in percentage points. Stocks without a
 current price or a last close are listed last.
+The "Scatter plot" view draws one dot per stock, with P/E, change since the last close, price, market
+cap or volume on either axis, and says how many stocks are left out for a missing number. Clicking a
+dot opens that stock; from the keyboard, pick it in "Open a stock".
+
 The "20-day average" view lists the stocks whose latest price is on the other side of their 20-day average
 from where they ended the previous session. The average covers the 20 sessions before the shown one. It reads
 `private_daily_closes`, and shows no list until all 20 are stored with none skipped, or when the previous
@@ -223,6 +237,9 @@ Above the movers tiles, the "All stocks" view shows one block per S&P 500 sector
 stock's change since the previous session's last close; pressing one sets the Sector filter. The strip hides when a day
 was skipped or the previous session stopped early, and a block hides when fewer than half its stocks have
 current prices.
+Under the strip, "Stock blocks" (closed until you open it) shows every stock as a block, grouped by sector, or
+only the pressed sector's. "Colour by" picks the change since the last close, today, against the S&P 500 or over
+the stored sessions, or the P/E ratio or market cap; each block also shows the number, and "—" marks none.
 The table's "vs S&P 500" and "vs sector" columns show how far each stock's change since the last close is above
 or below the median stock's, of all of them and of its own sector, in percentage points. The median is not the
 cap-weighted index. To rank them, sort "Since last close" by change, with a sector picked for a sector ranking.
@@ -418,6 +435,9 @@ order. Unavailable values appear last in either direction. Heading buttons also
 work with Enter or Space. Three buttons set the market cap range in one press:
 Giant ($200B or more), Large ($50B to $200B), and Smaller (under $50B).
 Pressing the same one again clears it.
+
+The line above the data source says whether the market is open, closed, or closing early, and how long
+until that changes, with the time in your own time zone. It follows the NYSE calendar, not trading halts.
 
 ## Replay a market day
 

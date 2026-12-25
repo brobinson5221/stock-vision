@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { browseRows } from "../screener/browse";
 import BackupPanel from "../screener/BackupPanel";
 import BacktestPanel from "./BacktestPanel";
+import BigBoard from "./BigBoard";
 import CrossesPanel from "./CrossesPanel";
 import MoversBoard from "../screener/MoversBoard";
 import Compare, { type Picks } from "../screener/Compare";
@@ -21,8 +22,10 @@ import HighsPanel from "./HighsPanel";
 import { readMoves, type Moves } from "./moves";
 import RangeBar, { rangeText } from "./RangeBar";
 import LastMove, { moveText } from "./LastMove";
+import StockBlocks from "./StockBlocks";
 import EarningsPanel from "./EarningsPanel";
 import MarketPulse from "./MarketPulse";
+import ScatterPanel, { FIRST_CHOICE } from "./ScatterPanel";
 import ScorePanel from "./ScorePanel";
 import SectorPage from "./SectorPage";
 import SectorStrip from "./SectorStrip";
@@ -31,7 +34,8 @@ import Strength, { strengthText } from "./Strength";
 import StreaksPanel from "./StreaksPanel";
 import StarterScreens from "./StarterScreens";
 import { readHistory, type Histories } from "./history";
-import { describeFreshness, easternDate, formatDay, formatTime } from "./market";
+import { describeFreshness, describeMarket, easternDate, formatDay, formatTime } from "./market";
+import OverlayChart from "./OverlayChart";
 import Sparkline, { changeText } from "./Sparkline";
 import StockNews from "./StockNews";
 import { formatVolume, readVolume } from "./volume";
@@ -64,6 +68,7 @@ const VIEWS = [
   { id: "score", label: "My score", note: "" },
   { id: "sector", label: "Sector", note: "" },
   { id: "crosses", label: "20-day average", note: "" },
+  { id: "plot", label: "Scatter plot", note: "" },
 ];
 const HIGH_COLUMNS = [{ key: "from_high_pct", label: "From 52-week high (%)", numeric: true,
   about: "How far the price is below its highest of the past 52 weeks. The high is from Finnhub and the price from Public.com." }] as const;
@@ -136,6 +141,9 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
 
   const latestReload = useRef(0);
   const [picks, setPicks] = useState<Picks>(["", ""]);
+  const [bigBoard, setBigBoard] = useState(false);
+  const [plotChoice, setPlotChoice] = useState(FIRST_CHOICE);
+  const [extraPicks, setExtraPicks] = useState<string[]>([]);
   const [visit, updateVisit, visitSaveFailed] = useStored(VISIT_KEY, cleanVisit);
   const visitBase = useMemo(() => visitBaseline(visit), [visit]);
 
@@ -396,6 +404,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
   }
 
   const freshness = describeFreshness(now, data.snapshot, data.days);
+  const market = describeMarket(now);
   const snapshot = data.snapshot;
   const fetched = data.fundamentals?.fetched_at;
   const oldFundamentals = fetched != null && now - Date.parse(fetched) > OLD_FUNDAMENTALS_MS;
@@ -408,6 +417,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
     : "Market cap, P/E and dividend yield have not been loaded yet.";
   const sourceNote = (
     <div className="private-source">
+      {market && <p>{market}</p>}
       <p>
         Data source: Public.com 1-minute bars (private).{" "}
         {snapshot && <>
@@ -452,6 +462,11 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       {moves === null && <p>Unusual-move flags are unavailable right now.</p>}
       {moves && <p>⚡ marks a 5-minute move at least 3 times that stock’s usual one over the last five sessions.</p>}
       {unavailable}
+      <button type="button" onClick={() => {
+        setBigBoard(true);
+        // Refused full screen still shows the board, filling the window.
+        document.documentElement.requestFullscreen?.().catch(() => {});
+      }}>Big board</button>{" "}
       {signOut}
     </div>
   );
@@ -469,17 +484,23 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       setOpened(undefined);
     }} />;
 
-  return <Screener addedColumns={HIGH_COLUMNS} fetchPage={fetchPage} sourceNote={sourceNote} onReload={reload} toolbar={<>{toolbar}<BackupPanel /></>}
+  return <>
+    {bigBoard && <BigBoard rows={data.rows} baselines={baselines} snapshot={snapshot} freshness={freshness}
+      unavailable={failedAt !== undefined} onClose={() => setBigBoard(false)} />}
+    <Screener addedColumns={HIGH_COLUMNS} fetchPage={fetchPage} sourceNote={sourceNote} onReload={reload} toolbar={<>{toolbar}<BackupPanel /></>}
     onSymbol={(symbol) => setOpened({ symbol, view })}
     board={view === "all" && !stock ? (sector, onSector) => <>
       <MarketPulse rows={data.rows} baselines={baselines} snapshot={snapshot} history={history} />
       <SectorStrip rows={data.rows} baselines={baselines} snapshot={snapshot} sector={sector} onSector={onSector} />
+      <StockBlocks rows={data.rows} baselines={baselines} history={history} snapshot={snapshot} sector={sector} />
       {movers && <MoversBoard rows={withChange(data.rows, movers)} note={changeNote("movers", movers)} />}
     </> : view === "visit" && visitBase && snapshot && visitBase.cutoff !== snapshot.cutoff
       ? <MoversBoard rows={withChange(data.rows, visitBase)} note="Biggest moves since your last visit" />
       : undefined}
     rowActions={actions} resetKey={resetKey}
-    panel={(stock && <>{stockPage}<StockNews symbol={stock} now={now} /></>) || (view === "compare" ? <Compare rows={data.rows} picks={picks} onPick={setPicks} />
+    panel={(stock && <>{stockPage}<StockNews symbol={stock} now={now} /></>) || (view === "compare" ? <Compare rows={data.rows} picks={picks} onPick={setPicks}
+      chart={(first) => <OverlayChart rows={data.rows} first={first} extras={extraPicks} onExtras={setExtraPicks}
+        cutoff={snapshot?.cutoff} />} />
       : view === "gaps" ? <GapsPanel rows={data.rows} baselines={baselines} snapshot={snapshot} />
       : view === "sector" ? <SectorPage rows={data.rows} baselines={baselines} snapshot={snapshot} />
       : view === "crosses" ? <CrossesPanel rows={data.rows} snapshot={snapshot} />
@@ -495,6 +516,10 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       : view === "calm" ? <CalmPanel rows={data.rows} history={history} snapshot={snapshot} />
       : view === "score" ? <ScorePanel rows={data.rows} baselines={baselines} snapshot={snapshot}
         fundamentalsLoaded={data.fundamentals !== null && fundamentals !== undefined} />
+      : view === "plot" ? <ScatterPanel rows={data.rows} baselines={baselines} snapshot={snapshot} volumes={volumes}
+        fundamentals={fundamentals === undefined ? undefined : data.fundamentals !== null}
+        choice={plotChoice} onChoice={setPlotChoice} onOpen={(symbol) => setOpened({ symbol, view })} />
       : undefined)}
-    baselineLabel={changeScreen?.baselineLabel} defaultSort={changeScreen && BIGGEST_FIRST} />;
+    baselineLabel={changeScreen?.baselineLabel} defaultSort={changeScreen && BIGGEST_FIRST} />
+  </>;
 }
