@@ -140,7 +140,7 @@ when you start each one**.
 | 54 | Your saved filters, which the server would also have to run |
 | 55 | The watchlist, for the email. Smaller choice: only tickers with an alert |
 
-- [ ] 59 Quiet hours and a daily limit (S; do before adding alert kinds)
+- [x] 59 Quiet hours and a daily limit (S; do before adding alert kinds)
 - [ ] 56 Alert on a percent move (S)
 - [ ] 58 Sector alert (S)
 - [ ] 60 Alert history, and what the stock did next (M)

@@ -126,6 +126,8 @@ is read in the browser and sent nowhere. Column layouts, score choices, and the 
 The "Alerts" view sets an "at or above" or "at or below" price on a watched ticker. Those levels alone are stored in
 private storage, and the collector sends a phone notification through ntfy.sh when a stored price reaches one, once
 you [turn alerts on](tasks/provider-experiments.md#turn-on-price-alerts).
+The same view sets quiet hours (Eastern time) and the most alerts in a day. A held alert is sent at a later check
+only if the price is still past its level.
 The "Note" field on the same row keeps one line of up to 100 characters per stock, also only in the browser;
 it goes into the CSV export, and removing the stock deletes it.
 Extra spaces in a group name are dropped, and a name that matches a built-in choice is listed with "(your group)".

@@ -715,6 +715,13 @@ roll back the database, run `drop view public.private_price_alerts; drop functio
 drop function private_prices.mark_price_alerts(jsonb); drop table private_prices.price_alert;
 drop function private_prices.rearm_price_alert();`.
 
+Quiet hours and the daily limit need `20261225090000_alert_limits.sql`, applied after the file above with the
+owner's approval, outside market hours, and recorded in the hosted ledger. Before that, alerts send as before and
+the view says the limits are unavailable. Quiet hours are Eastern time, so only the part inside the session has
+any effect. To switch both off, clear the three boxes and save. To remove them, run
+`20261224221500_price_alerts.sql`'s two `due_price_alerts` and `mark_price_alerts` functions again as `create or
+replace`, then `drop view public.private_alert_settings; drop table private_prices.alert_settings;`.
+
 ## Back up and restore the history
 
 `scripts/backup_history.py` copies every table in `private_prices` to a dated

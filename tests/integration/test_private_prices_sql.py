@@ -782,7 +782,7 @@ def test_only_the_owner_with_mfa_reads_private_rows(admin):
     views += ("private_move_baselines",)
     views += ("private_day_volume",)
     views += ("private_earnings",)
-    views += ("private_news", "private_day_candles")
+    views += ("private_news", "private_day_candles", "private_alert_settings")
 
     def visible(role, claims, names=views):
         admin.run("BEGIN")
@@ -888,6 +888,78 @@ def test_owner_sets_levels_and_each_crossing_alerts_once(admin):  # noqa: PLR091
     assert sweep(101) == above
     upsert(101)
     assert sweep(102) == []
+    connection.close()
+
+
+def test_quiet_hours_and_the_daily_limit_hold_alerts(admin):
+    admin.run("TRUNCATE private_prices.price_alert")
+    # Snapshots from other tests must not stay newer than these.
+    admin.run("TRUNCATE private_prices.snapshot")
+    admin.run("UPDATE private_prices.alert_settings SET sent_day = NULL, sent_count = 0")
+    admin.run(
+        "INSERT INTO private_prices.price_alert (symbol, above, below)"
+        " VALUES ('AAPL', 100, NULL), ('MSFT', 100, NULL), ('NVDA', 100, NULL)",
+    )
+    connection = writer()
+    minutes = 0
+
+    def settings(start, end, limit):
+        admin.run(
+            "UPDATE private_prices.alert_settings SET quiet_start = CAST(:s AS time),"
+            " quiet_end = CAST(:e AS time), daily_limit = CAST(:n AS integer)",
+            s=start,
+            e=end,
+            n=limit,
+        )
+
+    def sweep():
+        nonlocal minutes
+        minutes += 5
+        start = (OPEN + timedelta(minutes=minutes - 1)).isoformat()
+        bars = {name: {"bar_start": start, "close": 101} for name in ("AAPL", "MSFT", "NVDA")}
+        cutoff = OPEN + timedelta(minutes=minutes)
+        body = publish_snapshot.build_payload(bars, cutoff, 3, SESSION)
+        assert publish(connection, body) == "published"
+        text = connection.run("SELECT private_prices.due_price_alerts()::text")[0][0]
+        connection.run(
+            "SELECT private_prices.mark_price_alerts(CAST(:sent AS jsonb))::text",
+            sent=text,
+        )
+        return [item["symbol"] for item in json.loads(text)]
+
+    settings("00:00", "23:59", None)
+    assert sweep() == []
+    settings("23:00", "22:59", None)  # Runs past midnight.
+    assert sweep() == []
+    settings(None, None, 2)
+    assert sweep() == ["AAPL", "MSFT"]
+    # A removed level frees no room.
+    admin.run("DELETE FROM private_prices.price_alert WHERE symbol = 'AAPL'")
+    assert sweep() == []
+    settings(None, None, 3)
+    assert sweep() == ["NVDA"]
+    for bad in (("10:00", None, None), ("10:00", "10:00", None), (None, None, 0)):
+        with pytest.raises(pg8000.exceptions.DatabaseError, match="check constraint"):
+            settings(*bad)
+
+    # The statement the page runs: it changes the owner's settings and nobody else's.
+    def page_update(user, limit):
+        claims = json.dumps({"sub": user, "aal": "aal2", "role": "authenticated"})
+        admin.run("BEGIN")
+        admin.run("SET LOCAL ROLE authenticated")
+        admin.run("SELECT set_config('request.jwt.claims', :claims, true)", claims=claims)
+        admin.run(
+            "UPDATE public.private_alert_settings SET daily_limit = CAST(:n AS integer)"
+            " WHERE id = true",
+            n=limit,
+        )
+        admin.run("COMMIT")
+        return admin.run("SELECT daily_limit FROM private_prices.alert_settings")[0][0]
+
+    settings(None, None, None)
+    assert page_update(OTHER, 7) is None
+    assert page_update(OWNER, 7) == 7  # noqa: PLR2004 -- The value just written.
+    settings(None, None, None)
     connection.close()
 
 
