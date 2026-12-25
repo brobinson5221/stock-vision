@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { StockRangeError, type StockPage, type StockQuery, type StockSort } from "./api";
 import type { ScreenerRow } from "./browse";
 import ColumnsPanel from "./ColumnsPanel";
-import { arrange, cleanLayouts, COLUMNS_KEY, fetchAllRows, tableColumns, toCsv } from "./csv";
+import { arrange, cleanLayouts, COLUMNS_KEY, fetchAllRows, tableColumns, toCsv, type AddedColumn } from "./csv";
 import RangeFilters from "./RangeFilters";
 import SavedFilters from "./SavedFilters";
 import { applyFilter } from "./filters";
@@ -22,7 +22,7 @@ type State =
   | { status: "invalid-range" }
   | { status: "ready"; page: ScreenerPage };
 
-export default function Screener({ fetchPage, sourceNote, onReload, toolbar, board, panel, rowActions, resetKey, baselineLabel, defaultSort, onSymbol }: {
+export default function Screener({ fetchPage, sourceNote, onReload, toolbar, board, panel, rowActions, resetKey, baselineLabel, defaultSort, onSymbol, addedColumns }: {
   /** Loads one page. */
   fetchPage: FetchPage;
   /** Says where the rows came from and how old they are. */
@@ -43,6 +43,8 @@ export default function Screener({ fetchPage, sourceNote, onReload, toolbar, boa
   baselineLabel?: string;
   /** Sort applied when resetKey changes to a change screen. */
   defaultSort?: StockSort;
+  /** Columns after the standard ones; change screens leave them out. */
+  addedColumns?: readonly AddedColumn[];
   /** See StockTable. */
   onSymbol?: (symbol: string) => void;
 }) {
@@ -61,7 +63,8 @@ export default function Screener({ fetchPage, sourceNote, onReload, toolbar, boa
   // The standard table and each change screen keep their own column order and pins.
   const [layouts, updateLayouts, layoutSaveFailed] = useStored(COLUMNS_KEY, cleanLayouts);
   const screen = baselineLabel ?? "standard";
-  const { columns, pinned } = arrange(tableColumns(baselineLabel), layouts[screen]);
+  const available = tableColumns(baselineLabel, addedColumns);
+  const { columns, pinned } = arrange(available, layouts[screen]);
   const displayedPage = state.status === "ready" || state.status === "loading" ? state.page : undefined;
   const resultRange = displayedPage?.items.length
     ? `${displayedPage.offset + 1}–${displayedPage.offset + displayedPage.items.length}`
@@ -192,7 +195,7 @@ export default function Screener({ fetchPage, sourceNote, onReload, toolbar, boa
         </p>
       )}
       {exportNote && <p role="alert">{exportNote}</p>}
-      <ColumnsPanel columns={tableColumns(baselineLabel)} layout={layouts[screen]}
+      <ColumnsPanel columns={available} layout={layouts[screen]}
         onChange={(change) => updateLayouts((current) => {
           const next = change(current[screen]);
           const others = Object.fromEntries(Object.entries(current).filter(([key]) => key !== screen));
@@ -200,7 +203,7 @@ export default function Screener({ fetchPage, sourceNote, onReload, toolbar, boa
         })} />
       {layoutSaveFailed && <p role="alert">This browser wouldn't save your columns.</p>}
       <SavedFilters query={query} onApply={(saved) => changeQuery(applyFilter(query, saved, {
-        columns: tableColumns(baselineLabel), changeScreen: baselineLabel !== undefined, fallback: defaultSort,
+        columns: available, changeScreen: baselineLabel !== undefined, fallback: defaultSort,
       }))} />
       </div>
       {state.status === "loading" && <p role="status">Loading stocks…</p>}

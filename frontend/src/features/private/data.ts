@@ -18,7 +18,7 @@ export interface ReferenceRow {
 }
 
 export interface Fundamentals {
-  rows: Map<string, { market_cap: number | null; pe_ratio: number | null }>;
+  rows: Map<string, { market_cap: number | null; pe_ratio: number | null; week52_high: number | null }>;
   fetched_at: string | null;
 }
 
@@ -112,24 +112,31 @@ function readFundamentals(values: unknown): Fundamentals | null {
   let oldest: string | null = null;
   for (const value of values as unknown[]) {
     if (!isRecord(value) || typeof value.symbol !== "string" || !optional(value.market_cap) ||
-      !optional(value.pe_ratio) || typeof value.fetched_at !== "string" ||
+      !optional(value.pe_ratio) || !optional(value.week52_high ?? null) || typeof value.fetched_at !== "string" ||
       !Number.isFinite(Date.parse(value.fetched_at))) return null;
     rows.set(value.symbol, {
       market_cap: value.market_cap as number | null,
       pe_ratio: value.pe_ratio as number | null,
+      week52_high: (value.week52_high ?? null) as number | null,
     });
     if (oldest === null || Date.parse(value.fetched_at) < Date.parse(oldest)) oldest = value.fetched_at;
   }
   return { rows, fetched_at: oldest };
 }
 
-/** Fills market cap and P/E into already loaded data. */
+/** Percent below the 52-week high. The high is fetched daily, so a price above it is a new high: 0. */
+function fromHigh(price: number | null, high: number | null | undefined) {
+  return price !== null && high != null && high > 0 ? Math.min(0, (price / high - 1) * 100) : null;
+}
+
+/** Fills market cap, P/E and the distance from the 52-week high into already loaded data. */
 export function withFundamentals(data: PrivateData, values: unknown): PrivateData {
   const fundamentals = readFundamentals(values);
   const rows = data.rows.map((row) => ({
     ...row,
     market_cap: fundamentals?.rows.get(row.symbol)?.market_cap ?? null,
     pe_ratio: fundamentals?.rows.get(row.symbol)?.pe_ratio ?? null,
+    from_high_pct: fromHigh(row.price, fundamentals?.rows.get(row.symbol)?.week52_high),
   }));
   return { ...data, rows, fundamentals };
 }

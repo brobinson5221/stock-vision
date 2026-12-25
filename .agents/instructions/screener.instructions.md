@@ -24,7 +24,8 @@ the newest reload may update its data. Old
 prices warn with a message that starts "Data is stale." (`market.ts`), only when
 the NYSE calendar expects newer ones. Market cap
 and P/E come from the optional `private_fundamentals` view: a missing or invalid
-view hides those values, never the prices. The
+view hides those values, never the prices. A column only the private page has, such as "From 52-week high" (`data.ts` computes it), is passed to
+`Screener` as `addedColumns`; change screens leave it out. The
 change views read the optional `private_change_baselines` the same way, and use a
 baseline only when its session fits the shown snapshot (`changes.ts`). The
 watchlist lives only in the browser's `localStorage`

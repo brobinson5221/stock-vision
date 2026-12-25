@@ -60,6 +60,9 @@ function Cell({ column, stock, pinned }: {
     case "price": return <PriceCell stock={stock} className={number} />;
     case "baseline_price": return usdOr(stock.baseline_price, "No price");
     case "market_cap": return usdOr(stock.market_cap, "Unavailable", compactUsd);
+    case "from_high_pct":
+      return <td className={number}>{stock.from_high_pct == null ? "Unavailable"
+        : stock.from_high_pct === 0 ? "At high" : `${percent.format(stock.from_high_pct)}%`}</td>;
     case "pe_ratio":
       return <td className={number}>{stock.pe_ratio === null ? "Unavailable" : ratio.format(stock.pe_ratio)}</td>;
     default: return <td className={pinned ? "pinned" : undefined}>{stock[column]}</td>;
