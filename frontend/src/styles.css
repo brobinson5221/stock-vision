@@ -63,6 +63,7 @@ body { margin: 0; padding: 0.75rem clamp(0.75rem, 2vw, 2rem); font-size: 0.9375r
 .masthead h1 { margin: 0; font-size: 1.5rem; }
 .masthead p { margin: 0; color: var(--muted); }
 .masthead button { margin-inline-start: auto; }
+.masthead button ~ button { margin-inline-start: 0; }
 h2 { margin: 0.5rem 0 0; font-size: 1rem; color: var(--accent); }
 p { margin-block: 0.5rem; }
 h2 + p, [role="status"], .watchlist-bar p { color: var(--muted); }
@@ -175,6 +176,10 @@ tbody th { font-weight: 700; color: var(--symbol); }
 .masthead button[aria-pressed="true"] { background: var(--fill); border-color: var(--fill); color: var(--on-fill); }
 .visually-hidden { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 tbody td button { min-block-size: 1.5rem; padding-block: 0; font-size: 0.75rem; }
+/* Compact rows: less padding, and the bar time beside the price. Buttons keep a 24px target. */
+:root[data-rows="compact"] tbody tr > * { padding-block: 0.0625rem; }
+:root[data-rows="compact"] tbody button { min-block-size: 1.5rem; padding-block: 0; }
+:root[data-rows="compact"] tbody .bar-time { display: inline; margin-inline-start: 0.5rem; }
 .numeric { text-align: end; font-variant-numeric: tabular-nums; }
 .bar-time { display: block; font-size: 0.75rem; color: var(--muted); }
 /* The sign carries the direction; colour only repeats it. */

@@ -122,6 +122,7 @@ When results shrink under a later page, the table loads the last page that has r
 Pressing Enter, Tab, or Shift+Tab on a row that leaves the shown group moves focus back to "My watchlist",
 as does tabbing from that edit to anything else in the table.
 The "Light theme" button in the header switches from the dark look, and the browser remembers it.
+The "Compact rows" button beside it shortens the table rows to fit more stocks on screen, also remembered.
 Open "Columns" above the table to move columns or pin up to two beside Symbol; a pin holds only
 while it fits, and pins are off on a phone-width screen. The browser remembers the layout for the standard table and each change screen,
 and the CSV export follows it.

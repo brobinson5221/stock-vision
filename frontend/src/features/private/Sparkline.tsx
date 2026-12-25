@@ -23,7 +23,7 @@ export default function Sparkline({ label, values, days = [], width = 100 }: {
   const tone = moved > 0 ? "gain" : moved < 0 ? "loss" : "";
   return (
     <span className={`spark ${tone}`}>
-      <svg width={width} height={height} role="img" aria-label={label}>
+      <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" role="img" aria-label={label}>
         {breaks.map((at) => <line key={at} className="day" x1={at} x2={at} y1="0" y2={height} />)}
         <line className="first" x1="0" x2={width} y1={first} y2={first} />
         <polyline points={points} />
