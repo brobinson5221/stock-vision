@@ -44,6 +44,15 @@ def build_payload(bars, cutoff, fresh, session):
     }
 
 
+def build_volumes(payload, bars):
+    """Total volume by symbol, only for the symbols whose price the snapshot kept."""
+    return {
+        row["symbol"]: bars[row["symbol"]]["volume"]
+        for row in payload["rows"]
+        if row["close"] is not None and "volume" in bars[row["symbol"]]
+    }
+
+
 def connector(dsn, ca_path):
     """Return a function that opens a verified TLS connection as the writer role."""
     import pg8000.native  # noqa: PLC0415 -- Only the publishing worker needs the driver.
@@ -87,11 +96,28 @@ class Publisher:
         return cls(connector(dsn, getenv(CA_ENV) or None))
 
     def publish_sweep(self, bars, cutoff, fresh, session):
-        return self.publish(build_payload(bars, cutoff, fresh, session))
+        deadline = self._clock() + self._budget
+        payload = build_payload(bars, cutoff, fresh, session)
+        record = self.publish(payload, deadline)
+        volumes = build_volumes(payload, bars)
+        if record["publish"] != "failed" and volumes:
+            # A separate write within the same budget: the prices are already stored.
+            stored = self._call(
+                "SELECT private_prices.publish_volume("
+                "CAST(:day AS date), CAST(:cutoff AS timestamptz), CAST(:volumes AS jsonb))",
+                deadline,
+                day=payload["session_date"],
+                cutoff=payload["cutoff"],
+                volumes=json.dumps(volumes),
+            )
+            if "reason" in stored:
+                record["volume"] = stored["reason"]
+        return record
 
-    def publish(self, payload):
+    def publish(self, payload, deadline=None):
         result = self._call(
             "SELECT private_prices.publish_snapshot(CAST(:payload AS jsonb))",
+            deadline,
             payload=json.dumps(payload, allow_nan=False),
         )
         return {"publish": result.get("result", "failed"), "cutoff": payload["cutoff"]} | (
@@ -120,9 +146,38 @@ class Publisher:
         )
         return json.loads(result["result"]) if "result" in result else None
 
+    def morning_brief(self, day):
+        """Return the moves stored before ``day``, or None if unavailable."""
+        result = self._call(
+            "SELECT private_prices.morning_brief(CAST(:day AS date))",
+            day=day.isoformat(),
+        )
+        return json.loads(result["result"]) if "result" in result else None
+
     def snapshot_symbols(self):
         """Return the newest snapshot's tickers, or None if unavailable."""
         result = self._call("SELECT private_prices.snapshot_symbols()")
+        return json.loads(result["result"]) if "result" in result else None
+
+    def due_price_alerts(self):
+        """Return the owner's reached price levels, or None if unavailable."""
+        result = self._call("SELECT private_prices.due_price_alerts()::text")
+        return json.loads(result["result"]) if "result" in result else None
+
+    def mark_price_alerts(self, delivered):
+        """Record delivered notifications so they are not sent again."""
+        self._call(
+            "SELECT private_prices.mark_price_alerts(CAST(:delivered AS jsonb))::text",
+            delivered=json.dumps(delivered, allow_nan=False),
+        )
+
+    def weekend_recap(self, first, last):
+        """Return the week's moves, or None if unavailable."""
+        result = self._call(
+            "SELECT private_prices.weekend_recap(CAST(:first AS date), CAST(:last AS date))",
+            first=first.isoformat(),
+            last=last.isoformat(),
+        )
         return json.loads(result["result"]) if "result" in result else None
 
     def publish_fundamentals(self, rows):
@@ -133,10 +188,19 @@ class Publisher:
         )
         return result.get("result") or result.get("reason", "failed")
 
-    def _call(self, sql, **params: str):
+    def publish_earnings(self, payload):
+        """Replace the stored earnings window; return 'published' or a failure reason."""
+        result = self._call(
+            "SELECT private_prices.publish_earnings(CAST(:payload AS jsonb))",
+            payload=json.dumps(payload, allow_nan=False),
+        )
+        return result.get("result") or result.get("reason", "failed")
+
+    def _call(self, sql, deadline=None, **params: str):
         import pg8000.exceptions  # noqa: PLC0415 -- Imported with the driver.
 
-        deadline = self._clock() + self._budget
+        if deadline is None:
+            deadline = self._clock() + self._budget
         reason = "timeout"
         # A lost acknowledgment is safe to retry: the database treats a replay as a duplicate.
         for _attempt in range(2):

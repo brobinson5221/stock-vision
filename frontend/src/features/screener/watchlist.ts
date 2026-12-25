@@ -62,16 +62,23 @@ export type Groups = Record<string, string>;
 /** A list collapses spaces, so names are kept that way and two never look alike. */
 export const tidyGroupName = (name: string) => name.replace(/\s+/g, " ").trim();
 
-/** Keeps only valid tickers with a non-empty name, up to the watchlist limit. */
-export function cleanGroups(value: unknown): Groups {
+function cleanTexts(value: unknown, limit: number): Groups {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
   return Object.fromEntries(Object.entries(value)
     .flatMap(([symbol, name]) => {
-      const short = typeof name === "string" ? tidyGroupName(name).slice(0, GROUP_NAME_LIMIT).trim() : "";
+      const short = typeof name === "string" ? tidyGroupName(name).slice(0, limit).trim() : "";
       return SYMBOL.test(symbol) && short ? [[symbol, short] as const] : [];
     })
     .slice(0, WATCHLIST_LIMIT));
 }
+
+/** Keeps only valid tickers with a non-empty name, up to the watchlist limit. */
+export const cleanGroups = (value: unknown) => cleanTexts(value, GROUP_NAME_LIMIT);
+
+// Watchlist notes: one short line per watched ticker, saved like the groups.
+export const NOTES_KEY = "stock-vision:watchlist-notes:v1";
+export const NOTE_LIMIT = 100;
+export const cleanNotes = (value: unknown) => cleanTexts(value, NOTE_LIMIT);
 
 /** An empty name takes the ticker out of its group. */
 export function setGroup(groups: Groups, symbol: string, name: string): Groups {
@@ -82,4 +89,10 @@ export function setGroup(groups: Groups, symbol: string, name: string): Groups {
 /** The names in use by these tickers, sorted. */
 export function groupNames(groups: Groups, symbols: readonly string[]): string[] {
   return [...new Set(symbols.flatMap((symbol) => groups[symbol] ?? []))].sort((a, b) => a.localeCompare(b));
+}
+
+/** An empty note removes it. */
+export function setNote(notes: Groups, symbol: string, note: string): Groups {
+  const rest = Object.fromEntries(Object.entries(notes).filter(([key]) => key !== symbol));
+  return cleanNotes({ ...rest, [symbol]: note });
 }

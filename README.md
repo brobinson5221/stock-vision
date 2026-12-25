@@ -67,6 +67,10 @@ Use its `--stay-alive` option to keep a Hostless smoke worker running after it p
 The [hosted smoke result](tasks/intraday-pilot-todo.md#task-5--run-the-collector-image-on-hostless)
 records the standalone worker verification.
 
+The private page's Earnings view lists which stocks report this week, from
+Finnhub, with every date marked as an estimate. It is off until the
+[two setup steps](tasks/provider-experiments.md#turn-on-earnings-dates) are done.
+
 ## Hosting
 
 For the recurring collector and private S&P 500 screener milestones, see the
@@ -79,12 +83,16 @@ once its private setting exists; see
 Set `STOCK_VISION_REPORT_RESEND_KEY` and `STOCK_VISION_REPORT_EMAIL` privately to get an email after the week's last
 close with how many sweeps were stored each day, counts only ([plan](tasks/plans/weekly-report/plan.md)). The email
 address must be your Resend account's own, and the `sweep_counts` migration must be applied first (the hosted
-project has it since December 14). A sweep reaches private
+project has it since December 14). The same two settings send a morning briefing at 8:30 AM ET on each trading day: the day's hours and
+the last stored session's advancers, decliners, and five largest moves each way. It needs the
+`morning_brief` migration; apply it before redeploying the collector. A sweep reaches private
 storage about three minutes after its bar closes (four to five before December 17); the first real one did on December 14, when 76 of 77 sweeps were stored
-and the private page's stale label was checked. Changing a
+and the private page's stale label was checked. The same two settings also send a weekend recap after the
+week's last close: advancers, decliners, and the week's five largest moves each way. It needs the `weekend_recap`
+migration; apply it before redeploying the collector. Changing a
 Hostless setting redeploys the collector, so do it before 9:20 AM or after 4 PM ET on a trading day.
 A daily task on the owner's PC checks S&P's announcements page and has GitHub open an issue for each new
-S&P 500 change ([runbook](tasks/provider-experiments.md#watch-for-sp-500-changes), set up December 17, 2026). It is best effort: read every
+S&P 500 change ([runbook](tasks/provider-experiments.md#watch-for-sp-500-changes), set up December 17, 2026). A run missed while the PC was off or asleep starts when it is back and waits for the network. It is best effort: read every
 effective date in the notice, including additions that start the same day.
 `scripts/load_reference.py` writes the SQL that gives the private page its company names and sectors; run it
 at setup and before each S&P 500 change ([runbook](tasks/provider-experiments.md#load-company-names-and-sectors)).
@@ -93,6 +101,9 @@ The December 21 names were loaded December 17 and
 checked against that day's stored prices ([record](tasks/deployment-history.md)).
 Set `STOCK_VISION_HEARTBEAT_URL` to a private Healthchecks.io ping URL and the collector pings it after each passing sweep (and while the market is closed on a weekday); see the
 [heartbeat alert runbook](tasks/provider-experiments.md#set-up-the-collector-heartbeat-alert).
+With the private `ALPACA_API_KEY_ID` and `ALPACA_API_SECRET_KEY` set, it also
+compares a few closes per sweep with Alpaca; see the
+[price check runbook](tasks/provider-experiments.md#cross-check-prices-against-alpaca).
 The
 [private screener page](tasks/provider-experiments.md#deploy-the-private-screener-page)
 does, after the owner signs in with a password and a TOTP code. Closing the tab
@@ -101,6 +112,11 @@ code; then that browser opens without either until the 7 days end or the owner
 signs out. Only the page enforces the 7 days, so tick it on your own computer only. The page keeps a
 watchlist of up to 200 tickers in the browser only; use Watch on a row, then "My watchlist" (switching views returns to page one). In that view, type a group name on a row and
 use "Group" to show one group; group names stay in the browser too, and removing a stock drops its group.
+The "Alerts" view sets an "at or above" or "at or below" price on a watched ticker. Those levels alone are stored in
+private storage, and the collector sends a phone notification through ntfy.sh when a stored price reaches one, once
+you [turn alerts on](tasks/provider-experiments.md#turn-on-price-alerts).
+The "Note" field on the same row keeps one line of up to 100 characters per stock, also only in the browser;
+it goes into the CSV export, and removing the stock deletes it.
 Extra spaces in a group name are dropped, and a name that matches a built-in choice is listed with "(your group)".
 When results shrink under a later page, the table loads the last page that has rows.
 Pressing Enter, Tab, or Shift+Tab on a row that leaves the shown group moves focus back to "My watchlist",
@@ -109,19 +125,50 @@ The "Light theme" button in the header switches from the dark look, and the brow
 Open "Columns" above the table to move columns or pin up to two beside Symbol; a pin holds only
 while it fits, and pins are off on a phone-width screen. The browser remembers the layout for the standard table and each change screen,
 and the CSV export follows it.
+The Volume column is the shares traded so far in the shown session, from the collector's
+one-minute bars. It appears once the [volume table](tasks/provider-experiments.md#add-the-volume-column)
+is applied, shows a dash for a sweep collected without volume, and cannot be sorted yet.
 Market cap shows in short form, such as $4.91T or $504.07B; sorting, filters, and CSV use the full number.
 "Saved filters" keeps the current search, sector, ranges, and sort under a name, up to 20, in this
 browser. Applying one on a change screen drops the market cap and P/E ranges.
 "Export CSV" saves every row of the current view with its filters and sort (up to 2,000), with raw
-numbers, each row's bar time when there is one, and group names in "My watchlist". The private page's file holds real prices, so keep
+numbers, each row's bar time when there is one, and group names and notes in "My watchlist". The private page's file holds real prices, so keep
 it on your own machine.
 The "Compare" view lets you pick two stocks to see their facts and rankings side by side, and see them on a market map of market cap against P/E, on a
 chart of how P/E is spread, and against their sector's median. It uses only the rows already loaded, and the picks
 are not saved.
+The "Highs & lows" view lists the stocks whose price is above or below every earlier collected
+price today, and separately over the stored sessions (up to five), where earlier sessions are compared
+at one price each half hour. These are not official highs and lows, and a stock split shows as a false one.
+The "Week movers" view lists the 20 biggest gains and falls over the last stored sessions (five
+at most), from the first half-hour price of the oldest one to now, so it does not include the move
+into that session.
+The "Calm or jumpy" view lists the ten stocks that swing the most in a day and the ten that swing the
+least: each day's highest collected price over its lowest, averaged over up to five stored sessions. It
+uses the half-hour prices behind the price lines, and leaves out today until the session closes.
 The "Gaps" view lists the stocks that opened 2% or more above or below the previous session's
 last close, using the first and last collected prices. It needs `private_change_baselines` too, and shows no
 table when the previous session stopped early, today's first sweep is missing, or a day was skipped. A stock
 split shows as a large gap.
+The "Close diary" view lists a short written summary of each session: how many stocks rose and fell,
+the median move, and the three biggest rises and falls since the previous session's last collected price.
+The database writes it from the last stored prices, with no AI service
+([runbook](tasks/provider-experiments.md#add-the-close-diary)).
+The "Backtest" view picks stocks as of an earlier stored session (that day's 20 biggest gainers or
+losers, or a saved filter) and shows how they did up to the latest price, beside all stocks. It uses
+each session's last collected price and only prices known that day, so filters on market cap or P/E
+can't be tested. It reads `private_daily_closes`, covers only the stored sessions, and uses today's
+stock list; a few sessions prove little.
+The "Streaks" view lists the stocks whose last collected price rose, or fell, 3 or more sessions
+in a row. It reads `private_price_history`, which holds five sessions, so it can show at most 4 days
+and marks a streak with "+" when it may be longer. A skipped session ends the count.
+A market pulse line at the top of "All stocks" counts the S&P 500 stocks up, down, and unchanged since the
+previous session's last close, with a small chart of the up and down counts through the day. The chart counts only
+stocks priced at every collection, and needs `private_price_history`. The line hides when a day was skipped or the
+previous session stopped early.
+The "Starter screens" view has four one-tap screens (low P/E and rising, big companies down today, up 3%
+or more today, and large with a low P/E). Each shows its exact rule, uses only the loaded rows, and says why
+when comparison prices or P/E and market cap are missing.
 The "My score" view ranks the stocks by your own choice of how much price move (since the previous session's last
 close), P/E and company size matter, and which end of each scores higher. Each row shows the points for each part.
 A stock missing something you turned on, including a zero or negative P/E, is listed as not ranked instead. The
@@ -130,6 +177,17 @@ Above the movers tiles, the "All stocks" view shows one block per S&P 500 sector
 stock's change since the previous session's last close; pressing one sets the Sector filter. The strip hides when a day
 was skipped or the previous session stopped early, and a block hides when fewer than half its stocks have
 current prices.
+The table's "vs S&P 500" and "vs sector" columns show how far each stock's change since the last close is above
+or below the median stock's, of all of them and of its own sector, in percentage points. The median is not the
+cap-weighted index. To rank them, sort "Since last close" by change, with a sector picked for a sector ranking.
+
+"Since last visit" shows the change from the prices the page showed the last time you had it open, with the biggest
+moves as tiles. It is kept only in this browser, prices included, and stays after sign-out. A visit ends after
+30 minutes away, so a refresh keeps the same comparison; a stock split shows as a false move.
+
+A "Last 5 min" column shows each stock's change between the last two sweeps, with a ⚡ chip when it is at
+least 3 times that stock's usual 5-minute move over the last five stored sessions. It needs the
+`private_move_baselines` view ([runbook](tasks/provider-experiments.md#add-the-unusual-move-flags)).
 The table also draws each stock's collected prices as two lines, today and the last five stored
 sessions, with the percent change from the first price. "Today's movers" and "Since last close" use real stored sweeps:
 "today" starts from the first collected price (about 9:35 AM ET) and "last close" is the previous session's
@@ -145,6 +203,9 @@ Its other saved screens are in an [approved proposal](tasks/private-screens-prop
 PostgreSQL 17 server whose image is pinned by digest; locally, set `STOCK_VISION_TEST_DATABASE_URL` to an
 administrator URL for a throwaway server to run those tests, or they skip.
 The tests apply the migration as a non-superuser, as hosted Supabase does.
+Private storage keeps 90 days of sweeps, about 55 MB of the 500 MB free database; each
+publish deletes anything older. A project set up earlier keeps 7 days until it applies
+`20261224160000_keep_90_days.sql` ([runbook](tasks/provider-experiments.md#keep-90-days-of-history)).
 `scripts/writer_password.py` reads the writer's password at a hidden prompt and
 prints only SQL that holds its SCRAM verifier, and the database refuses snapshots dated in the future.
 The writer role holds at most five connections, its sessions default to a
@@ -163,13 +224,7 @@ on a local filesystem that supports hard links.
 Use the [fixed-session trial steps](tasks/provider-experiments.md#run-the-separate-sp-500-trial)
 to validate the hosted setting and run the 503-symbol coverage check.
 The [December 9 trial](tasks/provider-experiments.md#december-9-2026-sp-500-trial)
-passed 76 of 77 sweeps. The [offline membership refresh](tasks/provider-experiments.md#verify-an-sp-500-membership-refresh-offline)
-validates a dated export and retains the last verified list on failure. Its
-session mode holds announced index changes until their effective session,
-remembers every announced change in a history file beside the list and
-refuses to run without it or for a weekend session,
-flags a stale saved list with exit code 3, and records before-and-after
-snapshots without saving them. Recurring collection can also run on the
+passed 76 of 77 sweeps. Recurring collection can also run on the
 S&P 500 with `--recurring --stay-alive @sp500`: each morning it applies the
 announced changes in a private setting on their effective date and checks the
 result against a checksum pinned in the code, so the December 21 change
