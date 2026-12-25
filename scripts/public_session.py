@@ -626,6 +626,40 @@ def load_fundamentals(publisher, day, closed):
     emit({"fundamentals": result, "date": day.isoformat()})
 
 
+def send_weekend_recap(publisher, day, closed, deadline, eastern):
+    """After the week's last close, email the week's biggest movers if set up."""
+    sessions = week_sessions(day, eastern)
+    if publisher is None or sessions[-1][0] != day:
+        return
+    from weekly_report import build_recap, deliver, load_settings, post_email  # noqa: PLC0415 -- Private only.
+
+    if (settings := load_settings()) is None:
+        return
+    while (delay := (closed - now()).total_seconds()) > 0:
+        sleep(min(delay, 60))
+    week = (day - timedelta(days=day.weekday())).isoformat()
+    open_url = build_opener(NoRedirects).open
+    deliver(
+        sessions,
+        publisher.weekend_recap,
+        lambda subject, text: post_email(
+            settings,
+            f"recap-{week}",
+            subject,
+            text,
+            open_url,
+            report="weekend_recap",
+        ),
+        deadline,
+        bounded=storage_call,
+        emit=emit,
+        clock=now,
+        wait=sleep,
+        build=build_recap,
+        name="weekend_recap",
+    )
+
+
 def cover_closed_hours(start, eastern):
     """Keep checking in while the market is closed but the heartbeat schedule expects it."""
     if start is None or (ping := load_heartbeat()) is None:
@@ -676,6 +710,7 @@ def run_market_days(path, manifest, selector="@pilot", publisher=None):
         if session is not None:
             send_weekly_report(publisher, day, session[1], next_day, eastern)
             load_fundamentals(publisher, day, session[1])
+            send_weekend_recap(publisher, day, session[1], next_day, eastern)
         while (delay := (next_day - now()).total_seconds()) > 0:
             sleep(min(delay, 60))
 

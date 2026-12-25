@@ -72,6 +72,8 @@ formatting, and commit style to CI.
 - Flag a data-quality record that carries a ticker or price instead of counts,
   a change that lets a zero or unusable close in any completed bar go uncounted, or a `close_checked`
   that can be true without the final minute's bars.
+- Flag a weekend recap that compares anything but the week's last stored sweep with
+  the last one stored before the week.
 - Flag a provider request that sends a class-share ticker to Public with a hyphen.
 - Flag a price check that can delay a sweep, or that logs a key, ticker, or price.
 

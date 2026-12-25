@@ -83,7 +83,9 @@ project has it since December 14). The same two settings send a morning briefing
 the last stored session's advancers, decliners, and five largest moves each way. It needs the
 `morning_brief` migration; apply it before redeploying the collector. A sweep reaches private
 storage about three minutes after its bar closes (four to five before December 17); the first real one did on December 14, when 76 of 77 sweeps were stored
-and the private page's stale label was checked. Changing a
+and the private page's stale label was checked. The same two settings also send a weekend recap after the
+week's last close: advancers, decliners, and the week's five largest moves each way. It needs the `weekend_recap`
+migration; apply it before redeploying the collector. Changing a
 Hostless setting redeploys the collector, so do it before 9:20 AM or after 4 PM ET on a trading day.
 A daily task on the owner's PC checks S&P's announcements page and has GitHub open an issue for each new
 S&P 500 change ([runbook](tasks/provider-experiments.md#watch-for-sp-500-changes), set up December 17, 2026). It is best effort: read every

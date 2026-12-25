@@ -150,3 +150,24 @@ def deliver(  # noqa: PLR0913 -- Injected for tests.
         if not retry or clock() + RETRY >= deadline:
             return
         wait(RETRY.total_seconds())
+
+
+def build_recap(sessions, data):
+    """Return the subject and text for the week's sessions and stored moves."""
+    week = sessions[0][0] - timedelta(days=sessions[0][0].weekday())
+    subject = f"Stock Vision recap, week of {week:%b} {week.day}"
+    if data["session_date"] is None or data["prior_date"] is None:
+        return subject, "Not enough stored sessions to compare this week."
+    latest, prior = (date.fromisoformat(data[key]) for key in ("session_date", "prior_date"))
+    subject += f": {data['up']} up, {data['down']} down"
+    lines = [
+        f"Last stored prices, {latest:%a %b} {latest.day} against {prior:%a %b} {prior.day}:",
+        f"{data['up']} up, {data['down']} down, {data['unchanged']} unchanged.",
+    ]
+    for title, key in (("Top gainers", "gainers"), ("Top losers", "losers")):
+        lines += ["", f"{title}:"]
+        lines += [
+            f"{move['symbol']} {move['change']:+.2f}% to ${move['close']:,.2f}"
+            for move in data[key]
+        ] or ["None."]
+    return subject, "\n".join(lines)
