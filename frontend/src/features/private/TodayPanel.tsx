@@ -5,7 +5,7 @@ import type { PrivateSnapshot } from "./data";
 import type { CollectorDay } from "./market";
 import RecoveriesList from "./RecoveriesList";
 import ReversalsList from "./ReversalsList";
-import type { TodayHistory } from "./today";
+import { outdated, type TodayHistory } from "./today";
 
 /** What every list in the "Today" view is given. */
 export interface TodayProps {
@@ -28,8 +28,8 @@ export default function TodayPanel(props: TodayProps) {
   // The last matching prices and lines stay up, with their own time, while newer lines load, so a
   // refresh never removes a focused table.
   const [held, setHeld] = useState<TodayProps>();
-  const { history, rows, snapshot } = props;
-  if (history && history.cutoff === snapshot?.cutoff && (held?.history !== history || held.rows !== rows || held.baselines !== props.baselines)) {
+  const { history, snapshot } = props;
+  if (history && history.cutoff === snapshot?.cutoff && outdated(held, props)) {
     setHeld(props);
   }
   const shown = history === null ? props : held ?? props;
