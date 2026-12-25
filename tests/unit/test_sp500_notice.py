@@ -2,8 +2,10 @@
 import json
 import sys
 from datetime import date
+from email.message import Message
 from io import BytesIO
 from pathlib import Path
+from urllib.error import HTTPError
 
 import pytest
 
@@ -95,4 +97,30 @@ def test_an_unreadable_page_fails_and_reports(page):
     gh, runs = fake_gh()
 
     assert check.file_issues(FRIDAY, serve(page), gh, no_wait) == 1
+    assert [run[-1] for run in runs] == [f"title={check.BROKEN_TITLE}"]
+
+
+def test_waits_for_the_network_after_the_pc_wakes():
+    page = release("Mar 5, 2027", "new", "Bbb Set to Join S&P 500")
+    gh, runs = fake_gh()
+    calls, waits = [], []
+
+    def open_url(request, **kwargs: object):
+        calls.append(request)
+        return serve(page if waits[1:] else None)(request, **kwargs)
+
+    assert check.file_issues(FRIDAY, open_url, gh, waits.append) == 0
+    assert waits[:2] == [check.OFFLINE_SECONDS] * 2
+    assert [run[-1] for run in runs] == ["link=https://press.spglobal.com/new"]
+
+
+def test_a_blocked_page_is_reported_without_waiting():
+    gh, runs = fake_gh()
+    waits = []
+
+    def open_url(request, **_kwargs: object):
+        raise HTTPError(request.full_url, 403, "Forbidden", Message(), None)
+
+    assert check.file_issues(FRIDAY, open_url, gh, waits.append) == 1
+    assert waits == []
     assert [run[-1] for run in runs] == [f"title={check.BROKEN_TITLE}"]
