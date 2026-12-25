@@ -503,6 +503,10 @@ test("lists new highs and lows of the collected prices", async ({ page }) => {
   await expect(page.getByRole("table", { name: "New day low (1)" }).getByRole("row", { name: /MSFT/ })).toBeVisible();
   await expect(page.getByRole("table", { name: "New 2-session high (1)" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "New 2-session low (0)" })).toBeVisible();
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
 test("lists stocks up several sessions in a row, and says when it cannot", async ({ page }) => {
@@ -516,6 +520,17 @@ test("lists stocks up several sessions in a row, and says when it cannot", async
   await expect(page.getByRole("table", { name: "Up in a row (1)" }).getByRole("row", { name: /AAPL/ }))
     .toContainText("4++26.83%$190.25");
   await expect(page.getByText("No stock is down 3 sessions in a row.")).toBeVisible();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  fake.data = { ...fake.data, days: days.slice(0, 2) };
+  await page.reload();
+  await page.getByRole("button", { name: "Streaks" }).click();
+  await expect(page.getByText("Stored now: 2.", { exact: false })).toBeVisible();
+  await expect(page.getByRole("table")).toHaveCount(0);
 });
 
 test("ranks the jumpiest and calmest stocks", async ({ page }) => {
@@ -582,12 +597,6 @@ test("lists this week's earnings as estimates, and says when the view is missing
   // Next week's report is left out.
   await expect(table.getByRole("row")).toHaveText([/Expected date/, /^AAPL.*Time not given/, /^MSFT.*\(today\).*After the close/]);
   await expect(page.getByText("treat each one as an estimate")).toBeVisible();
-
-  fake.data = { ...fake.data, days: days.slice(0, 2) };
-  await page.reload();
-  await page.getByRole("button", { name: "Streaks" }).click();
-  await expect(page.getByText("Stored now: 2.", { exact: false })).toBeVisible();
-  await expect(page.getByRole("table")).toHaveCount(0);
 });
 
 test("ranks stocks by the owner's own score, and keeps the choices", async ({ page }) => {
@@ -1746,6 +1755,11 @@ test("ranks the moves over the stored sessions", async ({ page }) => {
     .toContainText("$152.20$190.25+25.00%");
   await expect(page.getByRole("table", { name: "Biggest falls" }).getByRole("row", { name: /MSFT/ }))
     .toContainText("-50.00%");
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
 test("lists 20-day average crossings only once 20 sessions are stored", async ({ page }) => {
