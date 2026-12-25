@@ -31,6 +31,9 @@
     {"name": "negative price is rejected", "query": {"min_price": "-1"}, "error": "range"},
     {"name": "a short amount is rejected outside market cap", "query": {"min_price": "1K"}, "error": "range"},
     {"name": "non-finite bound is rejected", "query": {"max_market_cap": "inf"}, "error": "range"},
+    {"name": "one bound missed by 10% or less is a near miss, closest first", "query": {"max_pe_ratio": "11.5", "min_dividend_yield": "3"}, "symbols": [], "total": 0, "near": ["XOM"]},
+    {"name": "near misses ignore paging, and need every other filter to pass", "query": {"min_price": "66", "limit": 1}, "symbols": ["AAPL"], "total": 5, "near": ["KO"]},
+    {"name": "search still applies to near misses", "query": {"q": "apple", "min_price": "66"}, "symbols": ["AAPL"], "total": 1, "near": []},
     {"name": "text bound is rejected", "query": {"min_pe_ratio": "abc"}, "error": "range"}
   ],
   "sectors": ["consumer staples", "Energy", "Financials", "Information Technology"]
