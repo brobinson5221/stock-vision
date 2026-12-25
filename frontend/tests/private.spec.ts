@@ -198,6 +198,7 @@ test("signs in with a password and code, shows bar times, and signs out", async 
 
   const table = page.getByRole("table");
   await expect(page.getByText("Data source: Public.com 1-minute bars (private).")).toBeVisible();
+  await expect(page.getByText(/^Market open\. Closes in 4 h \d+ min \(Sat, /)).toBeVisible();
   await expect(page.getByText("Live session: snapshots every 5 minutes.")).toBeVisible();
   await expect(page.getByText("2 of 3 prices.", { exact: false })).toBeVisible();
   await expect(table.getByRole("row", { name: /AAPL/ })).toContainText("$190.25Bar ended Dec 11, 11:00 AM ET");

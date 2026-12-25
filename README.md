@@ -378,6 +378,9 @@ column heading to sort it ascending, or select the active heading to reverse the
 order. Unavailable values appear last in either direction. Heading buttons also
 work with Enter or Space.
 
+The line above the data source says whether the market is open, closed, or closing early, and how long
+until that changes, with the time in your own time zone. It follows the NYSE calendar, not trading halts.
+
 ## Replay a market day
 
 To try the private screener while the market is closed, run:
