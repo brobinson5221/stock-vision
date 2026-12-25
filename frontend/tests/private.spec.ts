@@ -142,7 +142,7 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
       if (view === "private_fundamentals") {
         if (fake.holdFundamentals) await fake.holdFundamentals;
         return fake.data.fundamentals
-          ? json(route, fake.data.fundamentals)
+          ? json(route, fake.data.fundamentals.slice(0, Number(url.searchParams.get("limit") ?? Infinity)))
           : json(route, { message: "relation does not exist" }, 404);
       }
     }
@@ -781,6 +781,39 @@ test("shows market cap and P/E with their date, and keeps prices without them", 
   await page.reload();
   await expect(page.getByText("Market cap and P/E are unavailable right now.")).toBeVisible();
   await expect(apple).toContainText("$190.25");
+});
+
+test("downloads names once, and market cap and P/E only when newly published", async ({ page }) => {
+  const day = (fetched_at: string, pe_ratio: number) => [{ symbol: "AAPL", market_cap: 3e12, pe_ratio, fetched_at }];
+  const known = [...reference, { symbol: "ZZZZ", name: "Zed Co", sector: "Energy" }];
+  const fake = await fakeSupabase(page, { aal: "aal2", data: {
+    snapshot, reference: known, days: [], fundamentals: day("2026-12-10T22:00:00Z", 31.25),
+  } });
+  const asked = (view: string) => fake.calls.filter((call) => call === `GET /rest/v1/${view}`).length;
+  await open(page);
+  await signIn(page);
+  const apple = page.getByRole("row", { name: /AAPL/ });
+  await expect(apple).toContainText("31.25");
+  expect([asked("private_reference"), asked("private_fundamentals")]).toEqual([1, 2]);
+
+  await page.reload();
+  await expect(apple).toContainText("31.25");
+  // Only the one-row "is there anything newer" request.
+  expect([asked("private_reference"), asked("private_fundamentals")]).toEqual([1, 3]);
+
+  // A new publish shows up, and a stock the saved copy lacks brings the names down again.
+  fake.data.fundamentals = day("2026-12-11T22:00:00Z", 29.5);
+  fake.data.reference = [...known, { symbol: "NEWC", name: "New Co", sector: "Energy" }];
+  fake.data.snapshot = { ...snapshot, symbol_count: 4, rows: [...snapshot.rows, { symbol: "NEWC", close: null, bar_end: null }] };
+  await page.reload();
+  await expect(apple).toContainText("29.5");
+  await expect(page.getByRole("row", { name: /NEWC/ })).toContainText("New Co");
+  expect([asked("private_reference"), asked("private_fundamentals")]).toEqual([2, 5]);
+
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain("New Co");
+  expect(await page.evaluate(() => localStorage.getItem("stock-vision:figures"))).toBeNull();
 });
 
 test("a stalled fundamentals request never holds back prices", async ({ page }) => {
