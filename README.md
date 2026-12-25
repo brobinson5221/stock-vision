@@ -112,6 +112,8 @@ code; then that browser opens without either until the 7 days end or the owner
 signs out. Only the page enforces the 7 days, so tick it on your own computer only. The page keeps a
 watchlist of up to 200 tickers in the browser only; use Watch on a row, then "My watchlist" (switching views returns to page one). In that view, type a group name on a row and
 use "Group" to show one group; group names stay in the browser too, and removing a stock drops its group.
+In "My watchlist", "Paste tickers" adds many at once, separated by commas, spaces, or new lines; it names the
+ones the page has no price for and leaves them in the box.
 The "Alerts" view sets an "at or above" or "at or below" price on a watched ticker. Those levels alone are stored in
 private storage, and the collector sends a phone notification through ntfy.sh when a stored price reaches one, once
 you [turn alerts on](tasks/provider-experiments.md#turn-on-price-alerts).

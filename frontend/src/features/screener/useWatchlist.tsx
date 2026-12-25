@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import GroupInput, { GROUP_LIST_ID } from "./GroupInput";
+import PasteTickers from "./PasteTickers";
 import type { RowAction } from "./StockTable";
 import { useStored } from "./useStored";
 import {
@@ -92,6 +93,7 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
         )}
         <datalist id={GROUP_LIST_ID}>{names.map((name) => <option key={name} value={name} />)}</datalist>
       </>}
+      {view === "watchlist" && <PasteTickers watchlist={watchlist} known={known ?? []} onAdd={change} />}
       {extraViews.map(({ id, note }) => view === id && note && <p key={id}>{note}</p>)}
       {view === "watchlist" && shown === 0 && (
         <p role="status">Your watchlist is empty. Choose All stocks and press Watch on a row to add it.</p>

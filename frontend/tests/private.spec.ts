@@ -324,6 +324,23 @@ test("watches stocks, filters to them, and remembers them after a reload", async
   expect(await page.evaluate(() => localStorage.getItem("stock-vision:watchlist:v1"))).toBe("[]");
 });
 
+test("adds pasted tickers to the watchlist and names the ones it cannot find", async ({ page }) => {
+  await fakeSupabase(page, { aal: "aal2" });
+  await open(page);
+  await signIn(page);
+
+  await page.getByRole("button", { name: "My watchlist (0)" }).click();
+  await page.getByText("Paste tickers").click();
+  const box = page.getByRole("textbox", { name: "Tickers to add" });
+  await box.fill("msft, AAPL\nnope");
+  await page.getByRole("button", { name: "Add to watchlist" }).click();
+
+  await expect(page.getByRole("table").getByRole("rowheader")).toHaveText(["AAPL", "MSFT"]);
+  await expect(page.getByText("Added 2. Not found: NOPE.")).toBeVisible();
+  await expect(box).toHaveValue("NOPE");
+  expect(await page.evaluate(() => localStorage.getItem("stock-vision:watchlist:v1"))).toBe('["MSFT","AAPL"]');
+});
+
 test("switching to the watchlist from a later page shows the watched stock", async ({ page }) => {
   const rows = Array.from({ length: 60 }, (_, index) => {
     const symbol = `S${String(index).padStart(2, "0")}`;
