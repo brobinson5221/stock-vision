@@ -34,6 +34,7 @@ import { relativeStrength, sectorMoves } from "./sectors";
 import Strength, { strengthText } from "./Strength";
 import StreaksPanel from "./StreaksPanel";
 import StarterScreens from "./StarterScreens";
+import StatusPanel from "./StatusPanel";
 import { readHistory, type Histories } from "./history";
 import { describeFreshness, describeMarket, easternDate, formatDay, formatTime } from "./market";
 import OverlayChart from "./OverlayChart";
@@ -71,6 +72,7 @@ const VIEWS = [
   { id: "sector", label: "Sector", note: "" },
   { id: "crosses", label: "20-day average", note: "" },
   { id: "plot", label: "Scatter plot", note: "" },
+  { id: "status", label: "Status", note: "" },
 ];
 const HIGH_COLUMNS = [{ key: "from_high_pct", label: "From 52-week high (%)", numeric: true,
   about: "How far the price is below its highest of the past 52 weeks. The high is from Finnhub and the price from Public.com." }] as const;
@@ -508,6 +510,8 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       : view === "sector" ? <SectorPage rows={data.rows} baselines={baselines} snapshot={snapshot} />
       : view === "crosses" ? <CrossesPanel rows={data.rows} snapshot={snapshot} />
       : view === "diary" ? <DiaryPanel />
+      : view === "status" ? <StatusPanel data={data} now={now} reloaded={prices} volumes={volumes}
+        lines={history === undefined ? undefined : history !== null} />
       : view === "highs" ? <HighsPanel rows={data.rows} history={history} snapshot={snapshot} />
       : view === "backtest" ? <BacktestPanel rows={data.rows} cutoff={snapshot?.cutoff} />
       : view === "alerts" ? <AlertsPanel watched={watchlist} />

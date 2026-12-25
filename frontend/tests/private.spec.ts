@@ -47,7 +47,7 @@ const reference = [
 interface Fake {
   aal: "aal1" | "aal2";
   factors: object[];
-  data: { snapshot: object | null; reference: object[]; days: object[]; diary?: object[]; fundamentals?: object[]; history?: object[]; news?: { symbol: string }[]; moves?: object[]; closes?: object[]; volume?: object[]; earnings?: object[]; candles?: object[] };
+  data: { snapshot: object | null; reference: object[]; days: object[]; diary?: object[]; fundamentals?: object[]; history?: object[]; news?: { symbol: string }[]; moves?: object[]; closes?: object[]; volume?: object[]; earnings?: object[]; candles?: object[]; sweepDays?: object[]; emails?: object[] };
   storeDown: boolean;
   /** When set, snapshot requests wait for this before answering. */
   hold?: Promise<void>;
@@ -117,6 +117,8 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
       }
       if (view === "private_daily_closes" && fake.data.closes) return json(route, fake.data.closes);
       if (view === "private_close_diary" && fake.data.diary) return json(route, fake.data.diary);
+      if (view === "private_sweep_days" && fake.data.sweepDays) return json(route, fake.data.sweepDays);
+      if (view === "private_emails" && fake.data.emails) return json(route, fake.data.emails);
       if (view === "private_move_baselines") {
         return fake.data.moves ? json(route, fake.data.moves) : json(route, { message: "relation does not exist" }, 404);
       }
@@ -540,6 +542,33 @@ test("lists the close diary newest first, and says when it cannot", async ({ pag
   await page.getByRole("button", { name: "Close diary" }).click();
   await expect(page.getByText("The close diary is unavailable right now.")).toBeVisible();
   });
+
+test("shows what updated, what is missing, and which emails went out", async ({ page }) => {
+  const email = (report: string, session_date: string, sent: boolean) =>
+    ({ report, session_date, sent, recorded_at: `${session_date}T13:30:00Z` });
+  const fake = await fakeSupabase(page, { aal: "aal2", data: {
+    snapshot, reference, days: [],
+    sweepDays: [{ session_date: "2026-12-11", stored: 18 }, { session_date: "2026-12-10", stored: 74 }],
+    emails: [email("morning_brief", "2026-12-10", true), email("morning_brief", "2026-12-11", false)],
+  } });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Status" }).click();
+  await expect(page.getByText("Stocks without a price: 1 of 3 (ZZZZ)")).toBeVisible();
+  const days = page.getByRole("table", { name: "Recent sessions" });
+  await expect(days.getByRole("row", { name: "Fri, Dec 11, 2026" })).toContainText("18 so far");
+  await expect(days.getByRole("row", { name: "Thu, Dec 10, 2026" })).toContainText("74 of 77, 3 missing");
+  await expect(days.getByRole("row")).toHaveCount(3);
+  const emails = page.getByRole("table", { name: "Emails" });
+  await expect(emails.getByRole("row")).toHaveText([/Email/, /Dec 11, 2026Failed/, /Dec 10, 2026Sent 8:30 AM ET/]);
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  fake.data = { ...fake.data, sweepDays: undefined, emails: undefined };
+  await page.getByRole("button", { name: "All stocks" }).click();
+  await page.getByRole("button", { name: "Status" }).click();
+  await expect(page.getByText("Sweep counts are unavailable right now.")).toBeVisible();
+  await expect(page.getByText("Email records are unavailable right now.")).toBeVisible();
+});
 
 test("lists new highs and lows of the collected prices", async ({ page }) => {
   const history = [
