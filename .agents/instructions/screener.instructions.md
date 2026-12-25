@@ -29,7 +29,9 @@ change views read the optional `private_change_baselines` the same way, and use 
 baseline only when its session fits the shown snapshot (`changes.ts`). The
 watchlist lives only in the browser's `localStorage`
 (`features/screener/useWatchlist.tsx`, `watchlist.ts`). Keep it out of Supabase, as with its
-groups and other browser settings (`useStored.ts`), keep
+groups, notes, and other browser settings (`useStored.ts`). The one exception is price alerts
+(`features/private/AlertsPanel.tsx`): the ticker and levels of each alert are stored through
+`private_price_alerts`, which only the owner can read or write; store nothing else there. Keep
 focus on a control when an edit removes its row, and keep the
 page reset (`resetKey`) when the view switches. Keep
 `private-site/vercel.json` free of rewrites and its CSP in step with
@@ -51,12 +53,35 @@ The "Compare" view (`features/screener/Compare.tsx`, arithmetic in `compareMath.
 replaces the table through `Screener`'s `panel` and reads only the rows already
 loaded; price over time would need an owner-only view of stored sweeps.
 Its words state facts and never say which stock is better.
+The "vs S&P 500" and "vs sector" columns (`relativeStrength` in `sectors.ts`) use the heat strip's changes and medians,
+so keep one rule for which stocks can be compared.
 The stock page (`features/private/StockPage.tsx`) also replaces the table through `panel`; it opens from the
 symbol button (`onSymbol`), reads only loaded data, and closes when the view is switched.
 The private "Gaps" view (`features/private/GapsPanel.tsx`, rules in `gaps.ts`) uses the change baselines, but only
 from the previous NYSE session's close and today's first sweep.
+The "Close diary" view (`features/private/DiaryPanel.tsx`) reads `private_close_diary`, one sentence
+summary per session that a database trigger writes from the last stored sweeps.
+The private "Highs & lows" view (`features/private/HighsPanel.tsx`, rules in `highs.ts`) reads the same price
+lines, only when they belong to the shown snapshot; earlier sessions are half-hour samples, and its words say so.
+The "Last 5 min" column reads `private_move_baselines` (`features/private/moves.ts`) and uses it only when its
+cutoff is the shown snapshot's.
+The private "Streaks" view (`features/private/streaks.ts`) reads the same history and counts only
+sessions the collector's daily records show as unbroken.
+The private "Week movers" view (`features/private/WeekPanel.tsx`, rules in `week.ts`) ranks the
+stored sessions' moves from `private_price_history`; it ranks only stocks priced in the oldest one.
+The private "Calm or jumpy" view (`CalmPanel.tsx`, rules in `calm.ts`) ranks from the price lines'
+half-hour history and needs no view of its own.
+The private "My score" view (`features/private/ScorePanel.tsx`, rules in `score.ts`) never scores a missing or
+non-positive value: the stock is listed as not ranked. Its words call it the owner's ranking, not advice.
 The private sparkline columns read `private_price_history` (`features/private/history.ts`),
 load on their own so they never hold back prices, and reload only for a new snapshot.
+"Since last visit" compares with the prices kept in the browser from the last visit (`features/private/visit.ts`,
+saved through `useStored`); it needs no view.
+The private "Backtest" view (`BacktestPanel.tsx`, rules in `backtest.ts`) reads `private_daily_closes`
+only while open. A screen may use nothing that was unknown on the picked day, and the result always
+says how many sessions it covers.
+The Volume column reads `private_day_volume` (`features/private/volume.ts`) and shows totals
+only when their cutoff is the shown snapshot's.
 The movers tiles are `MoversBoard.tsx`. The owner picked the market board look on
 December 16, and restyles the screens only with their approval of the new look. A view switch clears the table while
 it loads, so rows never show under another view's headings. Those views hide
@@ -67,9 +92,7 @@ after he approves it.
 The owner approved a longer improvements list on December 13; see the
 [improvements plan](../../tasks/plans/improvements/plan.md) and its
 [checklist](../../tasks/todo.md#task-approved-improvements). Claim each item as its
-own task. Only the PR that builds
-price alerts (item 27) may relax the browser-only watchlist rule, with the
-owner's sign-off on that PR.
+own task.
 
 The header's "Light theme" button (`ThemeButton.tsx`) sets `data-theme` on the page. Dark is the
 default. Colours are variables in `styles.css`; give each one a value for both themes.

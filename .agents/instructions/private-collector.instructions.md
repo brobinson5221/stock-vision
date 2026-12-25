@@ -14,9 +14,13 @@ the rollback. The December 11 session left 11 slots with no log
 record; treat them as evidence gaps. Publishing has been on since the evening
 of December 11; remove `STOCK_VISION_PUBLISH_DSN` to stop it. Record each production collector change in the
 [deployment history](../../tasks/deployment-history.md).
+With the same two settings the collector also sends a weekend recap of the week's biggest movers, from
+`private_prices.weekend_recap`, after the week's last close; it logs `weekend_recap` outcomes.
 `scripts/weekly_report.py` emails stored sweep counts after the week's last close when the private
 `STOCK_VISION_REPORT_RESEND_KEY` and `STOCK_VISION_REPORT_EMAIL` are both set; see
 `tasks/plans/weekly-report/plan.md`. It logs `weekly_report` outcomes and at most an HTTP status.
+The same settings send a morning briefing at 8:30 AM ET before each open, from
+`private_prices.morning_brief`. It gives up at the open and logs only `morning_brief` outcomes.
 The optional private `STOCK_VISION_HEARTBEAT_URL` makes the collector ping Healthchecks.io after each passing
 sweep, from a thread nobody waits for; never log the URL or an exception text. Ben set it on the Hostless
 worker on December 13 (the first green ping is pending the first passing sweep on December 14); remove it to stop
@@ -28,6 +32,9 @@ keep it to counts, with no tickers or prices. After the close, one unpublished f
 minutes for it; keep that fetch out of the sweep counts, publication, and heartbeat.
 Record any owner acceptance separately from the automated verdict and
 offline log reconciliation.
+With `STOCK_VISION_NTFY_TOPIC` set, each published sweep checks the owner's price levels from a thread nobody
+waits for, through `due_price_alerts`, and records only delivered ones through `mark_price_alerts`. The topic is a
+secret; never log it, a ticker, a price, or an exception text.
 Prepare the private S&P 500 trial file with `scripts/prepare_sp500.py`.
 Use the pinned date and checksum in the provider runbook. Verify malformed
 equity rows and output write failures leave the destination untouched.
@@ -46,21 +53,6 @@ baseline. Plan the 604-symbol capacity test (Task 9) with the
 for one fixed session on the existing worker and never publishes. Its
 December 11 step 0 projection (about 326 seconds at 604 symbols) skipped that
 trial day; do not run it unless the owner reopens it.
-Use `scripts/refresh_sp500.py` for offline validation and preserve its
-verified membership file on a persistent private path. The hosted refresh
-is deferred since PR #83; if it is revived, verify the upstream feed,
-pre-market refresh, and fallback on Hostless first, and check the
-[rollout prerequisites](../../tasks/intraday-pilot-plan.md#hosted-sp-500-refresh-prerequisites)
-against the current account plan before provisioning storage.
-Keep a candidate feed's publication or check timestamp separate from index
-membership's effective trading session.
-Refresh with `--session` and a dated `--changes` notice so announced
-additions stay out of the list until their effective session. Notices must
-keep every change recorded in the output's `.changes.json` history; keep that
-file with the verified list, and back up, restore, or move the two files together. Treat exit
-code 3 (`stale_fallback`) as degraded membership, never as a clean list. Keep
-a session-managed list away from the dateless command, and pair each
-`--record` snapshot with separate evidence of the upstream check.
 Use the private storage test as database evidence. Before the collector
 writes to private storage, verify the worker's own restricted connection and
 restart recovery.
@@ -112,6 +104,16 @@ An S&P 500 list change also needs its company names and sectors in private
 storage; see
 [Load company names and sectors](../../tasks/provider-experiments.md#load-company-names-and-sectors).
 
+Each passing sweep also stores the session's volume through
+`private_prices.publish_volume`, after the snapshot and within the same publish
+budget; a failure there is logged as `volume` and never fails the sweep.
+
+`price_check.py` compares 20 closes per passing sweep with Alpaca's delayed
+consolidated bars while the private `ALPACA_API_KEY_ID` and
+`ALPACA_API_SECRET_KEY` are set. It runs on a thread nobody waits for and logs
+counts only; follow the
+[price check runbook](../../tasks/provider-experiments.md#cross-check-prices-against-alpaca).
+
 A sweep has five minutes. `public_bars.py` paces requests and never waits for one
 answer before sending the next; grouping them caused the December 16 timeouts.
 
@@ -120,6 +122,8 @@ on the worker, after each trading day's close, while the private
 `FINNHUB_API_KEY` is set. It stops asking Finnhub after 30 minutes and logs one
 `fundamentals` record; it must never delay or stop a sweep. Follow the
 [fundamentals runbook](../../tasks/provider-experiments.md#load-market-cap-and-pe-from-finnhub).
-The writer may also run `snapshot_symbols` and `publish_fundamentals`, and still
-reads no table. Finnhub data is personal use only: keep it out of Git, logs, and
+The writer may also run `snapshot_symbols`, `publish_fundamentals` and
+`publish_earnings`, and still reads no table. `publish_earnings.py` runs after
+the fundamentals fetch only while `STOCK_VISION_EARNINGS` is `on`
+([steps](../../tasks/provider-experiments.md#turn-on-earnings-dates)). Finnhub data is personal use only: keep it out of Git, logs, and
 any build.
