@@ -153,6 +153,8 @@ It needs migration `20261225030000_private_hour_baseline.sql`, applied by the ow
 "Strong and weak finishes" lists up to 25 stocks within a tenth of their range from the high, and 25
 from the low, using the same stored five-minute prices. Until the session closes, the page says the day
 isn't finished.
+"Gaps closed" lists the stocks that opened 2% or more from the last close, as the "Gaps" view counts it,
+and have since traded back to it, even if they moved away again.
 The "Week movers" view lists the 20 biggest gains and falls over the last stored sessions (five
 at most), from the first half-hour price of the oldest one to now, so it does not include the move
 into that session.

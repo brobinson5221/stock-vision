@@ -63,7 +63,7 @@ already stored or kept in the browser.
 - [x] 12 Strong and weak finishes: ending near the day's high or low (S)
 - [ ] 15 Steady climbers: rose bit by bit, not in one jump (M)
 - [ ] 14 First half-hour breakouts (M)
-- [ ] 13 Gaps that closed: back to yesterday's price (S)
+- [x] 13 Gaps that closed: back to yesterday's price (S)
 - [ ] 17 Day-after list: yesterday's biggest moves and what they do today (S)
 - [x] 9 Going against the sector (S)
 - [ ] 39 How the whole market moved: counts down 3%, 2%, 1% and so on (S; check the market up/down chart, PR 222)
