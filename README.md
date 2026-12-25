@@ -146,6 +146,9 @@ into that session.
 The "Calm or jumpy" view lists the ten stocks that swing the most in a day and the ten that swing the
 least: each day's highest collected price over its lowest, averaged over up to five stored sessions. It
 uses the half-hour prices behind the price lines, and leaves out today until the session closes.
+The "P/E vs peers" column says how far each stock's P/E is below or above the middle P/E of its sector's
+profitable companies, and the stock page repeats it. A missing, zero, or negative P/E is never compared,
+so a loss does not read as cheap; "Compare" leaves those out too. A sector needs three profitable companies.
 In the table, pressing a stock's symbol opens that stock's page: its collected prices today and over the
 last five sessions as charts, with its changes, market cap, P/E and ranks. It uses only what the page
 already loaded, and "Back to the list" returns to the same view.
