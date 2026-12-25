@@ -152,6 +152,10 @@ uses the half-hour prices behind the price lines, and leaves out today until the
 The table's "52-week range" column marks where each price sits between its 52-week low and high, with
 the position as a percentage. Both ends come from the daily Finnhub fetch, so a newer price past either end
 shows as 0% or 100%.
+
+The "P/E vs peers" column says how far each stock's P/E is below or above the middle P/E of its sector's
+profitable companies, and the stock page repeats it. A missing, zero, or negative P/E is never compared,
+so a loss does not read as cheap; "Compare" leaves those out too. A sector needs three profitable companies.
 In the table, pressing a stock's symbol opens that stock's page: its collected prices today and over the
 last five sessions as charts, with its changes, market cap, P/E and ranks. It uses only what the page
 already loaded, and "Back to the list" returns to the same view.

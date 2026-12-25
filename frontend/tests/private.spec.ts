@@ -1136,7 +1136,7 @@ test("groups watched stocks, filters by group from page two, and keeps them afte
     page.waitForEvent("download"), page.getByRole("button", { name: "Export CSV" }).click(),
   ]);
   const saved = await readFile(await download.path(), "utf8");
-  expect(saved).toContain("P/E ratio,Dividend yield (%),Past-year profit per share (USD),From 52-week high (%),Bar ended,Today,5 days,Group,Note\r\n");
+  expect(saved).toContain("P/E ratio,Dividend yield (%),Past-year profit per share (USD),From 52-week high (%),Bar ended,Today,5 days,P/E vs peers,Group,Note\r\n");
   expect(saved).toMatch(/\nDEMOA,.*,Core,\r\n/);
 
   // Enter on a row that leaves the shown group keeps focus in the watchlist controls.
@@ -1224,7 +1224,7 @@ test("exports every row of the filtered, sorted view, not only the page shown", 
   expect(download.suggestedFilename()).toBe("stock-vision.csv");
   const lines = (await readFile(await download.path(), "utf8")).trimEnd().split("\r\n");
   expect(lines).toHaveLength(112);
-  expect(lines[0]).toBe("\uFEFFSymbol,Company,Sector,Price (USD),Market cap (USD),P/E ratio,Dividend yield (%),Past-year profit per share (USD),From 52-week high (%),Bar ended,Today,5 days");
+  expect(lines[0]).toBe("\uFEFFSymbol,Company,Sector,Price (USD),Market cap (USD),P/E ratio,Dividend yield (%),Past-year profit per share (USD),From 52-week high (%),Bar ended,Today,5 days,P/E vs peers");
   // Every matching symbol, once each, in the sorted order.
   const matching = sampleStocks(110).filter(([, name]) => name === "Demo Alpha").map(([symbol]) => symbol as string);
   expect(lines.slice(1).map((line) => line.split(",")[0])).toEqual(matching.sort().reverse());
@@ -1280,7 +1280,7 @@ test("moves and pins columns by keyboard, per screen, and keeps them after reloa
   const pin = page.getByRole("button", { name: "Pin: P/E ratio" });
   await pin.press("Enter");
   await expect(pin).toBeFocused();
-  await expect(headers).toHaveText(["Symbol", "P/E ratio", "Price (USD)", "Today", "5 days", "Company", "Sector", "Market cap (USD)", "Dividend yield (%)", "Past-year profit per share (USD)", "From 52-week high (%)", "Watchlist"]);
+  await expect(headers).toHaveText(["Symbol", "P/E ratio", "Price (USD)", "Today", "5 days", "Company", "Sector", "Market cap (USD)", "Dividend yield (%)", "Past-year profit per share (USD)", "From 52-week high (%)", "P/E vs peers", "Watchlist"]);
 
   // Pinned columns stay put when the table scrolls sideways.
   const pinned = page.locator("tbody tr").first().locator(".pinned").nth(1);
@@ -1299,7 +1299,7 @@ test("moves and pins columns by keyboard, per screen, and keeps them after reloa
   expect(await readFile(await download.path(), "utf8")).toContain("Symbol,P/E ratio,Price (USD),Company");
 
   await page.reload();
-  await expect(headers).toHaveText(["Symbol", "P/E ratio", "Price (USD)", "Today", "5 days", "Company", "Sector", "Market cap (USD)", "Dividend yield (%)", "Past-year profit per share (USD)", "From 52-week high (%)", "Watchlist"]);
+  await expect(headers).toHaveText(["Symbol", "P/E ratio", "Price (USD)", "Today", "5 days", "Company", "Sector", "Market cap (USD)", "Dividend yield (%)", "Past-year profit per share (USD)", "From 52-week high (%)", "P/E vs peers", "Watchlist"]);
   await page.getByRole("button", { name: "Today’s movers" }).click();
   await expect(headers.nth(1)).toHaveText("Change (%)");
 
@@ -1836,4 +1836,24 @@ test("lists 20-day average crossings only once 20 sessions are stored", async ({
   await page.setViewportSize({ width: 320, height: 720 });
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test("says whether a P/E is high or low for its sector, and never calls a loss cheap", async ({ page }) => {
+  const symbols = ["AAPL", "MSFT", "NVDA", "ZZZZ", "YYYY"];
+  const pes = [10, 20, 30, -4, null];
+  await fakeSupabase(page, { aal: "aal2", data: {
+    snapshot: { ...snapshot, symbol_count: 5, rows: symbols.map((symbol) => ({ ...snapshot.rows[0], symbol })) },
+    reference: symbols.map((symbol) => ({ ...reference[0], symbol })),
+    days: [],
+    fundamentals: symbols.map((symbol, index) =>
+      ({ symbol, market_cap: 1_000_000_000, pe_ratio: pes[index], fetched_at: "2026-12-10T22:00:00Z" })),
+  } });
+  await open(page);
+  await signIn(page);
+  await expect(page.getByRole("columnheader", { name: "P/E vs peers" })).toBeVisible();
+  for (const [symbol, words] of [["AAPL", "50% below"], ["MSFT", "At the middle"], ["NVDA", "50% above"],
+    ["ZZZZ", "No profit"], ["YYYY", "No P/E"]]) {
+    await expect(page.getByRole("row", { name: new RegExp(symbol) })).toContainText(words);
+  }
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
 });

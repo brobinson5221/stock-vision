@@ -12,6 +12,7 @@ import { supabase } from "./client";
 import { buildPrivateData, withFundamentals, type PrivateData } from "./data";
 import DiaryPanel from "./DiaryPanel";
 import GapsPanel from "./GapsPanel";
+import { peText, sectorPes } from "./peSector";
 import HighsPanel from "./HighsPanel";
 import { readMoves, type Moves } from "./moves";
 import RangeBar, { rangeText } from "./RangeBar";
@@ -157,6 +158,11 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       else if (movesFor.current === cutoff) setMoves(next);
     }, failed);
   }, [cutoff, prices]);
+  // The change views have no P/E column to stand beside.
+  const middles = useMemo(
+    () => (data?.fundamentals && !changeScreen ? sectorPes(data.rows) : undefined),
+    [data, changeScreen],
+  );
 
   const session = prices?.snapshot?.session_date;
   const volumes = useMemo(
@@ -226,9 +232,14 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
           return shares === undefined ? "—" : <span title={`${shares.toLocaleString("en-US")} shares`}>{formatVolume(shares)}</span>;
         },
       } satisfies RowAction] : []),
+      ...(middles ? [{
+        header: "P/E vs peers",
+        text: ({ pe_ratio, sector }) => peText(pe_ratio, middles.get(sector)),
+        render: ({ pe_ratio, sector }) => peText(pe_ratio, middles.get(sector)),
+      } satisfies RowAction] : []),
       ...rowActions,
     ];
-  }, [history, session, moves, cutoff, strength, ranges, volumes, rowActions]);
+  }, [history, session, moves, cutoff, strength, ranges, volumes, middles, rowActions]);
 
   const reload = useCallback(() => {
     // Only the newest reload may update the page, so a slow older response can't
@@ -353,6 +364,10 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       <p className={oldFundamentals ? "freshness warning" : undefined}>
         {fundamentalsNote}{fetched ? " The 52-week figures are from the same fetch." : ""}{oldFundamentals ? " These values are old; the daily fetch may have stopped." : ""}
       </p>
+      {middles && <p>
+        P/E vs peers: how far the stock’s P/E is below or above the middle P/E of the profitable companies in its
+        sector. A company with no profit is not compared.
+      </p>}
       {!snapshot && data.referenceCount === 0 && (
         <p>No private data is visible to this account yet. The owner account sees data once the stock list and the first snapshot are loaded.</p>
       )}
