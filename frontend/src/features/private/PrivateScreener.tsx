@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { browseRows } from "../screener/browse";
+import BackupPanel from "../screener/BackupPanel";
 import BacktestPanel from "./BacktestPanel";
 import CrossesPanel from "./CrossesPanel";
 import MoversBoard from "../screener/MoversBoard";
@@ -134,7 +135,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
   const [visit, updateVisit, visitSaveFailed] = useStored(VISIT_KEY, cleanVisit);
   const visitBase = useMemo(() => visitBaseline(visit), [visit]);
 
-  const { watchlist, grouped, view, toolbar, rowActions, resetKey } = useWatchlist(data?.rows.map((row) => row.symbol) ?? [], VIEWS);
+  const { watchlist, grouped, due, view, toolbar, rowActions, resetKey } = useWatchlist(data?.rows.map((row) => row.symbol) ?? [], VIEWS);
   const changeScreen = TABLE_SCREENS.find((screen) => screen.id === view);
   const baseline = !changeScreen ? undefined : changeScreen.id === "visit" ? visitBase
     : baselineFor(baselines, changeScreen.id, data?.snapshot ?? null);
@@ -322,7 +323,13 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
     const all = data?.rows ?? [];
     const rows = view === "watchlist" ? all.filter((row) => new Set(grouped).has(row.symbol))
       : changeScreen ? withChange(all, baseline) : all;
-    const page = browseRows(rows, query);
+    // Due stocks go first across every page, keeping the table's sort within each part.
+    const whole = view === "watchlist" ? browseRows(rows, { ...query, offset: 0, limit: rows.length }) : undefined;
+    const page = whole ? {
+      ...whole,
+      items: whole.items.sort((a, b) => Number(due.includes(b.symbol)) - Number(due.includes(a.symbol)))
+        .slice(query.offset, query.offset + query.limit),
+    } : browseRows(rows, query);
     return {
       ...page,
       limit: query.limit,
@@ -333,7 +340,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       stale: null,
       currency: "USD",
     };
-  }, [data, grouped, view, changeScreen, baseline]);
+  }, [data, grouped, due, view, changeScreen, baseline]);
 
   const unavailable = failedAt !== undefined && (
     <p role="alert">
@@ -423,7 +430,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       setOpened(undefined);
     }} />;
 
-  return <Screener fetchPage={fetchPage} sourceNote={sourceNote} onReload={reload} toolbar={toolbar}
+  return <Screener fetchPage={fetchPage} sourceNote={sourceNote} onReload={reload} toolbar={<>{toolbar}<BackupPanel /></>}
     onSymbol={(symbol) => setOpened({ symbol, view })}
     board={view === "all" && !stock ? (sector, onSector) => <>
       <MarketPulse rows={data.rows} baselines={baselines} snapshot={snapshot} history={history} />

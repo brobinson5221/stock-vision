@@ -115,6 +115,14 @@ code; then that browser opens without either until the 7 days end or the owner
 signs out. Only the page enforces the 7 days, so tick it on your own computer only. The page keeps a
 watchlist of up to 200 tickers in the browser only; use Watch on a row, then "My watchlist" (switching views returns to page one). In that view, type a group name on a row and
 use "Group" to show one group; group names stay in the browser too, and removing a stock drops its group.
+In "My watchlist", "Paste tickers" adds many at once, separated by commas, spaces, or new lines (BRK-B and BRK/B count as BRK.B); it names the
+ones the page has no price for and leaves them in the box.
+The "Note" field on the same row keeps one line of up to 100 characters per stock, also only in the browser;
+it goes into the CSV export, and removing the stock deletes it.
+Open "Backup" to save the watchlist, groups, notes, target prices, look-again dates, and saved filters to a
+file, or restore them from one.
+Restoring only adds what is missing: it never changes or removes what the browser already holds. The file
+is read in the browser and sent nowhere. Column layouts, score choices, and the theme are not in it.
 The "Alerts" view sets an "at or above" or "at or below" price on a watched ticker. Those levels alone are stored in
 private storage, and the collector sends a phone notification through ntfy.sh when a stored price reaches one, once
 you [turn alerts on](tasks/provider-experiments.md#turn-on-price-alerts).
@@ -136,8 +144,12 @@ until a newer set is published, so a refresh does not download them again. Signi
 Market cap shows in short form, such as $4.91T or $504.07B; sorting, filters, and CSV use the full number.
 "Saved filters" keeps the current search, sector, ranges, and sort under a name, up to 20, in this
 browser. Applying one on a change screen drops the market cap and P/E ranges.
+In "My watchlist" you can give a stock a target price, and the row shows how far the price is above
+or below it. Targets stay in this browser and never notify you; price alerts do that.
+In "My watchlist" you can also give a stock a "Look again" date. On that day, by your device's calendar,
+and until you change it, the stock is listed first and marked Due, and the "My watchlist" button counts it.
 "Export CSV" saves every row of the current view with its filters and sort (up to 2,000), with raw
-numbers, each row's bar time when there is one, and group names and notes in "My watchlist". The private page's file holds real prices, so keep
+numbers, each row's bar time when there is one, and target prices, look-again dates, group names and notes in "My watchlist". The private page's file holds real prices, so keep
 it on your own machine.
 The "Compare" view lets you pick two stocks to see their facts and rankings side by side, and see them on a market map of market cap against P/E, on a
 chart of how P/E is spread, and against their sector's median. It uses only the rows already loaded, and the picks

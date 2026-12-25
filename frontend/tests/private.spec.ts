@@ -329,6 +329,23 @@ test("watches stocks, filters to them, and remembers them after a reload", async
   expect(await page.evaluate(() => localStorage.getItem("stock-vision:watchlist:v1"))).toBe("[]");
 });
 
+test("adds pasted tickers to the watchlist and names the ones it cannot find", async ({ page }) => {
+  await fakeSupabase(page, { aal: "aal2" });
+  await open(page);
+  await signIn(page);
+
+  await page.getByRole("button", { name: "My watchlist (0)" }).click();
+  await page.getByText("Paste tickers").click();
+  const box = page.getByRole("textbox", { name: "Tickers to add" });
+  await box.fill("msft, AAPL\nnope");
+  await page.getByRole("button", { name: "Add to watchlist" }).click();
+
+  await expect(page.getByRole("table").getByRole("rowheader")).toHaveText(["AAPL", "MSFT"]);
+  await expect(page.getByText("Added 2. Not found: NOPE.")).toBeVisible();
+  await expect(box).toHaveValue("NOPE");
+  expect(await page.evaluate(() => localStorage.getItem("stock-vision:watchlist:v1"))).toBe('["MSFT","AAPL"]');
+});
+
 test("switching to the watchlist from a later page shows the watched stock", async ({ page }) => {
   const rows = Array.from({ length: 60 }, (_, index) => {
     const symbol = `S${String(index).padStart(2, "0")}`;
@@ -1158,7 +1175,7 @@ test("groups watched stocks, filters by group from page two, and keeps them afte
     page.waitForEvent("download"), page.getByRole("button", { name: "Export CSV" }).click(),
   ]);
   const saved = await readFile(await download.path(), "utf8");
-  expect(saved).toContain("P/E ratio,Bar ended,Today,5 days,Group,Note\r\n");
+  expect(saved).toContain("P/E ratio,Bar ended,Today,5 days,Target price,Look again,Group,Note\r\n");
   expect(saved).toMatch(/\nDEMOA,.*,Core,\r\n/);
 
   // Enter on a row that leaves the shown group keeps focus in the watchlist controls.
@@ -1234,6 +1251,53 @@ test("keeps a note per watched stock, exports it, and drops it with the stock", 
 
   await page.getByRole("button", { name: "Remove DEMOA from watchlist" }).click();
   expect(await page.evaluate(() => localStorage.getItem("stock-vision:watchlist-notes:v1"))).toBe("{}");
+});
+
+test("keeps a target price per watched stock and drops it with the stock", async ({ page }) => {
+  await openSample(page, 0);
+  await page.getByRole("button", { name: "Watch DEMOA" }).click();
+  await page.getByRole("button", { name: "My watchlist (1)" }).click();
+  const target = page.getByRole("textbox", { name: "Target price for DEMOA" });
+  await target.fill("nope");
+  await target.press("Enter");
+  await expect(target).toHaveAttribute("aria-invalid", "true");
+  await target.fill("1");
+  await target.press("Enter");
+  await expect(target).toBeFocused();
+  await expect(target).toHaveAccessibleDescription(/% above target$/);
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.setViewportSize({ width: 1280, height: 720 });
+
+  await page.reload();
+  await page.getByRole("button", { name: "My watchlist (1)" }).click();
+  await expect(target).toHaveValue("1");
+  await page.getByRole("button", { name: "Remove DEMOA from watchlist" }).click();
+  expect(await page.evaluate(() => localStorage.getItem("stock-vision:watchlist-targets:v1"))).toBe("{}");
+});
+
+test("lists a watched stock first once its look-again date has arrived", async ({ page }) => {
+  await openSample(page, 0);
+  await page.getByRole("button", { name: "Watch DEMOA" }).click();
+  await page.getByRole("button", { name: "Watch DEMOB" }).click();
+  await page.getByRole("button", { name: "My watchlist (2)" }).click();
+  const date = page.getByLabel("Look again date for DEMOB");
+  await date.fill("2000-01-02");
+  await date.press("Enter");
+  await expect(date).toBeFocused();
+  const first = page.getByRole("row").nth(1).getByRole("rowheader");
+  await expect(first).toHaveText("DEMOA"); // Editing never moves the row under the user.
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.reload();
+  await page.getByRole("button", { name: "My watchlist (2, 1 due)" }).click();
+  await expect(first).toHaveText("DEMOB");
+  await expect(page.getByRole("row").nth(1)).toContainText("Due");
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.getByRole("button", { name: "Remove DEMOB from watchlist" }).click();
+  expect(await page.evaluate(() => localStorage.getItem("stock-vision:watchlist-dates:v1"))).toBe("{}");
 });
 
 test("exports every row of the filtered, sorted view, not only the page shown", async ({ page }) => {
@@ -1858,4 +1922,29 @@ test("lists 20-day average crossings only once 20 sessions are stored", async ({
   await page.setViewportSize({ width: 320, height: 720 });
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test("saves a backup file and restores it without removing what is saved", async ({ page }) => {
+  await fakeSupabase(page, { aal: "aal2" });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Watch MSFT" }).click();
+  await page.getByText("Backup", { exact: true }).click();
+  const [download] = await Promise.all([
+    page.waitForEvent("download"), page.getByRole("button", { name: "Save backup file" }).click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/^stock-vision-backup-\d{4}-\d{2}-\d{2}\.json$/);
+  const saved = await readFile(await download.path());
+
+  await page.getByRole("button", { name: "Remove MSFT from watchlist" }).click();
+  await page.getByRole("button", { name: "Watch AAPL" }).click();
+  const input = page.getByLabel("Restore from a file");
+  await input.setInputFiles({ name: "backup.json", mimeType: "application/json", buffer: saved });
+  await expect(page.getByText("Added 1 stock.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "My watchlist (2)" })).toBeVisible();
+
+  await input.setInputFiles({ name: "other.json", mimeType: "application/json", buffer: Buffer.from("{}") });
+  await expect(page.getByText("That file isn't a Stock Vision backup. Nothing was changed.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "My watchlist (2)" })).toBeVisible();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
 });
