@@ -5,6 +5,7 @@ import MoversBoard from "../screener/MoversBoard";
 import Compare, { type Picks } from "../screener/Compare";
 import Screener, { type FetchPage } from "../screener/Screener";
 import AlertsPanel from "./AlertsPanel";
+import CalmPanel from "./CalmPanel";
 import { baselineFor, CHANGE_SCREENS, changeNote, readBaselines, withChange, type Baselines } from "./changes";
 import { supabase } from "./client";
 import { buildPrivateData, withFundamentals, type PrivateData } from "./data";
@@ -48,6 +49,7 @@ const VIEWS = [
   { id: "streaks", label: "Streaks", note: "" },
   { id: "week", label: "Week movers", note: "" },
   { id: "screens", label: "Starter screens", note: "" },
+  { id: "calm", label: "Calm or jumpy", note: "" },
 ];
 const BIGGEST_FIRST = { sortBy: "change_pct", sortDir: "desc" } as const;
 
@@ -368,6 +370,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       : view === "week" ? <WeekPanel rows={data.rows} history={history} sessionDate={session} />
       : view === "screens" ? <StarterScreens rows={data.rows} baselines={baselines} snapshot={snapshot}
         hasFundamentals={fetched != null} />
+      : view === "calm" ? <CalmPanel rows={data.rows} history={history} snapshot={snapshot} />
       : undefined}
     baselineLabel={changeScreen?.baselineLabel} defaultSort={changeScreen && BIGGEST_FIRST} />;
 }
