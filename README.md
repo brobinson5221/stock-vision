@@ -172,6 +172,9 @@ the day's first collected price, and are at least 1% on the other side of it now
 "Past hour" lists the 25 biggest moves, up or down, since the stored sweep closest to one hour before the
 shown prices (within 10 minutes), shows both times, and leaves out stocks without a price near either one.
 It needs migration `20261225030000_private_hour_baseline.sql`, applied by the owner.
+"First half-hour breakouts" lists up to 25 stocks each way now above or below every price collected from 9:35
+to 10:00 AM ET, leaving out stocks with fewer than five of those six. It needs migration
+`20261225100000_private_opening_range.sql`, applied by the owner.
 "Strong and weak finishes" lists up to 25 stocks within a tenth of their range from the high, and 25
 from the low, using the same stored five-minute prices. Until the session closes, the page says the day
 isn't finished.

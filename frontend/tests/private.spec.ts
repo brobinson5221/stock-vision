@@ -47,7 +47,7 @@ const reference = [
 interface Fake {
   aal: "aal1" | "aal2";
   factors: object[];
-  data: { snapshot: object | null; reference: object[]; days: object[]; diary?: object[]; fundamentals?: object[]; history?: object[]; news?: { symbol: string }[]; moves?: object[]; closes?: object[]; volume?: object[]; earnings?: object[]; candles?: object[] };
+  data: { snapshot: object | null; reference: object[]; days: object[]; diary?: object[]; fundamentals?: object[]; history?: object[]; news?: { symbol: string }[]; moves?: object[]; closes?: object[]; volume?: object[]; earnings?: object[]; candles?: object[] range?: object[]; };
   storeDown: boolean;
   /** When set, snapshot requests wait for this before answering. */
   hold?: Promise<void>;
@@ -112,6 +112,7 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
       if (view === "private_close_diary" && fake.data.diary) return json(route, fake.data.diary);
       if (view === "private_daily_closes" && fake.data.closes) return json(route, fake.data.closes);
       if (view === "private_hour_baseline" && fake.data.hour) return json(route, fake.data.hour);
+      if (view === "private_opening_range" && fake.data.range) return json(route, fake.data.range);
       if (view === "private_day_volume") {
         return fake.data.volume ? json(route, fake.data.volume) : json(route, { message: "relation does not exist" }, 404);
       }
@@ -580,6 +581,28 @@ test("lists stocks that swung across the last close since this morning", async (
   await expect(page.getByRole("table", { name: "Up this morning, down now (1 of 1)" }).getByRole("row", { name: /AAPL/ }))
     .toContainText("+2.56%$190.25");
   await expect(page.getByText("1% or more on one side", { exact: false })).toBeVisible();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test("lists breakouts from the first half hour's range", async ({ page }) => {
+  const range = [
+    { symbol: "AAPL", session_date: "2026-12-11", low: 185, high: 188, prices: 6 },
+    { symbol: "MSFT", session_date: "2026-12-11", low: 411, high: 415, prices: 6 },
+  ];
+  await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], range } });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Today", exact: true }).click();
+  await page.getByLabel("List").selectOption("breakouts");
+  await expect(page.getByRole("table", { name: "Above the first half hour (1 of 1)" }).getByRole("row", { name: /AAPL/ }))
+    .toContainText("$188.00$190.25+1.20%");
+  // MSFT's shown price is old, so it is left out rather than called a breakout.
+  await expect(page.getByRole("heading", { name: "Below the first half hour (0 of 0)" })).toBeVisible();
+  await expect(page.getByText("2 without enough prices to compare are left out.", { exact: false })).toBeVisible();
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
 
   await page.setViewportSize({ width: 320, height: 720 });
