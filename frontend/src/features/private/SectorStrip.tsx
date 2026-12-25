@@ -16,6 +16,19 @@ const SHORT: Record<string, string> = {
   "Communication Services": "Comm. Services",
 };
 
+// An automatic reload can drop the focused block, which would leave keyboard focus nowhere.
+// React runs this cleanup just before the button leaves the page.
+function keepFocus(button: HTMLButtonElement) {
+  return () => {
+    if (button !== document.activeElement) return;
+    queueMicrotask(() => {
+      if (button.isConnected) return;
+      (document.querySelector<HTMLElement>(".heat button")
+        ?? document.querySelector<HTMLElement>(".filters-panel summary"))?.focus();
+    });
+  };
+}
+
 export default function SectorStrip({ rows, baselines, snapshot, sector: picked, onSector }: {
   rows: readonly ScreenerRow[];
   baselines: Baselines | null | undefined;
@@ -35,7 +48,7 @@ export default function SectorStrip({ rows, baselines, snapshot, sector: picked,
       <ul className="heat">
         {sectors.map(({ sector, change }) => (
           <li key={sector} className={change > 0 ? "up" : change < 0 ? "down" : undefined}>
-            <button type="button" aria-pressed={picked === sector} onClick={() => onSector(picked === sector ? "" : sector)}>
+            <button ref={keepFocus} type="button" aria-pressed={picked === sector} onClick={() => onSector(picked === sector ? "" : sector)}>
               <span>{SHORT[sector] ?? sector}</span>
               <b>{change > 0 ? "▲ " : change < 0 ? "▼ " : ""}{percent.format(change)}%</b>
             </button>

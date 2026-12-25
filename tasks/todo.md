@@ -24,17 +24,6 @@ records the separate automated verdict and the missing log entry.
 - [ ] When a collector failure exposes a coverage gap, add a synthetic
   regression fixture and exercise it in existing offline CI with the fix.
 
-## Remove the public demo
-
-[Plan](plans/remove-demo/plan.md)
-
-- [x] PR 1: screen tests also run against the private page.
-- [x] Owner: disconnected Git on the public Vercel project and turned off
-  automatic deploys on the Render service and the paused Hostless web app
-  (done 2026-12-24).
-- [x] PR 2: delete the demo.
-- [ ] PR 3: delete `refresh_sp500.py`.
-
 ## Keep plans and checklists current
 
 - [ ] Run the weekly staleness audit (Mondays, 8:35 AM ET); first run Monday
@@ -45,45 +34,49 @@ records the separate automated verdict and the missing log entry.
 Approved by the owner on December 13; the order, cost notes, and decisions are
 in the [improvements plan](plans/improvements/plan.md). Each line is its own
 task and PR: claim it first, and get the owner's approval of a screen's look
-before building its UI. Parked: 3, 4, 38. Denied: 40.
+before building its UI. Denied: 3, 4, 38, 40.
 
 ### Reliability and trust
 
-- [ ] 41 ntfy.sh push notifications (long random private topic).
+- [x] 41 ntfy.sh push notifications (long random private topic).
 - [ ] 42 UptimeRobot checks for the Vercel pages (optional).
 
 ### Screens that need no real data
 
-- [ ] 17 Watchlist notes.
+- [x] 17 Watchlist notes.
 
 ### Screens and signals that need the first real snapshot
 
 The first real snapshot arrived on December 14. Wait for the owner-only view (Task 10 follow-up).
 
-- [x] 5 Sector heat strip.
 - [ ] 7 Sparkline per row from stored sweeps.
-- [ ] 11 Since-last-visit movers.
-- [ ] 12 Unusual-move flag.
+- [x] 11 Since-last-visit movers.
+- [x] 12 Unusual-move flag.
 - [x] 13 Gap-up and gap-down list.
-- [ ] 14 Relative strength versus the S&P 500 and the sector.
-- [ ] 15 New high and new low list.
-- [ ] 16 Volume proxy. First check whether Public's bars include volume.
+- [x] 14 Relative strength versus the S&P 500 and the sector.
+- [x] 15 New high and new low list.
+- [x] 16 Volume proxy. Public's bars include volume; the page shows the session's total.
+  The live steps are in the [volume runbook](provider-experiments.md#add-the-volume-column).
 
 ### Daily rhythm
 
-- [ ] 25 Morning briefing email, sent from the collector worker through Resend.
-- [ ] 26 Close diary, template-based, stored privately (no paid AI model).
-- [ ] 28 Weekend recap, template-based (no paid AI model).
-- [ ] 27 Price alerts through ntfy.sh. Needs the watchlist on the server; relax
+- [x] 25 Morning briefing email, sent from the collector worker through Resend.
+- [x] 26 Close diary, template-based, stored privately (no paid AI model).
+- [x] 28 Weekend recap, template-based (no paid AI model).
+- [x] 27 Price alerts through ntfy.sh. Needs the watchlist on the server; relax
   the browser-only rule in `AGENTS.md` only in this PR, with the owner's
   sign-off on it.
 
 ### Bigger swings
 
-- [ ] 37 Keep longer history. Check the stored size first; 30 days is about
-  140 MB of the 500 MB free limit.
-- [ ] 36 Backtest a screen against stored history (after 37).
-- [ ] 39 Second price source cross-check on about 20 tickers per sweep.
+- [x] 37 Keep longer history: 90 days, about 55 MB of the 500 MB free limit
+  (measured December 24). Live after the
+  [migration](provider-experiments.md#keep-90-days-of-history).
+- [x] 36 Backtest a screen against stored history ([plan](plans/backtest/plan.md)).
+- [ ] 36 live step: the owner applies `20261224220000_private_daily_closes.sql`.
+- [x] 39 Second price source cross-check on about 20 tickers per sweep
+  ([runbook](provider-experiments.md#cross-check-prices-against-alpaca); off until the
+  owner adds the keys).
 
 ### Added on December 24
 
@@ -106,14 +99,7 @@ Claimed-by: Claude, `claude/fix/review-follow-ups`; [plan](plans/review-fixes/pl
 - [ ] Demonstrate the check fails before the fix and passes after it.
 - [ ] Record unavailable checks honestly; infrastructure outages are not code passes.
 
-## Task: Price class-share tickers
-
-Claimed-by: Claude, `claude/fix/class-share-prices`; [plan](plans/class-share-prices/plan.md).
-
-- [x] Owner: redeploy the collector outside market hours.
-- [x] A full session stores their closes and reports `never_priced: 0`.
-
 ## Task: PR 200 review follow-ups
 
-- [ ] If an automatic reload removes the focused sector block, move focus to another block or to
+- [x] If an automatic reload removes the focused sector block, move focus to another block or to
   the Filters button.

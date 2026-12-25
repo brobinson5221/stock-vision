@@ -129,5 +129,6 @@ It is independent of PR 1 and PR 2.
 ## Rollback
 
 Revert the merge commit. To restore the demo, also reconnect Git on Vercel,
-resume the Hostless app and Render service, and turn their deploys back on. That
-holds only while the three are kept.
+resume the Render service, and turn their deploys back on. The Hostless web app
+was deleted on December 24, 2026 so the account fits the free plan, so restoring
+it means creating a new app. The rest holds only while the other two are kept.
