@@ -9,6 +9,7 @@ from datetime import date, datetime, timedelta
 from html import unescape
 from http.client import HTTPException
 from time import sleep
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 ARCHIVE_URL = "https://press.spglobal.com/index.php?s=2429&l=100"
@@ -17,6 +18,9 @@ BROKEN_TITLE = "S&P 500 check is not working"
 ALERT_PREFIX = "S&P 500 change: "
 # The dispatch only queues the workflow, so wait up to two minutes for its issue.
 WAITS, WAIT_SECONDS = 12, 10
+# A run missed while the PC slept starts before the network is back. Counting
+# tries, not clock time, keeps the wait going if the PC sleeps again.
+OFFLINE_TRIES, OFFLINE_SECONDS = 30, 60
 # Releases before this are already pinned; older than WINDOW is past acting on.
 SINCE = date(2026, 12, 5)
 WINDOW = timedelta(days=30)
@@ -41,6 +45,22 @@ def notices(page, since):
     return found
 
 
+def read_page(open_url, wait):
+    request = Request(ARCHIVE_URL, headers={"User-Agent": "stock-vision-check"})
+    tries = OFFLINE_TRIES
+    while True:
+        try:
+            with open_url(request, timeout=60) as response:
+                return response.read().decode("utf-8", "replace")
+        except HTTPError:  # The site answered, so waiting will not help.
+            raise
+        except OSError:
+            tries -= 1
+            if not tries:
+                raise
+            wait(OFFLINE_SECONDS)
+
+
 def gh(*args):
     done = subprocess.run(["gh", *args], check=True, capture_output=True, encoding="utf-8")
     return done.stdout
@@ -56,9 +76,7 @@ def filed_links(gh):
 def file_issues(day, open_url, gh, wait=sleep):
     """Dispatch the workflow for what is new; return the exit code."""
     try:
-        request = Request(ARCHIVE_URL, headers={"User-Agent": "stock-vision-check"})
-        with open_url(request, timeout=60) as response:
-            page = response.read().decode("utf-8", "replace")
+        page = read_page(open_url, wait)
         found = notices(page, max(SINCE, day - WINDOW))
     except (HTTPException, OSError, ValueError) as error:
         print(f"Could not read the S&P announcements page ({type(error).__name__}).")
