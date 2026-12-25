@@ -79,7 +79,9 @@ once its private setting exists; see
 Set `STOCK_VISION_REPORT_RESEND_KEY` and `STOCK_VISION_REPORT_EMAIL` privately to get an email after the week's last
 close with how many sweeps were stored each day, counts only ([plan](tasks/plans/weekly-report/plan.md)). The email
 address must be your Resend account's own, and the `sweep_counts` migration must be applied first (the hosted
-project has it since December 14). A sweep reaches private
+project has it since December 14). The same two settings send a morning briefing at 8:30 AM ET on each trading day: the day's hours and
+the last stored session's advancers, decliners, and five largest moves each way. It needs the
+`morning_brief` migration; apply it before redeploying the collector. A sweep reaches private
 storage about three minutes after its bar closes (four to five before December 17); the first real one did on December 14, when 76 of 77 sweeps were stored
 and the private page's stale label was checked. Changing a
 Hostless setting redeploys the collector, so do it before 9:20 AM or after 4 PM ET on a trading day.
@@ -101,6 +103,8 @@ code; then that browser opens without either until the 7 days end or the owner
 signs out. Only the page enforces the 7 days, so tick it on your own computer only. The page keeps a
 watchlist of up to 200 tickers in the browser only; use Watch on a row, then "My watchlist" (switching views returns to page one). In that view, type a group name on a row and
 use "Group" to show one group; group names stay in the browser too, and removing a stock drops its group.
+The "Note" field on the same row keeps one line of up to 100 characters per stock, also only in the browser;
+it goes into the CSV export, and removing the stock deletes it.
 Extra spaces in a group name are dropped, and a name that matches a built-in choice is listed with "(your group)".
 When results shrink under a later page, the table loads the last page that has rows.
 Pressing Enter, Tab, or Shift+Tab on a row that leaves the shown group moves focus back to "My watchlist",
@@ -113,11 +117,14 @@ Market cap shows in short form, such as $4.91T or $504.07B; sorting, filters, an
 "Saved filters" keeps the current search, sector, ranges, and sort under a name, up to 20, in this
 browser. Applying one on a change screen drops the market cap and P/E ranges.
 "Export CSV" saves every row of the current view with its filters and sort (up to 2,000), with raw
-numbers, each row's bar time when there is one, and group names in "My watchlist". The private page's file holds real prices, so keep
+numbers, each row's bar time when there is one, and group names and notes in "My watchlist". The private page's file holds real prices, so keep
 it on your own machine.
 The "Compare" view lets you pick two stocks to see their facts and rankings side by side, and see them on a market map of market cap against P/E, on a
 chart of how P/E is spread, and against their sector's median. It uses only the rows already loaded, and the picks
 are not saved.
+The "Highs & lows" view lists the stocks whose price is above or below every earlier collected
+price today, and separately over the stored sessions (up to five), where earlier sessions are compared
+at one price each half hour. These are not official highs and lows, and a stock split shows as a false one.
 The "Gaps" view lists the stocks that opened 2% or more above or below the previous session's
 last close, using the first and last collected prices. It needs `private_change_baselines` too, and shows no
 table when the previous session stopped early, today's first sweep is missing, or a day was skipped. A stock
@@ -129,6 +136,14 @@ current prices.
 The table's "vs S&P 500" and "vs sector" columns show how far each stock's change since the last close is above
 or below the median stock's, of all of them and of its own sector, in percentage points. The median is not the
 cap-weighted index. To rank them, sort "Since last close" by change, with a sector picked for a sector ranking.
+
+"Since last visit" shows the change from the prices the page showed the last time you had it open, with the biggest
+moves as tiles. It is kept only in this browser, prices included, and stays after sign-out. A visit ends after
+30 minutes away, so a refresh keeps the same comparison; a stock split shows as a false move.
+
+A "Last 5 min" column shows each stock's change between the last two sweeps, with a ⚡ chip when it is at
+least 3 times that stock's usual 5-minute move over the last five stored sessions. It needs the
+`private_move_baselines` view ([runbook](tasks/provider-experiments.md#add-the-unusual-move-flags)).
 The table also draws each stock's collected prices as two lines, today and the last five stored
 sessions, with the percent change from the first price. "Today's movers" and "Since last close" use real stored sweeps:
 "today" starts from the first collected price (about 9:35 AM ET) and "last close" is the previous session's
@@ -144,6 +159,9 @@ Its other saved screens are in an [approved proposal](tasks/private-screens-prop
 PostgreSQL 17 server whose image is pinned by digest; locally, set `STOCK_VISION_TEST_DATABASE_URL` to an
 administrator URL for a throwaway server to run those tests, or they skip.
 The tests apply the migration as a non-superuser, as hosted Supabase does.
+Private storage keeps 90 days of sweeps, about 55 MB of the 500 MB free database; each
+publish deletes anything older. A project set up earlier keeps 7 days until it applies
+`20261224160000_keep_90_days.sql` ([runbook](tasks/provider-experiments.md#keep-90-days-of-history)).
 `scripts/writer_password.py` reads the writer's password at a hidden prompt and
 prints only SQL that holds its SCRAM verifier, and the database refuses snapshots dated in the future.
 The writer role holds at most five connections, its sessions default to a
@@ -162,13 +180,7 @@ on a local filesystem that supports hard links.
 Use the [fixed-session trial steps](tasks/provider-experiments.md#run-the-separate-sp-500-trial)
 to validate the hosted setting and run the 503-symbol coverage check.
 The [December 9 trial](tasks/provider-experiments.md#december-9-2026-sp-500-trial)
-passed 76 of 77 sweeps. The [offline membership refresh](tasks/provider-experiments.md#verify-an-sp-500-membership-refresh-offline)
-validates a dated export and retains the last verified list on failure. Its
-session mode holds announced index changes until their effective session,
-remembers every announced change in a history file beside the list and
-refuses to run without it or for a weekend session,
-flags a stale saved list with exit code 3, and records before-and-after
-snapshots without saving them. Recurring collection can also run on the
+passed 76 of 77 sweeps. Recurring collection can also run on the
 S&P 500 with `--recurring --stay-alive @sp500`: each morning it applies the
 announced changes in a private setting on their effective date and checks the
 result against a checksum pinned in the code, so the December 21 change

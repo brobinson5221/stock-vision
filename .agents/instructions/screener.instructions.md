@@ -29,7 +29,7 @@ change views read the optional `private_change_baselines` the same way, and use 
 baseline only when its session fits the shown snapshot (`changes.ts`). The
 watchlist lives only in the browser's `localStorage`
 (`features/screener/useWatchlist.tsx`, `watchlist.ts`). Keep it out of Supabase, as with its
-groups and other browser settings (`useStored.ts`), keep
+groups, notes, and other browser settings (`useStored.ts`), keep
 focus on a control when an edit removes its row, and keep the
 page reset (`resetKey`) when the view switches. Keep
 `private-site/vercel.json` free of rewrites and its CSP in step with
@@ -55,8 +55,14 @@ The "vs S&P 500" and "vs sector" columns (`relativeStrength` in `sectors.ts`) us
 so keep one rule for which stocks can be compared.
 The private "Gaps" view (`features/private/GapsPanel.tsx`, rules in `gaps.ts`) uses the change baselines, but only
 from the previous NYSE session's close and today's first sweep.
+The private "Highs & lows" view (`features/private/HighsPanel.tsx`, rules in `highs.ts`) reads the same price
+lines, only when they belong to the shown snapshot; earlier sessions are half-hour samples, and its words say so.
+The "Last 5 min" column reads `private_move_baselines` (`features/private/moves.ts`) and uses it only when its
+cutoff is the shown snapshot's.
 The private sparkline columns read `private_price_history` (`features/private/history.ts`),
 load on their own so they never hold back prices, and reload only for a new snapshot.
+"Since last visit" compares with the prices kept in the browser from the last visit (`features/private/visit.ts`,
+saved through `useStored`); it needs no view.
 The movers tiles are `MoversBoard.tsx`. The owner picked the market board look on
 December 16, and restyles the screens only with their approval of the new look. A view switch clears the table while
 it loads, so rows never show under another view's headings. Those views hide
