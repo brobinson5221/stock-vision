@@ -354,6 +354,36 @@ def test_writer_reads_the_weekend_recap_moves(admin):
     admin.run("RESET ROLE")
 
 
+def test_writer_reads_the_monthly_recap_moves_and_sectors(admin):
+    connection = writer()
+    query = "SELECT private_prices.monthly_recap(CAST(:first AS date), CAST(:last AS date))"
+    admin.run(
+        load_reference.reference_sql(["AAA"], {"AAA": ("Made Up Co", "Energy")}, "2026-12-01"),
+    )
+    month = {"first": OPEN.date().replace(day=1), "last": OPEN.date().replace(day=31)}
+    opens = OPEN + timedelta(days=3)
+    later = publish_snapshot.Session(opens, opens.replace(hour=16), SESSION.universe_sha256)
+    moves = None
+    for session, start, close in ((SESSION, OPEN, 100), (later, opens, 110)):
+        bar = {"bar_start": (start + timedelta(minutes=4)).isoformat(), "close": close}
+        cutoff = start + timedelta(minutes=5)
+        publish(connection, publish_snapshot.build_payload({"AAA": bar}, cutoff, 1, session))
+        moves = json.loads(connection.run(query, **month)[0][0])
+        if session is SESSION:
+            # One stored day has nothing to compare against.
+            assert (moves["start_date"], moves["gainers"]) == (None, [])
+    assert (moves["start_date"], moves["stored_days"], moves["up"]) == (DAY, 2, 1)
+    assert moves["gainers"] == [{"symbol": "AAA", "close": 110, "change": 10.0}]
+    assert moves["sectors"] == [{"sector": "Energy", "change": 10.0}]
+    connection.close()
+    admin.run("DELETE FROM private_prices.reference WHERE symbol = 'AAA'")
+    with pytest.raises(pg8000.exceptions.DatabaseError):
+        admin.run(
+            "SET ROLE authenticated; SELECT private_prices.monthly_recap(now()::date, now()::date)",
+        )
+    admin.run("RESET ROLE")
+
+
 def fundamentals_row(symbol, **values: object):
     empty = dict.fromkeys(
         ("market_cap", "pe_ratio", "eps", "dividend_yield", "week52_high", "week52_low"),

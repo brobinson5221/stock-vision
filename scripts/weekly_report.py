@@ -171,3 +171,31 @@ def build_recap(sessions, data):
             for move in data[key]
         ] or ["None."]
     return subject, "\n".join(lines)
+
+
+def build_month(previous, sessions, data):
+    """Return the month's subject and text; ``previous`` is last month's final trading day."""
+    month = f"{sessions[0][0]:%B %Y}"
+    if data["start_date"] is None or data["end_date"] is None:
+        return f"Stock Vision recap, {month}", "Not enough stored sessions to compare this month."
+    start, end = (date.fromisoformat(data[key]) for key in ("start_date", "end_date"))
+    days = f"{start:%b} {start.day} to {end:%b} {end.day}"
+    full = (start, end, data["stored_days"]) == (previous, sessions[-1][0], len(sessions))
+    subject = f"Stock Vision recap, {month}" if full else f"Stock Vision recap, {days}"
+    subject += f": {data['up']} up, {data['down']} down"
+    covered = f"{data['stored_days']} of {len(sessions)} trading days of {month} stored"
+    lines = [
+        f"{'Full' if full else 'Partial'} month: {covered}.",
+        f"Changes are between the last stored prices of {days}.",
+        f"{data['up']} up, {data['down']} down, {data['unchanged']} unchanged.",
+        "",
+        "Best sectors (median stock):",
+    ]
+    lines += [f"{item['sector']} {item['change']:+.2f}%" for item in data["sectors"]] or ["None."]
+    for title, key in (("Top gainers", "gainers"), ("Top losers", "losers")):
+        lines += ["", f"{title}:"]
+        lines += [
+            f"{move['symbol']} {move['change']:+.2f}% to ${move['close']:,.2f}"
+            for move in data[key]
+        ] or ["None."]
+    return subject, "\n".join(lines)

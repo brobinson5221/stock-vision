@@ -108,7 +108,7 @@ day its migration is applied.
 - [ ] 24 Drop from the peak in the past 90 days (S)
 - [ ] 20 Month and three-month movers (S; 90 days is only just enough for three months)
 - [ ] 40 Sector calendar: sectors by day, colored by result (S)
-- [ ] 62 Monthly recap (S; follow the weekend recap email, PR 212)
+- [x] 62 Monthly recap (S; follow the weekend recap email, PR 212)
 - [ ] 19 Volume surge against the usual by that time of day (M; also PR 215)
 - [ ] 26 Overbought and oversold (RSI), in plain words (M)
 - [ ] 27 Quiet before a move: a shrinking daily range (M)
