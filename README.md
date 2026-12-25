@@ -132,6 +132,10 @@ The "Gaps" view lists the stocks that opened 2% or more above or below the previ
 last close, using the first and last collected prices. It needs `private_change_baselines` too, and shows no
 table when the previous session stopped early, today's first sweep is missing, or a day was skipped. A stock
 split shows as a large gap.
+The "Close diary" view lists a short written summary of each session: how many stocks rose and fell,
+the median move, and the three biggest rises and falls since the previous session's last collected price.
+The database writes it from the last stored prices, with no AI service
+([runbook](tasks/provider-experiments.md#add-the-close-diary)).
 Above the movers tiles, the "All stocks" view shows one block per S&P 500 sector with the median
 stock's change since the previous session's last close; pressing one sets the Sector filter. The strip hides when a day
 was skipped or the previous session stopped early, and a block hides when fewer than half its stocks have

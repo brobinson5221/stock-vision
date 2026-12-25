@@ -6,6 +6,7 @@ import Screener, { type FetchPage } from "../screener/Screener";
 import { baselineFor, CHANGE_SCREENS, changeNote, readBaselines, withChange, type Baselines } from "./changes";
 import { supabase } from "./client";
 import { buildPrivateData, withFundamentals, type PrivateData } from "./data";
+import DiaryPanel from "./DiaryPanel";
 import GapsPanel from "./GapsPanel";
 import HighsPanel from "./HighsPanel";
 import { readMoves, type Moves } from "./moves";
@@ -31,6 +32,7 @@ const TABLE_SCREENS = [...CHANGE_SCREENS, VISIT_SCREEN];
 const VIEWS = [
   ...TABLE_SCREENS.map((screen) => ({ ...screen, note: "" })),
   { id: "gaps", label: "Gaps", note: "" },
+  { id: "diary", label: "Close diary", note: "" },
   { id: "highs", label: "Highs & lows", note: "" },
 ];
 const BIGGEST_FIRST = { sortBy: "change_pct", sortDir: "desc" } as const;
@@ -314,6 +316,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
     rowActions={actions} resetKey={resetKey}
     panel={view === "compare" ? <Compare rows={data.rows} picks={picks} onPick={setPicks} />
       : view === "gaps" ? <GapsPanel rows={data.rows} baselines={baselines} snapshot={snapshot} />
+      : view === "diary" ? <DiaryPanel />
       : view === "highs" ? <HighsPanel rows={data.rows} history={history} snapshot={snapshot} />
       : undefined}
     baselineLabel={changeScreen?.baselineLabel} defaultSort={changeScreen && BIGGEST_FIRST} />;

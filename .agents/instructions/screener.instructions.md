@@ -55,6 +55,8 @@ The "vs S&P 500" and "vs sector" columns (`relativeStrength` in `sectors.ts`) us
 so keep one rule for which stocks can be compared.
 The private "Gaps" view (`features/private/GapsPanel.tsx`, rules in `gaps.ts`) uses the change baselines, but only
 from the previous NYSE session's close and today's first sweep.
+The "Close diary" view (`features/private/DiaryPanel.tsx`) reads `private_close_diary`, one sentence
+summary per session that a database trigger writes from the last stored sweeps.
 The private "Highs & lows" view (`features/private/HighsPanel.tsx`, rules in `highs.ts`) reads the same price
 lines, only when they belong to the shown snapshot; earlier sessions are half-hour samples, and its words say so.
 The "Last 5 min" column reads `private_move_baselines` (`features/private/moves.ts`) and uses it only when its

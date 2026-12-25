@@ -29,6 +29,9 @@
 .heat .down button { background: var(--tile-down); color: var(--on-tile); }
 .heat button[aria-pressed="true"] { border-color: var(--focus); text-decoration: underline; }
 .heat b { font-size: 0.9375rem; }
+.diary article { max-inline-size: 45rem; border-block-start: 1px solid var(--border); }
+.diary h3 { margin: 0.5rem 0 0; font-size: 1rem; }
+.diary article p { margin: 0.25rem 0 0.5rem; }
 .last-move { display: inline-flex; align-items: center; gap: 0.375rem; }
 .flag { border: 1px solid var(--warn-line); color: var(--warn-line); border-radius: 0.375rem; padding: 0 0.375rem; font-size: 0.75rem; font-weight: 700; }
 .spark { display: inline-flex; align-items: center; gap: 0.375rem; font-size: 0.75rem; }
