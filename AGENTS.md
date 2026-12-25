@@ -47,6 +47,7 @@ formatting, and commit style to CI.
   spreadsheet would run, or saves the shortened market cap shown on screen. Known gaps are in the task checklist, not new findings.
 - Flag a price line drawn under "Today" from another session than the shown prices.
 - Flag a "Past hour" move shown without both compared times, or measured against an old price.
+- Flag a "Steady climbers" row whose collected prices jumped, dipped or stopped short of the shown price.
 - Flag a new high or low measured against price lines from another snapshot, or described as official.
 - Flag a saved column layout that can hide a column or move Symbol from first,
   and pinned columns that leave no room to scroll to the rest.

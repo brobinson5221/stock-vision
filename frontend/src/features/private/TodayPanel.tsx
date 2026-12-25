@@ -10,6 +10,7 @@ import type { CollectorDay } from "./market";
 import HourMoversList from "./HourMoversList";
 import RecoveriesList from "./RecoveriesList";
 import ReversalsList from "./ReversalsList";
+import SteadyList from "./SteadyList";
 import { outdated, type TodayHistory } from "./today";
 
 /** What every list in the "Today" view is given. */
@@ -29,6 +30,7 @@ const LISTS: { id: string; label: string; List: ComponentType<TodayProps> }[] = 
   { id: "hour", label: "Past hour", List: HourMoversList },
   { id: "finishes", label: "Strong and weak finishes", List: FinishesList },
   { id: "closed-gaps", label: "Gaps closed", List: ClosedGapsList },
+  { id: "steady", label: "Steady climbers", List: SteadyList },
   { id: "day-after", label: "Day after", List: DayAfterList },
 ];
 
