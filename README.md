@@ -212,7 +212,9 @@ moves as tiles. It is kept only in this browser, prices included, and stays afte
 
 A "Last 5 min" column shows each stock's change between the last two sweeps, with a ⚡ chip when it is at
 least 3 times that stock's usual 5-minute move over the last five stored sessions. It needs the
-`private_move_baselines` view ([runbook](tasks/provider-experiments.md#add-the-unusual-move-flags)).
+`private_move_baselines` view ([runbook](tasks/provider-experiments.md#add-the-unusual-move-flags)). "About the columns", under the filters, says what each column on the screen is and where it
+comes from; pressing a column name still sorts.
+
 The table also draws each stock's collected prices as two lines, today and the last five stored
 sessions, with the percent change from the first price. "Today's movers" and "Since last close" use real stored sweeps:
 "today" starts from the first collected price (about 9:35 AM ET) and "last close" is the previous session's

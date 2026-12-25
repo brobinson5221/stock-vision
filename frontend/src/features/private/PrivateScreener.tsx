@@ -61,7 +61,8 @@ const VIEWS = [
   { id: "sector", label: "Sector", note: "" },
   { id: "crosses", label: "20-day average", note: "" },
 ];
-const HIGH_COLUMNS = [{ key: "from_high_pct", label: "From 52-week high (%)", numeric: true }] as const;
+const HIGH_COLUMNS = [{ key: "from_high_pct", label: "From 52-week high (%)", numeric: true,
+  about: "How far the price is below its highest of the past 52 weeks. The high is from Finnhub and the price from Public.com." }] as const;
 const BIGGEST_FIRST = { sortBy: "change_pct", sortDir: "desc" } as const;
 
 async function loadPrivateData(): Promise<PrivateData> {
@@ -181,6 +182,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
     const against: RowAction[] = strength ? ([["market", "vs S&P 500"], ["sector", "vs sector"]] as const).map(
       ([key, header]) => ({
         header,
+        about: `The stock's change since the last close minus ${key === "market" ? "the median stock's" : "its sector's median stock's"}, in percentage points. Worked out from Public.com prices.`,
         afterPrice: true,
         text: ({ symbol }) => strengthText(strength.get(symbol)?.[key]),
         render: ({ symbol }) => <Strength value={strength.get(symbol)?.[key]} />,
@@ -191,6 +193,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       (moves?.cutoff === Date.parse(cutoff ?? "") ? moves.bySymbol.get(symbol) : undefined);
     const lastMove: RowAction = {
       header: "Last 5 min",
+      about: "The price change over the latest five minutes. ⚡ marks a move at least 3 times the stock's usual one over the last five sessions. Worked out from Public.com prices.",
       afterPrice: true,
       text: ({ symbol }) => moveText(moveOf(symbol)),
       render: ({ symbol }) => <LastMove move={moveOf(symbol)} />,
@@ -200,12 +203,14 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       ...(moves ? [lastMove] : []),
       {
         header: "Today",
+        about: "A line of today's collected prices, with the change from the first one, not the official open. From Public.com.",
         afterPrice: true,
         text: ({ symbol }) => changeText(today(symbol)),
         render: ({ symbol }) => <Sparkline label={`${symbol} price today`} values={today(symbol)} />,
       },
       {
         header: "5 days",
+        about: "A line of the stored prices over up to five sessions, with the change across it. From Public.com.",
         afterPrice: true,
         text: ({ symbol }) => changeText(week(symbol)),
         render: ({ symbol }) => (
@@ -215,6 +220,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       // No stored range means no column.
       ...(ranges ? [{
         header: "52-week range",
+        about: "Where the price sits between the stock's 52-week low (0%) and high (100%). Both ends are from Finnhub.",
         afterPrice: true,
         text: ({ symbol, price }) => rangeText(price, ranges.get(symbol)?.week52_low ?? null, ranges.get(symbol)?.week52_high ?? null),
         render: ({ symbol, price }) => (
@@ -225,6 +231,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       // Without the view there is no column, rather than a column of dashes.
       ...(volumes ? [{
         header: "Volume",
+        about: "Shares traded so far this session, during regular hours. From Public.com.",
         afterPrice: true,
         text: ({ symbol }) => String(volumes.get(symbol) ?? ""),
         render: ({ symbol }) => {
@@ -234,6 +241,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       } satisfies RowAction] : []),
       ...(middles ? [{
         header: "P/E vs peers",
+        about: "How far the stock's P/E is below or above the middle P/E of its sector's profitable companies. Worked out from Finnhub figures.",
         text: ({ pe_ratio, sector }) => peText(pe_ratio, middles.get(sector)),
         render: ({ pe_ratio, sector }) => peText(pe_ratio, middles.get(sector)),
       } satisfies RowAction] : []),

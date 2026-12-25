@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { StockRangeError, type StockPage, type StockQuery, type StockSort } from "./api";
 import type { ScreenerRow } from "./browse";
-import ColumnsPanel from "./ColumnsPanel";
+import ColumnsPanel, { AboutColumns } from "./ColumnsPanel";
 import { arrange, cleanLayouts, COLUMNS_KEY, fetchAllRows, tableColumns, toCsv, type AddedColumn } from "./csv";
 import RangeFilters from "./RangeFilters";
 import SavedFilters from "./SavedFilters";
@@ -204,6 +204,7 @@ export default function Screener({ fetchPage, sourceNote, onReload, toolbar, boa
           const others = Object.fromEntries(Object.entries(current).filter(([key]) => key !== screen));
           return next ? { ...others, [screen]: next } : others;
         })} />
+      <AboutColumns columns={[...columns, ...(rowActions ?? []).map(({ header, about }) => ({ label: header, about }))]} />
       {layoutSaveFailed && <p role="alert">This browser wouldn't save your columns.</p>}
       <SavedFilters query={query} onApply={(saved) => changeQuery(applyFilter(query, saved, {
         columns: available, changeScreen: baselineLabel !== undefined, fallback: defaultSort,

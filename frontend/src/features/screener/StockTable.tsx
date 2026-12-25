@@ -115,6 +115,8 @@ function usePinnedPositions(pinned: number) {
 /** An extra last column, such as the private page's Watch button. */
 export interface RowAction {
   header: string;
+  /** What the column is and where it comes from; columns of buttons have none. */
+  about?: string;
   render: (stock: ScreenerRow) => ReactNode;
   /** The column's value in a CSV export; columns of buttons leave it out. */
   text?: (stock: ScreenerRow) => string;

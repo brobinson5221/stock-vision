@@ -4,19 +4,20 @@ import type { ScreenerRow } from "./browse";
 import type { FetchPage } from "./Screener";
 import type { RowAction } from "./StockTable";
 
+// `about` is the column's entry under "About the columns": what it is and where it comes from.
 const columns = [
-  { key: "symbol", label: "Symbol", numeric: false },
-  { key: "name", label: "Company", numeric: false },
-  { key: "sector", label: "Sector", numeric: false },
-  { key: "price", label: "Price (USD)", numeric: true },
-  { key: "market_cap", label: "Market cap (USD)", numeric: true },
-  { key: "pe_ratio", label: "P/E ratio", numeric: true },
-  { key: "dividend_yield", label: "Dividend yield (%)", numeric: true },
-  { key: "eps", label: "Past-year profit per share (USD)", numeric: true },
+  { key: "symbol", label: "Symbol", numeric: false, about: "The stock's ticker. From the private S&P 500 list." },
+  { key: "name", label: "Company", numeric: false, about: "The company's name. From the private S&P 500 list." },
+  { key: "sector", label: "Sector", numeric: false, about: "The company's GICS sector, one of the market's standard industry groups. From the private S&P 500 list." },
+  { key: "price", label: "Price (USD)", numeric: true, about: "The close of the newest completed one-minute bar collected for the stock, not a live quote. From Public.com." },
+  { key: "market_cap", label: "Market cap (USD)", numeric: true, about: "What all the company's shares are worth together. From Finnhub; the date it was fetched is shown above the table." },
+  { key: "pe_ratio", label: "P/E ratio", numeric: true, about: "Share price divided by earnings per share over the last twelve months. From Finnhub; the date it was fetched is shown above the table." },
+  { key: "dividend_yield", label: "Dividend yield (%)", numeric: true, about: "The year's dividends as a percent of the share price. From Finnhub; the date it was fetched is shown above the table." },
+  { key: "eps", label: "Past-year profit per share (USD)", numeric: true, about: "Profit divided by the number of shares over the last twelve months; a loss is negative. From Finnhub; the date it was fetched is shown above the table." },
 ] as const;
 
 /** A column only one build has; its label stays out of the other build. */
-export interface AddedColumn { key: "from_high_pct"; label: string; numeric: true }
+export interface AddedColumn { key: "from_high_pct"; label: string; numeric: true; about: string }
 
 /** The change screens drop the fundamentals and added columns, and put the change next to the symbol so a phone shows it. */
 export function tableColumns(baselineLabel?: string, added: readonly AddedColumn[] = []) {
@@ -24,10 +25,10 @@ export function tableColumns(baselineLabel?: string, added: readonly AddedColumn
   const [symbol, name, sector, price] = columns;
   return [
     symbol,
-    { key: "change_pct", label: "Change (%)", numeric: true },
+    { key: "change_pct", label: "Change (%)", numeric: true, about: "How far the price has moved from this view's comparison price. Worked out from Public.com prices." },
     name,
     price,
-    { key: "baseline_price", label: baselineLabel, numeric: true },
+    { key: "baseline_price", label: baselineLabel, numeric: true, about: "The comparison price; the note above the table says when it is from. From Public.com." },
     sector,
   ] as const;
 }

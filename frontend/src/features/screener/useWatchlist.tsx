@@ -128,6 +128,7 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
   };
   const noteColumn: RowAction = {
     header: "Note",
+    about: "Your own note on the stock, kept only in this browser.",
     text: ({ symbol }) => notes[symbol] ?? "",
     render: ({ symbol }) => (
       <GroupInput note symbol={symbol} group={notes[symbol] ?? ""}
@@ -138,6 +139,7 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
   };
   const groupColumn: RowAction = {
     header: "Group",
+    about: "The group you put the stock in, kept only in this browser.",
     text: ({ symbol }) => groups[symbol] ?? "",
     render: ({ symbol }) => (
       <GroupInput symbol={symbol} group={groups[symbol] ?? ""}

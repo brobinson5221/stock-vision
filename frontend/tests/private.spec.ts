@@ -1898,3 +1898,20 @@ test("narrows to a company size in one press, and clears on a second", async ({ 
   await expect(page.locator("#stock-min_market_cap")).toHaveValue("");
   await expect(page.locator("#stock-max_market_cap")).toHaveValue("");
 });
+
+test("explains every data column of the screen without taking sorting away", async ({ page }) => {
+  await openSample(page);
+  const headers = page.locator("thead th");
+  await expect(headers.first()).toBeVisible();
+  await page.getByText("About the columns", { exact: true }).press("Enter");
+  const terms = page.locator(".about-columns dt");
+  // The watchlist buttons' column needs no explanation.
+  await expect(terms).toHaveCount(await headers.count() - 1);
+  for (const name of await terms.allTextContents()) await expect(headers.filter({ hasText: name })).not.toHaveCount(0);
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.getByRole("button", { name: "Today\u2019s movers" }).click();
+  await expect(terms.filter({ hasText: "Change (%)" })).toHaveCount(1);
+});
