@@ -1817,3 +1817,34 @@ test("lists each starter screen's matches under its rule", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
+
+test("plots one dot per stock, opens it, and comes back", async ({ page }) => {
+  const fetched_at = "2026-12-11T13:00:00Z";
+  const fundamentals = [
+    { symbol: "AAPL", market_cap: 3e12, pe_ratio: 30, fetched_at },
+    { symbol: "MSFT", market_cap: 2e12, pe_ratio: null, fetched_at },
+  ];
+  await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], fundamentals } });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("group", { name: "Stocks to show" }).getByRole("button", { name: "Scatter plot" }).click();
+  // No close to compare with, so the change axis says so instead of leaving every stock out.
+  await expect(page.getByText("Change since last close is unavailable right now.")).toBeVisible();
+
+  await page.getByRole("combobox", { name: "Up" }).selectOption("Price");
+  await expect(page.getByText("1 of 3 stocks plotted. 2 left out for a missing number.")).toBeVisible();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  await page.locator(".scatter circle").click();
+  await expect(page.locator(".scatter")).toHaveCount(0);
+  await page.getByRole("button", { name: "Back to the list" }).click();
+  await expect(page.getByRole("combobox", { name: "Up" })).toHaveValue("price");
+  await expect(page.getByRole("button", { name: "Open", exact: true })).toBeFocused();
+
+  await page.getByRole("combobox", { name: "Open a stock" }).selectOption("MSFT");
+  await page.getByRole("button", { name: "Open", exact: true }).press("Enter");
+  await expect(page.getByRole("heading", { name: /MSFT/ })).toBeVisible();
+});

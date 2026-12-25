@@ -181,6 +181,10 @@ choices stay in this browser. It is your own ranking, not advice.
 The "Sector" view lists every stock of the sector you pick, ranked by its change since the previous session's last
 close, beside the sector's median change and each stock's gap from it in percentage points. Stocks without a
 current price or a last close are listed last.
+The "Scatter plot" view draws one dot per stock, with P/E, change since the last close, price, market
+cap or volume on either axis, and says how many stocks are left out for a missing number. Clicking a
+dot opens that stock; from the keyboard, pick it in "Open a stock".
+
 The "20-day average" view lists the stocks whose latest price is on the other side of their 20-day average
 from where they ended the previous session. The average covers the 20 sessions before the shown one. It reads
 `private_daily_closes`, and shows no list until all 20 are stored with none skipped, or when the previous

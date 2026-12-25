@@ -76,6 +76,8 @@ The private "My score" view (`features/private/ScorePanel.tsx`, rules in `score.
 non-positive value: the stock is listed as not ranked. Its words call it the owner's ranking, not advice.
 The private "Sector" view (`features/private/SectorPage.tsx`, ranking in `sectorRanking.ts`) takes its changes and
 median from `sectorMoves`, the heat strip's rule.
+The private "Scatter plot" view (`ScatterPanel.tsx`, scales in `scatter.ts`) reads only loaded data. A stock
+missing either number is left out and counted, never drawn at zero.
 The private sparkline columns read `private_price_history` (`features/private/history.ts`),
 load on their own so they never hold back prices, and reload only for a new snapshot.
 "Since last visit" compares with the prices kept in the browser from the last visit (`features/private/visit.ts`,
