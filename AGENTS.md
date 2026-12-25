@@ -31,6 +31,7 @@ formatting, and commit style to CI.
   give a new colour a variable with a value for both, including in `private.css`.
 - Flag a layout that scrolls the whole page sideways at any width from 320px, or a sized mark
   (such as a movers tile) whose size stops matching its value when it wraps.
+- Flag a compact-rows style that shrinks a row's button below 24px or hides a cell's text.
 - Flag a filter that applies while the closed "Filters" button does not count it.
 - Flag two "Group" choices that can show the same label.
 - Flag a stock page that shows another session's line under "Today", or loses the table's view or
@@ -56,6 +57,7 @@ formatting, and commit style to CI.
   and pinned columns that leave no room to scroll to the rest.
 - Flag a view switch or an applied saved filter that keeps the page offset, a sort or hidden range filter
   the new view cannot show, or old rows under new headings.
+- Flag a company size button that reads as pressed while the market cap range differs from its label.
 - Flag a market cap shown or typed only as a long number: the page shows T, B, M and its
   filters take `500B`, expanded in the browser so sorting and CSV keep plain numbers.
 - Flag a browsing change in `browse.ts` without a case in

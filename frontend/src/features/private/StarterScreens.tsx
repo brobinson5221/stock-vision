@@ -3,7 +3,7 @@ import type { ScreenerRow } from "../screener/browse";
 import { barNote, compactUsd } from "../screener/StockTable";
 import type { Baselines } from "./changes";
 import type { PrivateSnapshot } from "./data";
-import { runScreen, STARTER_SCREENS } from "./screens";
+import { HIGH_YIELD, runScreen, STARTER_SCREENS } from "./screens";
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const percent = new Intl.NumberFormat("en-US", {
@@ -22,6 +22,7 @@ export default function StarterScreens({ rows, baselines, snapshot, hasFundament
   const screen = STARTER_SCREENS.find(({ id }) => id === picked) ?? STARTER_SCREENS[0];
   const result = runScreen(screen, rows, baselines, snapshot, hasFundamentals);
   const matches = "matches" in result ? result.matches : undefined;
+  const showYield = screen.sortBy === "dividend_yield";
   return (
     <>
       <div className="screen-picks" role="group" aria-label="Starter screens">
@@ -45,6 +46,7 @@ export default function StarterScreens({ rows, baselines, snapshot, hasFundament
               <tr>
                 <th scope="col">Symbol</th>
                 {screen.today && <th scope="col" className="numeric">Change today</th>}
+                {showYield && <th scope="col" className="numeric">Dividend yield</th>}
                 <th scope="col">Company</th>
                 <th scope="col" className="numeric">Price</th>
                 <th scope="col" className="numeric">Market cap</th>
@@ -58,6 +60,14 @@ export default function StarterScreens({ rows, baselines, snapshot, hasFundament
                   {screen.today && (
                     <td className={`numeric ${(row.change_pct as number) > 0 ? "gain" : "loss"}`}>
                       {percent.format(row.change_pct as number)}%
+                    </td>
+                  )}
+                  {showYield && (
+                    <td className="numeric">
+                      {ratio.format(row.dividend_yield as number)}%
+                      {(row.dividend_yield as number) >= HIGH_YIELD && (
+                        <span className="bar-time older-bar">High, may not last</span>
+                      )}
                     </td>
                   )}
                   <td>{row.name}</td>

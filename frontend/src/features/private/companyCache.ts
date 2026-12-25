@@ -40,11 +40,12 @@ export function saveCompanies(rows: unknown, now: number, since: number) {
 /** The saved market cap and P/E, if nothing newer than `stamp` was published. */
 export function savedFigures(stamp: string): unknown {
   const saved = read(FIGURES);
-  return saved.stamp === stamp ? saved.rows : undefined;
+  // The version drops figures saved before a column was added to the download.
+  return saved.v === 2 && saved.stamp === stamp ? saved.rows : undefined;
 }
 
 export function saveFigures(stamp: string, rows: unknown, since: number) {
-  write(FIGURES, { stamp, rows }, since);
+  write(FIGURES, { v: 2, stamp, rows }, since);
 }
 
 export function clearCompanyCache() {

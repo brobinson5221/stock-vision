@@ -785,18 +785,38 @@ test("has no serious accessibility problems on the sign-in form or the prices ta
 });
 
 test("shows market cap and P/E with their date, and keeps prices without them", async ({ page }) => {
-  const fundamentals = [{ symbol: "AAPL", market_cap: 3_000_000_000_000, pe_ratio: 31.25, fetched_at: "2026-12-10T22:00:00Z" }];
+  const fundamentals = [{ symbol: "AAPL", market_cap: 3_000_000_000_000, pe_ratio: 31.25, eps: -1.25, dividend_yield: 0.45,
+    week52_low: 150, week52_high: 200, fetched_at: "2026-12-10T22:00:00Z" }];
   const fake = await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], fundamentals } });
   await open(page);
   await signIn(page);
   const apple = page.getByRole("row", { name: /AAPL/ });
   await expect(apple).toContainText("$3T");
   await expect(apple).toContainText("31.25");
-  await expect(page.getByText("Market cap and P/E from Finnhub, fetched Thu, Dec 10, 2026.")).toBeVisible();
+  await expect(apple).toContainText("0.45%");
+  await expect(apple).toContainText("-$1.25");
+  await expect(page.getByText("Market cap, P/E and dividend yield from Finnhub, fetched Thu, Dec 10, 2026.")).toBeVisible();
+  // $190.25 between $150 and $200.
+  await expect(apple.getByRole("img", { name: "AAPL price is 81% of the way up its range: 52-week low $150.00, high $200.00" })).toBeVisible();
+  await expect(apple).toContainText("81%");
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+  // Without a stored high the column says so; the other figures stay.
+  fake.data.fundamentals = [{ ...fundamentals[0], week52_high: null, fetched_at: "2026-12-10T22:01:00Z" }];
+  await page.reload();
+  await expect(apple).toContainText("Unavailable");
+  fake.data.fundamentals = [{ ...fundamentals[0], week52_high: 250, fetched_at: "2026-12-10T22:02:00Z" }];
+  await page.reload();
+  await expect(apple).toContainText("-23.90%");
+  fake.data.fundamentals = [{ ...fundamentals[0], week52_high: 190, fetched_at: "2026-12-10T22:03:00Z" }];
+  await page.reload();
+  await expect(apple).toContainText("At high");
 
   fake.data.fundamentals = undefined;
   await page.reload();
-  await expect(page.getByText("Market cap and P/E are unavailable right now.")).toBeVisible();
+  await expect(page.getByText("Market cap, P/E and dividend yield are unavailable right now.")).toBeVisible();
   await expect(apple).toContainText("$190.25");
 });
 
@@ -838,7 +858,7 @@ test("a stalled fundamentals request never holds back prices", async ({ page }) 
   await open(page);
   await signIn(page);
   await expect(page.getByRole("row", { name: /AAPL/ })).toContainText("$190.25");
-  await expect(page.getByText("Loading market cap and P/E…")).toBeVisible();
+  await expect(page.getByText("Loading market cap, P/E and dividend yield…")).toBeVisible();
 });
 
 test("compares two stocks from the loaded snapshot", async ({ page }) => {
@@ -1175,7 +1195,7 @@ test("groups watched stocks, filters by group from page two, and keeps them afte
     page.waitForEvent("download"), page.getByRole("button", { name: "Export CSV" }).click(),
   ]);
   const saved = await readFile(await download.path(), "utf8");
-  expect(saved).toContain("P/E ratio,Bar ended,Today,5 days,Target price,Look again,Group,Note\r\n");
+  expect(saved).toContain("P/E ratio,Dividend yield (%),Past-year profit per share (USD),From 52-week high (%),Bar ended,Today,5 days,P/E vs peers,Target price,Look again,Group,Note\r\n");
   expect(saved).toMatch(/\nDEMOA,.*,Core,\r\n/);
 
   // Enter on a row that leaves the shown group keeps focus in the watchlist controls.
@@ -1310,7 +1330,7 @@ test("exports every row of the filtered, sorted view, not only the page shown", 
   expect(download.suggestedFilename()).toBe("stock-vision.csv");
   const lines = (await readFile(await download.path(), "utf8")).trimEnd().split("\r\n");
   expect(lines).toHaveLength(112);
-  expect(lines[0]).toBe("\uFEFFSymbol,Company,Sector,Price (USD),Market cap (USD),P/E ratio,Bar ended,Today,5 days");
+  expect(lines[0]).toBe("\uFEFFSymbol,Company,Sector,Price (USD),Market cap (USD),P/E ratio,Dividend yield (%),Past-year profit per share (USD),From 52-week high (%),Bar ended,Today,5 days,P/E vs peers");
   // Every matching symbol, once each, in the sorted order.
   const matching = sampleStocks(110).filter(([, name]) => name === "Demo Alpha").map(([symbol]) => symbol as string);
   expect(lines.slice(1).map((line) => line.split(",")[0])).toEqual(matching.sort().reverse());
@@ -1347,6 +1367,24 @@ test("switches to a readable light theme and remembers it", async ({ page }) => 
   expect(await background()).toBe("rgb(14, 23, 38)");
 });
 
+test("shortens table rows and remembers it", async ({ page }) => {
+  await openSample(page);
+  const toggle = page.getByRole("button", { name: "Compact rows" });
+  const height = async () => (await page.locator("tbody tr").first().boundingBox())!.height;
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  const normal = await height();
+  await toggle.press("Enter");
+  const compact = await height();
+  expect(compact).toBeLessThan(normal * 0.75);
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.reload();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(height).toBe(compact);
+  await toggle.click();
+  expect(await height()).toBe(normal);
+});
+
 test("moves and pins columns by keyboard, per screen, and keeps them after reload", async ({ page }) => {
   await page.setViewportSize({ width: 800, height: 720 });
   await openSample(page);
@@ -1366,7 +1404,7 @@ test("moves and pins columns by keyboard, per screen, and keeps them after reloa
   const pin = page.getByRole("button", { name: "Pin: P/E ratio" });
   await pin.press("Enter");
   await expect(pin).toBeFocused();
-  await expect(headers).toHaveText(["Symbol", "P/E ratio", "Price (USD)", "Today", "5 days", "Company", "Sector", "Market cap (USD)", "Watchlist"]);
+  await expect(headers).toHaveText(["Symbol", "P/E ratio", "Price (USD)", "Today", "5 days", "Company", "Sector", "Market cap (USD)", "Dividend yield (%)", "Past-year profit per share (USD)", "From 52-week high (%)", "P/E vs peers", "Watchlist"]);
 
   // Pinned columns stay put when the table scrolls sideways.
   const pinned = page.locator("tbody tr").first().locator(".pinned").nth(1);
@@ -1385,7 +1423,7 @@ test("moves and pins columns by keyboard, per screen, and keeps them after reloa
   expect(await readFile(await download.path(), "utf8")).toContain("Symbol,P/E ratio,Price (USD),Company");
 
   await page.reload();
-  await expect(headers).toHaveText(["Symbol", "P/E ratio", "Price (USD)", "Today", "5 days", "Company", "Sector", "Market cap (USD)", "Watchlist"]);
+  await expect(headers).toHaveText(["Symbol", "P/E ratio", "Price (USD)", "Today", "5 days", "Company", "Sector", "Market cap (USD)", "Dividend yield (%)", "Past-year profit per share (USD)", "From 52-week high (%)", "P/E vs peers", "Watchlist"]);
   await page.getByRole("button", { name: "Today’s movers" }).click();
   await expect(headers.nth(1)).toHaveText("Change (%)");
 
@@ -1882,8 +1920,9 @@ test("lists each starter screen's matches under its rule", async ({ page }) => {
       rows: made.map(([symbol, , close]) => ({ symbol, close, bar_end: "2026-12-11T16:00:00Z" })) },
     reference: made.map(([symbol, name]) => ({ symbol, name, sector: "Technology" })),
     days: [], baselines,
-    fundamentals: made.map(([symbol, , , , market_cap, pe_ratio]) =>
-      ({ symbol, market_cap, pe_ratio, fetched_at: "2026-12-10T22:00:00Z" })),
+    fundamentals: made.map(([symbol, , , , market_cap, pe_ratio], index) =>
+      ({ symbol, market_cap, pe_ratio, dividend_yield: [2.4, 0, 7.1, null, 6, 0.5][index],
+        fetched_at: "2026-12-10T22:00:00Z" })),
   } });
   await open(page);
   await signIn(page);
@@ -1893,6 +1932,11 @@ test("lists each starter screen's matches under its rule", async ({ page }) => {
   await expect(page.getByText("P/E from 0.01 to 15, and up today.", { exact: false })).toBeVisible();
   await page.getByRole("button", { name: "Big companies down today" }).click();
   await expect(symbols).toHaveText(["DEMOD", "DEMOB"]);
+  await page.getByRole("button", { name: "Dividend payers" }).click();
+  await expect(symbols).toHaveText(["DEMOC", "DEMOE", "DEMOA", "DEMOF"]);
+  await expect(page.getByRole("row", { name: /DEMOC/ })).toContainText("7.1%High, may not last");
+  await expect(page.getByRole("row", { name: /DEMOE/ })).toContainText("High, may not last");
+  await expect(page.getByRole("row", { name: /DEMOA/ })).not.toContainText("may not last");
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
   await page.setViewportSize({ width: 320, height: 720 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
@@ -1922,6 +1966,60 @@ test("lists 20-day average crossings only once 20 sessions are stored", async ({
   await page.setViewportSize({ width: 320, height: 720 });
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test("says whether a P/E is high or low for its sector, and never calls a loss cheap", async ({ page }) => {
+  const symbols = ["AAPL", "MSFT", "NVDA", "ZZZZ", "YYYY"];
+  const pes = [10, 20, 30, -4, null];
+  await fakeSupabase(page, { aal: "aal2", data: {
+    snapshot: { ...snapshot, symbol_count: 5, rows: symbols.map((symbol) => ({ ...snapshot.rows[0], symbol })) },
+    reference: symbols.map((symbol) => ({ ...reference[0], symbol })),
+    days: [],
+    fundamentals: symbols.map((symbol, index) =>
+      ({ symbol, market_cap: 1_000_000_000, pe_ratio: pes[index], fetched_at: "2026-12-10T22:00:00Z" })),
+  } });
+  await open(page);
+  await signIn(page);
+  await expect(page.getByRole("columnheader", { name: "P/E vs peers" })).toBeVisible();
+  for (const [symbol, words] of [["AAPL", "50% below"], ["MSFT", "At the middle"], ["NVDA", "50% above"],
+    ["ZZZZ", "No profit"], ["YYYY", "No P/E"]]) {
+    await expect(page.getByRole("row", { name: new RegExp(symbol) })).toContainText(words);
+  }
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+});
+
+test("narrows to a company size in one press, and clears on a second", async ({ page }) => {
+  await openSample(page);
+  const bands = page.getByRole("group", { name: "Company size by market cap" });
+  const giant = bands.getByRole("button", { name: "Giant ($200B+)" });
+  await giant.click();
+  await expect(giant).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("Filters (1)")).toBeVisible();
+  await bands.getByRole("button", { name: "Large ($50B–$200B)" }).click();
+  await expect(giant).toHaveAttribute("aria-pressed", "false");
+  await page.getByText("Filters (2)").click();
+  await expect(page.locator("#stock-min_market_cap")).toHaveValue("50B");
+  await expect(page.locator("#stock-max_market_cap")).toHaveValue("200B");
+  await bands.getByRole("button", { name: "Large ($50B–$200B)" }).click();
+  await expect(page.locator("#stock-min_market_cap")).toHaveValue("");
+  await expect(page.locator("#stock-max_market_cap")).toHaveValue("");
+});
+
+test("explains every data column of the screen without taking sorting away", async ({ page }) => {
+  await openSample(page);
+  const headers = page.locator("thead th");
+  await expect(headers.first()).toBeVisible();
+  await page.getByText("About the columns", { exact: true }).press("Enter");
+  const terms = page.locator(".about-columns dt");
+  // The watchlist buttons' column needs no explanation.
+  await expect(terms).toHaveCount(await headers.count() - 1);
+  for (const name of await terms.allTextContents()) await expect(headers.filter({ hasText: name })).not.toHaveCount(0);
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.getByRole("button", { name: "Today\u2019s movers" }).click();
+  await expect(terms.filter({ hasText: "Change (%)" })).toHaveCount(1);
 });
 
 test("saves a backup file and restores it without removing what is saved", async ({ page }) => {

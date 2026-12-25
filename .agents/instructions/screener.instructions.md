@@ -22,9 +22,10 @@ The page is a private build of the frontend
 with the publishable key after TOTP (`aal2`) and never through `/api`. Only
 the newest reload may update its data. Old
 prices warn with a message that starts "Data is stale." (`market.ts`), only when
-the NYSE calendar expects newer ones. Market cap
-and P/E come from the optional `private_fundamentals` view: a missing or invalid
-view hides those values, never the prices. The
+the NYSE calendar expects newer ones. Market cap,
+P/E, dividend yield, profit per share and the 52-week range bar come from the optional `private_fundamentals` view: a missing or invalid
+view hides those values, never the prices. A column only the private page has, such as "From 52-week high" (`data.ts` computes it), is passed to
+`Screener` as `addedColumns`; change screens leave it out. The
 change views read the optional `private_change_baselines` the same way, and use a
 baseline only when its session fits the shown snapshot (`changes.ts`). The
 watchlist lives only in the browser's `localStorage`
@@ -79,8 +80,10 @@ The private "My score" view (`features/private/ScorePanel.tsx`, rules in `score.
 non-positive value: the stock is listed as not ranked. Its words call it the owner's ranking, not advice.
 The private "Sector" view (`features/private/SectorPage.tsx`, ranking in `sectorRanking.ts`) takes its changes and
 median from `sectorMoves`, the heat strip's rule.
+The "P/E vs peers" column and the stock page's P/E lines (`peSector.ts`) count only positive P/Es,
+so a loss or a missing value never reads as cheap, and need three of them in a sector.
 Names and sectors are kept in the browser for a quarter (fetched again at once for an unknown stock), and market
-cap and P/E until a newer `fetched_at` is published (`features/private/companyCache.ts`). Sign-out clears both.
+cap, P/E and the other figures until a newer `fetched_at` is published (`features/private/companyCache.ts`). Sign-out clears both.
 The private sparkline columns read `private_price_history` (`features/private/history.ts`),
 load on their own so they never hold back prices, and reload only for a new snapshot.
 "Since last visit" compares with the prices kept in the browser from the last visit (`features/private/visit.ts`,
@@ -92,6 +95,8 @@ The Volume column reads `private_day_volume` (`features/private/volume.ts`) and 
 only when their cutoff is the shown snapshot's.
 The private "20-day average" view (`features/private/crosses.ts`) reads the same daily closes and lists
 nothing until 20 sessions in a row are stored; never average fewer.
+"Dividend payers" in the starter screens (`screens.ts`) leaves out an unavailable yield without saying the
+company pays nothing, and its words never call a payout safe.
 The movers tiles are `MoversBoard.tsx`. The owner picked the market board look on
 December 16, and restyles the screens only with their approval of the new look. A view switch clears the table while
 it loads, so rows never show under another view's headings. Those views hide

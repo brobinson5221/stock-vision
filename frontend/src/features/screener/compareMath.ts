@@ -4,6 +4,9 @@ export const PE_BINS = 12;
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 
+/** A zero or negative P/E means no profit: it is left out of comparisons so it never reads as cheap. */
+export const usablePe = (pe: number | null) => (pe !== null && pe > 0 ? pe : null);
+
 export function median(values: readonly (number | null)[]): number | null {
   const sorted = values.filter((value) => value !== null).sort((a, b) => a - b);
   if (sorted.length === 0) return null;
