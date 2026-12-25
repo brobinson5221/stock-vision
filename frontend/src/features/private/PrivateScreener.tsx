@@ -18,6 +18,7 @@ import { readMoves, type Moves } from "./moves";
 import LastMove, { moveText } from "./LastMove";
 import EarningsPanel from "./EarningsPanel";
 import MarketPulse from "./MarketPulse";
+import ScatterPanel, { FIRST_CHOICE } from "./ScatterPanel";
 import ScorePanel from "./ScorePanel";
 import SectorPage from "./SectorPage";
 import SectorStrip from "./SectorStrip";
@@ -59,6 +60,7 @@ const VIEWS = [
   { id: "score", label: "My score", note: "" },
   { id: "sector", label: "Sector", note: "" },
   { id: "crosses", label: "20-day average", note: "" },
+  { id: "plot", label: "Scatter plot", note: "" },
 ];
 const BIGGEST_FIRST = { sortBy: "change_pct", sortDir: "desc" } as const;
 
@@ -90,6 +92,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
   const latestReload = useRef(0);
   const [picks, setPicks] = useState<Picks>(["", ""]);
   const [bigBoard, setBigBoard] = useState(false);
+  const [plotChoice, setPlotChoice] = useState(FIRST_CHOICE);
   const [visit, updateVisit, visitSaveFailed] = useStored(VISIT_KEY, cleanVisit);
   const visitBase = useMemo(() => visitBaseline(visit), [visit]);
 
@@ -418,6 +421,9 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       : view === "calm" ? <CalmPanel rows={data.rows} history={history} snapshot={snapshot} />
       : view === "score" ? <ScorePanel rows={data.rows} baselines={baselines} snapshot={snapshot}
         fundamentalsLoaded={data.fundamentals !== null && fundamentals !== undefined} />
+      : view === "plot" ? <ScatterPanel rows={data.rows} baselines={baselines} snapshot={snapshot} volumes={volumes}
+        fundamentals={fundamentals === undefined ? undefined : data.fundamentals !== null}
+        choice={plotChoice} onChoice={setPlotChoice} onOpen={(symbol) => setOpened({ symbol, view })} />
       : undefined)}
     baselineLabel={changeScreen?.baselineLabel} defaultSort={changeScreen && BIGGEST_FIRST} />
   </>;
