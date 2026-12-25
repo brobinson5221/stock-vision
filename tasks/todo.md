@@ -63,6 +63,7 @@ The first real snapshot arrived on December 14. Wait for the owner-only view (Ta
 - [x] 16 Volume proxy. Public's bars include volume; the page shows the session's total.
   The live steps are in the [volume runbook](provider-experiments.md#add-the-volume-column).
 - [x] 43 Starter screens; [plan](plans/starter-screens/plan.md).
+- [x] 44 Sector page: one sector's stocks ranked by their move.
 
 ### Daily rhythm
 

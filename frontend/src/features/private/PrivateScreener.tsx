@@ -17,6 +17,7 @@ import LastMove, { moveText } from "./LastMove";
 import EarningsPanel from "./EarningsPanel";
 import MarketPulse from "./MarketPulse";
 import ScorePanel from "./ScorePanel";
+import SectorPage from "./SectorPage";
 import SectorStrip from "./SectorStrip";
 import { relativeStrength, sectorMoves } from "./sectors";
 import Strength, { strengthText } from "./Strength";
@@ -53,6 +54,7 @@ const VIEWS = [
   { id: "screens", label: "Starter screens", note: "" },
   { id: "calm", label: "Calm or jumpy", note: "" },
   { id: "score", label: "My score", note: "" },
+  { id: "sector", label: "Sector", note: "" },
 ];
 const BIGGEST_FIRST = { sortBy: "change_pct", sortDir: "desc" } as const;
 
@@ -387,6 +389,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
     rowActions={actions} resetKey={resetKey}
     panel={stockPage || (view === "compare" ? <Compare rows={data.rows} picks={picks} onPick={setPicks} />
       : view === "gaps" ? <GapsPanel rows={data.rows} baselines={baselines} snapshot={snapshot} />
+      : view === "sector" ? <SectorPage rows={data.rows} baselines={baselines} snapshot={snapshot} />
       : view === "diary" ? <DiaryPanel />
       : view === "highs" ? <HighsPanel rows={data.rows} history={history} snapshot={snapshot} />
       : view === "backtest" ? <BacktestPanel rows={data.rows} cutoff={snapshot?.cutoff} />

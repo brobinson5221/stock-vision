@@ -696,6 +696,25 @@ test("keeps keyboard focus when an automatic reload removes the focused sector b
   await expect(page.locator(".filters-panel summary")).toBeFocused();
 });
 
+test("ranks one sector's stocks against its typical move", async ({ page }) => {
+  const cutoff = "2026-12-10T20:55:00Z";
+  const baselines = [{ screen: "close", session_date: "2026-12-10", cutoff,
+    rows: [{ symbol: "AAPL", close: 152.2, bar_end: cutoff }] }];
+  await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], baselines } });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("group", { name: "Stocks to show" }).getByRole("button", { name: "Sector" }).click();
+  await page.getByRole("combobox", { name: "Sector" }).selectOption("Information Technology");
+  const table = page.getByRole("table", { name: /^Information Technology/ });
+  await expect(table.getByRole("row", { name: /AAPL/ })).toContainText("+25.00%0.00 pts$190.25");
+  await expect(page.getByText("Typical (median) move: +25.00%. 1 up, 0 down, 1 of 2 compared.")).toBeVisible();
+
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
 test("a slow older reload never replaces newer prices", async ({ page }) => {
   const fake = await fakeSupabase(page, { aal: "aal2" });
   await open(page);
