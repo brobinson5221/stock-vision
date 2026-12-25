@@ -529,6 +529,33 @@ test("ranks today's recoveries from the lowest stored price", async ({ page }) =
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
+test("follows the previous session's biggest moves, and names both days", async ({ page }) => {
+  const closes = [["09", 180, 420], ["10", 189, 399]].map(([day, aapl, msft]) => ({
+    session_date: `2026-12-${day}`, cutoff: `2026-12-${day}T21:00:00Z`, closes: { AAPL: aapl, MSFT: msft },
+  }));
+  const fake = await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [] } });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Today", exact: true }).click();
+  await page.getByLabel("List").selectOption("day-after");
+  await expect(page.getByText("Stored daily prices are unavailable right now.")).toBeVisible();
+  fake.data.closes = closes;
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("table", { name: "Jumped on Thu, Dec 10, 2026 (1)" }).getByRole("row", { name: /AAPL/ }))
+    .toContainText("+5.00%$189.00$190.25+0.66%");
+  await expect(page.getByRole("table", { name: "Dropped on Thu, Dec 10, 2026 (1)" }).getByRole("row", { name: /MSFT/ }))
+    .toContainText("-5.00%$399.00");
+  await expect(page.getByText("on Fri, Dec 11, 2026", { exact: false })).toBeVisible();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.screenshot({ path: process.env.SHOT ?? "test-results/day-after-320.png", fullPage: true });
+  await page.setViewportSize({ width: 1100, height: 900 });
+  await page.screenshot({ path: process.env.SHOT_WIDE ?? "test-results/day-after.png", fullPage: true });
+});
+
 test("lists stocks up several sessions in a row, and says when it cannot", async ({ page }) => {
   const days = ["11", "10", "09", "08", "07"].map((day) => ({ session_date: `2026-12-${day}`, status: "collecting" }));
   const history = [{ symbol: "AAPL", session_date: "2026-12-11", today: [],

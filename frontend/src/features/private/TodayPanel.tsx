@@ -1,6 +1,7 @@
 import { useState, type ComponentType } from "react";
 import type { ScreenerRow } from "../screener/browse";
 import type { Baselines } from "./changes";
+import DayAfterList from "./DayAfterList";
 import type { PrivateSnapshot } from "./data";
 import type { CollectorDay } from "./market";
 import RecoveriesList from "./RecoveriesList";
@@ -18,6 +19,7 @@ export interface TodayProps {
 // A new list is one component taking TodayProps and one line here.
 const LISTS: { id: string; label: string; List: ComponentType<TodayProps> }[] = [
   { id: "recoveries", label: "Biggest recoveries", List: RecoveriesList },
+  { id: "day-after", label: "Day after", List: DayAfterList },
 ];
 
 /** Replaces the main table with one of the day's lists, picked here. */
