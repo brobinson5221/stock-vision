@@ -209,3 +209,25 @@ def test_first_failure_cancels_the_unfinished_requests(monkeypatch):
     with pytest.raises(ValueError, match="BAD"):
         asyncio.run(fetch_all(None, ["AAA", "BBB", "BAD"], None))
     assert cancelled == ["AAA", "BBB"]
+
+
+@pytest.mark.parametrize(
+    ("setting", "seconds"),
+    [
+        (None, 0.275),
+        ("", 0.275),
+        ("0.15", 0.15),
+        ("0.125", 0.125),
+        ("0.1", 0.275),  # Faster than 8 requests a second.
+        ("0", 0.275),
+        ("1", 0.275),  # Too slow to finish a sweep.
+        ("nan", 0.275),
+        ("fast", 0.275),
+    ],
+)
+def test_request_interval_only_takes_a_safe_setting(monkeypatch, setting, seconds):
+    if setting is None:
+        monkeypatch.delenv("STOCK_VISION_REQUEST_INTERVAL", raising=False)
+    else:
+        monkeypatch.setenv("STOCK_VISION_REQUEST_INTERVAL", setting)
+    assert module["request_interval"]() == seconds
