@@ -65,6 +65,8 @@ The "Last 5 min" column reads `private_move_baselines` (`features/private/moves.
 cutoff is the shown snapshot's.
 The private "Streaks" view (`features/private/streaks.ts`) reads the same history and counts only
 sessions the collector's daily records show as unbroken.
+The private "Week movers" view (`features/private/WeekPanel.tsx`, rules in `week.ts`) ranks the
+stored sessions' moves from `private_price_history`; it ranks only stocks priced in the oldest one.
 The private sparkline columns read `private_price_history` (`features/private/history.ts`),
 load on their own so they never hold back prices, and reload only for a new snapshot.
 "Since last visit" compares with the prices kept in the browser from the last visit (`features/private/visit.ts`,

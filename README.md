@@ -140,6 +140,9 @@ are not saved.
 The "Highs & lows" view lists the stocks whose price is above or below every earlier collected
 price today, and separately over the stored sessions (up to five), where earlier sessions are compared
 at one price each half hour. These are not official highs and lows, and a stock split shows as a false one.
+The "Week movers" view lists the 20 biggest gains and falls over the last stored sessions (five
+at most), from the first half-hour price of the oldest one to now, so it does not include the move
+into that session.
 The "Gaps" view lists the stocks that opened 2% or more above or below the previous session's
 last close, using the first and last collected prices. It needs `private_change_baselines` too, and shows no
 table when the previous session stopped early, today's first sweep is missing, or a day was skipped. A stock

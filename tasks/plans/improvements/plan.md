@@ -21,6 +21,8 @@ progress, one line per item.
 
 - Earnings dates: which stocks report this week. See the
   [earnings dates plan](../earnings-dates/plan.md). Cost: free (Finnhub).
+- Item 44: five-day movers on the private page. See the
+  [week movers plan](../week-movers/plan.md).
 
 ## Rules that apply to every item
 

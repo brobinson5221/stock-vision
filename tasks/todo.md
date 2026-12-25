@@ -90,6 +90,8 @@ The first real snapshot arrived on December 14. Wait for the owner-only view (Ta
 
 Claimed-by: Claude, `claude/feat/streaks`.
 
+- [x] 44 Five-day movers ([plan](plans/week-movers/plan.md)).
+
 ## Task: PR 151 review follow-ups
 
 Claimed-by: Claude, `claude/fix/review-follow-ups`; [plan](plans/review-fixes/plan.md).
