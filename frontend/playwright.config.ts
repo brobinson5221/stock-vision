@@ -15,6 +15,7 @@ export default defineConfig({
       name: "screens",
       testMatch: "screens.spec.ts",
       snapshotPathTemplate: "{testDir}/screenshots/{arg}{ext}",
+      expect: { toHaveScreenshot: { stylePath: "./tests/screens.css" } },
       use: { baseURL: replayUrl, locale: "en-US", timezoneId: "America/New_York" },
     },
   ],
