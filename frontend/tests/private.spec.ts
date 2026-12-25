@@ -638,9 +638,6 @@ test("lists stocks ending near their high or low", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
-  await page.screenshot({ path: process.env.SHOT ?? "test-results/day-after-320.png", fullPage: true });
-  await page.setViewportSize({ width: 1100, height: 900 });
-  await page.screenshot({ path: process.env.SHOT_WIDE ?? "test-results/day-after.png", fullPage: true });
 });
 
 test("follows the previous session's biggest moves, and names both days", async ({ page }) => {
@@ -665,9 +662,6 @@ test("follows the previous session's biggest moves, and names both days", async 
   await page.setViewportSize({ width: 320, height: 720 });
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
-  await page.screenshot({ path: process.env.SHOT ?? "test-results/day-after-320.png", fullPage: true });
-  await page.setViewportSize({ width: 1100, height: 900 });
-  await page.screenshot({ path: process.env.SHOT_WIDE ?? "test-results/day-after.png", fullPage: true });
 });
 
 test("lists stocks up several sessions in a row, and says when it cannot", async ({ page }) => {
