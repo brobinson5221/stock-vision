@@ -10,6 +10,7 @@ import subprocess
 import sys
 import threading
 from datetime import datetime, time, timedelta
+from decimal import Decimal
 from os import getenv
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -202,6 +203,20 @@ def test_hour_baseline_is_the_sweep_closest_to_an_hour_before_the_latest(admin):
     publish(connection, payload(120))
     connection.close()
     assert baseline() == [[OPEN + timedelta(minutes=120), None]]
+
+
+def test_opening_range_covers_only_fresh_prices_up_to_ten(admin):
+    connection = writer()
+    # Published in time order. The 20-minute sweep carries an old, far lower bar.
+    old = {"bar_start": (OPEN + timedelta(minutes=5)).isoformat(), "close": 50.0}
+    publish(connection, payload(5, 101.5))
+    publish(connection, payload(20, bars={"AAPL": old, "MSFT": None}))
+    publish(connection, payload(30, 99.0))
+    publish(connection, payload(35, 150.0))
+    connection.close()
+    assert admin.run("SELECT symbol, low, high, prices FROM public.private_opening_range") == [
+        ["AAPL", Decimal("99.0"), Decimal("101.5"), 2],
+    ]
 
 
 def test_close_diary_is_written_near_the_close_and_read_only_by_the_owner(admin):
@@ -748,6 +763,7 @@ def test_only_the_owner_with_mfa_reads_private_rows(admin):
     views += ("private_earnings",)
     views += ("private_news",)
     views += ("private_hour_baseline",)
+    views += ("private_opening_range",)
 
     def visible(role, claims, names=views):
         admin.run("BEGIN")

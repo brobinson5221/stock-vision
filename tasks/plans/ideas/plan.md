@@ -62,7 +62,7 @@ already stored or kept in the browser.
 - [x] 11 Last-hour movers (S; live after the owner applies `20261225030000_private_hour_baseline.sql`)
 - [x] 12 Strong and weak finishes: ending near the day's high or low (S)
 - [ ] 15 Steady climbers: rose bit by bit, not in one jump (M)
-- [ ] 14 First half-hour breakouts (M)
+- [x] 14 First half-hour breakouts (M; live after the owner applies `20261225100000_private_opening_range.sql`)
 - [x] 13 Gaps that closed: back to yesterday's price (S)
 - [x] 17 Day-after list: yesterday's biggest moves and what they do today (S)
 - [x] 9 Going against the sector (S)
