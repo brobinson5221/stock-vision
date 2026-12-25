@@ -47,7 +47,7 @@ const reference = [
 interface Fake {
   aal: "aal1" | "aal2";
   factors: object[];
-  data: { snapshot: object | null; reference: object[]; days: object[]; diary?: object[]; fundamentals?: object[]; history?: object[]; moves?: object[]; closes?: object[]; volume?: object[]; earnings?: object[] };
+  data: { snapshot: object | null; reference: object[]; days: object[]; diary?: object[]; fundamentals?: object[]; history?: object[]; news?: { symbol: string }[]; moves?: object[]; closes?: object[]; volume?: object[]; earnings?: object[] };
   storeDown: boolean;
   /** When set, snapshot requests wait for this before answering. */
   hold?: Promise<void>;
@@ -118,6 +118,10 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
         return fake.data.baselines
           ? json(route, fake.data.baselines)
           : json(route, { message: "relation does not exist" }, 404);
+      }
+      if (view === "private_news" && fake.data.news) {
+        const wanted = url.searchParams.get("symbol");
+        return json(route, fake.data.news.filter((row) => `eq.${row.symbol}` === wanted));
       }
       if (view === "private_earnings" && fake.data.earnings) return json(route, fake.data.earnings);
       if (view === "private_price_alerts" && fake.alerts) {
@@ -835,6 +839,34 @@ test("opens a stock's page from the table, and returns to the same list", async 
   await expect(page.getByText("No price line to show.").first()).toBeVisible();
   await page.getByRole("button", { name: /^My watchlist/ }).click();
   await expect(page.getByRole("button", { name: "Back to the list" })).toHaveCount(0);
+});
+
+test("lists a stock's stored headlines, and says when there are none", async ({ page }) => {
+  const story = { headline: "Made-up story about Apple", source: "Example Wire",
+    url: "https://example.test/apple", published_at: "2026-12-10T15:00:00Z" };
+  const news = [{ symbol: "AAPL", fetched_at: "2026-12-10T21:30:00Z",
+    items: [story, { ...story, headline: "Unsafe link", url: "javascript:alert(1)" }] }];
+  await fakeSupabase(page, { data: { snapshot, reference, days: [], news } });
+  await open(page);
+  await signIn(page);
+  await enterCode(page);
+
+  const table = page.getByRole("table");
+  await table.getByRole("button", { name: "AAPL", exact: true }).click();
+  const section = page.getByRole("region", { name: "News" });
+  const link = section.getByRole("link", { name: "Made-up story about Apple" });
+  await expect(link).toHaveAttribute("href", "https://example.test/apple");
+  await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  await expect(section).toContainText("Example Wire · Thu, Dec 10, 2026");
+  await expect(section).toContainText("Headlines from Finnhub, fetched Thu, Dec 10, 2026.");
+  await expect(section.getByRole("link")).toHaveCount(1);
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  await page.getByRole("button", { name: "Back to the list" }).click();
+  await table.getByRole("button", { name: "MSFT", exact: true }).click();
+  await expect(section).toContainText("Headlines have not been loaded yet.");
 });
 
 test("draws today and five-day price lines, and keeps prices without them", async ({ page }) => {

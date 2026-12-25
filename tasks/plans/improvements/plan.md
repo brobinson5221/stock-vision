@@ -161,3 +161,8 @@ prices already stored.
 | # | Item | What it does | Cost note |
 | --- | --- | --- | --- |
 | 44 | 20-day average crossings | A private list of stocks that just crossed above or below their 20-day average. [Plan](../average-crosses/plan.md). | Free; needs items 36 and 37 applied, then 20 sessions |
+
+## Added December 24: news headlines
+
+- News headlines: recent stories under each stock's page. See the
+  [news headlines plan](../news-headlines/plan.md). Cost: free (Finnhub).

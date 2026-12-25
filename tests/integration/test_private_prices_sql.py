@@ -109,7 +109,7 @@ def admin(database):
     database.run(
         "TRUNCATE private_prices.snapshot, private_prices.collector_day,"
         " private_prices.fundamentals, private_prices.close_diary, private_prices.day_volume,"
-        " private_prices.earnings",
+        " private_prices.earnings, private_prices.news",
     )
     return database
 
@@ -655,6 +655,46 @@ def test_reference_sql_loads_reruns_and_keeps_newer_rows(admin):
         admin.run("ROLLBACK")
 
 
+def news_row(symbol, **changes: object):
+    story = {
+        "headline": "Made-up story",
+        "source": "Example Wire",
+        "url": "https://example.test/a",
+        "published_at": "2026-12-11T12:00:00+00:00",
+    }
+    return {"symbol": symbol, "items": [story | changes]}
+
+
+def test_writer_replaces_news_and_cannot_read_it(admin):
+    connection = writer()
+    publish(connection, payload(5))
+    query = "SELECT private_prices.publish_news(CAST(:body AS jsonb))"
+    first = [news_row("AAPL"), news_row("MSFT")]
+    assert connection.run(query, body=json.dumps(first))[0][0] == "published"
+    # Left out means unanswered: the row stays. Off the snapshot means dropped.
+    later = [{"symbol": "MSFT", "items": []}, news_row("ZZZ")]
+    assert connection.run(query, body=json.dumps(later))[0][0] == "published"
+    assert connection.run(query, body=json.dumps([later[0]]))[0][0] == "published"
+    for bad in (
+        [],
+        first[::-1],
+        [news_row("AAPL", url="javascript:alert(1)")],
+        [news_row("AAPL", headline="")],
+        [news_row("AAPL", extra=1)],
+        [{"symbol": "AAPL", "items": news_row("AAPL")["items"] * 6}],
+    ):
+        with pytest.raises(pg8000.exceptions.DatabaseError) as error:
+            connection.run(query, body=json.dumps(bad))
+        assert "AAPL" not in str(error.value)
+    with pytest.raises(pg8000.exceptions.DatabaseError, match="permission denied"):
+        connection.run("SELECT * FROM private_prices.news")
+    connection.close()
+    stored = admin.run(
+        "SELECT symbol, jsonb_array_length(items) FROM private_prices.news ORDER BY 1",
+    )
+    assert stored == [["AAPL", 1], ["MSFT", 0]]
+
+
 def test_only_the_owner_with_mfa_reads_private_rows(admin):
     connection = writer()
     publish(connection, payload(5))
@@ -666,6 +706,10 @@ def test_only_the_owner_with_mfa_reads_private_rows(admin):
     connection.run(
         "SELECT private_prices.publish_fundamentals(CAST(:body AS jsonb))",
         body=json.dumps([fundamentals_row("AAPL")]),
+    )
+    connection.run(
+        "SELECT private_prices.publish_news(CAST(:body AS jsonb))",
+        body=json.dumps([news_row("AAPL")]),
     )
     connection.run(
         "SELECT private_prices.publish_earnings(CAST(:body AS jsonb))",
@@ -685,6 +729,7 @@ def test_only_the_owner_with_mfa_reads_private_rows(admin):
     views += ("private_move_baselines",)
     views += ("private_day_volume",)
     views += ("private_earnings",)
+    views += ("private_news",)
 
     def visible(role, claims, names=views):
         admin.run("BEGIN")

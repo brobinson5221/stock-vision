@@ -188,6 +188,14 @@ class Publisher:
         )
         return result.get("result") or result.get("reason", "failed")
 
+    def publish_news(self, rows):
+        """Store the answered symbols' headlines; return 'published' or a failure reason."""
+        result = self._call(
+            "SELECT private_prices.publish_news(CAST(:payload AS jsonb))",
+            payload=json.dumps(rows, allow_nan=False),
+        )
+        return result.get("result") or result.get("reason", "failed")
+
     def publish_earnings(self, payload):
         """Replace the stored earnings window; return 'published' or a failure reason."""
         result = self._call(
