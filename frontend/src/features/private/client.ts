@@ -2,6 +2,7 @@
 // Sessions live in sessionStorage, so closing the tab signs out, unless the owner asks to be
 // remembered: then the signed-in (aal2) session moves to localStorage for REMEMBER_DAYS.
 import { createClient } from "@supabase/supabase-js";
+import { clearCompanyCache } from "./companyCache";
 
 const url = import.meta.env.VITE_SUPABASE_URL as string;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string;
@@ -47,6 +48,7 @@ export function forget() {
  */
 export async function expireRemembered(): Promise<boolean> {
   if (localStorage.getItem(SESSION) === null || Number(localStorage.getItem(UNTIL)) > Date.now()) return false;
+  clearCompanyCache();
   try {
     await supabase.auth.signOut({ scope: "local" });
   } finally {

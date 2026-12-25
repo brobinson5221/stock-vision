@@ -9,7 +9,10 @@ import AlertsPanel from "./AlertsPanel";
 import CalmPanel from "./CalmPanel";
 import { baselineFor, CHANGE_SCREENS, changeNote, readBaselines, withChange, type Baselines } from "./changes";
 import { supabase } from "./client";
-import { buildPrivateData, withFundamentals, type PrivateData } from "./data";
+import { cacheGeneration, saveCompanies, savedCompanies, savedFigures, saveFigures } from "./companyCache";
+import {
+  buildPrivateData, checkReference, readFundamentals, withFundamentals, type PrivateData, type ReferenceRow,
+} from "./data";
 import DiaryPanel from "./DiaryPanel";
 import GapsPanel from "./GapsPanel";
 import HighsPanel from "./HighsPanel";
@@ -61,16 +64,56 @@ const VIEWS = [
 ];
 const BIGGEST_FIRST = { sortBy: "change_pct", sortDir: "desc" } as const;
 
+async function fetchReference(): Promise<ReferenceRow[]> {
+  const since = cacheGeneration();
+  const result = await supabase.from("private_reference").select("symbol, name, sector");
+  if (result.error) throw result.error;
+  const rows = checkReference(result.data);
+  if (rows.length > 0) saveCompanies(rows, Date.now(), since);
+  return rows;
+}
+
+function keptReference(): ReferenceRow[] | undefined {
+  try {
+    return checkReference(savedCompanies(Date.now()));
+  } catch {
+    return undefined;
+  }
+}
+
 async function loadPrivateData(): Promise<PrivateData> {
-  const [snapshot, reference, days] = await Promise.all([
+  const kept = keptReference();
+  const [snapshot, fetched, days] = await Promise.all([
     supabase.from("latest_private_snapshot").select(
       "session_date, session_open, session_close, cutoff, symbol_count, fresh, missing, published_at, rows",
     ).maybeSingle(),
-    supabase.from("private_reference").select("symbol, name, sector"),
+    kept ?? fetchReference(),
     supabase.from("private_collector_days").select("session_date, status"),
   ]);
-  for (const result of [snapshot, reference, days]) if (result.error) throw result.error;
-  return buildPrivateData(snapshot.data, reference.data, days.data);
+  for (const result of [snapshot, days]) if (result.error) throw result.error;
+  let data = buildPrivateData(snapshot.data, fetched, days.data);
+  // A stock the saved copy does not know: ask again right away.
+  const known = new Set(fetched.map((row) => row.symbol));
+  if (kept && data.rows.some((row) => !known.has(row.symbol))) {
+    data = buildPrivateData(snapshot.data, await fetchReference(), days.data);
+  }
+  return data;
+}
+
+/** Downloads market cap and P/E only when a newer set was published than the saved one. */
+async function loadFundamentals(): Promise<unknown> {
+  const since = cacheGeneration();
+  const newest = await supabase.from("private_fundamentals").select("fetched_at")
+    .order("fetched_at", { ascending: false }).limit(1);
+  if (newest.error) return null;
+  const stamp: unknown = newest.data[0]?.fetched_at;
+  if (typeof stamp !== "string") return newest.data;
+  const saved = savedFigures(stamp);
+  if (readFundamentals(saved)) return saved;
+  const result = await supabase.from("private_fundamentals").select("symbol, market_cap, pe_ratio, fetched_at");
+  if (result.error) return null;
+  if (readFundamentals(result.data)) saveFigures(stamp, result.data, since);
+  return result.data;
 }
 
 /** The owner's S&P 500 screener, browsed in the browser from the latest private snapshot. */
@@ -231,9 +274,9 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
         if (id === latestReload.current) setFailedAt(Date.now());
       },
     );
-    supabase.from("private_fundamentals").select("symbol, market_cap, pe_ratio, fetched_at").then(
-      (result) => {
-        if (id === latestReload.current) setFundamentals(result.error ? null : result.data);
+    loadFundamentals().then(
+      (rows) => {
+        if (id === latestReload.current) setFundamentals(rows);
       },
       () => {
         if (id === latestReload.current) setFundamentals(null);
