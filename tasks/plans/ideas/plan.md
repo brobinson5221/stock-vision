@@ -51,7 +51,7 @@ already stored or kept in the browser.
 - [ ] 80 Explain this number: press a column name for what it is and its source (S)
 - [ ] 43 Compact rows (S)
 - [x] 77 Market clock: open, closed or early close, time left, in your time zone (S)
-- [ ] 42 Big board mode: full screen, updates by itself (S)
+- [x] 42 Big board mode: full screen, updates by itself (S)
 
 1 to 7 all read the stored fundamentals and add table columns or filters.
 
