@@ -159,6 +159,10 @@ stock list; a few sessions prove little.
 The "Streaks" view lists the stocks whose last collected price rose, or fell, 3 or more sessions
 in a row. It reads `private_price_history`, which holds five sessions, so it can show at most 4 days
 and marks a streak with "+" when it may be longer. A skipped session ends the count.
+A market pulse line at the top of "All stocks" counts the S&P 500 stocks up, down, and unchanged since the
+previous session's last close, with a small chart of the up and down counts through the day. The chart counts only
+stocks priced at every collection, and needs `private_price_history`. The line hides when a day was skipped or the
+previous session stopped early.
 Above the movers tiles, the "All stocks" view shows one block per S&P 500 sector with the median
 stock's change since the previous session's last close; pressing one sets the Sector filter. The strip hides when a day
 was skipped or the previous session stopped early, and a block hides when fewer than half its stocks have

@@ -14,6 +14,7 @@ import HighsPanel from "./HighsPanel";
 import { readMoves, type Moves } from "./moves";
 import LastMove, { moveText } from "./LastMove";
 import EarningsPanel from "./EarningsPanel";
+import MarketPulse from "./MarketPulse";
 import SectorStrip from "./SectorStrip";
 import { relativeStrength, sectorMoves } from "./sectors";
 import Strength, { strengthText } from "./Strength";
@@ -347,6 +348,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
 
   return <Screener fetchPage={fetchPage} sourceNote={sourceNote} onReload={reload} toolbar={toolbar}
     board={view === "all" ? (sector, onSector) => <>
+      <MarketPulse rows={data.rows} baselines={baselines} snapshot={snapshot} history={history} />
       <SectorStrip rows={data.rows} baselines={baselines} snapshot={snapshot} sector={sector} onSector={onSector} />
       {movers && <MoversBoard rows={withChange(data.rows, movers)} note={changeNote("movers", movers)} />}
     </> : view === "visit" && visitBase && snapshot && visitBase.cutoff !== snapshot.cutoff

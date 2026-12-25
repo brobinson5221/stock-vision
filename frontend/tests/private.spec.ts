@@ -582,6 +582,7 @@ test("shows each sector since the last close, and filters by the pressed one", a
   await signIn(page);
   const block = page.getByRole("button", { name: /^Info Tech/ });
   await expect(block).toHaveText("Info Tech▲ +25.00%");
+  await expect(page.getByRole("region", { name: /^S&P 500 since the last close/ })).toContainText("▲ 1 up ▼ 0 down 0 unchanged 2 not compared");
   // One stock has a last close, too few of the three to stand for the S&P 500.
   await expect(page.getByRole("columnheader", { name: "vs sector" })).toBeVisible();
   await expect(page.getByRole("row", { name: /AAPL/ })).toContainText("0.00 pts");
