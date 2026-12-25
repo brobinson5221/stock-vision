@@ -690,6 +690,27 @@ test("lists stocks ending near their high or low", async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
+test("lists stocks that climbed bit by bit", async ({ page }) => {
+  // AAPL climbs in even steps to its shown price; MSFT has too few prices.
+  const climb = Array.from({ length: 12 }, (_, index) => 179.25 + index);
+  const history = [
+    { symbol: "AAPL", session_date: "2026-12-11", today: climb, week: [188, 190.25], week_days: [1, 1] },
+    { symbol: "MSFT", session_date: "2026-12-11", today: [412, 410.5], week: [412, 410.5], week_days: [1, 1] },
+  ];
+  await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], history } });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Today", exact: true }).click();
+  await page.getByLabel("List").selectOption("steady");
+  await expect(page.getByRole("table", { name: "Steady climbers (1 of 1)" }).getByRole("row", { name: /AAPL/ }))
+    .toContainText("$179.25$190.25+6.14%9% of the rise");
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
 test("follows the previous session's biggest moves, and names both days", async ({ page }) => {
   const closes = [["09", 180, 420], ["10", 189, 399]].map(([day, aapl, msft]) => ({
     session_date: `2026-12-${day}`, cutoff: `2026-12-${day}T21:00:00Z`, closes: { AAPL: aapl, MSFT: msft },

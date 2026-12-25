@@ -180,6 +180,9 @@ from the low, using the same stored five-minute prices. Until the session closes
 isn't finished.
 "Gaps closed" lists the stocks that opened 2% or more from the last close, as the "Gaps" view counts it,
 and have since traded back to it, even if they moved away again.
+"Steady climbers" lists up to 25 stocks up 1% or more since their first stored price today that got there
+bit by bit: no step over a quarter of the rise, no fall from a high over a third of it, and both halves of
+the day adding to it. It needs an hour of stored prices.
 "Day after" lists the 20 biggest jumps and drops of the previous session and what each has done since. It reads
 `private_daily_closes`, names both days, and shows no list unless both sessions before the shown one were collected to their close.
 The "Week movers" view lists the 20 biggest gains and falls over the last stored sessions (five

@@ -68,6 +68,7 @@ from the previous NYSE session's close and today's first sweep.
 The private "Today" view (`TodayPanel.tsx`) holds lists picked inside it. "Morning reversals" (`reversals.ts`)
 compares the day's first sweep and the shown price with the last close, through `openingPrices` in `gaps.ts`.
 "First half-hour breakouts" (`openingRange.ts`) reads `private_opening_range`, the range of the sweeps up to 10:00 ET.
+"Steady climbers" (`steady.ts`) needs an hour of five-minute prices that end at the shown price.
 The "Close diary" view (`features/private/DiaryPanel.tsx`) reads `private_close_diary`, one sentence
 summary per session that a database trigger writes from the last stored sweeps.
 The private "Highs & lows" view (`features/private/HighsPanel.tsx`, rules in `highs.ts`) reads the same price
