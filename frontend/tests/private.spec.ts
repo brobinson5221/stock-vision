@@ -1395,3 +1395,29 @@ test("never shows one change view's rows under the other's headings", async ({ p
   await expect(page.getByRole("status").filter({ hasText: "Showing" })).toBeVisible();
   await expect(page.locator("body")).not.toHaveAttribute("data-stale");
 });
+
+test("measures movers from the last visit saved in this browser", async ({ page }) => {
+  await openSample(page);
+  await page.getByRole("button", { name: "Since last visit" }).click();
+  await expect(page.getByText("no earlier visit to compare with yet")).toBeVisible();
+  // Make the saved visit old and its prices different, as after a day away.
+  await page.evaluate(() => {
+    const visit = JSON.parse(localStorage.getItem("stock-vision:last-visit:v1")!);
+    visit.seenAt = 0;
+    visit.latest.cutoff = "2026-12-10T21:00:00Z";
+    visit.latest.session_date = "2026-12-10";
+    for (const symbol of Object.keys(visit.latest.prices)) visit.latest.prices[symbol] *= symbol === "DEMOB" ? 0.92 : 1 + ((Object.keys(visit.latest.prices).indexOf(symbol) % 7) - 3) / 100;
+    localStorage.setItem("stock-vision:last-visit:v1", JSON.stringify(visit));
+  });
+  await page.reload();
+  await page.getByRole("button", { name: "Since last visit" }).click();
+  await expect(page.getByRole("region", { name: "Biggest moves since your last visit" })).toContainText("DEMOB");
+  await expect(page.getByRole("row").nth(1)).toContainText("DEMOB");
+  await expect(page.getByRole("columnheader", { name: "Price at last visit (USD)" })).toBeVisible();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  if (process.env.SHOTS) {
+    await page.screenshot({ path: `${process.env.SHOTS}/visit-wide.png` });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.screenshot({ path: `${process.env.SHOTS}/visit-phone.png` });
+  }
+});

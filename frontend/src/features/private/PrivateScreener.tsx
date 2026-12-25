@@ -16,14 +16,18 @@ import { describeFreshness, easternDate, formatDay, formatTime } from "./market"
 import Sparkline, { changeText } from "./Sparkline";
 import type { RowAction } from "../screener/StockTable";
 import { useWatchlist } from "../screener/useWatchlist";
+import { useStored } from "../screener/useStored";
+import { cleanVisit, nextVisit, VISIT_KEY, visitBaseline, visitNote } from "./visit";
 
 const RELOAD_MS = 60_000;
 const CLOCK_MS = 30_000;
 // Covers a long weekend; older than this means the daily fetch has stopped.
 const OLD_FUNDAMENTALS_MS = 4 * 86_400_000;
 // The extra buttons need a note line; theirs is shown with the data source, once it is known.
+const VISIT_SCREEN = { id: "visit", label: "Since last visit", baselineLabel: "Price at last visit (USD)" } as const;
+const TABLE_SCREENS = [...CHANGE_SCREENS, VISIT_SCREEN];
 const VIEWS = [
-  ...CHANGE_SCREENS.map((screen) => ({ ...screen, note: "" })),
+  ...TABLE_SCREENS.map((screen) => ({ ...screen, note: "" })),
   { id: "gaps", label: "Gaps", note: "" },
   { id: "highs", label: "Highs & lows", note: "" },
 ];
@@ -54,10 +58,13 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
 
   const latestReload = useRef(0);
   const [picks, setPicks] = useState<Picks>(["", ""]);
+  const [visit, updateVisit, visitSaveFailed] = useStored(VISIT_KEY, cleanVisit);
+  const visitBase = useMemo(() => visitBaseline(visit), [visit]);
 
   const { grouped, view, toolbar, rowActions, resetKey } = useWatchlist(data?.rows.map((row) => row.symbol) ?? [], VIEWS);
-  const changeScreen = CHANGE_SCREENS.find((screen) => screen.id === view);
-  const baseline = changeScreen && baselineFor(baselines, changeScreen.id, data?.snapshot ?? null);
+  const changeScreen = TABLE_SCREENS.find((screen) => screen.id === view);
+  const baseline = !changeScreen ? undefined : changeScreen.id === "visit" ? visitBase
+    : baselineFor(baselines, changeScreen.id, data?.snapshot ?? null);
 
   // About half a megabyte, so it is fetched again only for a new snapshot or after a failure.
   const [history, setHistory] = useState<(Histories & { cutoff: string }) | null>();
@@ -147,6 +154,8 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
         setData(next);
         setFailedAt(undefined);
         setNow(Date.now());
+        const { snapshot } = next;
+        if (snapshot) updateVisit((stored) => nextVisit(stored, snapshot, Date.now()));
       },
       () => {
         if (id === latestReload.current) setFailedAt(Date.now());
@@ -168,7 +177,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
         if (id === latestReload.current) setBaselines(null);
       },
     );
-  }, []);
+  }, [updateVisit]);
 
   useEffect(() => {
     reload();
@@ -255,7 +264,11 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       )}
       {history === null && <p>Price lines are unavailable right now.</p>}
       {history && <p>Price lines use collected prices. Today starts at the first one, not the official open.</p>}
-      {changeScreen && <p>{baseline ? changeNote(changeScreen.id, baseline)
+      {changeScreen?.id === "visit" ? <p>
+        {baseline && snapshot ? visitNote(baseline, snapshot.cutoff)
+          : "This browser has no earlier visit to compare with yet. Come back later to see what moved."}
+        {visitSaveFailed && " This browser would not save this visit, so the next one cannot compare with it."}
+      </p> : changeScreen && <p>{baseline ? changeNote(changeScreen.id, baseline)
         : baselines === undefined ? "Loading comparison prices…"
         : baselines === null ? "Comparison prices are unavailable right now."
         : "There are no comparison prices for this view yet."}</p>}
@@ -272,7 +285,9 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
     board={view === "all" ? (sector, onSector) => <>
       <SectorStrip rows={data.rows} baselines={baselines} snapshot={snapshot} sector={sector} onSector={onSector} />
       {movers && <MoversBoard rows={withChange(data.rows, movers)} note={changeNote("movers", movers)} />}
-    </> : undefined}
+    </> : view === "visit" && visitBase && snapshot && visitBase.cutoff !== snapshot.cutoff
+      ? <MoversBoard rows={withChange(data.rows, visitBase)} note="Biggest moves since your last visit" />
+      : undefined}
     rowActions={actions} resetKey={resetKey}
     panel={view === "compare" ? <Compare rows={data.rows} picks={picks} onPick={setPicks} />
       : view === "gaps" ? <GapsPanel rows={data.rows} baselines={baselines} snapshot={snapshot} />
