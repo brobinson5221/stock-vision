@@ -131,8 +131,10 @@ is applied, shows a dash for a sweep collected without volume, and cannot be sor
 Market cap shows in short form, such as $4.91T or $504.07B; sorting, filters, and CSV use the full number.
 "Saved filters" keeps the current search, sector, ranges, and sort under a name, up to 20, in this
 browser. Applying one on a change screen drops the market cap and P/E ranges.
+In "My watchlist" you can give a stock a target price, and the row shows how far the price is above
+or below it. Targets stay in this browser and never notify you; price alerts do that.
 "Export CSV" saves every row of the current view with its filters and sort (up to 2,000), with raw
-numbers, each row's bar time when there is one, and group names and notes in "My watchlist". The private page's file holds real prices, so keep
+numbers, each row's bar time when there is one, and target prices, group names and notes in "My watchlist". The private page's file holds real prices, so keep
 it on your own machine.
 The "Compare" view lets you pick two stocks to see their facts and rankings side by side, and see them on a market map of market cap against P/E, on a
 chart of how P/E is spread, and against their sector's median. It uses only the rows already loaded, and the picks

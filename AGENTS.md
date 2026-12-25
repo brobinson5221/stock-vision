@@ -41,6 +41,8 @@ formatting, and commit style to CI.
   opened before its stocks load, or words that advise for or against a stock.
 - Flag a private change that compares a price with a sweep from the wrong session.
 - Flag a change that lets a reload within 30 minutes replace the "Since last visit" comparison.
+- Flag a watchlist target price that is sent anywhere: targets stay in the browser, unlike price
+  alert levels.
 - Flag a saved browser setting written from a tab's own copy instead of through `useStored`,
   or one kept for a ticker another tab has removed, and an edit that drops keyboard focus with its row or table, whether Enter, Tab, or Shift+Tab saved it.
 - Flag a CSV export that drops the view's filters, sort, or a text column it shows, or writes text a

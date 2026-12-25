@@ -96,3 +96,40 @@ export function setNote(notes: Groups, symbol: string, note: string): Groups {
   const rest = Object.fromEntries(Object.entries(notes).filter(([key]) => key !== symbol));
   return cleanNotes({ ...rest, [symbol]: note });
 }
+
+// The price each watched stock would be acted at. Browser only, unlike price alerts.
+export const TARGETS_KEY = "stock-vision:watchlist-targets:v1";
+export const TARGET_TOP = 1_000_000_000;
+export type Targets = Record<string, number>;
+
+const isTarget = (value: unknown): value is number => typeof value === "number" && value > 0 && value < TARGET_TOP;
+
+/** Keeps only valid tickers with a positive price, up to the watchlist limit. */
+export function cleanTargets(value: unknown): Targets {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  return Object.fromEntries(Object.entries(value)
+    .filter((entry): entry is [string, number] => SYMBOL.test(entry[0]) && isTarget(entry[1]))
+    .slice(0, WATCHLIST_LIMIT));
+}
+
+/** `undefined` removes it. */
+export function setTarget(targets: Targets, symbol: string, target: number | undefined): Targets {
+  const rest = Object.fromEntries(Object.entries(targets).filter(([key]) => key !== symbol));
+  return cleanTargets({ ...rest, [symbol]: target });
+}
+
+/** An empty box is `undefined` (no target); anything that is not a positive price is null. */
+export function parseTarget(text: string): number | null | undefined {
+  // Only thousands commas, so "90,5" is refused rather than read as 905.
+  const plain = text.replace(/[$\s]|,(?=\d{3}(\D|$))/g, "");
+  if (!plain) return undefined;
+  const value = Number(plain);
+  return isTarget(value) ? value : null;
+}
+
+/** How far the price is from the target, as a share of the target, to two places. */
+export function targetDistance(price: number, target: number): string {
+  const percent = ((price - target) / target * 100).toFixed(2);
+  if (Number(percent) === 0) return "At target";
+  return `${Math.abs(Number(percent)).toFixed(2)}% ${Number(percent) > 0 ? "above" : "below"} target`;
+}

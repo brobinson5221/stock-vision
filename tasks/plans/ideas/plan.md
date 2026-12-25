@@ -78,7 +78,7 @@ not the exchange's official figures. Say so on screen.
 
 - [ ] 44 Backup and restore: watchlist, notes, groups and filters in a file (S; do first, so later browser data is included)
 - [ ] 50 Paste a list of tickers (S)
-- [ ] 48 Target prices, and how close each stock is (S)
+- [x] 48 Target prices, and how close each stock is (S)
 - [ ] 51 Look again on a date (S)
 - [ ] 52 Research checklist: the same few questions for each stock (S)
 - [ ] 49 How my groups are doing, next to the S&P 500 (S; the S&P 500 figure depends on PR 209 or idea 64)

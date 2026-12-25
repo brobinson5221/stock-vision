@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   addToWatchlist, browserStorage, cleanGroups, cleanNotes, cleanWatchlist, NOTE_LIMIT, setNote, groupNames, readWatchlist, removeFromWatchlist, saveWatchlist,
-  setGroup, WATCHLIST_KEY, WATCHLIST_LIMIT,
+  setGroup, WATCHLIST_KEY, WATCHLIST_LIMIT, cleanTargets, parseTarget, setTarget, targetDistance,
 } from "../../src/features/screener/watchlist.ts";
 
 function memory(initial?: string) {
@@ -74,4 +74,21 @@ test("a note is one tidy line, capped, and an empty one removes it", () => {
   assert.deepEqual(cleanNotes({ AAPL: "  buy\n later ", bad: "x", MSFT: 7 }), { AAPL: "buy later" });
   assert.equal(setNote({}, "AAPL", "n".repeat(NOTE_LIMIT + 1)).AAPL.length, NOTE_LIMIT);
   assert.deepEqual(setNote({ AAPL: "old", MSFT: "keep" }, "AAPL", " "), { MSFT: "keep" });
+});
+
+test("targets keep only positive prices, and an empty box removes one", () => {
+  assert.deepEqual(cleanTargets({ AAPL: 90.5, MSFT: "90", IBM: -1, KO: 0, "bad value": 5, T: null }), { AAPL: 90.5 });
+  assert.deepEqual(cleanTargets([1]), {});
+  assert.deepEqual(setTarget({ AAPL: 90, KO: 50 }, "AAPL", undefined), { KO: 50 });
+  assert.equal(parseTarget(" $1,250.50 "), 1250.5);
+  assert.equal(parseTarget("  "), undefined);
+  assert.equal(parseTarget("90,5"), null);
+  assert.equal(parseTarget("abc"), null);
+  assert.equal(parseTarget("-3"), null);
+});
+
+test("the distance says which side of the target the price is on", () => {
+  assert.equal(targetDistance(105, 100), "5.00% above target");
+  assert.equal(targetDistance(95, 100), "5.00% below target");
+  assert.equal(targetDistance(100.001, 100), "At target");
 });

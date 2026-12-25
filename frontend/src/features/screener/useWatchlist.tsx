@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import GroupInput, { GROUP_LIST_ID } from "./GroupInput";
 import type { RowAction } from "./StockTable";
+import TargetInput from "./TargetInput";
 import { useStored } from "./useStored";
 import {
   addToWatchlist, browserStorage, cleanGroups, groupNames, GROUPS_KEY, readWatchlist, removeFromWatchlist,
   cleanNotes, NOTES_KEY, saveWatchlist, setGroup, setNote, tidyGroupName, WATCHLIST_KEY, WATCHLIST_LIMIT,
+  cleanTargets, setTarget, TARGETS_KEY,
 } from "./watchlist";
 
 /** An extra view button with a line explaining it, such as a sample change screen. */
@@ -33,6 +35,7 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
   const [saveFailed, setSaveFailed] = useState(false);
   const [groups, updateGroups, groupSaveFailed] = useStored(GROUPS_KEY, cleanGroups);
   const [notes, updateNotes, noteSaveFailed] = useStored(NOTES_KEY, cleanNotes);
+  const [targets, updateTargets, targetSaveFailed] = useStored(TARGETS_KEY, cleanTargets);
   const [picked, setPicked] = useState(""); // "", "none", or "g:<name>"
   const viewButton = useRef<HTMLButtonElement>(null);
 
@@ -96,7 +99,10 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
       {view === "watchlist" && shown === 0 && (
         <p role="status">Your watchlist is empty. Choose All stocks and press Watch on a row to add it.</p>
       )}
-      {(saveFailed || groupSaveFailed || noteSaveFailed) && (
+      {view === "watchlist" && shown > 0 && (
+        <p>Target prices stay in this browser and never notify you. For a phone notification, set a price alert.</p>
+      )}
+      {(saveFailed || groupSaveFailed || noteSaveFailed || targetSaveFailed) && (
         <p role="alert">This browser wouldn't save your watchlist. It will reset when you reload.</p>
       )}
     </div>
@@ -110,6 +116,7 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
           change(removeFromWatchlist(watchlist, symbol));
           updateGroups((current) => setGroup(current, symbol, ""));
           updateNotes((current) => setNote(current, symbol, ""));
+          updateTargets((current) => setTarget(current, symbol, undefined));
         }}>
         Remove
       </button>
@@ -155,12 +162,23 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
     ),
   };
 
+  const targetColumn: RowAction = {
+    header: "Target price",
+    text: ({ symbol }) => String(targets[symbol] ?? ""),
+    render: ({ symbol, price }) => (
+      <TargetInput symbol={symbol} price={price} target={targets[symbol]}
+        onSave={(target) => {
+          if (stillWatched(symbol)) updateTargets((current) => setTarget(current, symbol, target));
+        }} />
+    ),
+  };
+
   return {
     watchlist, watched, view, toolbar,
     /** The watched tickers to show, narrowed to the picked group. */
     grouped,
     /** Changes when the table should go back to its first page. */
     resetKey: view === "watchlist" ? `watchlist:${group}` : view,
-    rowActions: view === "watchlist" ? [groupColumn, noteColumn, watchColumn] : [watchColumn],
+    rowActions: view === "watchlist" ? [targetColumn, groupColumn, noteColumn, watchColumn] : [watchColumn],
   };
 }

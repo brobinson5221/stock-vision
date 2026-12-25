@@ -1116,7 +1116,7 @@ test("groups watched stocks, filters by group from page two, and keeps them afte
     page.waitForEvent("download"), page.getByRole("button", { name: "Export CSV" }).click(),
   ]);
   const saved = await readFile(await download.path(), "utf8");
-  expect(saved).toContain("P/E ratio,Bar ended,Today,5 days,Group,Note\r\n");
+  expect(saved).toContain("P/E ratio,Bar ended,Today,5 days,Target price,Group,Note\r\n");
   expect(saved).toMatch(/\nDEMOA,.*,Core,\r\n/);
 
   // Enter on a row that leaves the shown group keeps focus in the watchlist controls.
@@ -1192,6 +1192,30 @@ test("keeps a note per watched stock, exports it, and drops it with the stock", 
 
   await page.getByRole("button", { name: "Remove DEMOA from watchlist" }).click();
   expect(await page.evaluate(() => localStorage.getItem("stock-vision:watchlist-notes:v1"))).toBe("{}");
+});
+
+test("keeps a target price per watched stock and drops it with the stock", async ({ page }) => {
+  await openSample(page, 0);
+  await page.getByRole("button", { name: "Watch DEMOA" }).click();
+  await page.getByRole("button", { name: "My watchlist (1)" }).click();
+  const target = page.getByRole("textbox", { name: "Target price for DEMOA" });
+  await target.fill("nope");
+  await target.press("Enter");
+  await expect(target).toHaveAttribute("aria-invalid", "true");
+  await target.fill("1");
+  await target.press("Enter");
+  await expect(target).toBeFocused();
+  await expect(target).toHaveAccessibleDescription(/% above target$/);
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.setViewportSize({ width: 1280, height: 720 });
+
+  await page.reload();
+  await page.getByRole("button", { name: "My watchlist (1)" }).click();
+  await expect(target).toHaveValue("1");
+  await page.getByRole("button", { name: "Remove DEMOA from watchlist" }).click();
+  expect(await page.evaluate(() => localStorage.getItem("stock-vision:watchlist-targets:v1"))).toBe("{}");
 });
 
 test("exports every row of the filtered, sorted view, not only the page shown", async ({ page }) => {
