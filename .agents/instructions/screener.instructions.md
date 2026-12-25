@@ -69,6 +69,8 @@ The private "Week movers" view (`features/private/WeekPanel.tsx`, rules in `week
 stored sessions' moves from `private_price_history`; it ranks only stocks priced in the oldest one.
 The private "Calm or jumpy" view (`CalmPanel.tsx`, rules in `calm.ts`) ranks from the price lines'
 half-hour history and needs no view of its own.
+The private "My score" view (`features/private/ScorePanel.tsx`, rules in `score.ts`) never scores a missing or
+non-positive value: the stock is listed as not ranked. Its words call it the owner's ranking, not advice.
 The private sparkline columns read `private_price_history` (`features/private/history.ts`),
 load on their own so they never hold back prices, and reload only for a new snapshot.
 "Since last visit" compares with the prices kept in the browser from the last visit (`features/private/visit.ts`,

@@ -98,6 +98,11 @@ Claimed-by: Claude, `claude/feat/streaks`.
 
 - [x] 44 Five-day movers ([plan](plans/week-movers/plan.md)).
 
+### Own score, added December 24
+
+- [x] Own score ranking: the "My score" view
+  ([plan](plans/own-score/plan.md)).
+
 ## Task: PR 151 review follow-ups
 
 Claimed-by: Claude, `claude/fix/review-follow-ups`; [plan](plans/review-fixes/plan.md).

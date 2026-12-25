@@ -128,6 +128,12 @@ prices already stored.
 | --- | --- | --- |
 | Calm or jumpy | Which stocks swing the most and least in a day, over the stored sessions. Look judged from PR screenshots. | Free; uses `private_price_history` |
 
+## Own score, added December 24
+
+- **Own score ranking:** the owner picks how much price move, P/E and company
+  size matter, and the private page ranks the stocks by it. Free.
+  [Plan](../own-score/plan.md).
+
 ## Denied
 
 | # | Item | Status |
