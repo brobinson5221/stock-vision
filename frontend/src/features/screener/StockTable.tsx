@@ -116,7 +116,7 @@ export interface RowAction {
   afterPrice?: boolean;
 }
 
-export default function StockTable({ stocks, sort, busy, onSort, rowActions = [], columns, pinned }: {
+export default function StockTable({ stocks, sort, busy, onSort, rowActions = [], columns, pinned, onSymbol }: {
   stocks: readonly ScreenerRow[];
   sort: StockSort;
   busy: boolean;
@@ -126,6 +126,8 @@ export default function StockTable({ stocks, sort, busy, onSort, rowActions = []
   columns: readonly Column[];
   /** How many columns after Symbol stay in view when scrolling sideways. */
   pinned: number;
+  /** Makes each symbol a button that opens that stock. */
+  onSymbol?: (symbol: string) => void;
 }) {
   const ref = usePinnedPositions(pinned);
   const [, ...movable] = columns;
@@ -156,7 +158,12 @@ export default function StockTable({ stocks, sort, busy, onSort, rowActions = []
         <tbody>
           {stocks.map((stock) => (
             <tr key={stock.symbol}>
-              <th scope="row" className="pinned">{stock.symbol}</th>
+              <th scope="row" className="pinned">
+                {onSymbol ? (
+                  <button type="button" className="symbol-link" data-symbol={stock.symbol}
+                    onClick={() => onSymbol(stock.symbol)}>{stock.symbol}</button>
+                ) : stock.symbol}
+              </th>
               {movable.map(({ key }, index) => (
                 <Fragment key={key}>
                   <Cell column={key as Exclude<Column["key"], "symbol">} stock={stock} pinned={index < pinned} />

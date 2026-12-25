@@ -17,6 +17,9 @@
 .gaps > div { flex: 1 1 28rem; min-inline-size: 0; }
 .gaps h3 { margin: 0.25rem 0; font-size: 1rem; }
 .gaps table { min-inline-size: 0; font-size: 0.875rem; }
+.highs-scroll { max-block-size: 24rem; overflow-y: auto; }
+.sector-page h3 { margin: 0.25rem 0; font-size: 1rem; }
+.sector-page table { min-inline-size: 0; font-size: 0.875rem; }
 .heat-note { margin: 0.75rem 0 0.375rem; font-size: 0.8125rem; color: var(--muted); }
 .heat { display: flex; flex-wrap: wrap; gap: 2px; margin: 0 0 0.75rem; padding: 0; list-style: none; }
 .heat li { flex: 1 1 5.5rem; display: flex; }
@@ -28,8 +31,16 @@
 .heat .down button { background: var(--tile-down); color: var(--on-tile); }
 .heat button[aria-pressed="true"] { border-color: var(--focus); text-decoration: underline; }
 .heat b { font-size: 0.9375rem; }
+.diary article { max-inline-size: 45rem; border-block-start: 1px solid var(--border); }
+.diary h3 { margin: 0.5rem 0 0; font-size: 1rem; }
+.diary article p { margin: 0.25rem 0 0.5rem; }
+.last-move { display: inline-flex; align-items: center; gap: 0.375rem; }
+.flag { border: 1px solid var(--warn-line); color: var(--warn-line); border-radius: 0.375rem; padding: 0 0.375rem; font-size: 0.75rem; font-weight: 700; }
 .spark { display: inline-flex; align-items: center; gap: 0.375rem; font-size: 0.75rem; }
 .spark polyline { fill: none; stroke: currentColor; stroke-width: 1.5; }
 .spark circle { fill: currentColor; }
 .spark .day { stroke: var(--border); }
 .spark .first { stroke: var(--muted); stroke-dasharray: 3 3; }
+.screen-picks { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.screen-picks button[aria-pressed="true"] { background: var(--fill); border-color: var(--fill); color: var(--on-fill); }
+.screen-table { min-inline-size: 0; font-size: 0.875rem; }

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  addToWatchlist, browserStorage, cleanGroups, cleanWatchlist, groupNames, readWatchlist, removeFromWatchlist, saveWatchlist,
+  addToWatchlist, browserStorage, cleanGroups, cleanNotes, cleanWatchlist, NOTE_LIMIT, setNote, groupNames, readWatchlist, removeFromWatchlist, saveWatchlist,
   setGroup, WATCHLIST_KEY, WATCHLIST_LIMIT,
 } from "../../src/features/screener/watchlist.ts";
 
@@ -68,4 +68,10 @@ test("groups keep valid tickers with a short name, and an empty name removes one
 
 test("group names are kept as a list shows them", () => {
   assert.deepEqual(cleanGroups({ AAPL: " Long   term " }), { AAPL: "Long term" });
+});
+
+test("a note is one tidy line, capped, and an empty one removes it", () => {
+  assert.deepEqual(cleanNotes({ AAPL: "  buy\n later ", bad: "x", MSFT: 7 }), { AAPL: "buy later" });
+  assert.equal(setNote({}, "AAPL", "n".repeat(NOTE_LIMIT + 1)).AAPL.length, NOTE_LIMIT);
+  assert.deepEqual(setNote({ AAPL: "old", MSFT: "keep" }, "AAPL", " "), { MSFT: "keep" });
 });
