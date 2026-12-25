@@ -59,9 +59,15 @@ function Cell({ column, stock, pinned }: {
     case "change_pct": return <ChangeCell change={stock.change_pct} className={number} />;
     case "price": return <PriceCell stock={stock} className={number} />;
     case "baseline_price": return usdOr(stock.baseline_price, "No price");
+    case "eps": return usdOr(stock.eps, "Unavailable");
     case "market_cap": return usdOr(stock.market_cap, "Unavailable", compactUsd);
+    case "from_high_pct":
+      return <td className={number}>{stock.from_high_pct == null ? "Unavailable"
+        : stock.from_high_pct === 0 ? "At high" : `${percent.format(stock.from_high_pct)}%`}</td>;
     case "pe_ratio":
       return <td className={number}>{stock.pe_ratio === null ? "Unavailable" : ratio.format(stock.pe_ratio)}</td>;
+    case "dividend_yield":
+      return <td className={number}>{stock.dividend_yield == null ? "Unavailable" : `${ratio.format(stock.dividend_yield)}%`}</td>;
     default: return <td className={pinned ? "pinned" : undefined}>{stock[column]}</td>;
   }
 }
@@ -109,6 +115,8 @@ function usePinnedPositions(pinned: number) {
 /** An extra last column, such as the private page's Watch button. */
 export interface RowAction {
   header: string;
+  /** What the column is and where it comes from; columns of buttons have none. */
+  about?: string;
   render: (stock: ScreenerRow) => ReactNode;
   /** The column's value in a CSV export; columns of buttons leave it out. */
   text?: (stock: ScreenerRow) => string;

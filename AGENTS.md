@@ -22,6 +22,7 @@ formatting, and commit style to CI.
 - Flag a load that can overwrite newer data, or report an old failure after a
   newer success. Safe path: an abort signal or a newest-request id.
 - Flag a freshness label that stops aging while the store is unreachable.
+- Flag a big-board state that shows an old price without greying it and saying so.
 - Flag a period label that claims more sessions than the stored prices cover.
 
 ### View and filter state
@@ -31,6 +32,8 @@ formatting, and commit style to CI.
   give a new colour a variable with a value for both, including in `private.css`.
 - Flag a layout that scrolls the whole page sideways at any width from 320px, or a sized mark
   (such as a movers tile) whose size stops matching its value when it wraps.
+- Flag a multi-stock chart whose lines are told apart by colour alone, or do not start on the same session.
+- Flag a compact-rows style that shrinks a row's button below 24px or hides a cell's text.
 - Flag a filter that applies while the closed "Filters" button does not count it.
 - Flag two "Group" choices that can show the same label.
 - Flag a stock page that shows another session's line under "Today", or loses the table's view or
@@ -40,9 +43,15 @@ formatting, and commit style to CI.
 - Flag a compare view that tells the two picks apart by colour alone, or stays empty when it is
   opened before its stocks load, or words that advise for or against a stock.
 - Flag a private change that compares a price with a sweep from the wrong session.
+- Flag a storage estimate that projects growth past the kept 90 days, or a size anyone but the owner reads.
 - Flag a change that lets a reload within 30 minutes replace the "Since last visit" comparison.
+- Flag a watchlist target price that is sent anywhere: targets stay in the browser, unlike price
+  alert levels.
 - Flag a saved browser setting written from a tab's own copy instead of through `useStored`,
   or one kept for a ticker another tab has removed, and an edit that drops keyboard focus with its row or table, whether Enter, Tab, or Shift+Tab saved it.
+- Flag a pasted ticker, including a BRK-B or BRK/B class spelling, that is dropped without being added or named.
+- Flag a browser-kept copy of names, sectors, market cap, or P/E that stays after sign-out or hides a newer
+  publish.
 - Flag a CSV export that drops the view's filters, sort, or a text column it shows, or writes text a
   spreadsheet would run, or saves the shortened market cap shown on screen. Known gaps are in the task checklist, not new findings.
 - Flag a price line drawn under "Today" from another session than the shown prices.
@@ -52,6 +61,7 @@ formatting, and commit style to CI.
   and pinned columns that leave no room to scroll to the rest.
 - Flag a view switch or an applied saved filter that keeps the page offset, a sort or hidden range filter
   the new view cannot show, or old rows under new headings.
+- Flag a company size button that reads as pressed while the market cap range differs from its label.
 - Flag a market cap shown or typed only as a long number: the page shows T, B, M and its
   filters take `500B`, expanded in the browser so sorting and CSV keep plain numbers.
 - Flag a browsing change in `browse.ts` without a case in
@@ -87,6 +97,8 @@ formatting, and commit style to CI.
   that can be true without the final minute's bars.
 - Flag a weekend recap that compares anything but the week's last stored sweep with
   the last one stored before the week.
+- Flag a monthly recap that calls a month full unless it runs from the previous
+  month's final close to this month's, with every trading day stored.
 - Flag a provider request that sends a class-share ticker to Public with a hyphen.
 - Flag a price check that can delay a sweep, or that logs a key, ticker, or price.
 

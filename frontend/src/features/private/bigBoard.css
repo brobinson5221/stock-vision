@@ -1,0 +1,21 @@
+.big-board {
+  box-sizing: border-box; inline-size: 100%; block-size: 100%; max-inline-size: none; max-block-size: none;
+  margin: 0; border: 0; padding: 2vmin 3vmin; color: var(--text); background: var(--surface);
+  font-size: clamp(1rem, 2.2vmin, 2rem);
+}
+.big-board header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem 2rem; }
+.big-board header button { margin-inline-start: auto; }
+.big-board h2, .big-board header p { margin: 0; }
+.big-board h2 { font-size: 1.5em; }
+.big-board-status { margin: 0.5em 0; }
+.big-board .big-board-old {
+  border: 4px solid var(--warn-line); background: var(--warn); padding: 0.5em; font-size: 2em; font-weight: 700;
+}
+.big-board .pulse-counts { font-size: 2em; margin: 0.5em 0; }
+.big-board .board h3 { font-size: 1em; }
+.big-board .board ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14em), 1fr)); }
+.big-board .board li b { font-size: 2em; }
+.big-board .board li span { font-size: 3em; }
+.big-board .board li small { font-size: 1.25em; }
+/* Old prices lose their colour, so they can't pass for live ones. */
+.big-board.old .board, .big-board.old .pulse-counts { filter: grayscale(1); opacity: 0.6; }

@@ -41,17 +41,17 @@ already stored or kept in the browser.
 
 ### 1. Quick wins
 
-- [ ] 1 Dividend yield: a column and filter for the yearly payout (S)
-- [ ] 4 Earnings per share: a column for profit per share over the past year (S)
-- [ ] 2 Distance from the 52-week high (S)
-- [ ] 3 52-week range bar in each row (S)
-- [ ] 5 P/E next to its sector's (S)
-- [ ] 6 Size bands: one tap for giant, large or smaller companies (S)
-- [ ] 7 Income list: payers ranked by yield, with a caution on unsustainably high ones (M)
-- [ ] 80 Explain this number: press a column name for what it is and its source (S)
-- [ ] 43 Compact rows (S)
-- [ ] 77 Market clock: open, closed or early close, time left, in your time zone (S)
-- [ ] 42 Big board mode: full screen, updates by itself (S)
+- [x] 1 Dividend yield: a column and filter for the yearly payout (S)
+- [x] 4 Earnings per share: a column for profit per share over the past year (S)
+- [x] 2 Distance from the 52-week high (S)
+- [x] 3 52-week range bar in each row (S)
+- [x] 5 P/E next to its sector's (S)
+- [x] 6 Size bands: one tap for giant, large or smaller companies (S)
+- [x] 7 Income list: payers ranked by yield, with a caution on unsustainably high ones (M)
+- [x] 80 Explain this number: press a column name for what it is and its source (S)
+- [x] 43 Compact rows (S)
+- [x] 77 Market clock: open, closed or early close, time left, in your time zone (S)
+- [x] 42 Big board mode: full screen, updates by itself (S)
 
 1 to 7 all read the stored fundamentals and add table columns or filters.
 
@@ -66,7 +66,7 @@ already stored or kept in the browser.
 - [x] 13 Gaps that closed: back to yesterday's price (S)
 - [x] 17 Day-after list: yesterday's biggest moves and what they do today (S)
 - [x] 9 Going against the sector (S)
-- [ ] 39 How the whole market moved: counts down 3%, 2%, 1% and so on (S; check the market up/down chart, PR 222)
+- [x] 39 How the whole market moved: counts down 3%, 2%, 1% and so on (S; check the market up/down chart, PR 222)
 - [ ] 18 Near misses: stocks that only just fail your filter (M)
 - [ ] 8 Several signals at once: on more than one list (M; after the other lists)
 - [ ] 33 Time machine: a slider over today (M)
@@ -76,10 +76,10 @@ not the exchange's official figures. Say so on screen.
 
 ### 3. Watchlist, kept in the browser
 
-- [ ] 44 Backup and restore: watchlist, notes, groups and filters in a file (S; do first, so later browser data is included)
-- [ ] 50 Paste a list of tickers (S)
-- [ ] 48 Target prices, and how close each stock is (S)
-- [ ] 51 Look again on a date (S)
+- [x] 44 Backup and restore: watchlist, notes, groups and filters in a file (S; do first, so later browser data is included)
+- [x] 50 Paste a list of tickers (S)
+- [x] 48 Target prices, and how close each stock is (S)
+- [x] 51 Look again on a date (S)
 - [ ] 52 Research checklist: the same few questions for each stock (S)
 - [ ] 49 How my groups are doing, next to the S&P 500 (S; the S&P 500 figure depends on PR 209 or idea 64)
 - [ ] 46 Decision journal: write why, get asked 30 days later (M)
@@ -91,10 +91,10 @@ The watchlist stays in the browser (see idea 47 below), so 44 is what protects i
 ### 4. Charts and layout
 
 - [ ] 41 Two lists side by side (M)
-- [ ] 36 Up to five stocks on one chart (M)
-- [ ] 37 Half-hour candles from the five-minute prices (M)
-- [ ] 34 Plot any two numbers, one dot per stock (M)
-- [ ] 35 Market map: colored blocks, you choose what sets the color (M)
+- [x] 36 Up to five stocks on one chart (M)
+- [x] 37 Half-hour candles from the five-minute prices (M)
+- [x] 34 Plot any two numbers, one dot per stock (M)
+- [x] 35 Market map: colored blocks, you choose what sets the color (M)
 - [ ] 85 Mystery chart: guess the stock (S)
 - [ ] 86 Stock of the day (S)
 - [ ] 32 Home screen you arrange (L; after the lists it would hold)
@@ -108,7 +108,7 @@ day its migration is applied.
 - [ ] 24 Drop from the peak in the past 90 days (S)
 - [ ] 20 Month and three-month movers (S; 90 days is only just enough for three months)
 - [ ] 40 Sector calendar: sectors by day, colored by result (S)
-- [ ] 62 Monthly recap (S; follow the weekend recap email, PR 212)
+- [x] 62 Monthly recap (S; follow the weekend recap email, PR 212)
 - [ ] 19 Volume surge against the usual by that time of day (M; also PR 215)
 - [ ] 26 Overbought and oversold (RSI), in plain words (M)
 - [ ] 27 Quiet before a move: a shrinking daily range (M)
@@ -151,10 +151,10 @@ when you start each one**.
 
 ### 7. Upkeep
 
-- [ ] 81 Storage gauge: space used and when it would fill (S)
+- [x] 81 Storage gauge: space used and when it would fill (S)
 - [ ] 83 Look-change tests: screenshots that catch a broken view (M)
 - [ ] 78 Status page: last update, what is missing, whether emails went out (M)
-- [ ] 79 Weekly private database backup (M; keep it out of Git)
+- [x] 79 Weekly private database backup (M; [how to](../../provider-experiments.md#back-up-and-restore-the-history); the Saturday task is created after the merge)
 - [ ] 82 Price doubt badge when the second source disagrees (M; PR 210)
 
 ### 8. Outside information
@@ -167,7 +167,9 @@ the [fundamentals plan](../fundamentals/plan.md).
 limit and moves to a smaller Hostless plan on January 1, 2027. More stocks or
 pre-market prices add to its work.
 
-- [ ] 76 Faster price updates: many prices per request, if the source allows (L)
+- [x] 76 Faster price updates: many prices per request, if the source allows (L).
+  Bars take one stock per request. Faster pacing is built and off; see
+  [Shorten a sweep](../../provider-experiments.md#shorten-a-sweep).
 - [ ] 64 Index strip: S&P 500, Nasdaq and Dow funds across the top (S)
 - [ ] 65 A short list of extra stocks outside the S&P 500 (M; keep the list out of Git)
 - [ ] 63 Sales growth, profit margin and debt (M)

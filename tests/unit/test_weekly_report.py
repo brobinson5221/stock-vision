@@ -296,3 +296,69 @@ def test_recap_goes_out_after_the_weeks_last_close(monkeypatch, capsys, day, exp
     )
     assert sent == ["stock-vision-brief-recap-2026-12-14"] * expected
     assert ('{"weekend_recap": "sent"}' in capsys.readouterr().out) == bool(expected)
+
+
+MONTH_MOVES = {
+    "start_date": "2027-01-29",
+    "end_date": "2027-02-26",
+    "stored_days": 19,
+    "up": 301,
+    "down": 199,
+    "unchanged": 3,
+    "gainers": [{"symbol": "AAA", "change": 4.2, "close": 1234.5}],
+    "losers": [],
+    "sectors": [{"sector": "Energy", "change": 1.25}],
+}
+
+
+def test_month_recap_names_the_days_and_only_calls_a_whole_month_full():
+    sessions = session["month_sessions"](date(2027, 2, 26), EASTERN)
+    assert (len(sessions), sessions[0][0], sessions[-1][0]) == (
+        19,
+        date(2027, 2, 1),
+        date(2027, 2, 26),
+    )
+    previous = date(2027, 1, 29)
+    subject, text = weekly_report.build_month(previous, sessions, MONTH_MOVES)
+    assert subject == "Stock Vision recap, February 2027: 301 up, 199 down"
+    assert text.startswith("Full month: 19 of 19 trading days of February 2027 stored.")
+    assert "last stored prices of Jan 29 to Feb 26." in text
+    assert "Energy +1.25%" in text
+    assert "AAA +4.20% to $1,234.50" in text
+    assert "Top losers:\nNone." in text
+    for part in ({"start_date": "2027-02-10"}, {"stored_days": 18}, {"end_date": "2027-02-25"}):
+        subject, text = weekly_report.build_month(previous, sessions, MONTH_MOVES | part)
+        assert text.startswith("Partial month:")
+        assert "February 2027:" not in subject
+    _, empty = weekly_report.build_month(previous, sessions, MONTH_MOVES | {"start_date": None})
+    assert "Not enough stored sessions" in empty
+
+
+@pytest.mark.parametrize(("day", "expected"), [(30, 0), (31, 1)])
+def test_month_recap_goes_out_after_the_months_last_close(monkeypatch, capsys, day, expected):
+    monkeypatch.setenv(weekly_report.KEY_ENV, SETTINGS[0])
+    monkeypatch.setenv(weekly_report.EMAIL_ENV, SETTINGS[1])
+    namespace = session["main"].__globals__
+    closed = datetime(2026, 12, day, 16, tzinfo=EASTERN)
+    sent, asked = [], []
+
+    def open_url(request, *, timeout):
+        sent.append(request.get_header("Idempotency-key"))
+        return io.BytesIO()
+
+    def monthly_recap(first, last):
+        asked.append((first, last))
+        return MONTH_MOVES
+
+    monkeypatch.setitem(namespace, "now", lambda: closed)
+    monkeypatch.setitem(namespace, "build_opener", lambda _handler: SimpleNamespace(open=open_url))
+    session["send_monthly_recap"](
+        SimpleNamespace(monthly_recap=monthly_recap),
+        closed.date(),
+        closed,
+        closed + timedelta(minutes=1),
+        EASTERN,
+    )
+    assert sent == ["stock-vision-brief-recap-month-2026-12"] * expected
+    assert asked == [(date(2026, 12, 1), date(2026, 12, 31))] * expected
+    assert ('{"monthly_recap": "sent"}' in capsys.readouterr().out) == bool(expected)

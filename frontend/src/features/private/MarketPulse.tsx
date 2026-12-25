@@ -17,7 +17,8 @@ export default function MarketPulse({ rows, baselines, snapshot, history }: {
 }) {
   const pulse = marketPulse(rows, baselines, snapshot, history);
   if (!pulse || !snapshot) return null;
-  const { close, up, down, flat, missing, day } = pulse;
+  const { close, up, down, flat, sizes, missing, day } = pulse;
+  const most = Math.max(...sizes.map(({ count }) => count));
   const points = (values: number[]) => values.map((value, at) =>
     `${2 + ((WIDTH - 4) * at) / (values.length - 1)},${2 + (HEIGHT - 4) * (1 - value / day!.stocks)}`).join(" ");
   return (
@@ -30,6 +31,16 @@ export default function MarketPulse({ rows, baselines, snapshot, history }: {
         <b className="gain">▲ {up} up</b> <b className="loss">▼ {down} down</b>{" "}
         <span>{flat} unchanged</span>{missing > 0 && <span> {missing} not compared</span>}
       </p>
+      <details className="panel pulse-sizes">
+        <summary>Size of moves</summary>
+        <ul>
+          {sizes.map(({ label, side, count }) => <li key={label}>
+            <span>{label}</span>
+            <span aria-hidden="true"><span className={side ?? undefined} style={{ width: `${(100 * count) / most}%` }} /></span>
+            <span>{count}</span>
+          </li>)}
+        </ul>
+      </details>
       {day && <>
         <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" role="img"
           aria-label={`Through the day, stocks up went from ${day.up[0]} to ${day.up.at(-1)} and stocks down from ${day.down[0]} to ${day.down.at(-1)}`}>

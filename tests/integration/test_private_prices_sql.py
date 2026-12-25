@@ -21,7 +21,8 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
-import load_reference  # noqa: E402 -- The script directory holds the publisher.
+import backup_history  # noqa: E402 -- The script directory holds the publisher.
+import load_reference  # noqa: E402
 import publish_snapshot  # noqa: E402
 import writer_password  # noqa: E402
 
@@ -204,6 +205,28 @@ def test_hour_baseline_is_the_sweep_closest_to_an_hour_before_the_latest(admin):
     assert baseline() == [[OPEN + timedelta(minutes=120), None]]
 
 
+def test_day_candles_cover_the_latest_session_and_count_each_bar_once(admin):
+    def bar(end, close):
+        start = (OPEN + timedelta(minutes=end - 5)).isoformat()
+        return {"AAPL": {"bar_start": start, "close": close}, "MSFT": None}
+
+    with writer() as connection:
+        publish(connection, payload(5, bars=bar(5, 10.0)))
+        publish(connection, payload(10, bars=bar(10, 12.0)))
+        publish(connection, payload(30, bars=bar(30, 9.0)))
+        # The same stale bar again, then the first bar of the next half hour.
+        publish(connection, payload(35, bars=bar(30, 9.0)))
+        publish(connection, payload(40, bars=bar(35, 11.0)))
+    rows = admin.run(
+        "SELECT symbol, slot, starts_at, open, high, low, close"
+        " FROM public.private_day_candles ORDER BY slot",
+    )
+    assert rows == [
+        ["AAPL", 0, OPEN, 10, 12, 9, 9],
+        ["AAPL", 1, OPEN + timedelta(minutes=30), 11, 11, 11, 11],
+    ]
+
+
 def test_close_diary_is_written_near_the_close_and_read_only_by_the_owner(admin):
     opens = OPEN + timedelta(days=3)
     later = publish_snapshot.Session(opens, opens.replace(hour=16, minute=0), "b" * 64)
@@ -367,6 +390,36 @@ def test_writer_reads_the_weekend_recap_moves(admin):
     with pytest.raises(pg8000.exceptions.DatabaseError):
         admin.run(
             "SET ROLE authenticated; SELECT private_prices.weekend_recap(now()::date, now()::date)",
+        )
+    admin.run("RESET ROLE")
+
+
+def test_writer_reads_the_monthly_recap_moves_and_sectors(admin):
+    connection = writer()
+    query = "SELECT private_prices.monthly_recap(CAST(:first AS date), CAST(:last AS date))"
+    admin.run(
+        load_reference.reference_sql(["AAA"], {"AAA": ("Made Up Co", "Energy")}, "2026-12-01"),
+    )
+    month = {"first": OPEN.date().replace(day=1), "last": OPEN.date().replace(day=31)}
+    opens = OPEN + timedelta(days=3)
+    later = publish_snapshot.Session(opens, opens.replace(hour=16), SESSION.universe_sha256)
+    moves = None
+    for session, start, close in ((SESSION, OPEN, 100), (later, opens, 110)):
+        bar = {"bar_start": (start + timedelta(minutes=4)).isoformat(), "close": close}
+        cutoff = start + timedelta(minutes=5)
+        publish(connection, publish_snapshot.build_payload({"AAA": bar}, cutoff, 1, session))
+        moves = json.loads(connection.run(query, **month)[0][0])
+        if session is SESSION:
+            # One stored day has nothing to compare against.
+            assert (moves["start_date"], moves["gainers"]) == (None, [])
+    assert (moves["start_date"], moves["stored_days"], moves["up"]) == (DAY, 2, 1)
+    assert moves["gainers"] == [{"symbol": "AAA", "close": 110, "change": 10.0}]
+    assert moves["sectors"] == [{"sector": "Energy", "change": 10.0}]
+    connection.close()
+    admin.run("DELETE FROM private_prices.reference WHERE symbol = 'AAA'")
+    with pytest.raises(pg8000.exceptions.DatabaseError):
+        admin.run(
+            "SET ROLE authenticated; SELECT private_prices.monthly_recap(now()::date, now()::date)",
         )
     admin.run("RESET ROLE")
 
@@ -746,7 +799,8 @@ def test_only_the_owner_with_mfa_reads_private_rows(admin):
     views += ("private_move_baselines",)
     views += ("private_day_volume",)
     views += ("private_earnings",)
-    views += ("private_news",)
+    views += ("private_news", "private_day_candles")
+    views += ("private_database_size",)
     views += ("private_hour_baseline",)
 
     def visible(role, claims, names=views):
@@ -854,3 +908,30 @@ def test_owner_sets_levels_and_each_crossing_alerts_once(admin):  # noqa: PLR091
     upsert(101)
     assert sweep(102) == []
     connection.close()
+
+
+def test_history_backup_restores_deleted_rows_without_changing_others(admin, tmp_path):
+    def run(sql):
+        rows = admin.run(sql) or []
+        return [
+            dict(zip([column["name"] for column in admin.columns or []], row, strict=True))
+            for row in rows
+        ]
+
+    connection = writer()
+    publish(connection, payload(375))
+    connection.close()
+    diary = "SELECT summary FROM private_prices.close_diary"
+    stored = "SELECT cutoff, rows FROM private_prices.snapshot"
+    before = admin.run(stored)
+    path, _ = backup_history.save(run, tmp_path)
+    admin.run("DELETE FROM private_prices.snapshot")
+    admin.run("UPDATE private_prices.close_diary SET summary = 'kept as it is'")
+
+    added = backup_history.restore(run, run, path)
+
+    assert added["snapshot"] == 1
+    assert admin.run(stored) == before
+    # The restore neither overwrites a row nor lets the diary trigger rewrite it.
+    assert all(row == ["kept as it is"] for row in admin.run(diary))
+    assert backup_history.restore(run, run, path)["snapshot"] == 0

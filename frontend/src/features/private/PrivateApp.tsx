@@ -1,7 +1,9 @@
 import "./private.css";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { expireRemembered, forget, remember, REMEMBER_DAYS, supabase } from "./client";
+import { clearCompanyCache } from "./companyCache";
 import PrivateScreener from "./PrivateScreener";
+import StorageNote from "./StorageNote";
 
 type Auth =
   | { step: "checking" }
@@ -44,8 +46,10 @@ export default function PrivateApp() {
     }, 60_000);
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
       // Supabase asks callers not to await its own calls inside this callback.
-      if (event === "SIGNED_OUT") setAuth({ step: "signed-out" });
-      else if (event === "SIGNED_IN" || event === "MFA_CHALLENGE_VERIFIED") setTimeout(check, 0);
+      if (event === "SIGNED_OUT") {
+        clearCompanyCache();
+        setAuth({ step: "signed-out" });
+      } else if (event === "SIGNED_IN" || event === "MFA_CHALLENGE_VERIFIED") setTimeout(check, 0);
     });
     return () => {
       clearInterval(expiry);
@@ -115,6 +119,7 @@ export default function PrivateApp() {
 
   function signOut() {
     void run(async () => {
+      clearCompanyCache();
       // A failed request can leave the session stored; a remembered one must not outlive sign-out.
       await supabase.auth.signOut().finally(forget);
       setAuth({ step: "signed-out" });
@@ -189,6 +194,6 @@ export default function PrivateApp() {
         </section>
       );
     case "ready":
-      return <PrivateScreener signOut={signOutButton} />;
+      return <><PrivateScreener signOut={signOutButton} /><StorageNote /></>;
   }
 }

@@ -1,0 +1,13 @@
+.scatter h3 { margin: 0.25rem 0; font-size: 1rem; }
+.scatter-controls { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; }
+.scatter select { max-inline-size: 100%; }
+.scatter-plot { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.25rem 0.5rem; margin-block: 0.5rem; }
+/* The padding holds the dots at the ends: positions are measured inside it. */
+.scatter-plot > svg { box-sizing: border-box; inline-size: 100%; block-size: 24rem; padding: 8px; overflow: visible; border: 1px solid var(--border); }
+.scatter-y { padding-block: 1px; display: flex; flex-direction: column-reverse; justify-content: space-between; text-align: end; }
+.scatter-x { grid-column: 2; display: flex; justify-content: space-between; }
+.scatter-x, .scatter-y { font-size: 0.75rem; color: var(--muted); }
+.scatter circle { fill: var(--focus); fill-opacity: 0.6; cursor: pointer; }
+.scatter circle.beyond { fill: transparent; stroke: var(--focus); stroke-width: 1.5; }
+.scatter circle:hover { fill-opacity: 1; stroke: var(--focus); stroke-width: 4; }
+.scatter .zero { stroke: var(--muted); stroke-dasharray: 3 3; }
