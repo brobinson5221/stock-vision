@@ -456,6 +456,27 @@ sorting, and that the page never calls `/api` or breaks its CSP. The replay test
 checks that nothing leaves the machine. Failed runs retain `trace.zip` under
 `dist/e2e-results/`. CI uploads available traces as `browser-failure-traces`.
 
+### Screenshot checks
+
+`frontend/tests/screens.spec.ts` pictures every view over the made-up replay day,
+wide and at 375 pixels, plus the stock page, the light theme, and the sign-in
+form. The Checks job fails when a picture differs from the one saved in
+`frontend/tests/screenshots/`. A new view button is pictured automatically.
+
+The saved pictures are made in GitHub Actions on Linux, never on Windows or
+macOS, where `npm --prefix frontend run test:screens` skips them. A failed run
+uploads `screenshot-diffs` (expected, actual, and the difference) and
+`screenshots` (a fresh set). When the change was meant, or after a Playwright
+update, look at the differences, then replace the saved set with the run's and
+commit it. Take `RUN_ID` from the failed run's address:
+
+```sh
+rm -r frontend/tests/screenshots
+gh run download RUN_ID -n screenshots -D frontend/tests/screenshots
+```
+
+A removed view leaves its picture behind until this is done.
+
 Make focused Conventional Commits with working code and its tests together.
 Use `uv run cz commit` for prompts, or `git commit -m "ci: validate conventions"`.
 Separate independently reviewable tooling, feature, and documentation changes.
