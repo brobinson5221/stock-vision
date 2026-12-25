@@ -94,7 +94,7 @@ The watchlist stays in the browser (see idea 47 below), so 44 is what protects i
 - [ ] 36 Up to five stocks on one chart (M)
 - [ ] 37 Half-hour candles from the five-minute prices (M)
 - [ ] 34 Plot any two numbers, one dot per stock (M)
-- [ ] 35 Market map: colored blocks, you choose what sets the color (M)
+- [x] 35 Market map: colored blocks, you choose what sets the color (M)
 - [ ] 85 Mystery chart: guess the stock (S)
 - [ ] 86 Stock of the day (S)
 - [ ] 32 Home screen you arrange (L; after the lists it would hold)

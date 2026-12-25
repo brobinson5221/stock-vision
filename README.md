@@ -189,6 +189,9 @@ Above the movers tiles, the "All stocks" view shows one block per S&P 500 sector
 stock's change since the previous session's last close; pressing one sets the Sector filter. The strip hides when a day
 was skipped or the previous session stopped early, and a block hides when fewer than half its stocks have
 current prices.
+Under the strip, "Stock blocks" (closed until you open it) shows every stock as a block, grouped by sector, or
+only the pressed sector's. "Colour by" picks the change since the last close, today, against the S&P 500 or over
+the stored sessions, or the P/E ratio or market cap; each block also shows the number, and "—" marks none.
 A "Last 5 min" column shows each stock's change between the last two sweeps, with a ⚡ chip when it is at
 least 3 times that stock's usual 5-minute move over the last five stored sessions. It needs the
 `private_move_baselines` view ([runbook](tasks/provider-experiments.md#add-the-unusual-move-flags)).

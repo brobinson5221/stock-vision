@@ -14,6 +14,7 @@ import DiaryPanel from "./DiaryPanel";
 import GapsPanel from "./GapsPanel";
 import { readMoves, type Moves } from "./moves";
 import LastMove, { moveText } from "./LastMove";
+import StockBlocks from "./StockBlocks";
 import HighsPanel from "./HighsPanel";
 import EarningsPanel from "./EarningsPanel";
 import MarketPulse from "./MarketPulse";
@@ -384,6 +385,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
     board={stock ? undefined : view === "all" ? (sector, onSector) => <>
       <MarketPulse rows={data.rows} baselines={baselines} snapshot={snapshot} history={history} />
       <SectorStrip rows={data.rows} baselines={baselines} snapshot={snapshot} sector={sector} onSector={onSector} />
+      <StockBlocks rows={data.rows} baselines={baselines} history={history} snapshot={snapshot} sector={sector} />
       {movers && <MoversBoard rows={withChange(data.rows, movers)} note={changeNote("movers", movers)} />}
     </> : view === "visit" && visitBase && snapshot && visitBase.cutoff !== snapshot.cutoff
       ? <MoversBoard rows={withChange(data.rows, visitBase)} note="Biggest moves since your last visit" />

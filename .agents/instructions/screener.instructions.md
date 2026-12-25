@@ -74,6 +74,8 @@ The private "Calm or jumpy" view (`CalmPanel.tsx`, rules in `calm.ts`) ranks fro
 half-hour history and needs no view of its own.
 The private "My score" view (`features/private/ScorePanel.tsx`, rules in `score.ts`) never scores a missing or
 non-positive value: the stock is listed as not ranked. Its words call it the owner's ranking, not advice.
+The private "Stock blocks" (`StockBlocks.tsx`, values in `blockValues.ts`) sits under the heat strip and follows its
+pressed sector. Its changes come from the same rules as the views that show them, and every block shows its number.
 The private "Sector" view (`features/private/SectorPage.tsx`, ranking in `sectorRanking.ts`) takes its changes and
 median from `sectorMoves`, the heat strip's rule.
 The private sparkline columns read `private_price_history` (`features/private/history.ts`),
