@@ -528,6 +528,26 @@ test("lists new highs and lows of the collected prices", async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
+test("ranks today's recoveries from the lowest stored price", async ({ page }) => {
+  const history = [
+    { symbol: "AAPL", session_date: "2026-12-11", today: [188, 180, 190.25], week: [188, 190.25], week_days: [1, 1] },
+    { symbol: "MSFT", session_date: "2026-12-11", today: [412, 410.5], week: [412, 410.5], week_days: [1, 1] },
+  ];
+  await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], history } });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Today", exact: true }).click();
+  await expect(page.getByLabel("List")).toHaveValue("recoveries");
+  await expect(page.getByRole("table", { name: "Biggest recoveries (1 of 1)" }).getByRole("row", { name: /AAPL/ }))
+    .toContainText("$180.00$190.25+5.69%");
+  await expect(page.getByText("lowest stored five-minute price", { exact: false })).toBeVisible();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
 test("ranks the jumpiest and calmest stocks", async ({ page }) => {
   const line = (symbol: string, high: number) => ({
     symbol, session_date: "2026-12-11", today: [],

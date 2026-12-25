@@ -1,0 +1,46 @@
+import { useState, type ComponentType } from "react";
+import type { ScreenerRow } from "../screener/browse";
+import type { Baselines } from "./changes";
+import type { PrivateSnapshot } from "./data";
+import type { CollectorDay } from "./market";
+import RecoveriesList from "./RecoveriesList";
+import type { TodayHistory } from "./today";
+
+/** What every list in the "Today" view is given. */
+export interface TodayProps {
+  rows: readonly ScreenerRow[];
+  history: TodayHistory;
+  snapshot: PrivateSnapshot | null;
+  baselines: Baselines | null | undefined;
+  days: readonly CollectorDay[];
+}
+
+// A new list is one component taking TodayProps and one line here.
+const LISTS: { id: string; label: string; List: ComponentType<TodayProps> }[] = [
+  { id: "recoveries", label: "Biggest recoveries", List: RecoveriesList },
+];
+
+/** Replaces the main table with one of the day's lists, picked here. */
+export default function TodayPanel(props: TodayProps) {
+  const [picked, setPicked] = useState(LISTS[0].id);
+  // The last matching prices and lines stay up, with their own time, while newer lines load, so a
+  // refresh never removes a focused table.
+  const [held, setHeld] = useState<TodayProps>();
+  const { history, rows, snapshot } = props;
+  if (history && history.cutoff === snapshot?.cutoff && (held?.history !== history || held.rows !== rows)) {
+    setHeld(props);
+  }
+  const shown = history === null ? props : held ?? props;
+  const { List } = LISTS.find(({ id }) => id === picked) ?? LISTS[0];
+  return (
+    <>
+      <label>
+        List{" "}
+        <select value={picked} onChange={(event) => setPicked(event.target.value)}>
+          {LISTS.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+        </select>
+      </label>
+      <div className="gaps"><div><List {...shown} /></div></div>
+    </>
+  );
+}

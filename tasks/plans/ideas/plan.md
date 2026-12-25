@@ -57,7 +57,7 @@ already stored or kept in the browser.
 
 ### 2. Today's moves
 
-- [ ] 16 Biggest recoveries: how far each stock has climbed from today's low (S)
+- [x] 16 Biggest recoveries: how far each stock has climbed from today's low (S)
 - [ ] 10 Turnarounds: down this morning and up now, or the reverse (S)
 - [ ] 11 Last-hour movers (S)
 - [ ] 12 Strong and weak finishes: ending near the day's high or low (S)

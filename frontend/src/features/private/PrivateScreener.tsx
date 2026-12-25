@@ -18,6 +18,7 @@ import LastMove, { moveText } from "./LastMove";
 import EarningsPanel from "./EarningsPanel";
 import MarketPulse from "./MarketPulse";
 import ScorePanel from "./ScorePanel";
+import TodayPanel from "./TodayPanel";
 import SectorPage from "./SectorPage";
 import SectorStrip from "./SectorStrip";
 import { relativeStrength, sectorMoves } from "./sectors";
@@ -45,6 +46,7 @@ const VISIT_SCREEN = { id: "visit", label: "Since last visit", baselineLabel: "P
 const TABLE_SCREENS = [...CHANGE_SCREENS, VISIT_SCREEN];
 const VIEWS = [
   ...TABLE_SCREENS.map((screen) => ({ ...screen, note: "" })),
+  { id: "today", label: "Today", note: "" },
   { id: "gaps", label: "Gaps", note: "" },
   { id: "diary", label: "Close diary", note: "" },
   { id: "highs", label: "Highs & lows", note: "" },
@@ -391,6 +393,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       : undefined}
     rowActions={actions} resetKey={resetKey}
     panel={(stock && <>{stockPage}<StockNews symbol={stock} now={now} /></>) || (view === "compare" ? <Compare rows={data.rows} picks={picks} onPick={setPicks} />
+      : view === "today" ? <TodayPanel rows={data.rows} history={history} snapshot={snapshot} baselines={baselines} days={data.days} />
       : view === "gaps" ? <GapsPanel rows={data.rows} baselines={baselines} snapshot={snapshot} />
       : view === "sector" ? <SectorPage rows={data.rows} baselines={baselines} snapshot={snapshot} />
       : view === "crosses" ? <CrossesPanel rows={data.rows} snapshot={snapshot} />

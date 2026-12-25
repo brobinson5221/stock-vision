@@ -140,6 +140,9 @@ are not saved.
 The "Highs & lows" view lists the stocks whose price is above or below every earlier collected
 price today, and separately over the stored sessions (up to five), where earlier sessions are compared
 at one price each half hour. These are not official highs and lows, and a stock split shows as a false one.
+The "Today" view holds lists about the latest session, chosen from a picker inside it. "Biggest
+recoveries" lists the 25 stocks that have climbed furthest from their low, which is the lowest stored
+five-minute price and not the exchange's official low. A stock that only rose still counts from its lowest price.
 The "Week movers" view lists the 20 biggest gains and falls over the last stored sessions (five
 at most), from the first half-hour price of the oldest one to now, so it does not include the move
 into that session.
