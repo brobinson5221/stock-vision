@@ -17,5 +17,16 @@
 .stock-page dt { font-size: 0.8125rem; color: var(--muted); }
 .stock-page dd { margin: 0; }
 /* Rising candles are hollow and falling ones filled, so colour is never the only sign. */
+.candle-panel { padding: 0.5rem 0.75rem; background: var(--raised); border-radius: 0.5rem; font-size: 0.75rem; color: var(--muted); }
+.candle-plot { position: relative; margin-inline-end: 4.5rem; }
+.candle-plot svg { block-size: 14rem; background: none; overflow: visible; }
+.stock-chart .grid { stroke: var(--divider); }
 .stock-chart .candle { fill: currentColor; stroke: currentColor; }
-.stock-chart .candle.rose rect { fill: var(--surface); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.stock-chart .candle line { stroke-width: 2; }
+.stock-chart .candle.rose rect { fill: var(--raised); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.candle-price { position: absolute; inset-inline-start: calc(100% + 0.5rem); transform: translateY(-50%); white-space: nowrap; }
+.candle-price.now { padding: 0.125rem 0.375rem; border-radius: 0.25rem; background: var(--fill); color: var(--on-fill); }
+.candle-price.now.rose { background: var(--gain); color: var(--surface); }
+.candle-price.now.fell { background: var(--loss); color: var(--surface); }
+.candle-times { position: relative; block-size: 1.25rem; margin-inline-end: 4.5rem; }
+.candle-times span { position: absolute; transform: translateX(-50%); }
