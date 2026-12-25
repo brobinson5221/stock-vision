@@ -28,22 +28,42 @@ export function readCandles(rows: unknown): Candle[] | null {
   return candles.sort((a, b) => a.slot - b.slot);
 }
 
-/** Where each candle is drawn. A full session has 13 half hours, so an early day fills from the left. */
-export function shapes(candles: readonly Candle[], width: number, height: number) {
+/** A round gap between price lines that gives about three of them. */
+function gap(range: number) {
+  const rough = range / 3;
+  const power = 10 ** Math.floor(Math.log10(rough));
+  return power * ([1, 2, 5].find((step) => step * power >= rough) ?? 10);
+}
+
+/** Where each candle and price line is drawn. A full session has 13 half hours, so an early day fills from the left. */
+export function chart(candles: readonly Candle[], width: number, height: number) {
+  if (candles.length === 0) return { drawn: [], ticks: [], slots: 13 };
   const low = Math.min(...candles.map((candle) => candle.low));
-  const range = Math.max(...candles.map((candle) => candle.high)) - low;
-  const step = width / Math.max(13, ...candles.map((candle) => candle.slot + 1));
-  const y = (value: number) =>
-    range === 0 ? height / 2 : Math.round((2 + (height - 4) * (1 - (value - low) / range)) * 10) / 10;
-  return candles.map((candle) => ({
-    candle,
-    way: candle.close > candle.open ? "rose" as const : candle.close < candle.open ? "fell" as const : "flat" as const,
-    x: Math.round((candle.slot + 0.5) * step * 10) / 10,
-    width: Math.round(step * 6) / 10,
-    wickTop: y(candle.high),
-    wickBottom: y(candle.low),
-    top: y(Math.max(candle.open, candle.close)),
-    // At least a line, so an unchanged half hour still shows.
-    body: Math.max(1, Math.round(Math.abs(y(candle.open) - y(candle.close)) * 10) / 10),
-  }));
+  const high = Math.max(...candles.map((candle) => candle.high));
+  const every = gap(high - low || high / 100);
+  const bottom = Math.floor(low / every) * every;
+  const top = Math.max(Math.ceil(high / every) * every, bottom + every);
+  const slots = Math.max(13, ...candles.map((candle) => candle.slot + 1));
+  const step = width / slots;
+  // Eight clear at each end, so a label on the first or last line is not cut.
+  const y = (value: number) => Math.round((8 + (height - 16) * (1 - (value - bottom) / (top - bottom))) * 10) / 10;
+  return {
+    slots,
+    ticks: Array.from({ length: Math.round((top - bottom) / every) + 1 }, (_, index) => {
+      const value = Math.round((bottom + index * every) * 10000) / 10000;
+      return { value, y: y(value) };
+    }),
+    drawn: candles.map((candle) => ({
+      candle,
+      way: candle.close > candle.open ? "rose" as const : candle.close < candle.open ? "fell" as const : "flat" as const,
+      x: Math.round((candle.slot + 0.5) * step * 10) / 10,
+      width: Math.round(step * 7.2) / 10,
+      wickTop: y(candle.high),
+      wickBottom: y(candle.low),
+      top: y(Math.max(candle.open, candle.close)),
+      // At least a line, so an unchanged half hour still shows.
+      body: Math.max(2, Math.round(Math.abs(y(candle.open) - y(candle.close)) * 10) / 10),
+      end: y(candle.close),
+    })),
+  };
 }
