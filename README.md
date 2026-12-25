@@ -155,6 +155,8 @@ from the low, using the same stored five-minute prices. Until the session closes
 isn't finished.
 "Gaps closed" lists the stocks that opened 2% or more from the last close, as the "Gaps" view counts it,
 and have since traded back to it, even if they moved away again.
+"Day after" lists the 20 biggest jumps and drops of the previous session and what each has done since. It reads
+`private_daily_closes`, names both days, and shows no list unless both sessions before the shown one were collected to their close.
 The "Week movers" view lists the 20 biggest gains and falls over the last stored sessions (five
 at most), from the first half-hour price of the oldest one to now, so it does not include the move
 into that session.

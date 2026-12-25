@@ -4,6 +4,7 @@ import type { ScreenerRow } from "../screener/browse";
 import AgainstSectorList from "./AgainstSectorList";
 import type { Baselines } from "./changes";
 import ClosedGapsList from "./ClosedGapsList";
+import DayAfterList from "./DayAfterList";
 import type { PrivateSnapshot } from "./data";
 import type { CollectorDay } from "./market";
 import HourMoversList from "./HourMoversList";
@@ -28,6 +29,7 @@ const LISTS: { id: string; label: string; List: ComponentType<TodayProps> }[] = 
   { id: "hour", label: "Past hour", List: HourMoversList },
   { id: "finishes", label: "Strong and weak finishes", List: FinishesList },
   { id: "closed-gaps", label: "Gaps closed", List: ClosedGapsList },
+  { id: "day-after", label: "Day after", List: DayAfterList },
 ];
 
 /** Replaces the main table with one of the day's lists, picked here. */
