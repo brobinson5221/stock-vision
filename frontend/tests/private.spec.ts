@@ -1837,3 +1837,29 @@ test("lists each starter screen's matches under its rule", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
+
+test("lists stocks moving against their sector", async ({ page }) => {
+  const stock = (symbol: string, close: number) => ({ ...snapshot.rows[0], symbol, close });
+  const names = ["AAA", "BBB", "CCC", "DDD"];
+  const data = {
+    snapshot: { ...snapshot, symbol_count: 4, fresh: 4, missing: 0,
+      rows: [stock("AAA", 103), stock("BBB", 98), stock("CCC", 98), stock("DDD", 99)] },
+    reference: names.map((symbol) => ({ symbol, name: symbol, sector: "Testing" })),
+    days: [],
+    baselines: [{ screen: "close", session_date: "2026-12-10", cutoff: "2026-12-10T20:55:00Z",
+      rows: names.map((symbol) => ({ symbol, close: 100, bar_end: "2026-12-10T20:55:00Z" })) }],
+  };
+  await fakeSupabase(page, { aal: "aal2", data });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Today", exact: true }).click();
+  await page.getByLabel("List").selectOption("against-sector");
+  await expect(page.getByRole("table", { name: "Up while the sector is down (1)" }).getByRole("row", { name: /AAA/ }))
+    .toContainText("+3.00%-1.50%$103.00");
+  await expect(page.getByText("No stock is down while the sector is up.")).toBeVisible();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
