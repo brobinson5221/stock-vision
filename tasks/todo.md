@@ -78,6 +78,12 @@ The first real snapshot arrived on December 14. Wait for the owner-only view (Ta
   ([runbook](provider-experiments.md#cross-check-prices-against-alpaca); off until the
   owner adds the keys).
 
+### Added on December 24
+
+**Claimed by:** Claude Code on claude/feat/earnings-dates
+
+- [ ] Earnings dates this week ([plan](plans/earnings-dates/plan.md)).
+
 ## Task: PR 151 review follow-ups
 
 Claimed-by: Claude, `claude/fix/review-follow-ups`; [plan](plans/review-fixes/plan.md).

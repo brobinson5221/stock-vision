@@ -47,7 +47,7 @@ const reference = [
 interface Fake {
   aal: "aal1" | "aal2";
   factors: object[];
-  data: { snapshot: object | null; reference: object[]; days: object[]; diary?: object[]; fundamentals?: object[]; history?: object[]; moves?: object[]; closes?: object[]; volume?: object[] };
+  data: { snapshot: object | null; reference: object[]; days: object[]; diary?: object[]; fundamentals?: object[]; history?: object[]; moves?: object[]; closes?: object[]; volume?: object[]; earnings?: object[] };
   storeDown: boolean;
   /** When set, snapshot requests wait for this before answering. */
   hold?: Promise<void>;
@@ -119,6 +119,7 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
           ? json(route, fake.data.baselines)
           : json(route, { message: "relation does not exist" }, 404);
       }
+      if (view === "private_earnings" && fake.data.earnings) return json(route, fake.data.earnings);
       if (view === "private_price_alerts" && fake.alerts) {
         if (request.method() === "GET") return json(route, fake.alerts);
         const gone = request.method() === "POST"
@@ -521,6 +522,30 @@ test("lists new highs and lows of the collected prices", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test("lists this week's earnings as estimates, and says when the view is missing", async ({ page }) => {
+  const stored = {
+    from_date: "2026-12-07", to_date: "2026-12-20", fetched_at: "2026-12-10T22:00:00Z",
+    rows: [
+      { symbol: "MSFT", date: "2026-12-11", hour: "amc" },
+      { symbol: "AAPL", date: "2026-12-09", hour: "" },
+      { symbol: "AAPL", date: "2026-12-16", hour: "bmo" },
+    ],
+  };
+  const fake = await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [] } });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Earnings" }).click();
+  await expect(page.getByText("Earnings dates are unavailable right now.")).toBeVisible();
+
+  fake.data.earnings = [stored];
+  await page.getByRole("button", { name: "All stocks" }).click();
+  await page.getByRole("button", { name: "Earnings" }).click();
+  const table = page.getByRole("table", { name: /^Reporting / });
+  // Next week's report is left out.
+  await expect(table.getByRole("row")).toHaveText([/Expected date/, /^AAPL.*Time not given/, /^MSFT.*\(today\).*After the close/]);
+  await expect(page.getByText("treat each one as an estimate")).toBeVisible();
 });
 
 test("shows each sector since the last close, and filters by the pressed one", async ({ page }) => {
