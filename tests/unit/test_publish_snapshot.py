@@ -98,6 +98,35 @@ def test_publish_reports_the_database_result(result):
     assert connections[0].closed
 
 
+@pytest.mark.parametrize(
+    ("second", "extra"),
+    [("stored", {}), (pg8000.exceptions.DatabaseError("no such function"), {"volume": "rejected"})],
+)
+def test_sweep_stores_volume_without_failing_the_publish(second, extra):
+    publisher, connections = publisher_for("published", second)
+    bars = {"AAPL": bar(9) | {"volume": 700}, "MSFT": bar(9), "ZZZ": None}
+
+    record = publisher.publish_sweep(bars, CUTOFF, 2, SESSION)
+
+    assert record == {"publish": "published", "cutoff": CUTOFF.isoformat()} | extra
+    ((sql, params),) = connections[1].calls
+    assert "publish_volume" in sql
+    assert params["day"] == "2026-12-11"
+    assert params["cutoff"] == CUTOFF.isoformat()
+    assert json.loads(params["volumes"]) == {"AAPL": 700}
+    assert "volume" not in connections[0].calls[0][1]["payload"]
+
+
+def test_failed_publish_or_no_volume_writes_no_volume():
+    rejected = pg8000.exceptions.DatabaseError("newer")
+    publisher, connections = publisher_for(rejected)
+    publisher.publish_sweep({"AAPL": bar(9) | {"volume": 1}}, CUTOFF, 1, SESSION)
+    assert len(connections) == 1
+    publisher, connections = publisher_for("published")
+    publisher.publish_sweep({"AAPL": bar(9)}, CUTOFF, 1, SESSION)
+    assert len(connections) == 1
+
+
 def test_publish_retries_a_lost_connection_once():
     lost = pg8000.exceptions.InterfaceError("network error")
     publisher, connections = publisher_for(lost, "duplicate")

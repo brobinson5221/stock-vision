@@ -25,10 +25,23 @@ from public_api_sdk import (
 )
 
 
+def add_volume(total, row):
+    """Return the running total, or None once any bar's volume is unreadable."""
+    try:
+        traded = int(row.volume)
+    except (AttributeError, TypeError, ValueError, OverflowError):
+        return None
+    return None if total is None or traded < 0 else total + traded
+
+
 def completed_bar(rows, cutoff):
-    """Return the day's newest usable bar, noting any zero or unusable close before the cutoff."""
+    """Return the day's newest usable bar, noting any zero or unusable close before the cutoff.
+
+    ``volume`` totals the day's completed bars, and is left out if any bar's is unreadable.
+    """
     latest = None
     bad_close = False
+    volume = 0
     for row in reversed(rows):
         try:
             stamp = datetime.fromisoformat(row.timestamp)
@@ -46,10 +59,13 @@ def completed_bar(rows, cutoff):
                 close = float(row.close)
             except (TypeError, ValueError):
                 close = 0.0  # Counted below as an unusable close.
+            volume = add_volume(volume, row)
             if not (isfinite(close) and close > 0):
                 bad_close = True
             elif latest is None:
                 latest = {"bar_start": stamp.isoformat(), "close": close}
+    if latest and volume is not None:
+        latest["volume"] = volume
     # With no usable bar at all, keep only the flag; main() turns it into a missing bar.
     if bad_close:
         return (latest or {}) | {"bad_close": True}
