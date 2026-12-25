@@ -1321,6 +1321,22 @@ test("combines financial ranges with search and sector and shows invalid bounds"
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+test("lists stocks that only just fail one number filter", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await openSample(page);
+  const near = page.getByRole("region", { name: "Just missed" });
+  await expect(near).toBeHidden();
+  await page.getByRole("group", { name: "Price (USD)" }).getByLabel("Maximum").fill("70");
+  await expect(page.getByRole("status")).toContainText("just missed a filter, listed below the pages.");
+  await expect(near.getByRole("listitem").first()).toContainText("your maximum is $70.00");
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, fullPage: true });
+  await near.getByRole("button").first().click();
+  await page.getByRole("button", { name: "Back to the list" }).click();
+  await expect(near.getByRole("button").first()).toBeFocused();
+});
+
 test("sorts by keyboard, keeps missing values last, and preserves ties between pages", async ({ page }) => {
   const fake = await openSample(page);
   const status = page.getByRole("status");
