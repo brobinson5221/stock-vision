@@ -128,6 +128,8 @@ and the CSV export follows it.
 The Volume column is the shares traded so far in the shown session, from the collector's
 one-minute bars. It appears once the [volume table](tasks/provider-experiments.md#add-the-volume-column)
 is applied, shows a dash for a sweep collected without volume, and cannot be sorted yet.
+The "Past-year profit per share" column is the trailing twelve months' earnings per share from the same
+Finnhub load as market cap and P/E. A loss shows with a minus sign. The change screens leave it out.
 Market cap shows in short form, such as $4.91T or $504.07B; sorting, filters, and CSV use the full number.
 "Saved filters" keeps the current search, sector, ranges, and sort under a name, up to 20, in this
 browser. Applying one on a change screen drops the market cap and P/E ranges.

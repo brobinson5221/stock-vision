@@ -9,6 +9,8 @@ export interface Stock {
   price: number;
   market_cap: number | null;
   pe_ratio: number | null;
+  /** Profit per share over the past year, negative for a loss. Only the private page loads it. */
+  eps?: number | null;
 }
 
 export interface StockPage {

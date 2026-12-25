@@ -99,6 +99,7 @@ export function replayViews(now: number) {
     private_reference: stocks,
     private_fundamentals: stocks.map(({ symbol }, index) => ({
       symbol, market_cap: (index + 1) * 1e9, pe_ratio: index % 9 === 4 ? null : 8 + (index % 30),
+      eps: index % 9 === 4 ? -0.85 : 1.5 + (index % 12),
       fetched_at: new Date(easternInstant(PREVIOUS, 17, 0)).toISOString(),
     })),
     private_collector_days: [PREVIOUS, ...(now >= open ? [SESSION] : [])]

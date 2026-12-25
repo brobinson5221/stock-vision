@@ -11,9 +11,10 @@ const columns = [
   { key: "price", label: "Price (USD)", numeric: true },
   { key: "market_cap", label: "Market cap (USD)", numeric: true },
   { key: "pe_ratio", label: "P/E ratio", numeric: true },
+  { key: "eps", label: "Past-year profit per share (USD)", numeric: true },
 ] as const;
 
-/** The change screens drop market cap and P/E, and put the change next to the symbol so a phone shows it. */
+/** The change screens drop market cap, P/E and profit per share, and put the change next to the symbol so a phone shows it. */
 export function tableColumns(baselineLabel?: string) {
   if (!baselineLabel) return columns;
   const [symbol, name, sector, price] = columns;

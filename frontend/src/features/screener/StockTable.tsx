@@ -59,6 +59,7 @@ function Cell({ column, stock, pinned }: {
     case "change_pct": return <ChangeCell change={stock.change_pct} className={number} />;
     case "price": return <PriceCell stock={stock} className={number} />;
     case "baseline_price": return usdOr(stock.baseline_price, "No price");
+    case "eps": return usdOr(stock.eps, "Unavailable");
     case "market_cap": return usdOr(stock.market_cap, "Unavailable", compactUsd);
     case "pe_ratio":
       return <td className={number}>{stock.pe_ratio === null ? "Unavailable" : ratio.format(stock.pe_ratio)}</td>;

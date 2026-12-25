@@ -22,8 +22,8 @@ The page is a private build of the frontend
 with the publishable key after TOTP (`aal2`) and never through `/api`. Only
 the newest reload may update its data. Old
 prices warn with a message that starts "Data is stale." (`market.ts`), only when
-the NYSE calendar expects newer ones. Market cap
-and P/E come from the optional `private_fundamentals` view: a missing or invalid
+the NYSE calendar expects newer ones. Market cap,
+P/E and profit per share come from the optional `private_fundamentals` view: a missing or invalid
 view hides those values, never the prices. The
 change views read the optional `private_change_baselines` the same way, and use a
 baseline only when its session fits the shown snapshot (`changes.ts`). The

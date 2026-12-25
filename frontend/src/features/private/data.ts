@@ -18,7 +18,7 @@ export interface ReferenceRow {
 }
 
 export interface Fundamentals {
-  rows: Map<string, { market_cap: number | null; pe_ratio: number | null }>;
+  rows: Map<string, { market_cap: number | null; pe_ratio: number | null; eps: number | null }>;
   fetched_at: string | null;
 }
 
@@ -112,11 +112,12 @@ function readFundamentals(values: unknown): Fundamentals | null {
   let oldest: string | null = null;
   for (const value of values as unknown[]) {
     if (!isRecord(value) || typeof value.symbol !== "string" || !optional(value.market_cap) ||
-      !optional(value.pe_ratio) || typeof value.fetched_at !== "string" ||
+      !optional(value.pe_ratio) || !optional(value.eps ?? null) || typeof value.fetched_at !== "string" ||
       !Number.isFinite(Date.parse(value.fetched_at))) return null;
     rows.set(value.symbol, {
       market_cap: value.market_cap as number | null,
       pe_ratio: value.pe_ratio as number | null,
+      eps: (value.eps ?? null) as number | null,
     });
     if (oldest === null || Date.parse(value.fetched_at) < Date.parse(oldest)) oldest = value.fetched_at;
   }
@@ -130,6 +131,7 @@ export function withFundamentals(data: PrivateData, values: unknown): PrivateDat
     ...row,
     market_cap: fundamentals?.rows.get(row.symbol)?.market_cap ?? null,
     pe_ratio: fundamentals?.rows.get(row.symbol)?.pe_ratio ?? null,
+    eps: fundamentals?.rows.get(row.symbol)?.eps ?? null,
   }));
   return { ...data, rows, fundamentals };
 }
