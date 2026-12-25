@@ -181,9 +181,11 @@ A market pulse line at the top of "All stocks" counts the S&P 500 stocks up, dow
 previous session's last close, with a small chart of the up and down counts through the day. The chart counts only
 stocks priced at every collection, and needs `private_price_history`. The line hides when a day was skipped or the
 previous session stopped early.
-The "Starter screens" view has four one-tap screens (low P/E and rising, big companies down today, up 3%
-or more today, and large with a low P/E). Each shows its exact rule, uses only the loaded rows, and says why
-when comparison prices or P/E and market cap are missing.
+The "Starter screens" view has five one-tap screens (low P/E and rising, big companies down today, up 3%
+or more today, large with a low P/E, and dividend payers). Each shows its exact rule, uses only the loaded rows,
+and says why when comparison prices, P/E and market cap, or dividend yields are missing. "Dividend payers"
+ranks by yield and marks 6% or more "High, may not last"; an unmarked payout can be cut too. A stock with no
+yield from the source is left out, which does not mean it pays nothing.
 The "My score" view ranks the stocks by your own choice of how much price move (since the previous session's last
 close), P/E and company size matter, and which end of each scores higher. Each row shows the points for each part.
 A stock missing something you turned on, including a zero or negative P/E, is listed as not ranked instead. The

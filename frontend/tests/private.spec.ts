@@ -1796,8 +1796,9 @@ test("lists each starter screen's matches under its rule", async ({ page }) => {
       rows: made.map(([symbol, , close]) => ({ symbol, close, bar_end: "2026-12-11T16:00:00Z" })) },
     reference: made.map(([symbol, name]) => ({ symbol, name, sector: "Technology" })),
     days: [], baselines,
-    fundamentals: made.map(([symbol, , , , market_cap, pe_ratio]) =>
-      ({ symbol, market_cap, pe_ratio, fetched_at: "2026-12-10T22:00:00Z" })),
+    fundamentals: made.map(([symbol, , , , market_cap, pe_ratio], index) =>
+      ({ symbol, market_cap, pe_ratio, dividend_yield: [2.4, 0, 7.1, null, 6, 0.5][index],
+        fetched_at: "2026-12-10T22:00:00Z" })),
   } });
   await open(page);
   await signIn(page);
@@ -1807,6 +1808,11 @@ test("lists each starter screen's matches under its rule", async ({ page }) => {
   await expect(page.getByText("P/E from 0.01 to 15, and up today.", { exact: false })).toBeVisible();
   await page.getByRole("button", { name: "Big companies down today" }).click();
   await expect(symbols).toHaveText(["DEMOD", "DEMOB"]);
+  await page.getByRole("button", { name: "Dividend payers" }).click();
+  await expect(symbols).toHaveText(["DEMOC", "DEMOE", "DEMOA", "DEMOF"]);
+  await expect(page.getByRole("row", { name: /DEMOC/ })).toContainText("7.1%High, may not last");
+  await expect(page.getByRole("row", { name: /DEMOE/ })).toContainText("High, may not last");
+  await expect(page.getByRole("row", { name: /DEMOA/ })).not.toContainText("may not last");
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
   await page.setViewportSize({ width: 320, height: 720 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);

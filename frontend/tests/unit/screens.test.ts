@@ -26,6 +26,14 @@ test("each screen lists what its rule says, in its order, including the edges", 
   assert.deepEqual(run("cheap-large"), ["NOPX", "CHEAP", "EDGE"]); // Needs no change, so no price is fine.
 });
 
+test("ranks dividend payers by yield and leaves out zero and unavailable yields", () => {
+  const paying = [["LOW", 1.2], ["NONE", 0], ["HIGH", 9], ["UNKNOWN", null], ["MID", 6]] as const;
+  const loaded = paying.map(([symbol, dividend_yield]) => ({ ...row(symbol, 10), dividend_yield }));
+  assert.deepEqual(run("dividends", baselines, true, loaded), ["HIGH", "MID", "LOW"]);
+  assert.match(run("dividends") as string, /yields are not available/); // No yield on any row.
+  assert.match(run("dividends", baselines, false, loaded) as string, /not available/);
+});
+
 test("says why instead of showing an empty list when it cannot check", () => {
   assert.match(run("big-up", "loading" as never) as string, /Loading/);
   assert.match(run("big-up", null) as string, /unavailable/);
