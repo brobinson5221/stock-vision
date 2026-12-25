@@ -47,7 +47,7 @@ const reference = [
 interface Fake {
   aal: "aal1" | "aal2";
   factors: object[];
-  data: { snapshot: object | null; reference: object[]; days: object[]; diary?: object[]; fundamentals?: object[]; history?: object[]; moves?: object[] };
+  data: { snapshot: object | null; reference: object[]; days: object[]; diary?: object[]; fundamentals?: object[]; history?: object[]; moves?: object[]; closes?: object[] };
   storeDown: boolean;
   /** When set, snapshot requests wait for this before answering. */
   hold?: Promise<void>;
@@ -105,6 +105,7 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
       if (view === "private_reference") return json(route, fake.data.reference);
       if (view === "private_collector_days") return json(route, fake.data.days);
       if (view === "private_price_history" && fake.data.history) return json(route, fake.data.history);
+      if (view === "private_daily_closes" && fake.data.closes) return json(route, fake.data.closes);
       if (view === "private_close_diary" && fake.data.diary) return json(route, fake.data.diary);
       if (view === "private_move_baselines") {
         return fake.data.moves ? json(route, fake.data.moves) : json(route, { message: "relation does not exist" }, 404);
@@ -1418,6 +1419,29 @@ test("never shows one change view's rows under the other's headings", async ({ p
   await expect(page.getByRole("status").filter({ hasText: "Showing" })).toBeVisible();
   await expect(page.locator("body")).not.toHaveAttribute("data-stale");
 });
+
+test("tests a screen against stored sessions and says how few they are", async ({ page }) => {
+  const day = (date: string, AAPL: number, MSFT: number) =>
+    ({ session_date: date, cutoff: `${date}T21:00:00Z`, closes: { AAPL, MSFT } });
+  const fake = await fakeSupabase(page);
+  await open(page);
+  await signIn(page);
+  await page.getByLabel("6-digit code from your authenticator app").fill("123456");
+  await page.getByRole("button", { name: "Verify" }).click();
+
+  await page.getByRole("button", { name: "Backtest" }).click();
+  await expect(page.getByText("Stored daily prices are unavailable right now.")).toBeVisible();
+  fake.data.closes = [day("2026-12-09", 180, 400), day("2026-12-10", 189, 396), day("2026-12-11", 190.25, 410.5)];
+  await page.getByRole("button", { name: "Try again" }).click();
+
+  await expect(page.getByLabel("Screen")).toHaveValue("gainers");
+  await expect(page.getByText("This covers 1 session. A few sessions prove little.")).toBeVisible();
+  const picks = page.getByRole("table", { name: "Backtest picks" });
+  await expect(picks.getByRole("row", { name: /AAPL \+0\.66% \$189\.00 \$190\.25/ })).toBeVisible();
+  await page.getByLabel("Screen").selectOption("losers");
+  await expect(picks.getByRole("row", { name: /MSFT \+3\.66% \$396\.00 \$410\.50/ })).toBeVisible();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  });
 
 test("measures movers from the last visit saved in this browser", async ({ page }) => {
   await openSample(page);

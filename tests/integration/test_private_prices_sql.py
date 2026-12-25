@@ -165,6 +165,27 @@ def test_price_history_keeps_every_close_today_and_half_hours_for_the_week(admin
     assert week[-1] == today[-1]
 
 
+def test_daily_closes_keep_each_sessions_last_fresh_price(admin):
+    opens = OPEN + timedelta(days=3)
+    later = publish_snapshot.Session(opens, CLOSE + timedelta(days=3), "b" * 64)
+    connection = writer()
+    publish(connection, payload(5, close=100.0))
+    publish(connection, payload(10, close=101.0))
+    cutoff = opens + timedelta(minutes=20)
+    bars = {
+        "AAPL": {"bar_start": (cutoff - timedelta(minutes=1)).isoformat(), "close": 102.0},
+        # Its bar ended 10 minutes before the sweep.
+        "MSFT": {"bar_start": (cutoff - timedelta(minutes=11)).isoformat(), "close": 50.0},
+    }
+    publish(connection, publish_snapshot.build_payload(bars, cutoff, 1, later))
+    connection.close()
+    found = admin.run("SELECT cutoff, closes FROM public.private_daily_closes ORDER BY 1")
+    assert found == [
+        [OPEN + timedelta(minutes=10), {"AAPL": 101.0}],
+        [cutoff, {"AAPL": 102.0}],
+    ]
+
+
 def test_close_diary_is_written_near_the_close_and_read_only_by_the_owner(admin):
     opens = OPEN + timedelta(days=3)
     later = publish_snapshot.Session(opens, opens.replace(hour=16, minute=0), "b" * 64)
@@ -596,6 +617,7 @@ def test_only_the_owner_with_mfa_reads_private_rows(admin):
     )
     views = ("latest_private_snapshot", "private_reference", "private_collector_days")
     views += ("private_fundamentals", "private_change_baselines", "private_price_history")
+    views += ("private_daily_closes",)
     views += ("private_move_baselines",)
 
     def visible(role, claims, names=views):

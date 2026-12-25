@@ -71,7 +71,8 @@ The first real snapshot arrived on December 14. Wait for the owner-only view (Ta
 - [x] 37 Keep longer history: 90 days, about 55 MB of the 500 MB free limit
   (measured December 24). Live after the
   [migration](provider-experiments.md#keep-90-days-of-history).
-- [ ] 36 Backtest a screen against stored history (after 37).
+- [x] 36 Backtest a screen against stored history ([plan](plans/backtest/plan.md)).
+- [ ] 36 live step: the owner applies `20261224220000_private_daily_closes.sql`.
 - [x] 39 Second price source cross-check on about 20 tickers per sweep
   ([runbook](provider-experiments.md#cross-check-prices-against-alpaca); off until the
   owner adds the keys).
