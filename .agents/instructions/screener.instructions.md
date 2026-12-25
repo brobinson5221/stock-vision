@@ -53,6 +53,8 @@ loaded; price over time would need an owner-only view of stored sweeps.
 Its words state facts and never say which stock is better.
 The private "Gaps" view (`features/private/GapsPanel.tsx`, rules in `gaps.ts`) uses the change baselines, but only
 from the previous NYSE session's close and today's first sweep.
+The private "Highs & lows" view (`features/private/HighsPanel.tsx`, rules in `highs.ts`) reads the same price
+lines, only when they belong to the shown snapshot; earlier sessions are half-hour samples, and its words say so.
 The "Last 5 min" column reads `private_move_baselines` (`features/private/moves.ts`) and uses it only when its
 cutoff is the shown snapshot's.
 The private sparkline columns read `private_price_history` (`features/private/history.ts`),
