@@ -9,13 +9,20 @@ progress, one line per item.
 ## Decisions
 
 - **Approved:** 1, 2, 5 to 37, 39, 41, 42.
-- **Denied:** 40 (natural-language screener).
-- **Later (parked, not scheduled):** 3 (phone-first layout check),
-  4 (keyboard shortcuts), 38 (installable PWA). Revisit only if the owner asks.
+- **Denied:** 3 (phone-first layout check), 4 (keyboard shortcuts),
+  38 (installable PWA), and 40 (natural-language screener). The owner turned
+  down 3, 4, and 38 on December 24.
 - Each approved item gets its own claimed task and PR, as in
   [Working with another agent](../../../AGENTS.md#working-with-another-agent).
   Nothing here starts building by itself.
 - The owner approves each screen's look before its UI is built.
+
+## Added on 2026-12-24
+
+- Earnings dates: which stocks report this week. See the
+  [earnings dates plan](../earnings-dates/plan.md). Cost: free (Finnhub).
+- Item 44: five-day movers on the private page. See the
+  [week movers plan](../week-movers/plan.md).
 
 ## Rules that apply to every item
 
@@ -87,6 +94,7 @@ migration from Task 10 exist. Show real prices only on the private page.
 | 13 | Gap-up and gap-down list | Stocks that opened well away from the prior close. | Free |
 | 14 | Relative strength | Versus the S&P 500 and versus the stock's sector. | Free |
 | 15 | New high and new low list | Of the day or week. | Free |
+| 43 | Starter screens | Four one-tap screens with their rules shown, over the loaded rows. Approved December 24. | Free, browser-only |
 | 16 | Volume proxy | Store volume so moves show real activity. | Free **only if Public's bars include volume (not checked yet)**; grows storage |
 
 ### 5. Daily rhythm (after the data and views it reads)
@@ -111,17 +119,26 @@ owner's sign-off on that PR.**
 | 36 | Backtest a screen | Test a screen against stored history. | Free; only 7 days of history today |
 | 39 | Second price source | Cross-check about 20 tickers per sweep against Alpaca or Finnhub free. | Free with limits |
 
+Added December 24: a market pulse line (stocks up and down since the last close, through the day), from
+prices already stored.
+
 ### Added on December 24
 
 | Item | What it does | Cost note |
 | --- | --- | --- |
 | Calm or jumpy | Which stocks swing the most and least in a day, over the stored sessions. Look judged from PR screenshots. | Free; uses `private_price_history` |
 
-## Parked and denied
+## Denied
 
 | # | Item | Status |
 | --- | --- | --- |
-| 3 | Phone-first layout check on every screen | Later, not scheduled |
-| 4 | Keyboard shortcuts | Later, not scheduled |
-| 38 | Installable phone app (PWA) | Later, not scheduled; if revived, the service worker must never cache private prices |
+| 3 | Phone-first layout check on every screen | Denied |
+| 4 | Keyboard shortcuts | Denied |
+| 38 | Installable phone app (PWA) | Denied |
 | 40 | Natural-language screener | Denied |
+
+## Added December 24
+
+| # | Item | What it does | Cost note |
+| --- | --- | --- | --- |
+| 43 | Streaks | A private list of stocks up or down 3 or more sessions in a row. The owner approved it on December 24 and judges the look from the PR's screenshots. [Plan](../streaks/plan.md). | Free; no database change |

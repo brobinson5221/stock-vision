@@ -47,7 +47,7 @@ question the diff raises:
 | Changed paths | Reviewer |
 | --- | --- |
 | `scripts/public_session.py`, `scripts/check_collector_log.py`, collector scheduling | `stock-vision-collector-reviewer` |
-| Ticker manifests, `scripts/prepare_sp500.py`, `scripts/refresh_sp500.py`, bar freshness | `stock-vision-market-data-reviewer` |
+| Ticker manifests, `scripts/prepare_sp500.py`, bar freshness | `stock-vision-market-data-reviewer` |
 | Snapshot writes, retention, or recovery | `stock-vision-data-engineering-reviewer` |
 | `features/private/`, `supabase/`, source boundaries, authentication | `stock-vision-architecture-reviewer` |
 | `frontend/src/` keyboard, focus, labels, announcements | `stock-vision-accessibility-reviewer` |
