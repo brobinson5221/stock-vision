@@ -150,3 +150,23 @@ export function targetDistance(price: number, target: number): string {
   if (Number(percent) === 0) return "At target";
   return `${Math.abs(Number(percent)).toFixed(2)}% ${Number(percent) > 0 ? "above" : "below"} target`;
 }
+
+// The day to look at a watched stock again, as YYYY-MM-DD on the viewer's own calendar.
+export const DATES_KEY = "stock-vision:watchlist-dates:v1";
+
+export const cleanDates = (value: unknown): Groups => Object.fromEntries(
+  Object.entries(cleanTexts(value, 20)).filter(([, day]) => /^\d{4}-\d{2}-\d{2}$/.test(day)));
+
+/** An empty date removes it. */
+export function setDate(dates: Groups, symbol: string, day: string): Groups {
+  const rest = Object.fromEntries(Object.entries(dates).filter(([key]) => key !== symbol));
+  return cleanDates({ ...rest, [symbol]: day });
+}
+
+export function localDay(date = new Date()): string {
+  const two = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
+}
+
+/** A day that passed while the page was closed stays due until it is changed. */
+export const isDue = (day: string | undefined, today: string) => day !== undefined && day <= today;

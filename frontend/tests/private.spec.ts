@@ -1133,7 +1133,7 @@ test("groups watched stocks, filters by group from page two, and keeps them afte
     page.waitForEvent("download"), page.getByRole("button", { name: "Export CSV" }).click(),
   ]);
   const saved = await readFile(await download.path(), "utf8");
-  expect(saved).toContain("P/E ratio,Bar ended,Today,5 days,Target price,Group,Note\r\n");
+  expect(saved).toContain("P/E ratio,Bar ended,Today,5 days,Target price,Look again,Group,Note\r\n");
   expect(saved).toMatch(/\nDEMOA,.*,Core,\r\n/);
 
   // Enter on a row that leaves the shown group keeps focus in the watchlist controls.
@@ -1233,6 +1233,29 @@ test("keeps a target price per watched stock and drops it with the stock", async
   await expect(target).toHaveValue("1");
   await page.getByRole("button", { name: "Remove DEMOA from watchlist" }).click();
   expect(await page.evaluate(() => localStorage.getItem("stock-vision:watchlist-targets:v1"))).toBe("{}");
+});
+
+test("lists a watched stock first once its look-again date has arrived", async ({ page }) => {
+  await openSample(page, 0);
+  await page.getByRole("button", { name: "Watch DEMOA" }).click();
+  await page.getByRole("button", { name: "Watch DEMOB" }).click();
+  await page.getByRole("button", { name: "My watchlist (2)" }).click();
+  const date = page.getByLabel("Look again date for DEMOB");
+  await date.fill("2000-01-02");
+  await date.press("Enter");
+  await expect(date).toBeFocused();
+  const first = page.getByRole("row").nth(1).getByRole("rowheader");
+  await expect(first).toHaveText("DEMOA"); // Editing never moves the row under the user.
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.reload();
+  await page.getByRole("button", { name: "My watchlist (2, 1 due)" }).click();
+  await expect(first).toHaveText("DEMOB");
+  await expect(page.getByRole("row").nth(1)).toContainText("Due");
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.getByRole("button", { name: "Remove DEMOB from watchlist" }).click();
+  expect(await page.evaluate(() => localStorage.getItem("stock-vision:watchlist-dates:v1"))).toBe("{}");
 });
 
 test("exports every row of the filtered, sorted view, not only the page shown", async ({ page }) => {

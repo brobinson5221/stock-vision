@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   addToWatchlist, browserStorage, cleanGroups, cleanNotes, cleanWatchlist, NOTE_LIMIT, setNote, groupNames, readWatchlist, removeFromWatchlist, saveWatchlist,
-  pasteTickers, setGroup, WATCHLIST_KEY, WATCHLIST_LIMIT, cleanTargets, parseTarget, setTarget, targetDistance,
+  pasteTickers, setGroup, WATCHLIST_KEY, WATCHLIST_LIMIT, cleanTargets, parseTarget, setTarget, targetDistance, cleanDates, isDue, localDay, setDate,
 } from "../../src/features/screener/watchlist.ts";
 
 function memory(initial?: string) {
@@ -103,4 +103,18 @@ test("the distance says which side of the target the price is on", () => {
   assert.equal(targetDistance(105, 100), "5.00% above target");
   assert.equal(targetDistance(95, 100), "5.00% below target");
   assert.equal(targetDistance(100.001, 100), "At target");
+});
+
+test("dates keep only real day strings, and an empty one removes it", () => {
+  assert.deepEqual(cleanDates({ AAPL: "2027-01-05", MSFT: "soon", KO: 5, "bad value": "2027-01-05" }), { AAPL: "2027-01-05" });
+  assert.deepEqual(setDate({ AAPL: "2027-01-05", KO: "2027-02-01" }, "AAPL", ""), { KO: "2027-02-01" });
+});
+
+test("a date is due on the viewer's own day and stays due after it", () => {
+  const today = localDay(new Date(2027, 0, 5, 23, 59));
+  assert.equal(today, "2027-01-05");
+  assert.equal(isDue("2027-01-05", today), true);
+  assert.equal(isDue("2026-12-31", today), true);
+  assert.equal(isDue("2027-01-06", today), false);
+  assert.equal(isDue(undefined, today), false);
 });
