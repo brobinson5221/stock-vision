@@ -70,9 +70,9 @@ function screened(
       return move > 0 ? [{ symbol, move }] : [];
     }).sort((a, b) => b.move - a.move || a.symbol.localeCompare(b.symbol)).slice(0, MOVERS).map(({ symbol }) => symbol);
   }
-  // Only today's market cap and P/E are stored, which nobody knew back then.
+  // Only today's market cap, P/E and yield are stored, which nobody knew back then.
   if (Object.entries(screen.ranges).some(([bound, value]) => !bound.endsWith("_price") && value?.trim())) {
-    return { reason: "This filter uses market cap or P/E. Only today’s values are stored, so it can’t be tested." };
+    return { reason: "This filter uses market cap, P/E or dividend yield. Only today’s values are stored, so it can’t be tested." };
   }
   const then = rows.map((row) => ({ ...row, price: from.closes.get(row.symbol) ?? null }))
     .filter((row) => row.price !== null);

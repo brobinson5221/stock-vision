@@ -11,6 +11,7 @@ const columns = [
   { key: "price", label: "Price (USD)", numeric: true },
   { key: "market_cap", label: "Market cap (USD)", numeric: true },
   { key: "pe_ratio", label: "P/E ratio", numeric: true },
+  { key: "dividend_yield", label: "Dividend yield (%)", numeric: true },
 ] as const;
 
 /** The change screens drop market cap and P/E, and put the change next to the symbol so a phone shows it. */

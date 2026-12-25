@@ -31,7 +31,7 @@ to exercise snapshot publication and recovery. The screener shows the source,
 bar timestamp, and a stale label when a published snapshot has expired. The
 private page starts its warning with "Data is stale." when prices are older than
 the NYSE session calendar expects. A sweep's price requests overlap, at a fixed
-rate, to stay inside five minutes. Its market cap and P/E come from Finnhub,
+rate, to stay inside five minutes. Its market cap, P/E and dividend yield come from Finnhub,
 loaded by the hosted collector after each trading day's close (first on December 16); follow the
 [fundamentals runbook](tasks/provider-experiments.md#load-market-cap-and-pe-from-finnhub).
 See the
@@ -130,7 +130,7 @@ one-minute bars. It appears once the [volume table](tasks/provider-experiments.m
 is applied, shows a dash for a sweep collected without volume, and cannot be sorted yet.
 Market cap shows in short form, such as $4.91T or $504.07B; sorting, filters, and CSV use the full number.
 "Saved filters" keeps the current search, sector, ranges, and sort under a name, up to 20, in this
-browser. Applying one on a change screen drops the market cap and P/E ranges.
+browser. Applying one on a change screen drops the market cap, P/E and dividend yield ranges.
 "Export CSV" saves every row of the current view with its filters and sort (up to 2,000), with raw
 numbers, each row's bar time when there is one, and group names and notes in "My watchlist". The private page's file holds real prices, so keep
 it on your own machine.
@@ -370,7 +370,8 @@ Previous/Next controls browse 50-row pages and announce result ranges. On narrow
 use arrow keys to scroll horizontally; row and column headers stay visible.
 Loading, empty, and retryable error states remain available, and late responses
 cannot replace current results. Combine a symbol or company search and sector
-with minimum or maximum values for price, market cap, and P/E. Leave either
+with minimum or maximum values for price, market cap, P/E, and dividend yield (the
+yearly payout as a percent of the price; "Unavailable" when the source gives none). Leave either
 bound blank to leave that side open. Enter USD amounts as plain numbers; market
 cap also takes K, M, B, or T, such as `400M` or `1.5T`. Changing a filter returns
 to the first page. **Clear filters** restores the unfiltered list. Select another
