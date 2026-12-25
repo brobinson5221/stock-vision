@@ -167,6 +167,12 @@ stock list; a few sessions prove little.
 The "Streaks" view lists the stocks whose last collected price rose, or fell, 3 or more sessions
 in a row. It reads `private_price_history`, which holds five sessions, so it can show at most 4 days
 and marks a streak with "+" when it may be longer. A skipped session ends the count.
+"Big board" fills the screen, for a second monitor or TV, with the up and down counts and the biggest
+moves since the last close. It follows the page's own reload, leaves out stocks with an older last bar,
+and greys out with a "Not current prices" warning when prices are stale, from the previous session
+during a live one, or the last reload failed; if the comparison prices cannot be reloaded, the tiles go
+away instead. It does not stop the screen from sleeping.
+
 A market pulse line at the top of "All stocks" counts the S&P 500 stocks up, down, and unchanged since the
 previous session's last close, with a small chart of the up and down counts through the day. The chart counts only
 stocks priced at every collection, and needs `private_price_history`. The line hides when a day was skipped or the

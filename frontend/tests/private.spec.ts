@@ -1817,3 +1817,34 @@ test("lists each starter screen's matches under its rule", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
+
+test("shows a big board that says when its prices are old", async ({ page }) => {
+  const fake = await fakeSupabase(page, { data: { snapshot, reference, days: [], baselines: [
+    { screen: "close", session_date: "2026-12-10", cutoff: "2026-12-10T21:00:00Z",
+      rows: [{ symbol: "AAPL", close: 200, bar_end: "2026-12-10T21:00:00Z" },
+        { symbol: "MSFT", close: 400, bar_end: "2026-12-10T21:00:00Z" }] },
+  ] } });
+  await open(page);
+  await signIn(page);
+  await page.getByLabel("6-digit code from your authenticator app").fill("123456");
+  await page.getByRole("button", { name: "Verify" }).click();
+
+  await page.getByRole("button", { name: "Big board" }).click();
+  const board = page.getByRole("dialog", { name: "S&P 500" });
+  await expect(board).toContainText("Live session: snapshots every 5 minutes.");
+  await expect(board).toContainText("-4.87%");
+  // MSFT's last bar is old, so its price stays off the board.
+  await expect(board).not.toContainText("MSFT");
+  await expect(board).not.toContainText("Not current prices.");
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  fake.storeDown = true;
+  await page.clock.fastForward("01:00");
+  await expect(board.getByRole("alert")).toHaveText("Not current prices. The last reload failed.");
+  await page.clock.fastForward("12:00");
+  await expect(board).toContainText("Data is stale.");
+
+  await page.getByRole("button", { name: "Close big board" }).click();
+  await expect(board).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Big board" })).toBeFocused();
+});

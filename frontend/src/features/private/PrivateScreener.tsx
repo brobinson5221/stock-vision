@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { browseRows } from "../screener/browse";
 import BacktestPanel from "./BacktestPanel";
+import BigBoard from "./BigBoard";
 import CrossesPanel from "./CrossesPanel";
 import MoversBoard from "../screener/MoversBoard";
 import Compare, { type Picks } from "../screener/Compare";
@@ -88,6 +89,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
 
   const latestReload = useRef(0);
   const [picks, setPicks] = useState<Picks>(["", ""]);
+  const [bigBoard, setBigBoard] = useState(false);
   const [visit, updateVisit, visitSaveFailed] = useStored(VISIT_KEY, cleanVisit);
   const visitBase = useMemo(() => visitBaseline(visit), [visit]);
 
@@ -362,6 +364,11 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       </p>}
       {baselines !== undefined && snapshot && !sinceClose && <p>Relative strength is unavailable right now.</p>}
       {unavailable}
+      <button type="button" onClick={() => {
+        setBigBoard(true);
+        // Refused full screen still shows the board, filling the window.
+        document.documentElement.requestFullscreen?.().catch(() => {});
+      }}>Big board</button>{" "}
       {signOut}
     </div>
   );
@@ -379,7 +386,10 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       setOpened(undefined);
     }} />;
 
-  return <Screener fetchPage={fetchPage} sourceNote={sourceNote} onReload={reload} toolbar={toolbar}
+  return <>
+    {bigBoard && <BigBoard rows={data.rows} baselines={baselines} snapshot={snapshot} freshness={freshness}
+      unavailable={failedAt !== undefined} onClose={() => setBigBoard(false)} />}
+    <Screener fetchPage={fetchPage} sourceNote={sourceNote} onReload={reload} toolbar={toolbar}
     onSymbol={(symbol) => setOpened({ symbol, view })}
     board={stock ? undefined : view === "all" ? (sector, onSector) => <>
       <MarketPulse rows={data.rows} baselines={baselines} snapshot={snapshot} history={history} />
@@ -406,5 +416,6 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       : view === "sector" ? <SectorPage rows={data.rows} baselines={baselines} snapshot={snapshot} />
       : view === "crosses" ? <CrossesPanel rows={data.rows} snapshot={snapshot} />
       : undefined}
-    baselineLabel={changeScreen?.baselineLabel} defaultSort={changeScreen && BIGGEST_FIRST} />;
+    baselineLabel={changeScreen?.baselineLabel} defaultSort={changeScreen && BIGGEST_FIRST} />
+  </>;
 }
