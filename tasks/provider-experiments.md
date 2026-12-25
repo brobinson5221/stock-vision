@@ -26,7 +26,8 @@ line. Each run prints a JSON snapshot with a cutoff and per-symbol timestamps.
 A missing completed bar is represented by `null`. Requests are paced below
 four per second, including authentication and SDK retries, and do not wait for
 each other's answers, so a slow provider does not stretch a sweep. A rate-limit
-response stops the run. Save private results outside the checkout or under the ignored
+response stops the run. To pace faster, see
+[Shorten a sweep](#shorten-a-sweep). Save private results outside the checkout or under the ignored
 `.stock-vision-private/` directory. GitHub Actions uses offline fixtures.
 
 Pass `--cutoff` with an ISO 8601 minute and UTC offset to use a specific
@@ -156,6 +157,30 @@ the expected list and the summary passes. To roll back, restore
 S&P DJI change, merge a PR that adds the pin, update the private setting, and
 redeploy before the effective session, and
 [load the new names and sectors](#load-company-names-and-sectors).
+
+## Shorten a sweep
+
+Off until the private `STOCK_VISION_REQUEST_INTERVAL` setting is added: the seconds
+between Public requests, from `0.125` to `0.275` (the default). Anything else is
+ignored. Public's [FAQ](https://public.com/api/docs/faq) allows 10 requests a second
+per account across all endpoints, so stop other use of the key while testing.
+
+| Setting | Requests a second | Pacing floor for 503 stocks |
+| --- | --- | --- |
+| unset (`0.275`) | 3.6 | 138 seconds (sweeps took about 154 on December 21 to 24) |
+| `0.2` | 5 | 101 seconds |
+| `0.15` | 6.7 | 75 seconds |
+
+Set `0.2` before 9:20 AM or after 4 PM ET, then read `elapsed_seconds` and
+`status` for a full session before trying `0.15`. The worker's small CPU share may
+keep sweeps above the floor: an offline run of a full-day sweep used about 3.4 CPU
+seconds on the owner's PC, so about 34 at 0.1 vCPU if the worker's core is as fast.
+Two `throttled` sweeps in a row stop the session, so on any `throttled` sweep remove the setting; that redeploy restarts the collector.
+
+One request still returns one stock. Public's quotes request takes many stocks, but
+gives the last trade and quote times instead of completed one-minute bars, so the
+bar time, the freshness check and the unusable-close check would be lost. A local
+test found 557 of 604 last trades fresh. The collector keeps using bars.
 
 ## Publish S&P 500 sweeps to private storage
 

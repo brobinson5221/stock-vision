@@ -24,6 +24,22 @@ from public_api_sdk import (
     TradingSessionToggle,
 )
 
+# Public allows 10 requests a second per account, across all endpoints. The floor keeps
+# the collector at 8 or fewer, so other use of the account still has room.
+DEFAULT_REQUEST_INTERVAL = 0.275
+MIN_REQUEST_INTERVAL = 0.125
+
+
+def request_interval():
+    """Return the seconds between requests; an unreadable or out-of-range setting is ignored."""
+    try:
+        seconds = float(os.getenv("STOCK_VISION_REQUEST_INTERVAL", ""))
+    except ValueError:
+        return DEFAULT_REQUEST_INTERVAL
+    if MIN_REQUEST_INTERVAL <= seconds <= DEFAULT_REQUEST_INTERVAL:
+        return seconds
+    return DEFAULT_REQUEST_INTERVAL
+
 
 def add_volume(total, row):
     """Return the running total, or None once any bar's volume is unreadable."""
@@ -107,13 +123,14 @@ async def stop_on_throttle(response):
 async def collect(secret, symbols, cutoff):
     pace_lock = asyncio.Lock()
     next_request = 0.0
+    interval = request_interval()
 
     async def pace_request(_request):
         nonlocal next_request
         # Count authentication and SDK retries against the same request budget.
         async with pace_lock:
             await asyncio.sleep(max(0, next_request - time.monotonic()))
-            next_request = time.monotonic() + 0.275
+            next_request = time.monotonic() + interval
 
     async with (
         httpx.AsyncClient(
