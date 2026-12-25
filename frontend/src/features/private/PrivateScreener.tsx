@@ -26,6 +26,7 @@ import StockBlocks from "./StockBlocks";
 import EarningsPanel from "./EarningsPanel";
 import MarketPulse from "./MarketPulse";
 import ScatterPanel, { FIRST_CHOICE } from "./ScatterPanel";
+import MysteryPanel from "./MysteryPanel";
 import ScorePanel from "./ScorePanel";
 import TodayPanel from "./TodayPanel";
 import SectorPage from "./SectorPage";
@@ -71,6 +72,7 @@ const VIEWS = [
   { id: "sector", label: "Sector", note: "" },
   { id: "crosses", label: "20-day average", note: "" },
   { id: "plot", label: "Scatter plot", note: "" },
+  { id: "mystery", label: "Mystery chart", note: "" },
 ];
 const HIGH_COLUMNS = [{ key: "from_high_pct", label: "From 52-week high (%)", numeric: true,
   about: "How far the price is below its highest of the past 52 weeks. The high is from Finnhub and the price from Public.com." }] as const;
@@ -503,6 +505,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
     panel={(stock && <>{stockPage}<StockNews symbol={stock} now={now} /></>) || (view === "compare" ? <Compare rows={data.rows} picks={picks} onPick={setPicks}
       chart={(first) => <OverlayChart rows={data.rows} first={first} extras={extraPicks} onExtras={setExtraPicks}
         cutoff={snapshot?.cutoff} />} />
+      : view === "mystery" ? <MysteryPanel rows={data.rows} />
       : view === "today" ? <TodayPanel rows={data.rows} history={history} snapshot={snapshot} baselines={baselines} days={data.days} />
       : view === "gaps" ? <GapsPanel rows={data.rows} baselines={baselines} snapshot={snapshot} />
       : view === "sector" ? <SectorPage rows={data.rows} baselines={baselines} snapshot={snapshot} />

@@ -255,6 +255,9 @@ The "Scatter plot" view draws one dot per stock, with P/E, change since the last
 cap or volume on either axis, and says how many stocks are left out for a missing number. Clicking a
 dot opens that stock; from the keyboard, pick it in "Open a stock".
 
+The "Mystery chart" view draws one stock's last collected price of each stored session, as changes only, and asks
+which of four stocks it is. A button shows its sector. It reads `private_daily_closes`, and the score stays in
+this browser (it is not part of the backup file).
 The "20-day average" view lists the stocks whose latest price is on the other side of their 20-day average
 from where they ended the previous session. The average covers the 20 sessions before the shown one. It reads
 `private_daily_closes`, and shows no list until all 20 are stored with none skipped, or when the previous
