@@ -378,6 +378,30 @@ task's last result, and that `stock-vision-fetch` is still on a clean `main`. To
 `Unregister-ScheduledTask StockVisionFundamentals` and, if the account ends,
 `delete from private_prices.fundamentals;` in the SQL editor.
 
+## Cross-check prices against Alpaca
+
+The collector can compare 20 closes from each passing sweep with
+[Alpaca's free Basic plan](https://docs.alpaca.markets/us/docs/about-market-data-api).
+It is off until both keys below are set. That plan answers for the consolidated
+(SIP) feed only 15 minutes after the fact, so each sample is checked about four
+sweeps later, in one request. The free single-exchange IEX feed is not used,
+because its closes can differ from the full market's. The day's last three or so
+sweeps are not checked.
+
+1. Create a free account at [alpaca.markets](https://alpaca.markets/); paper
+   trading is enough and needs no funding.
+2. In the dashboard, generate an API key. The secret is shown once.
+3. In the Hostless worker's private settings, add `ALPACA_API_KEY_ID` and
+   `ALPACA_API_SECRET_KEY`, before 9:20 AM or after 4 PM ET because the change
+   redeploys the worker. Never put the keys in Git, a chat, or a log.
+
+Each check logs counts only, for example
+`{"price_check": "ok", "compared": 20, "differed": 0, "unmatched": 0}`.
+`flagged` means a close for the same minute differs by more than 1%. `empty`
+means nothing matched, `unmatched` counts tickers Alpaca had no bar for at that
+minute, and `failed` means the request did not work. Nothing here changes what
+is stored or whether a sweep passes. Remove either setting to stop it.
+
 ## Watch for S&P 500 changes
 
 S&P's announcements page answers GitHub's runners and Hostless with 403, so a
