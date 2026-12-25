@@ -4,6 +4,7 @@ import AgainstSectorList from "./AgainstSectorList";
 import type { Baselines } from "./changes";
 import type { PrivateSnapshot } from "./data";
 import type { CollectorDay } from "./market";
+import HourMoversList from "./HourMoversList";
 import RecoveriesList from "./RecoveriesList";
 import ReversalsList from "./ReversalsList";
 import { outdated, type TodayHistory } from "./today";
@@ -22,6 +23,7 @@ const LISTS: { id: string; label: string; List: ComponentType<TodayProps> }[] = 
   { id: "recoveries", label: "Biggest recoveries", List: RecoveriesList },
   { id: "against-sector", label: "Against its sector", List: AgainstSectorList },
   { id: "reversals", label: "Morning reversals", List: ReversalsList },
+  { id: "hour", label: "Past hour", List: HourMoversList },
 ];
 
 /** Replaces the main table with one of the day's lists, picked here. */

@@ -147,6 +147,9 @@ lists stocks up at least 0.5% since the last close while their sector's median s
 and the reverse. "Morning reversals"
 lists up to 25 each way of the stocks that were at least 1% from the previous session's last collected price at
 the day's first collected price, and are at least 1% on the other side of it now.
+"Past hour" lists the 25 biggest moves, up or down, since the stored sweep closest to one hour before the
+shown prices (within 10 minutes), shows both times, and leaves out stocks without a price near either one.
+It needs migration `20261225030000_private_hour_baseline.sql`, applied by the owner.
 The "Week movers" view lists the 20 biggest gains and falls over the last stored sessions (five
 at most), from the first half-hour price of the oldest one to now, so it does not include the move
 into that session.

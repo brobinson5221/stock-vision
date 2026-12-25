@@ -187,6 +187,23 @@ def test_daily_closes_keep_each_sessions_last_fresh_price(admin):
     ]
 
 
+def test_hour_baseline_is_the_sweep_closest_to_an_hour_before_the_latest(admin):
+    connection = writer()
+
+    def baseline():
+        return admin.run("SELECT latest_cutoff, cutoff FROM public.private_hour_baseline")
+
+    publish(connection, payload(5))
+    # One row, with no start, until a sweep is within 10 minutes of an hour before.
+    assert baseline() == [[OPEN + timedelta(minutes=5), None]]
+    for minutes in (15, 75):
+        publish(connection, payload(minutes))
+    assert baseline() == [[OPEN + timedelta(minutes=75), OPEN + timedelta(minutes=15)]]
+    publish(connection, payload(120))
+    connection.close()
+    assert baseline() == [[OPEN + timedelta(minutes=120), None]]
+
+
 def test_close_diary_is_written_near_the_close_and_read_only_by_the_owner(admin):
     opens = OPEN + timedelta(days=3)
     later = publish_snapshot.Session(opens, opens.replace(hour=16, minute=0), "b" * 64)
@@ -730,6 +747,7 @@ def test_only_the_owner_with_mfa_reads_private_rows(admin):
     views += ("private_day_volume",)
     views += ("private_earnings",)
     views += ("private_news",)
+    views += ("private_hour_baseline",)
 
     def visible(role, claims, names=views):
         admin.run("BEGIN")
