@@ -1,0 +1,17 @@
+:root { --series-4: #c9a2ff; --series-5: #4be3a0; }
+:root[data-theme="light"] { --series-4: #6d28a8; --series-5: #0a6b2d; }
+.series-0 { color: var(--focus); }
+.series-1 { color: var(--warn-line); }
+.series-2 { color: var(--text); }
+.series-3 { color: var(--series-4); }
+.series-4 { color: var(--series-5); }
+[class^="series-"] :is(line, polyline, path) { stroke: currentColor; stroke-width: 2; fill: none; }
+.overlay-chart {
+  display: grid; grid-template: 16rem auto / auto minmax(0, 1fr); gap: 0.5rem;
+  padding: 0.625rem 0.75rem 0.625rem 0.625rem; background: var(--raised); border-radius: 0.5rem;
+  font-size: 0.75rem; color: var(--muted);
+}
+.overlay-chart > svg { grid-area: 1 / 2; }
+.overlay-chart .zero { stroke: var(--border); }
+.overlay-up { grid-area: 1 / 1; display: flex; flex-direction: column; justify-content: space-between; align-items: end; }
+.overlay-across { grid-area: 2 / 2; display: flex; justify-content: space-between; }

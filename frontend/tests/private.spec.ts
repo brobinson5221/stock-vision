@@ -832,6 +832,26 @@ test("compares two stocks from the loaded snapshot", async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
+test("draws the compared stocks and one more from the same start", async ({ page }) => {
+  const closes = [["2026-12-09", 180, 400, 10], ["2026-12-10", 186, 404, 10], ["2026-12-11", 189, 396, 11]]
+    .map(([date, AAPL, MSFT, ZZZZ]) => ({ session_date: date, cutoff: `${date}T21:00:00Z`, closes: { AAPL, MSFT, ZZZZ } }));
+  await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], closes } });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Compare" }).click();
+  await page.getByRole("combobox", { name: "First stock" }).selectOption("AAPL");
+  await page.getByRole("combobox", { name: "Second stock" }).selectOption("MSFT");
+  await page.getByRole("combobox", { name: "Third stock" }).selectOption("ZZZZ");
+  await expect(page.getByRole("img", { name: /^Price change of AAPL, MSFT, ZZZZ over 3 stored sessions/ })).toBeVisible();
+  const table = page.getByRole("table", { name: "Change of each stock on the chart" });
+  await expect(table.getByRole("row", { name: /AAPL/ })).toContainText("+5.0%");
+  await expect(table.getByRole("row", { name: /MSFT/ })).toContainText("-1.0%");
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.setViewportSize({ width: 320, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
 test("opens a stock's page from the table, and returns to the same list", async ({ page }) => {
   const history = [{ symbol: "AAPL", session_date: "2026-12-11", today: [188, 186, 190.25], week: [180, 190.25], week_days: [2, 1] }];
   const fundamentals = [{ symbol: "AAPL", market_cap: 2_900_000_000_000, pe_ratio: 31.5, fetched_at: "2026-12-11T12:00:00Z" }];
