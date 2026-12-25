@@ -46,21 +46,6 @@ baseline. Plan the 604-symbol capacity test (Task 9) with the
 for one fixed session on the existing worker and never publishes. Its
 December 11 step 0 projection (about 326 seconds at 604 symbols) skipped that
 trial day; do not run it unless the owner reopens it.
-Use `scripts/refresh_sp500.py` for offline validation and preserve its
-verified membership file on a persistent private path. The hosted refresh
-is deferred since PR #83; if it is revived, verify the upstream feed,
-pre-market refresh, and fallback on Hostless first, and check the
-[rollout prerequisites](../../tasks/intraday-pilot-plan.md#hosted-sp-500-refresh-prerequisites)
-against the current account plan before provisioning storage.
-Keep a candidate feed's publication or check timestamp separate from index
-membership's effective trading session.
-Refresh with `--session` and a dated `--changes` notice so announced
-additions stay out of the list until their effective session. Notices must
-keep every change recorded in the output's `.changes.json` history; keep that
-file with the verified list, and back up, restore, or move the two files together. Treat exit
-code 3 (`stale_fallback`) as degraded membership, never as a clean list. Keep
-a session-managed list away from the dateless command, and pair each
-`--record` snapshot with separate evidence of the upstream check.
 Use the private storage test as database evidence. Before the collector
 writes to private storage, verify the worker's own restricted connection and
 restart recovery.

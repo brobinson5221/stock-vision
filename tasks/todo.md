@@ -24,17 +24,6 @@ records the separate automated verdict and the missing log entry.
 - [ ] When a collector failure exposes a coverage gap, add a synthetic
   regression fixture and exercise it in existing offline CI with the fix.
 
-## Remove the public demo
-
-[Plan](plans/remove-demo/plan.md)
-
-- [x] PR 1: screen tests also run against the private page.
-- [x] Owner: disconnected Git on the public Vercel project and turned off
-  automatic deploys on the Render service and the paused Hostless web app
-  (done 2026-12-24).
-- [x] PR 2: delete the demo.
-- [ ] PR 3: delete `refresh_sp500.py`.
-
 ## Keep plans and checklists current
 
 - [ ] Run the weekly staleness audit (Mondays, 8:35 AM ET); first run Monday
@@ -45,7 +34,7 @@ records the separate automated verdict and the missing log entry.
 Approved by the owner on December 13; the order, cost notes, and decisions are
 in the [improvements plan](plans/improvements/plan.md). Each line is its own
 task and PR: claim it first, and get the owner's approval of a screen's look
-before building its UI. Parked: 3, 4, 38. Denied: 40.
+before building its UI. Denied: 3, 4, 38, 40.
 
 ### Reliability and trust
 
@@ -60,7 +49,6 @@ before building its UI. Parked: 3, 4, 38. Denied: 40.
 
 The first real snapshot arrived on December 14. Wait for the owner-only view (Task 10 follow-up).
 
-- [x] 5 Sector heat strip.
 - [ ] 7 Sparkline per row from stored sweeps.
 - [ ] 11 Since-last-visit movers.
 - [ ] 12 Unusual-move flag.
@@ -99,13 +87,6 @@ Claimed-by: Claude, `claude/fix/review-follow-ups`; [plan](plans/review-fixes/pl
 - [ ] Add a focused regression test; extend CI only when coverage is missing.
 - [ ] Demonstrate the check fails before the fix and passes after it.
 - [ ] Record unavailable checks honestly; infrastructure outages are not code passes.
-
-## Task: Price class-share tickers
-
-Claimed-by: Claude, `claude/fix/class-share-prices`; [plan](plans/class-share-prices/plan.md).
-
-- [x] Owner: redeploy the collector outside market hours.
-- [x] A full session stores their closes and reports `never_priced: 0`.
 
 ## Task: PR 200 review follow-ups
 
