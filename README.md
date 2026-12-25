@@ -144,7 +144,9 @@ The "Today" view holds lists about the latest session, chosen from a picker insi
 recoveries" lists the 25 stocks that have climbed furthest from their low, which is the lowest stored
 five-minute price and not the exchange's official low. A stock that only rose still counts from its lowest price. "Against its sector"
 lists stocks up at least 0.5% since the last close while their sector's median stock is down at least 0.5%,
-and the reverse.
+and the reverse. "Morning reversals"
+lists up to 25 each way of the stocks that were at least 1% from the previous session's last collected price at
+the day's first collected price, and are at least 1% on the other side of it now.
 The "Week movers" view lists the 20 biggest gains and falls over the last stored sessions (five
 at most), from the first half-hour price of the oldest one to now, so it does not include the move
 into that session.

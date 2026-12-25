@@ -528,6 +528,52 @@ test("lists new highs and lows of the collected prices", async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
+test("lists stocks that swung across the last close since this morning", async ({ page }) => {
+  const stored = (screen: string, cutoff: string, prices: Record<string, number>) => ({
+    screen, session_date: cutoff.slice(0, 10), cutoff,
+    rows: Object.entries(prices).map(([symbol, close]) => ({ symbol, close, bar_end: cutoff })),
+  });
+  const baselines = [
+    stored("movers", "2026-12-11T14:35:00Z", { AAPL: 200, MSFT: 390 }),
+    stored("close", "2026-12-10T20:55:00Z", { AAPL: 195, MSFT: 400 }),
+  ];
+  await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], baselines } });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Today", exact: true }).click();
+  await page.getByLabel("List").selectOption("reversals");
+  await expect(page.getByRole("table", { name: "Down this morning, up now (1 of 1)" }).getByRole("row", { name: /MSFT/ }))
+    .toContainText("-2.50%$410.50");
+  await expect(page.getByRole("table", { name: "Up this morning, down now (1 of 1)" }).getByRole("row", { name: /AAPL/ }))
+    .toContainText("+2.56%$190.25");
+  await expect(page.getByText("1% or more on one side", { exact: false })).toBeVisible();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test("lists new highs and lows of the collected prices", async ({ page }) => {
+  const history = [
+    { symbol: "AAPL", session_date: "2026-12-11", today: [188, 190.25], week: [189, 190.25], week_days: [2, 1] },
+    { symbol: "MSFT", session_date: "2026-12-11", today: [412, 410.5], week: [400, 410.5], week_days: [2, 1] },
+  ];
+  await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], history } });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Highs & lows" }).click();
+  await expect(page.getByRole("table", { name: "New day high (1)" }).getByRole("row", { name: /AAPL/ }))
+    .toContainText("$190.25$188.00+1.20%");
+  await expect(page.getByRole("table", { name: "New day low (1)" }).getByRole("row", { name: /MSFT/ })).toBeVisible();
+  await expect(page.getByRole("table", { name: "New 2-session high (1)" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "New 2-session low (0)" })).toBeVisible();
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
 test("ranks today's recoveries from the lowest stored price", async ({ page }) => {
   const history = [
     { symbol: "AAPL", session_date: "2026-12-11", today: [188, 180, 190.25], week: [188, 190.25], week_days: [1, 1] },
