@@ -30,7 +30,7 @@ change views read the optional `private_change_baselines` the same way, and use 
 baseline only when its session fits the shown snapshot (`changes.ts`). The
 watchlist lives only in the browser's `localStorage`
 (`features/screener/useWatchlist.tsx`, `watchlist.ts`). Keep it out of Supabase, as with its
-groups, notes, target prices, look-again dates, and other browser settings (`useStored.ts`). Add new data the owner
+groups, notes, target prices, look-again dates, research answers, and other browser settings (`useStored.ts`). Add new data the owner
 would not want to lose to `SECTIONS` in `backup.ts`; a restore only adds. The one exception is price alerts
 (`features/private/AlertsPanel.tsx`): the ticker and levels of each alert are stored through
 `private_price_alerts`, which only the owner can read or write; store nothing else there. Keep

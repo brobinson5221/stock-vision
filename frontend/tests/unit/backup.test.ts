@@ -7,6 +7,7 @@ const GROUPS = "stock-vision:watchlist-groups:v1";
 const NOTES = "stock-vision:watchlist-notes:v1";
 const TARGETS = "stock-vision:watchlist-targets:v1";
 const DATES = "stock-vision:watchlist-dates:v1";
+const RESEARCH = "stock-vision:research:v1";
 const FILTERS = "stock-vision:filters:v1";
 
 function memory(items: Record<string, unknown> = {}) {
@@ -24,6 +25,7 @@ const full = {
   [NOTES]: { BBB: "Check this" },
   [TARGETS]: { AAA: 12.5 },
   [DATES]: { BBB: "2027-01-05" },
+  [RESEARCH]: { "ZZZ|risk": "Debt " },
   [FILTERS]: [{ name: "Cheap", q: "", sector: "", ranges: { max_price: "10" }, sortBy: "price", sortDir: "asc" }],
 };
 const file = (data: unknown, extra = {}) => JSON.stringify({ app: "stock-vision-backup", version: 1, data, ...extra });
@@ -32,7 +34,7 @@ test("a backup restores into an empty browser unchanged", () => {
   const next = memory();
   const { ok, message } = restoreBackup(next, makeBackup(memory(full)).text);
   assert.equal(ok, true);
-  assert.equal(message, "Added 2 stocks, 1 group, 1 note, 1 target price, 1 look-again date, 1 saved filter.");
+  assert.equal(message, "Added 2 stocks, 1 group, 1 note, 1 target price, 1 look-again date, 1 research answer, 1 saved filter.");
   for (const [key, value] of Object.entries(full)) assert.deepEqual(next.read(key), value);
 });
 
@@ -43,6 +45,14 @@ test("restoring keeps everything already saved and adds only what is missing", (
   assert.deepEqual(here.read(GROUPS), { AAA: "Mine" });
   assert.deepEqual(here.read(NOTES), { CCC: "New", BBB: "Check this" });
   assert.match(message, /Kept what you had for 1 entry that differs/);
+});
+
+test("restores research answers per question and drops junk", () => {
+  const here = memory({ [RESEARCH]: { "AAA|risk": "Mine" } });
+  const research = { "AAA|risk": "Theirs", "AAA|why": "New", "AAA|other": "x", "<b>|why": "x", "BBB|why": "  " };
+  const { message } = restoreBackup(here, file({ research }));
+  assert.deepEqual(here.read(RESEARCH), { "AAA|risk": "Mine", "AAA|why": "New" });
+  assert.match(message, /Added 1 research answer\..*1 entry that differs.*Left out 3 entries/);
 });
 
 test("an empty backup changes nothing", () => {

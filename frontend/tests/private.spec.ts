@@ -2358,6 +2358,26 @@ test("explains every data column of the screen without taking sorting away", asy
   await expect(terms.filter({ hasText: "Change (%)" })).toHaveCount(1);
 });
 
+test("keeps research answers per stock in the browser", async ({ page }) => {
+  await fakeSupabase(page, { aal: "aal2" });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "MSFT", exact: true }).click();
+  const risk = page.getByRole("textbox", { name: "What could go wrong?" });
+  await risk.pressSequentially("Made up risk");
+  await expect(risk).toHaveValue("Made up risk");
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.getByRole("button", { name: "Back to the list" }).click();
+  await page.getByRole("button", { name: "AAPL", exact: true }).click();
+  await expect(risk).toHaveValue("");
+  await page.getByRole("button", { name: "Back to the list" }).click();
+  await page.getByRole("button", { name: "MSFT", exact: true }).click();
+  await expect(risk).toHaveValue("Made up risk");
+});
+
 test("saves a backup file and restores it without removing what is saved", async ({ page }) => {
   await fakeSupabase(page, { aal: "aal2" });
   await open(page);
