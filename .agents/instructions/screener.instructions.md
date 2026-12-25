@@ -30,7 +30,8 @@ change views read the optional `private_change_baselines` the same way, and use 
 baseline only when its session fits the shown snapshot (`changes.ts`). The
 watchlist lives only in the browser's `localStorage`
 (`features/screener/useWatchlist.tsx`, `watchlist.ts`). Keep it out of Supabase, as with its
-groups, notes, and other browser settings (`useStored.ts`). The one exception is price alerts
+groups, notes, target prices, look-again dates, and other browser settings (`useStored.ts`). Add new data the owner
+would not want to lose to `SECTIONS` in `backup.ts`; a restore only adds. The one exception is price alerts
 (`features/private/AlertsPanel.tsx`): the ticker and levels of each alert are stored through
 `private_price_alerts`, which only the owner can read or write; store nothing else there. Keep
 focus on a control when an edit removes its row, and keep the
@@ -59,6 +60,8 @@ so keep one rule for which stocks can be compared.
 The stock page (`features/private/StockPage.tsx`) also replaces the table through `panel`; it opens from the
 symbol button (`onSymbol`), reads only loaded data, and closes when the view is switched.
 Under it, `StockNews.tsx` reads the opened ticker's row from the optional `private_news` view and links only `https`.
+`Candles.tsx` reads the opened ticker's half hours from the optional `private_day_candles` view and draws only
+those from the session on screen; rising candles are hollow and falling ones filled.
 The private "Gaps" view (`features/private/GapsPanel.tsx`, rules in `gaps.ts`) uses the change baselines, but only
 from the previous NYSE session's close and today's first sweep.
 The "Close diary" view (`features/private/DiaryPanel.tsx`) reads `private_close_diary`, one sentence
@@ -79,6 +82,8 @@ The private "Sector" view (`features/private/SectorPage.tsx`, ranking in `sector
 median from `sectorMoves`, the heat strip's rule.
 The "P/E vs peers" column and the stock page's P/E lines (`peSector.ts`) count only positive P/Es,
 so a loss or a missing value never reads as cheap, and need three of them in a sector.
+Names and sectors are kept in the browser for a quarter (fetched again at once for an unknown stock), and market
+cap, P/E and the other figures until a newer `fetched_at` is published (`features/private/companyCache.ts`). Sign-out clears both.
 The private sparkline columns read `private_price_history` (`features/private/history.ts`),
 load on their own so they never hold back prices, and reload only for a new snapshot.
 "Since last visit" compares with the prices kept in the browser from the last visit (`features/private/visit.ts`,

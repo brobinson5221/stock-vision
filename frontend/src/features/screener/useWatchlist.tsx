@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import GroupInput, { GROUP_LIST_ID } from "./GroupInput";
+import PasteTickers from "./PasteTickers";
 import type { RowAction } from "./StockTable";
+import TargetInput from "./TargetInput";
 import { useStored } from "./useStored";
 import {
   addToWatchlist, browserStorage, cleanGroups, groupNames, GROUPS_KEY, readWatchlist, removeFromWatchlist,
   cleanNotes, NOTES_KEY, saveWatchlist, setGroup, setNote, tidyGroupName, WATCHLIST_KEY, WATCHLIST_LIMIT,
+  cleanTargets, setTarget, TARGETS_KEY,
+  cleanDates, DATES_KEY, isDue, localDay, setDate,
 } from "./watchlist";
 
 /** An extra view button with a line explaining it, such as a sample change screen. */
@@ -33,6 +37,8 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
   const [saveFailed, setSaveFailed] = useState(false);
   const [groups, updateGroups, groupSaveFailed] = useStored(GROUPS_KEY, cleanGroups);
   const [notes, updateNotes, noteSaveFailed] = useStored(NOTES_KEY, cleanNotes);
+  const [targets, updateTargets, targetSaveFailed] = useStored(TARGETS_KEY, cleanTargets);
+  const [dates, updateDates, dateSaveFailed] = useStored(DATES_KEY, cleanDates);
   const [picked, setPicked] = useState(""); // "", "none", or "g:<name>"
   const viewButton = useRef<HTMLButtonElement>(null);
 
@@ -63,13 +69,20 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
     : watchlist.filter((symbol) => (groups[symbol] ? `g:${groups[symbol]}` : "none") === group),
   [watchlist, groups, group]);
 
+  const today = localDay();
+  const dueNow = watchlist.filter((symbol) => isDue(dates[symbol], today));
+  const dueCount = known ? known.filter((symbol) => dueNow.includes(symbol)).length : dueNow.length;
+  // Taken when the view or the day changes, so editing a date never moves the row being edited.
+  const [due, setDue] = useState(() => ({ view, today, symbols: dueNow }));
+  if (due.view !== view || due.today !== today) setDue({ view, today, symbols: dueNow });
+
   const toolbar: ReactNode = (
     <div className="watchlist-bar" role="group" aria-label="Stocks to show">
       <button type="button" aria-pressed={view === "all"} onClick={() => setView("all")}>
         All stocks
       </button>
       <button ref={viewButton} type="button" aria-pressed={view === "watchlist"} onClick={() => setView("watchlist")}>
-        My watchlist ({shown})
+        My watchlist ({shown}{dueCount > 0 && `, ${dueCount} due`})
       </button>
       <button type="button" aria-pressed={view === "compare"} onClick={() => setView("compare")}>
         Compare
@@ -92,11 +105,18 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
         )}
         <datalist id={GROUP_LIST_ID}>{names.map((name) => <option key={name} value={name} />)}</datalist>
       </>}
+      {view === "watchlist" && <PasteTickers watchlist={watchlist} known={known ?? []} onAdd={change} />}
       {extraViews.map(({ id, note }) => view === id && note && <p key={id}>{note}</p>)}
       {view === "watchlist" && shown === 0 && (
         <p role="status">Your watchlist is empty. Choose All stocks and press Watch on a row to add it.</p>
       )}
-      {(saveFailed || groupSaveFailed || noteSaveFailed) && (
+      {view === "watchlist" && shown > 0 && (
+        <>
+          <p>Target prices stay in this browser and never notify you. For a phone notification, set a price alert.</p>
+          <p>A stock whose "Look again" date has arrived is listed first, marked Due.</p>
+        </>
+      )}
+      {(saveFailed || groupSaveFailed || noteSaveFailed || targetSaveFailed || dateSaveFailed) && (
         <p role="alert">This browser wouldn't save your watchlist. It will reset when you reload.</p>
       )}
     </div>
@@ -110,6 +130,8 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
           change(removeFromWatchlist(watchlist, symbol));
           updateGroups((current) => setGroup(current, symbol, ""));
           updateNotes((current) => setNote(current, symbol, ""));
+          updateTargets((current) => setTarget(current, symbol, undefined));
+          updateDates((current) => setDate(current, symbol, ""));
         }}>
         Remove
       </button>
@@ -157,12 +179,39 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
     ),
   };
 
+  const targetColumn: RowAction = {
+    header: "Target price",
+    about: "Your own target price, and how far the price is above or below it. Kept only in this browser; it never notifies you.",
+    text: ({ symbol }) => String(targets[symbol] ?? ""),
+    render: ({ symbol, price }) => (
+      <TargetInput symbol={symbol} price={price} target={targets[symbol]}
+        onSave={(target) => {
+          if (stillWatched(symbol)) updateTargets((current) => setTarget(current, symbol, target));
+        }} />
+    ),
+  };
+
+  const dateColumn: RowAction = {
+    header: "Look again",
+    about: "The day you want to check the stock again; it is then listed first and marked Due. Kept only in this browser.",
+    text: ({ symbol }) => dates[symbol] ?? "",
+    render: ({ symbol }) => <>
+      <GroupInput date symbol={symbol} group={dates[symbol] ?? ""}
+        onSave={(day) => {
+          if (stillWatched(symbol)) updateDates((current) => setDate(current, symbol, day));
+        }} />
+      {isDue(dates[symbol], today) && <strong> Due</strong>}
+    </>,
+  };
+
   return {
     watchlist, watched, view, toolbar,
     /** The watched tickers to show, narrowed to the picked group. */
     grouped,
+    /** Watched tickers to list first. */
+    due: due.symbols,
     /** Changes when the table should go back to its first page. */
     resetKey: view === "watchlist" ? `watchlist:${group}` : view,
-    rowActions: view === "watchlist" ? [groupColumn, noteColumn, watchColumn] : [watchColumn],
+    rowActions: view === "watchlist" ? [targetColumn, dateColumn, groupColumn, noteColumn, watchColumn] : [watchColumn],
   };
 }

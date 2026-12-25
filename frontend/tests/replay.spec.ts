@@ -20,7 +20,10 @@ test("keeps its watchlist apart from the real one", async ({ page }) => {
   await page.getByRole("button", { name: "Watch SYN01" }).click();
   await expect(page.getByRole("button", { name: "My watchlist (1)" })).toBeVisible();
   const keys = await page.evaluate(() => Object.keys(localStorage));
-  expect(keys.sort()).toEqual(["replay:stock-vision:last-visit:v1", "replay:stock-vision:watchlist:v1"]);
+  expect(keys.sort()).toEqual([
+    "replay:stock-vision:companies", "replay:stock-vision:figures",
+    "replay:stock-vision:last-visit:v1", "replay:stock-vision:watchlist:v1",
+  ]);
 });
 
 test("shows a second replay tab's watchlist change without reloading", async ({ page, context }) => {

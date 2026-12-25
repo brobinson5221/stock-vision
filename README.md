@@ -89,7 +89,10 @@ the last stored session's advancers, decliners, and five largest moves each way.
 storage about three minutes after its bar closes (four to five before December 17); the first real one did on December 14, when 76 of 77 sweeps were stored
 and the private page's stale label was checked. The same two settings also send a weekend recap after the
 week's last close: advancers, decliners, and the week's five largest moves each way. It needs the `weekend_recap`
-migration; apply it before redeploying the collector. Changing a
+migration; apply it before redeploying the collector. After the month's last close they also send a monthly
+recap: the month's five largest moves each way and its three best sectors by median stock. It names the days covered
+and calls the month partial until every trading day is stored. It needs the `monthly_recap` migration, applied
+the same way; until then the collector only logs `monthly_recap` as failed. Changing a
 Hostless setting redeploys the collector, so do it before 9:20 AM or after 4 PM ET on a trading day.
 A daily task on the owner's PC checks S&P's announcements page and has GitHub open an issue for each new
 S&P 500 change ([runbook](tasks/provider-experiments.md#watch-for-sp-500-changes), set up December 17, 2026). A run missed while the PC was off or asleep starts when it is back and waits for the network. It is best effort: read every
@@ -112,6 +115,14 @@ code; then that browser opens without either until the 7 days end or the owner
 signs out. Only the page enforces the 7 days, so tick it on your own computer only. The page keeps a
 watchlist of up to 200 tickers in the browser only; use Watch on a row, then "My watchlist" (switching views returns to page one). In that view, type a group name on a row and
 use "Group" to show one group; group names stay in the browser too, and removing a stock drops its group.
+In "My watchlist", "Paste tickers" adds many at once, separated by commas, spaces, or new lines (BRK-B and BRK/B count as BRK.B); it names the
+ones the page has no price for and leaves them in the box.
+The "Note" field on the same row keeps one line of up to 100 characters per stock, also only in the browser;
+it goes into the CSV export, and removing the stock deletes it.
+Open "Backup" to save the watchlist, groups, notes, target prices, look-again dates, and saved filters to a
+file, or restore them from one.
+Restoring only adds what is missing: it never changes or removes what the browser already holds. The file
+is read in the browser and sent nowhere. Column layouts, score choices, and the theme are not in it.
 The "Alerts" view sets an "at or above" or "at or below" price on a watched ticker. Those levels alone are stored in
 private storage, and the collector sends a phone notification through ntfy.sh when a stored price reaches one, once
 you [turn alerts on](tasks/provider-experiments.md#turn-on-price-alerts).
@@ -131,12 +142,19 @@ one-minute bars. It appears once the [volume table](tasks/provider-experiments.m
 is applied, shows a dash for a sweep collected without volume, and cannot be sorted yet.
 The "Past-year profit per share" column is the trailing twelve months' earnings per share from the same
 Finnhub load as market cap and P/E. A loss shows with a minus sign. The change screens leave it out.
+
+The private page keeps company names and sectors in the browser for a quarter, and market cap, P/E and the other company figures
+until a newer set is published, so a refresh does not download them again. Signing out clears them.
 Market cap shows in short form, such as $4.91T or $504.07B; sorting, filters, and CSV use the full number.
 "From 52-week high (%)" shows how far each price is below the daily fetched 52-week high; a price at or above it shows "At high".
 "Saved filters" keeps the current search, sector, ranges, and sort under a name, up to 20, in this
 browser. Applying one on a change screen drops the market cap, P/E and dividend yield ranges.
+In "My watchlist" you can give a stock a target price, and the row shows how far the price is above
+or below it. Targets stay in this browser and never notify you; price alerts do that.
+In "My watchlist" you can also give a stock a "Look again" date. On that day, by your device's calendar,
+and until you change it, the stock is listed first and marked Due, and the "My watchlist" button counts it.
 "Export CSV" saves every row of the current view with its filters and sort (up to 2,000), with raw
-numbers, each row's bar time when there is one, and group names and notes in "My watchlist". The private page's file holds real prices, so keep
+numbers, each row's bar time when there is one, and target prices, look-again dates, group names and notes in "My watchlist". The private page's file holds real prices, so keep
 it on your own machine.
 The "Compare" view lets you pick two stocks to see their facts and rankings side by side, and see them on a market map of market cap against P/E, on a
 chart of how P/E is spread, and against their sector's median. It uses only the rows already loaded, and the picks
@@ -160,6 +178,9 @@ so a loss does not read as cheap; "Compare" leaves those out too. A sector needs
 In the table, pressing a stock's symbol opens that stock's page: its collected prices today and over the
 last five sessions as charts, with its changes, market cap, P/E and ranks. It uses only what the page
 already loaded, and "Back to the list" returns to the same view.
+Above the numbers, "Half-hour candles" draws the latest session from the collected five-minute prices,
+not the exchange's figures: a hollow candle rose and a filled one fell. It needs the
+`private_day_candles` view ([how to add it](tasks/provider-experiments.md#add-half-hour-candles)).
 Under it, "News" links up to five recent headlines from Finnhub, which the collector stores after each
 close once [news headlines are turned on](tasks/provider-experiments.md#turn-on-news-headlines).
 The "Gaps" view lists the stocks that opened 2% or more above or below the previous session's

@@ -67,7 +67,7 @@ body { margin: 0; padding: 0.75rem clamp(0.75rem, 2vw, 2rem); font-size: 0.9375r
 h2 { margin: 0.5rem 0 0; font-size: 1rem; color: var(--accent); }
 p { margin-block: 0.5rem; }
 h2 + p, [role="status"], .watchlist-bar p { color: var(--muted); }
-button, .stock-filters input, .stock-filters select, .group-filter select, .group-input, .panel input, .panel select {
+button, .stock-filters input, .stock-filters select, .group-filter select, .group-input, .panel input, .panel select, .panel textarea {
   font: inherit;
   min-block-size: 2rem;
   padding: 0.25rem 0.625rem;
@@ -93,6 +93,8 @@ button:disabled { color: var(--off-text); border-color: var(--off-border); curso
 .group-filter select { max-inline-size: calc(100% - 4rem); }
 .group-input { inline-size: 9rem; min-block-size: 1.5rem; padding-block: 0; font-size: 0.75rem; }
 .note-input { inline-size: 14rem; }
+.target-input { inline-size: 6rem; }
+.target-input[aria-invalid="true"] { border-color: currentColor; border-style: dashed; }
 .watchlist-bar p { flex-basis: 100%; order: 1; margin: 0; padding-block-start: 0.375rem; }
 
 .filter-panel {
@@ -174,6 +176,7 @@ tbody th { font-weight: 700; color: var(--symbol); }
 .panel .note:empty { margin: 0; }
 .about-columns dt { font-weight: 700; }
 .about-columns dd { margin: 0 0 0.5rem; color: var(--muted); max-inline-size: 70ch; }
+.panel textarea { inline-size: min(100%, 30rem); }
 .panel button[aria-disabled="true"] { color: var(--off-text); border-color: var(--off-border); cursor: default; }
 .panel button[aria-pressed="true"], .size-bands button[aria-pressed="true"] { background: var(--fill); border-color: var(--fill); color: var(--on-fill); }
 .masthead button[aria-pressed="true"] { background: var(--fill); border-color: var(--fill); color: var(--on-fill); }

@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import type { ScreenerRow } from "../screener/browse";
 import { percentBelow, rank, usablePe } from "../screener/compareMath";
 import { barNote, compactUsd } from "../screener/StockTable";
+import Candles from "./Candles";
 import { baselineFor, changeNote, withChange, type Baselines, type ChangeScreen } from "./changes";
 import type { PrivateSnapshot } from "./data";
 import { peText, sectorPes } from "./peSector";
@@ -123,6 +124,7 @@ export default function StockPage({ symbol, rows, snapshot, baselines, history, 
       {back}
       <h3 ref={heading} tabIndex={-1}>{symbol} <span>{stock.name} · {stock.sector}</span></h3>
       {charts}
+      <Candles symbol={symbol} session={snapshot?.session_date} cutoff={snapshot?.cutoff} />
       <dl>
         {numbers.map(([label, value]) => (
           <div key={label}><dt>{label}</dt><dd>{value}</dd></div>

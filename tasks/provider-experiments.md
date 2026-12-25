@@ -26,7 +26,8 @@ line. Each run prints a JSON snapshot with a cutoff and per-symbol timestamps.
 A missing completed bar is represented by `null`. Requests are paced below
 four per second, including authentication and SDK retries, and do not wait for
 each other's answers, so a slow provider does not stretch a sweep. A rate-limit
-response stops the run. Save private results outside the checkout or under the ignored
+response stops the run. To pace faster, see
+[Shorten a sweep](#shorten-a-sweep). Save private results outside the checkout or under the ignored
 `.stock-vision-private/` directory. GitHub Actions uses offline fixtures.
 
 Pass `--cutoff` with an ISO 8601 minute and UTC offset to use a specific
@@ -156,6 +157,30 @@ the expected list and the summary passes. To roll back, restore
 S&P DJI change, merge a PR that adds the pin, update the private setting, and
 redeploy before the effective session, and
 [load the new names and sectors](#load-company-names-and-sectors).
+
+## Shorten a sweep
+
+Off until the private `STOCK_VISION_REQUEST_INTERVAL` setting is added: the seconds
+between Public requests, from `0.125` to `0.275` (the default). Anything else is
+ignored. Public's [FAQ](https://public.com/api/docs/faq) allows 10 requests a second
+per account across all endpoints, so stop other use of the key while testing.
+
+| Setting | Requests a second | Pacing floor for 503 stocks |
+| --- | --- | --- |
+| unset (`0.275`) | 3.6 | 138 seconds (sweeps took about 154 on December 21 to 24) |
+| `0.2` | 5 | 101 seconds |
+| `0.15` | 6.7 | 75 seconds |
+
+Set `0.2` before 9:20 AM or after 4 PM ET, then read `elapsed_seconds` and
+`status` for a full session before trying `0.15`. The worker's small CPU share may
+keep sweeps above the floor: an offline run of a full-day sweep used about 3.4 CPU
+seconds on the owner's PC, so about 34 at 0.1 vCPU if the worker's core is as fast.
+Two `throttled` sweeps in a row stop the session, so on any `throttled` sweep remove the setting; that redeploy restarts the collector.
+
+One request still returns one stock. Public's quotes request takes many stocks, but
+gives the last trade and quote times instead of completed one-minute bars, so the
+bar time, the freshness check and the unusable-close check would be lost. A local
+test found 557 of 604 last trades fresh. The collector keeps using bars.
 
 ## Publish S&P 500 sweeps to private storage
 
@@ -346,6 +371,13 @@ The worker logs `{"news": "published", "date": "..."}`; any other word means the
 stored headlines were kept. Remove the setting to stop it. To undo the
 migration, run `drop view public.private_news; drop function
 private_prices.publish_news(jsonb); drop table private_prices.news;`.
+
+## Add half-hour candles
+
+With the owner's approval, outside market hours, apply
+`20261224235500_private_day_candles.sql` and record it in the hosted ledger. It
+adds only a view, so the stock page shows candles at once and the worker needs no
+change. To undo it, run `drop view public.private_day_candles;`.
 
 ## Load market cap and P/E from Finnhub
 
@@ -682,6 +714,57 @@ tried again after the next sweep. Changing a level starts it over. To switch ale
 roll back the database, run `drop view public.private_price_alerts; drop function private_prices.due_price_alerts();
 drop function private_prices.mark_price_alerts(jsonb); drop table private_prices.price_alert;
 drop function private_prices.rearm_price_alert();`.
+
+## Back up and restore the history
+
+`scripts/backup_history.py` copies every table in `private_prices` to a dated
+file in `stock-vision-backups` in your user folder, outside any Git checkout.
+It reads with `db query --read-only` and the Supabase CLI login already on the
+PC, so it needs no password or key and adds no load to the collector. It depends
+on the PC being on and signed in, Node.js, the network, and that login.
+
+```powershell
+uv run --locked python scripts/backup_history.py save --remote <project-ref>
+```
+
+It prints the file's path and a row count for each table. Each run writes a new
+file and deletes none, so a row removed later is still in an older file. The
+files hold real prices, headlines, price levels and your user id: keep them
+private, and delete them if the Finnhub account ends, as its terms require.
+Delete old ones yourself when you want the space.
+
+To run it weekly (Saturday at 10 AM; a missed run starts when the PC is next
+on), from a separate copy of `main`:
+
+```powershell
+git clone --single-branch --branch main https://github.com/brobinson5221/stock-vision.git "$HOME\stock-vision-backup"
+$dir = "$HOME\stock-vision-backup"; $git = (Get-Command git).Source; $uv = (Get-Command uv).Source
+$pull = New-ScheduledTaskAction -Execute conhost.exe -WorkingDirectory $dir -Argument "--headless `"$git`" pull --ff-only -q"
+$run = New-ScheduledTaskAction -Execute conhost.exe -WorkingDirectory $dir -Argument "--headless cmd.exe /c `"`"$uv`" run --locked python scripts/backup_history.py save --remote <project-ref> > `"$HOME\stock-vision-backup.log`" 2>&1`""
+$trigger = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Saturday -At 10am
+Register-ScheduledTask StockVisionBackup -Action $pull, $run -Trigger $trigger -Settings (New-ScheduledTaskSettingsSet -StartWhenAvailable -RunOnlyIfNetworkAvailable)
+```
+
+Judge a run by `stock-vision-backup.log` and the newest file, not the task's
+result, which shows success even when the script failed.
+
+### Restore
+
+Restoring is a hosted write: do it outside market hours. It only adds rows that
+are missing (sweeps older than 90 days are dropped again by the next publish). It never changes or deletes a row, so it does not undo a value that
+was overwritten with a wrong one.
+
+```powershell
+uv run --locked python scripts/backup_history.py restore <file> --remote <project-ref> --table <table>
+```
+
+Leave out `--table` to restore every table. It asks you to type `restore`, adds
+each table or session day in its own transaction with that table's triggers off,
+and prints the rows added. If it stops partway, run it again.
+
+For a new, empty project, apply `supabase/migrations/` first, then restore, then
+[set up the writer and the owner](#publish-sp-500-sweeps-to-private-storage)
+again; the restored `owner` row holds the old project's user id.
 
 ## Prepare the S&P 500 trial manifest
 

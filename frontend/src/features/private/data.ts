@@ -83,7 +83,7 @@ function checkSnapshot(value: unknown): PrivateSnapshot {
   return value as unknown as PrivateSnapshot;
 }
 
-function checkReference(values: unknown): ReferenceRow[] {
+export function checkReference(values: unknown): ReferenceRow[] {
   if (!Array.isArray(values)) throw new InvalidPrivateData("Invalid reference list.");
   return values.map((value: unknown) => {
     if (!isRecord(value) || typeof value.symbol !== "string" || !SYMBOL.test(value.symbol) ||
@@ -105,7 +105,7 @@ function checkDays(values: unknown): CollectorDay[] {
 }
 
 // Fundamentals are optional: anything unexpected hides them instead of hiding prices.
-function readFundamentals(values: unknown): Fundamentals | null {
+export function readFundamentals(values: unknown): Fundamentals | null {
   if (!Array.isArray(values)) return null;
   const optional = (value: unknown) => value === null || (typeof value === "number" && Number.isFinite(value));
   const rows: Fundamentals["rows"] = new Map();
