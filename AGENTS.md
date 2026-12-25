@@ -40,6 +40,7 @@ formatting, and commit style to CI.
 - Flag a compare view that tells the two picks apart by colour alone, or stays empty when it is
   opened before its stocks load, or words that advise for or against a stock.
 - Flag a private change that compares a price with a sweep from the wrong session.
+- Flag a storage estimate that projects growth past the kept 90 days, or a size anyone but the owner reads.
 - Flag a change that lets a reload within 30 minutes replace the "Since last visit" comparison.
 - Flag a saved browser setting written from a tab's own copy instead of through `useStored`,
   or one kept for a ticker another tab has removed, and an edit that drops keyboard focus with its row or table, whether Enter, Tab, or Shift+Tab saved it.

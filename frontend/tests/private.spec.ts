@@ -128,6 +128,9 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
         if (request.method() === "POST") fake.alerts.push(request.postDataJSON());
         return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*" } });
       }
+      if (view === "private_database_size") {
+        return json(route, [{ bytes: 61 * 1024 * 1024, snapshot_bytes: 1024 * 1024, sessions: 1 }]);
+      }
       if (view === "private_earnings" && fake.data.earnings) return json(route, fake.data.earnings);
       if (view === "private_news" && fake.data.news) {
         const wanted = url.searchParams.get("symbol");
@@ -197,6 +200,7 @@ test("signs in with a password and code, shows bar times, and signs out", async 
   await page.getByRole("button", { name: "Verify" }).click();
 
   const table = page.getByRole("table");
+  await expect(page.getByText("Database: 61 MB of the free 500 MB used.", { exact: false })).toBeVisible();
   await expect(page.getByText("Data source: Public.com 1-minute bars (private).")).toBeVisible();
   await expect(page.getByText("Live session: snapshots every 5 minutes.")).toBeVisible();
   await expect(page.getByText("2 of 3 prices.", { exact: false })).toBeVisible();

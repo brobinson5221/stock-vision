@@ -151,7 +151,7 @@ when you start each one**.
 
 ### 7. Upkeep
 
-- [ ] 81 Storage gauge: space used and when it would fill (S)
+- [x] 81 Storage gauge: space used and when it would fill (S)
 - [ ] 83 Look-change tests: screenshots that catch a broken view (M)
 - [ ] 78 Status page: last update, what is missing, whether emails went out (M)
 - [ ] 79 Weekly private database backup (M; keep it out of Git)
