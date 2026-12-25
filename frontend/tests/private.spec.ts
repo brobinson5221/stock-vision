@@ -106,6 +106,12 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
       if (view === "private_reference") return json(route, fake.data.reference);
       if (view === "private_collector_days") return json(route, fake.data.days);
       if (view === "private_price_history" && fake.data.history) return json(route, fake.data.history);
+      if (view === "private_move_baselines") {
+        return fake.data.moves ? json(route, fake.data.moves) : json(route, { message: "relation does not exist" }, 404);
+      }
+      if (view === "private_close_diary" && fake.data.diary) return json(route, fake.data.diary);
+      if (view === "private_daily_closes" && fake.data.closes) return json(route, fake.data.closes);
+      if (view === "private_hour_baseline" && fake.data.hour) return json(route, fake.data.hour);
       if (view === "private_day_volume") {
         return fake.data.volume ? json(route, fake.data.volume) : json(route, { message: "relation does not exist" }, 404);
       }
@@ -555,6 +561,160 @@ test("lists new highs and lows of the collected prices", async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
+test("lists stocks that swung across the last close since this morning", async ({ page }) => {
+  const stored = (screen: string, cutoff: string, prices: Record<string, number>) => ({
+    screen, session_date: cutoff.slice(0, 10), cutoff,
+    rows: Object.entries(prices).map(([symbol, close]) => ({ symbol, close, bar_end: cutoff })),
+  });
+  const baselines = [
+    stored("movers", "2026-12-11T14:35:00Z", { AAPL: 200, MSFT: 390 }),
+    stored("close", "2026-12-10T20:55:00Z", { AAPL: 195, MSFT: 400 }),
+  ];
+  await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], baselines } });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Today", exact: true }).click();
+  await page.getByLabel("List").selectOption("reversals");
+  await expect(page.getByRole("table", { name: "Down this morning, up now (1 of 1)" }).getByRole("row", { name: /MSFT/ }))
+    .toContainText("-2.50%$410.50");
+  await expect(page.getByRole("table", { name: "Up this morning, down now (1 of 1)" }).getByRole("row", { name: /AAPL/ }))
+    .toContainText("+2.56%$190.25");
+  await expect(page.getByText("1% or more on one side", { exact: false })).toBeVisible();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test("lists the gaps that have closed today", async ({ page }) => {
+  const stored = (screen: string, cutoff: string, close: number) => ({
+    screen, session_date: cutoff.slice(0, 10), cutoff, rows: [{ symbol: "AAPL", close, bar_end: cutoff }],
+  });
+  const baselines = [stored("movers", "2026-12-11T14:35:00Z", 200), stored("close", "2026-12-10T20:55:00Z", 190)];
+  const history = [{ symbol: "AAPL", session_date: "2026-12-11", today: [200, 189.5, 190.25], week: [200], week_days: [1] }];
+  await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], baselines, history } });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Today", exact: true }).click();
+  await page.getByLabel("List").selectOption("closed-gaps");
+  await expect(page.getByRole("table", { name: "Gaps closed (1 of 1)" }).getByRole("row", { name: /AAPL/ }))
+    .toContainText("$190.00$200.00+5.26%$190.25");
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test("ranks today's recoveries from the lowest stored price", async ({ page }) => {
+  const history = [
+    { symbol: "AAPL", session_date: "2026-12-11", today: [188, 180, 190.25], week: [188, 190.25], week_days: [1, 1] },
+    { symbol: "MSFT", session_date: "2026-12-11", today: [412, 410.5], week: [412, 410.5], week_days: [1, 1] },
+  ];
+  await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], history } });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Today", exact: true }).click();
+  await expect(page.getByLabel("List")).toHaveValue("recoveries");
+  await expect(page.getByRole("table", { name: "Biggest recoveries (1 of 1)" }).getByRole("row", { name: /AAPL/ }))
+    .toContainText("$180.00$190.25+5.69%");
+  await expect(page.getByText("lowest stored five-minute price", { exact: false })).toBeVisible();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test("ranks the past hour's moves with the times compared", async ({ page }) => {
+  const start = new Date(Date.parse(snapshot.cutoff) - 3_600_000).toISOString();
+  const hour = [{ latest_cutoff: snapshot.cutoff, cutoff: start, rows: [{ symbol: "AAPL", close: 200, bar_end: start }] }];
+  await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], hour } });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Today", exact: true }).click();
+  await page.getByLabel("List").selectOption("hour");
+  await expect(page.getByRole("table", { name: "Biggest moves (1 of 1)" }).getByRole("row", { name: /AAPL/ }))
+    .toContainText("$200.00$190.25-4.88%");
+  await expect(page.getByText("left out", { exact: false })).toBeVisible();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test("lists stocks ending near their high or low", async ({ page }) => {
+  const history = [
+    { symbol: "AAPL", session_date: "2026-12-11", today: [180, 188, 190.25], week: [188, 190.25], week_days: [1, 1] },
+    { symbol: "MSFT", session_date: "2026-12-11", today: [412, 410.5], week: [412, 410.5], week_days: [1, 1] },
+  ];
+  await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], history } });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Today", exact: true }).click();
+  await page.getByLabel("List").selectOption("finishes");
+  await expect(page.getByRole("table", { name: "Near the high (1 of 1)" }).getByRole("row", { name: /AAPL/ }))
+    .toContainText("$180.00$190.25$190.25100%");
+  await expect(page.getByRole("table", { name: "Near the low (1 of 1)" }).getByRole("row", { name: /MSFT/ }))
+    .toContainText("0%");
+  await expect(page.getByText("not the exchange’s official figures", { exact: false })).toBeVisible();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test("follows the previous session's biggest moves, and names both days", async ({ page }) => {
+  const closes = [["09", 180, 420], ["10", 189, 399]].map(([day, aapl, msft]) => ({
+    session_date: `2026-12-${day}`, cutoff: `2026-12-${day}T21:00:00Z`, closes: { AAPL: aapl, MSFT: msft },
+  }));
+  const fake = await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [] } });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Today", exact: true }).click();
+  await page.getByLabel("List").selectOption("day-after");
+  await expect(page.getByText("Stored daily prices are unavailable right now.")).toBeVisible();
+  fake.data.closes = closes;
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("table", { name: "Jumped on Thu, Dec 10, 2026 (1)" }).getByRole("row", { name: /AAPL/ }))
+    .toContainText("+5.00%$189.00$190.25+0.66%");
+  await expect(page.getByRole("table", { name: "Dropped on Thu, Dec 10, 2026 (1)" }).getByRole("row", { name: /MSFT/ }))
+    .toContainText("-5.00%$399.00");
+  await expect(page.getByText("on Fri, Dec 11, 2026", { exact: false })).toBeVisible();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test("lists stocks up several sessions in a row, and says when it cannot", async ({ page }) => {
+  const days = ["11", "10", "09", "08", "07"].map((day) => ({ session_date: `2026-12-${day}`, status: "collecting" }));
+  const history = [{ symbol: "AAPL", session_date: "2026-12-11", today: [],
+    week: [150, 160, 170, 180, 190.25], week_days: [5, 4, 3, 2, 1] }];
+  const fake = await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days, history } });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Streaks" }).click();
+  await expect(page.getByRole("table", { name: "Up in a row (1)" }).getByRole("row", { name: /AAPL/ }))
+    .toContainText("4++26.83%$190.25");
+  await expect(page.getByText("No stock is down 3 sessions in a row.")).toBeVisible();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  fake.data = { ...fake.data, days: days.slice(0, 2) };
+  await page.reload();
+  await page.getByRole("button", { name: "Streaks" }).click();
+  await expect(page.getByText("Stored now: 2.", { exact: false })).toBeVisible();
+  await expect(page.getByRole("table")).toHaveCount(0);
+});
+
 test("ranks the jumpiest and calmest stocks", async ({ page }) => {
   const line = (symbol: string, high: number) => ({
     symbol, session_date: "2026-12-11", today: [],
@@ -600,30 +760,6 @@ test("lists this week's earnings as estimates, and says when the view is missing
   // Next week's report is left out.
   await expect(table.getByRole("row")).toHaveText([/Expected date/, /^AAPL.*Time not given/, /^MSFT.*\(today\).*After the close/]);
   await expect(page.getByText("treat each one as an estimate")).toBeVisible();
-});
-
-test("lists stocks up several sessions in a row, and says when it cannot", async ({ page }) => {
-  const days = ["11", "10", "09", "08", "07"].map((day) => ({ session_date: `2026-12-${day}`, status: "collecting" }));
-  const history = [{ symbol: "AAPL", session_date: "2026-12-11", today: [],
-    week: [150, 160, 170, 180, 190.25], week_days: [5, 4, 3, 2, 1] }];
-  const fake = await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days, history } });
-  await open(page);
-  await signIn(page);
-  await page.getByRole("button", { name: "Streaks" }).click();
-  await expect(page.getByRole("table", { name: "Up in a row (1)" }).getByRole("row", { name: /AAPL/ }))
-    .toContainText("4++26.83%$190.25");
-  await expect(page.getByText("No stock is down 3 sessions in a row.")).toBeVisible();
-  expect(await seriousAccessibilityProblems(page)).toEqual([]);
-
-  await page.setViewportSize({ width: 320, height: 720 });
-  expect(await seriousAccessibilityProblems(page)).toEqual([]);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
-
-  fake.data = { ...fake.data, days: days.slice(0, 2) };
-  await page.reload();
-  await page.getByRole("button", { name: "Streaks" }).click();
-  await expect(page.getByText("Stored now: 2.", { exact: false })).toBeVisible();
-  await expect(page.getByRole("table")).toHaveCount(0);
 });
 
 test("ranks stocks by the owner's own score, and keeps the choices", async ({ page }) => {
@@ -2013,6 +2149,32 @@ test("lists 20-day average crossings only once 20 sessions are stored", async ({
   await expect(page.getByRole("table", { name: "Crossed above (1)" }).getByRole("row", { name: /AAPL/ }))
     .toContainText("$99.50$190.25");
   await expect(page.getByText("No stock crossed below its 20-day average.")).toBeVisible();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test("lists stocks moving against their sector", async ({ page }) => {
+  const stock = (symbol: string, close: number) => ({ ...snapshot.rows[0], symbol, close });
+  const names = ["AAA", "BBB", "CCC", "DDD"];
+  const data = {
+    snapshot: { ...snapshot, symbol_count: 4, fresh: 4, missing: 0,
+      rows: [stock("AAA", 103), stock("BBB", 98), stock("CCC", 98), stock("DDD", 99)] },
+    reference: names.map((symbol) => ({ symbol, name: symbol, sector: "Testing" })),
+    days: [],
+    baselines: [{ screen: "close", session_date: "2026-12-10", cutoff: "2026-12-10T20:55:00Z",
+      rows: names.map((symbol) => ({ symbol, close: 100, bar_end: "2026-12-10T20:55:00Z" })) }],
+  };
+  await fakeSupabase(page, { aal: "aal2", data });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Today", exact: true }).click();
+  await page.getByLabel("List").selectOption("against-sector");
+  await expect(page.getByRole("table", { name: "Up while the sector is down (1)" }).getByRole("row", { name: /AAA/ }))
+    .toContainText("+3.00%-1.50%$103.00");
+  await expect(page.getByText("No stock is down while the sector is up.")).toBeVisible();
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
 
   await page.setViewportSize({ width: 320, height: 720 });

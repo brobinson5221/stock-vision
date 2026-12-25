@@ -162,6 +162,23 @@ as percent change from the same stored session, using one stored price a session
 The "Highs & lows" view lists the stocks whose price is above or below every earlier collected
 price today, and separately over the stored sessions (up to five), where earlier sessions are compared
 at one price each half hour. These are not official highs and lows, and a stock split shows as a false one.
+The "Today" view holds lists about the latest session, chosen from a picker inside it. "Biggest
+recoveries" lists the 25 stocks that have climbed furthest from their low, which is the lowest stored
+five-minute price and not the exchange's official low. A stock that only rose still counts from its lowest price. "Against its sector"
+lists stocks up at least 0.5% since the last close while their sector's median stock is down at least 0.5%,
+and the reverse. "Morning reversals"
+lists up to 25 each way of the stocks that were at least 1% from the previous session's last collected price at
+the day's first collected price, and are at least 1% on the other side of it now.
+"Past hour" lists the 25 biggest moves, up or down, since the stored sweep closest to one hour before the
+shown prices (within 10 minutes), shows both times, and leaves out stocks without a price near either one.
+It needs migration `20261225030000_private_hour_baseline.sql`, applied by the owner.
+"Strong and weak finishes" lists up to 25 stocks within a tenth of their range from the high, and 25
+from the low, using the same stored five-minute prices. Until the session closes, the page says the day
+isn't finished.
+"Gaps closed" lists the stocks that opened 2% or more from the last close, as the "Gaps" view counts it,
+and have since traded back to it, even if they moved away again.
+"Day after" lists the 20 biggest jumps and drops of the previous session and what each has done since. It reads
+`private_daily_closes`, names both days, and shows no list unless both sessions before the shown one were collected to their close.
 The "Week movers" view lists the 20 biggest gains and falls over the last stored sessions (five
 at most), from the first half-hour price of the oldest one to now, so it does not include the move
 into that session.

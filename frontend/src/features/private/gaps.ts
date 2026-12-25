@@ -38,9 +38,17 @@ export function lastCloseSession(sessionDate: string, close: Baseline): Session 
   return before;
 }
 
-export function findGaps(
+export interface Opening {
+  row: ScreenerRow;
+  lastClose: number;
+  opened: number;
+  now: number;
+}
+
+/** Each stock's last close, first price of the day and price now, or why they can't be compared. */
+export function openingPrices(
   rows: readonly ScreenerRow[], baselines: Baselines | null | undefined, snapshot: PrivateSnapshot | null,
-): Gaps {
+): { reason: string } | { open: Baseline; close: Baseline; stocks: Opening[] } {
   if (baselines === undefined) return { reason: "Loading comparison prices…" };
   if (baselines === null) return { reason: "Comparison prices are unavailable right now." };
   const open = baselineFor(baselines, "movers", snapshot);
@@ -59,9 +67,7 @@ export function findGaps(
   }
 
   const openEnd = Date.parse(open.cutoff) - OLDER_BAR;
-  const up: Gap[] = [];
-  const down: Gap[] = [];
-  let compared = 0;
+  const stocks: Opening[] = [];
   for (const row of rows) {
     const { symbol, price: now } = row;
     const lastClose = close.prices.get(symbol);
@@ -69,7 +75,23 @@ export function findGaps(
     if (now === null || lastClose === undefined || opened === undefined) continue;
     // A passing sweep can still carry one stock's old bar.
     if (!((close.barEnds.get(symbol) ?? 0) >= before.close - OLDER_BAR && (open.barEnds.get(symbol) ?? 0) >= openEnd)) continue;
-    compared += 1;
+    stocks.push({ row, lastClose, opened, now });
+  }
+  // An empty list must mean nothing was found, never that nothing could be checked.
+  if (stocks.length === 0) return { reason: "No stock has usable prices to compare right now." };
+  return { open, close, stocks };
+}
+
+export function findGaps(
+  rows: readonly ScreenerRow[], baselines: Baselines | null | undefined, snapshot: PrivateSnapshot | null,
+): Gaps {
+  const found = openingPrices(rows, baselines, snapshot);
+  if ("reason" in found) return found;
+  const { open, close, stocks } = found;
+  const up: Gap[] = [];
+  const down: Gap[] = [];
+  for (const { row, lastClose, opened, now } of stocks) {
+    const { symbol } = row;
     // Rounded so that exactly 2% counts.
     const gap = Math.round(((opened - lastClose) / lastClose) * 1e10) / 1e10;
     if (Math.abs(gap) < GAP) continue;
@@ -78,8 +100,6 @@ export function findGaps(
       filled: gap > 0 ? now <= lastClose : now >= lastClose,
     });
   }
-  // Two empty lists must mean no gaps, never that nothing could be checked.
-  if (compared === 0) return { reason: "No stock has usable prices to compare right now." };
   const largest = (a: Gap, b: Gap) => Math.abs(b.gap) - Math.abs(a.gap) || a.symbol.localeCompare(b.symbol);
   return { open, close, up: up.sort(largest), down: down.sort(largest) };
 }

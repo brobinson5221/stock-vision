@@ -1,0 +1,58 @@
+import { useState, type ComponentType } from "react";
+import FinishesList from "./FinishesList";
+import type { ScreenerRow } from "../screener/browse";
+import AgainstSectorList from "./AgainstSectorList";
+import type { Baselines } from "./changes";
+import ClosedGapsList from "./ClosedGapsList";
+import DayAfterList from "./DayAfterList";
+import type { PrivateSnapshot } from "./data";
+import type { CollectorDay } from "./market";
+import HourMoversList from "./HourMoversList";
+import RecoveriesList from "./RecoveriesList";
+import ReversalsList from "./ReversalsList";
+import { outdated, type TodayHistory } from "./today";
+
+/** What every list in the "Today" view is given. */
+export interface TodayProps {
+  rows: readonly ScreenerRow[];
+  history: TodayHistory;
+  snapshot: PrivateSnapshot | null;
+  baselines: Baselines | null | undefined;
+  days: readonly CollectorDay[];
+}
+
+// A new list is one component taking TodayProps and one line here.
+const LISTS: { id: string; label: string; List: ComponentType<TodayProps> }[] = [
+  { id: "recoveries", label: "Biggest recoveries", List: RecoveriesList },
+  { id: "against-sector", label: "Against its sector", List: AgainstSectorList },
+  { id: "reversals", label: "Morning reversals", List: ReversalsList },
+  { id: "hour", label: "Past hour", List: HourMoversList },
+  { id: "finishes", label: "Strong and weak finishes", List: FinishesList },
+  { id: "closed-gaps", label: "Gaps closed", List: ClosedGapsList },
+  { id: "day-after", label: "Day after", List: DayAfterList },
+];
+
+/** Replaces the main table with one of the day's lists, picked here. */
+export default function TodayPanel(props: TodayProps) {
+  const [picked, setPicked] = useState(LISTS[0].id);
+  // The last matching prices and lines stay up, with their own time, while newer lines load, so a
+  // refresh never removes a focused table.
+  const [held, setHeld] = useState<TodayProps>();
+  const { history, snapshot } = props;
+  if (history && history.cutoff === snapshot?.cutoff && outdated(held, props)) {
+    setHeld(props);
+  }
+  const shown = history === null ? props : held ?? props;
+  const { List } = LISTS.find(({ id }) => id === picked) ?? LISTS[0];
+  return (
+    <>
+      <label>
+        List{" "}
+        <select value={picked} onChange={(event) => setPicked(event.target.value)}>
+          {LISTS.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+        </select>
+      </label>
+      <div className="gaps"><div><List {...shown} /></div></div>
+    </>
+  );
+}
