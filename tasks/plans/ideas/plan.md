@@ -60,7 +60,7 @@ already stored or kept in the browser.
 - [x] 16 Biggest recoveries: how far each stock has climbed from today's low (S)
 - [ ] 10 Turnarounds: down this morning and up now, or the reverse (S)
 - [ ] 11 Last-hour movers (S)
-- [ ] 12 Strong and weak finishes: ending near the day's high or low (S)
+- [x] 12 Strong and weak finishes: ending near the day's high or low (S)
 - [ ] 15 Steady climbers: rose bit by bit, not in one jump (M)
 - [ ] 14 First half-hour breakouts (M)
 - [ ] 13 Gaps that closed: back to yesterday's price (S)

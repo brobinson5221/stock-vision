@@ -529,6 +529,28 @@ test("ranks today's recoveries from the lowest stored price", async ({ page }) =
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
+test("lists stocks ending near their high or low", async ({ page }) => {
+  const history = [
+    { symbol: "AAPL", session_date: "2026-12-11", today: [180, 188, 190.25], week: [188, 190.25], week_days: [1, 1] },
+    { symbol: "MSFT", session_date: "2026-12-11", today: [412, 410.5], week: [412, 410.5], week_days: [1, 1] },
+  ];
+  await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], history } });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Today", exact: true }).click();
+  await page.getByLabel("List").selectOption("finishes");
+  await expect(page.getByRole("table", { name: "Near the high (1 of 1)" }).getByRole("row", { name: /AAPL/ }))
+    .toContainText("$180.00$190.25$190.25100%");
+  await expect(page.getByRole("table", { name: "Near the low (1 of 1)" }).getByRole("row", { name: /MSFT/ }))
+    .toContainText("0%");
+  await expect(page.getByText("not the exchange’s official figures", { exact: false })).toBeVisible();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
 test("lists stocks up several sessions in a row, and says when it cannot", async ({ page }) => {
   const days = ["11", "10", "09", "08", "07"].map((day) => ({ session_date: `2026-12-${day}`, status: "collecting" }));
   const history = [{ symbol: "AAPL", session_date: "2026-12-11", today: [],
