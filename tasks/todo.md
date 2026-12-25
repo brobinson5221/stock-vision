@@ -103,6 +103,11 @@ Claimed-by: Claude, `claude/feat/streaks`.
 - [x] Own score ranking: the "My score" view
   ([plan](plans/own-score/plan.md)).
 
+## Ideas for later
+
+Approved on December 24, to build when the owner has time; the boxes are in the
+[ideas plan](plans/ideas/plan.md).
+
 ## Task: PR 151 review follow-ups
 
 Claimed-by: Claude, `claude/fix/review-follow-ups`; [plan](plans/review-fixes/plan.md).

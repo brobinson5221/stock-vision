@@ -1,0 +1,191 @@
+# Ideas for later
+
+On December 24 the owner answered a list of 87 new ideas: 83 yes, 1 maybe,
+3 no. This is the only checklist for them. **Nothing here starts building by
+itself**: the owner picks an item when there is time.
+
+Numbers are the idea numbers the owner knows. They are separate from the item
+numbers in the [improvements plan](../improvements/plan.md), so write "idea 19",
+not "item 19". Sizes (S, M, L) are rough guesses.
+
+Each idea is its own task and PR, claimed first, as in
+[Working with another agent](../../../AGENTS.md#working-with-another-agent).
+The owner approves each new screen's look before its UI is built. Tick the box
+in the PR that finishes it.
+
+## Before you start an item
+
+Pull requests 202 to 222 and the stock page, sector page, news and starter
+screen branches were unfinished on December 24. Check what has merged, and
+whether one of them already does part of the idea.
+
+| Needs | Ideas |
+| --- | --- |
+| 90 days of price history (PR 206, plus its migration applied) | 19 to 30, 40, 62, 87 |
+| Phone alerts (PR 217, switched on) | 38, 54, 56 to 60 |
+| Morning email (PR 204) | 55 |
+| The stock page | 66, 67; also the natural home for 36 to 38 and 71 to 73 |
+| Trading volume (PR 215) | 19 |
+| Second price check (PR 210, keys set) | 82 |
+| Screen backtest (PR 211) | 30 |
+| A free, allowed outside source, checked first | 63 to 76 |
+
+The page already has every stored price of the latest session, but only half-hour
+points for the four sessions before it. An idea that needs more than that needs
+a new database view, and applying its migration needs the owner's approval.
+
+## Build order
+
+Work down the list unless a need above is not met. Groups 1 to 4 use what is
+already stored or kept in the browser.
+
+### 1. Quick wins
+
+- [ ] 1 Dividend yield: a column and filter for the yearly payout (S)
+- [ ] 4 Earnings per share: a column for profit per share over the past year (S)
+- [ ] 2 Distance from the 52-week high (S)
+- [ ] 3 52-week range bar in each row (S)
+- [ ] 5 P/E next to its sector's (S)
+- [ ] 6 Size bands: one tap for giant, large or smaller companies (S)
+- [ ] 7 Income list: payers ranked by yield, with a caution on unsustainably high ones (M)
+- [ ] 80 Explain this number: press a column name for what it is and its source (S)
+- [ ] 43 Compact rows (S)
+- [ ] 77 Market clock: open, closed or early close, time left, in your time zone (S)
+- [ ] 42 Big board mode: full screen, updates by itself (S)
+
+1 to 7 all read the stored fundamentals and add table columns or filters.
+
+### 2. Today's moves
+
+- [ ] 16 Biggest recoveries: how far each stock has climbed from today's low (S)
+- [ ] 10 Turnarounds: down this morning and up now, or the reverse (S)
+- [ ] 11 Last-hour movers (S)
+- [ ] 12 Strong and weak finishes: ending near the day's high or low (S)
+- [ ] 15 Steady climbers: rose bit by bit, not in one jump (M)
+- [ ] 14 First half-hour breakouts (M)
+- [ ] 13 Gaps that closed: back to yesterday's price (S)
+- [ ] 17 Day-after list: yesterday's biggest moves and what they do today (S)
+- [ ] 9 Going against the sector (S)
+- [ ] 39 How the whole market moved: counts down 3%, 2%, 1% and so on (S; check the market up/down chart, PR 222)
+- [ ] 18 Near misses: stocks that only just fail your filter (M)
+- [ ] 8 Several signals at once: on more than one list (M; after the other lists)
+- [ ] 33 Time machine: a slider over today (M)
+
+"Today's low" and "high" mean the lowest and highest stored five-minute price,
+not the exchange's official figures. Say so on screen.
+
+### 3. Watchlist, kept in the browser
+
+- [ ] 44 Backup and restore: watchlist, notes, groups and filters in a file (S; do first, so later browser data is included)
+- [ ] 50 Paste a list of tickers (S)
+- [ ] 48 Target prices, and how close each stock is (S)
+- [ ] 51 Look again on a date (S)
+- [ ] 52 Research checklist: the same few questions for each stock (S)
+- [ ] 49 How my groups are doing, next to the S&P 500 (S; the S&P 500 figure depends on PR 209 or idea 64)
+- [ ] 46 Decision journal: write why, get asked 30 days later (M)
+- [ ] 53 The ones I dropped: how they did after you removed them (M)
+- [ ] 84 Guess tomorrow: pick up or down and track your score (M)
+
+The watchlist stays in the browser (see idea 47 below), so 44 is what protects it.
+
+### 4. Charts and layout
+
+- [ ] 41 Two lists side by side (M)
+- [ ] 36 Up to five stocks on one chart (M)
+- [ ] 37 Half-hour candles from the five-minute prices (M)
+- [ ] 34 Plot any two numbers, one dot per stock (M)
+- [ ] 35 Market map: colored blocks, you choose what sets the color (M)
+- [ ] 85 Mystery chart: guess the stock (S)
+- [ ] 86 Stock of the day (S)
+- [ ] 32 Home screen you arrange (L; after the lists it would hold)
+- [ ] Maybe: 31 Tidier menu, grouping the view buttons (S). Ask before building.
+
+### 5. Longer history
+
+Needs PR 206. It keeps 90 days, about 63 sessions, and the store fills from the
+day its migration is applied.
+
+- [ ] 24 Drop from the peak in the past 90 days (S)
+- [ ] 20 Month and three-month movers (S; 90 days is only just enough for three months)
+- [ ] 40 Sector calendar: sectors by day, colored by result (S)
+- [ ] 62 Monthly recap (S; follow the weekend recap email, PR 212)
+- [ ] 19 Volume surge against the usual by that time of day (M; also PR 215)
+- [ ] 26 Overbought and oversold (RSI), in plain words (M)
+- [ ] 27 Quiet before a move: a shrinking daily range (M)
+- [ ] 21 Sectors gaining strength over several weeks (M)
+- [ ] 22 Stocks that move together (M)
+- [ ] 23 Pairs that drifted apart (L; after 22)
+- [ ] 28 A stock's typical day (M)
+- [ ] 29 Weekday patterns, with a warning when likely chance (M)
+- [ ] 25 What happened after a similar jump or drop (L)
+- [ ] 30 Compare two backtests (L; also PR 211)
+- [ ] 87 Your year in review (M; 90 days of prices cannot cover a year, so save what it needs as you go or keep longer history)
+
+28, 29 and 25 rest on few examples in 90 days. Show how many.
+
+### 6. Alerts and emails
+
+The owner said no to keeping the watchlist on the server for every device (47).
+PR 217 stores only the tickers you set an alert on, with their price levels.
+These ideas would store more, so **get the owner's OK for the extra storage
+when you start each one**.
+
+| Idea | What the server would have to keep beyond PR 217 |
+| --- | --- |
+| 56 | A percent next to the price levels, for tickers you set an alert on |
+| 57 | The watchlist tickers. Smaller choice: only tickers you switch it on for |
+| 58 | A sector threshold (no watchlist data) |
+| 59 | Two settings: quiet hours and the daily limit |
+| 60 | A log of every alert that fired |
+| 54 | Your saved filters, which the server would also have to run |
+| 55 | The watchlist, for the email. Smaller choice: only tickers with an alert |
+
+- [ ] 59 Quiet hours and a daily limit (S; do before adding alert kinds)
+- [ ] 56 Alert on a percent move (S)
+- [ ] 58 Sector alert (S)
+- [ ] 60 Alert history, and what the stock did next (M)
+- [ ] 57 Unusual-move alert for watchlist stocks (M; reuse the flag from PR 202)
+- [ ] 55 Watchlist first in the morning email (M; PR 204)
+- [ ] 54 Alert when a stock enters your screen (L)
+- [ ] 38 Mark notes and alerts on the chart (M; needs 60's log, and notes from PR 205)
+
+### 7. Upkeep
+
+- [ ] 81 Storage gauge: space used and when it would fill (S)
+- [ ] 83 Look-change tests: screenshots that catch a broken view (M)
+- [ ] 78 Status page: last update, what is missing, whether emails went out (M)
+- [ ] 79 Weekly private database backup (M; keep it out of Git)
+- [ ] 82 Price doubt badge when the second source disagrees (M; PR 210)
+
+### 8. Outside information
+
+Before building any of these, check that the source is free, allows this
+personal use, and write what you found in its plan. Finnhub's terms are noted in
+the [fundamentals plan](../fundamentals/plan.md).
+
+**Look at 76 before 65 and 74.** The collector already runs close to its time
+limit and moves to a smaller Hostless plan on January 1, 2027. More stocks or
+pre-market prices add to its work.
+
+- [ ] 76 Faster price updates: many prices per request, if the source allows (L)
+- [ ] 64 Index strip: S&P 500, Nasdaq and Dow funds across the top (S)
+- [ ] 65 A short list of extra stocks outside the S&P 500 (M; keep the list out of Git)
+- [ ] 63 Sales growth, profit margin and debt (M)
+- [ ] 67 What the company does: description, website, industry (S)
+- [ ] 66 SEC filings linked on the stock page (M)
+- [ ] 69 Dividend dates (M)
+- [ ] 70 Stock split warnings (M)
+- [ ] 68 Big economic days: Fed, inflation and jobs reports (M)
+- [ ] 73 Past earnings surprises (M)
+- [ ] 72 Analyst ratings (M)
+- [ ] 71 Insider buying and selling (M)
+- [ ] 75 Rates, oil and gold (M)
+- [ ] 74 Prices before the open (L)
+
+## Declined
+
+Do not offer these again.
+
+- 45 Since I added it (price on the day a stock was added).
+- 47 Same watchlist on every device.
+- 61 Midday email.
