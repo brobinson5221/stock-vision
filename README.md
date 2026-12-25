@@ -89,7 +89,10 @@ the last stored session's advancers, decliners, and five largest moves each way.
 storage about three minutes after its bar closes (four to five before December 17); the first real one did on December 14, when 76 of 77 sweeps were stored
 and the private page's stale label was checked. The same two settings also send a weekend recap after the
 week's last close: advancers, decliners, and the week's five largest moves each way. It needs the `weekend_recap`
-migration; apply it before redeploying the collector. Changing a
+migration; apply it before redeploying the collector. After the month's last close they also send a monthly
+recap: the month's five largest moves each way and its three best sectors by median stock. It names the days covered
+and calls the month partial until every trading day is stored. It needs the `monthly_recap` migration, applied
+the same way; until then the collector only logs `monthly_recap` as failed. Changing a
 Hostless setting redeploys the collector, so do it before 9:20 AM or after 4 PM ET on a trading day.
 A daily task on the owner's PC checks S&P's announcements page and has GitHub open an issue for each new
 S&P 500 change ([runbook](tasks/provider-experiments.md#watch-for-sp-500-changes), set up December 17, 2026). A run missed while the PC was off or asleep starts when it is back and waits for the network. It is best effort: read every
@@ -136,6 +139,8 @@ and the CSV export follows it.
 The Volume column is the shares traded so far in the shown session, from the collector's
 one-minute bars. It appears once the [volume table](tasks/provider-experiments.md#add-the-volume-column)
 is applied, shows a dash for a sweep collected without volume, and cannot be sorted yet.
+The private page keeps company names and sectors in the browser for a quarter, and market cap and P/E
+until a newer set is published, so a refresh does not download them again. Signing out clears them.
 Market cap shows in short form, such as $4.91T or $504.07B; sorting, filters, and CSV use the full number.
 "Saved filters" keeps the current search, sector, ranges, and sort under a name, up to 20, in this
 browser. Applying one on a change screen drops the market cap and P/E ranges.
@@ -161,6 +166,9 @@ uses the half-hour prices behind the price lines, and leaves out today until the
 In the table, pressing a stock's symbol opens that stock's page: its collected prices today and over the
 last five sessions as charts, with its changes, market cap, P/E and ranks. It uses only what the page
 already loaded, and "Back to the list" returns to the same view.
+Above the numbers, "Half-hour candles" draws the latest session from the collected five-minute prices,
+not the exchange's figures: a hollow candle rose and a filled one fell. It needs the
+`private_day_candles` view ([how to add it](tasks/provider-experiments.md#add-half-hour-candles)).
 Under it, "News" links up to five recent headlines from Finnhub, which the collector stores after each
 close once [news headlines are turned on](tasks/provider-experiments.md#turn-on-news-headlines).
 The "Gaps" view lists the stocks that opened 2% or more above or below the previous session's

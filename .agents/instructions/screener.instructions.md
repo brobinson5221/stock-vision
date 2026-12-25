@@ -59,6 +59,8 @@ so keep one rule for which stocks can be compared.
 The stock page (`features/private/StockPage.tsx`) also replaces the table through `panel`; it opens from the
 symbol button (`onSymbol`), reads only loaded data, and closes when the view is switched.
 Under it, `StockNews.tsx` reads the opened ticker's row from the optional `private_news` view and links only `https`.
+`Candles.tsx` reads the opened ticker's half hours from the optional `private_day_candles` view and draws only
+those from the session on screen; rising candles are hollow and falling ones filled.
 The private "Gaps" view (`features/private/GapsPanel.tsx`, rules in `gaps.ts`) uses the change baselines, but only
 from the previous NYSE session's close and today's first sweep.
 The "Close diary" view (`features/private/DiaryPanel.tsx`) reads `private_close_diary`, one sentence
@@ -77,6 +79,8 @@ The private "My score" view (`features/private/ScorePanel.tsx`, rules in `score.
 non-positive value: the stock is listed as not ranked. Its words call it the owner's ranking, not advice.
 The private "Sector" view (`features/private/SectorPage.tsx`, ranking in `sectorRanking.ts`) takes its changes and
 median from `sectorMoves`, the heat strip's rule.
+Names and sectors are kept in the browser for a quarter (fetched again at once for an unknown stock), and market
+cap and P/E until a newer `fetched_at` is published (`features/private/companyCache.ts`). Sign-out clears both.
 The private sparkline columns read `private_price_history` (`features/private/history.ts`),
 load on their own so they never hold back prices, and reload only for a new snapshot.
 "Since last visit" compares with the prices kept in the browser from the last visit (`features/private/visit.ts`,

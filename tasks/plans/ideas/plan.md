@@ -92,7 +92,7 @@ The watchlist stays in the browser (see idea 47 below), so 44 is what protects i
 
 - [ ] 41 Two lists side by side (M)
 - [ ] 36 Up to five stocks on one chart (M)
-- [ ] 37 Half-hour candles from the five-minute prices (M)
+- [x] 37 Half-hour candles from the five-minute prices (M)
 - [ ] 34 Plot any two numbers, one dot per stock (M)
 - [ ] 35 Market map: colored blocks, you choose what sets the color (M)
 - [ ] 85 Mystery chart: guess the stock (S)
@@ -108,7 +108,7 @@ day its migration is applied.
 - [ ] 24 Drop from the peak in the past 90 days (S)
 - [ ] 20 Month and three-month movers (S; 90 days is only just enough for three months)
 - [ ] 40 Sector calendar: sectors by day, colored by result (S)
-- [ ] 62 Monthly recap (S; follow the weekend recap email, PR 212)
+- [x] 62 Monthly recap (S; follow the weekend recap email, PR 212)
 - [ ] 19 Volume surge against the usual by that time of day (M; also PR 215)
 - [ ] 26 Overbought and oversold (RSI), in plain words (M)
 - [ ] 27 Quiet before a move: a shrinking daily range (M)
@@ -154,7 +154,7 @@ when you start each one**.
 - [ ] 81 Storage gauge: space used and when it would fill (S)
 - [ ] 83 Look-change tests: screenshots that catch a broken view (M)
 - [ ] 78 Status page: last update, what is missing, whether emails went out (M)
-- [ ] 79 Weekly private database backup (M; keep it out of Git)
+- [x] 79 Weekly private database backup (M; [how to](../../provider-experiments.md#back-up-and-restore-the-history); the Saturday task is created after the merge)
 - [ ] 82 Price doubt badge when the second source disagrees (M; PR 210)
 
 ### 8. Outside information
@@ -167,7 +167,9 @@ the [fundamentals plan](../fundamentals/plan.md).
 limit and moves to a smaller Hostless plan on January 1, 2027. More stocks or
 pre-market prices add to its work.
 
-- [ ] 76 Faster price updates: many prices per request, if the source allows (L)
+- [x] 76 Faster price updates: many prices per request, if the source allows (L).
+  Bars take one stock per request. Faster pacing is built and off; see
+  [Shorten a sweep](../../provider-experiments.md#shorten-a-sweep).
 - [ ] 64 Index strip: S&P 500, Nasdaq and Dow funds across the top (S)
 - [ ] 65 A short list of extra stocks outside the S&P 500 (M; keep the list out of Git)
 - [ ] 63 Sales growth, profit margin and debt (M)

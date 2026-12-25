@@ -46,6 +46,8 @@ formatting, and commit style to CI.
 - Flag a saved browser setting written from a tab's own copy instead of through `useStored`,
   or one kept for a ticker another tab has removed, and an edit that drops keyboard focus with its row or table, whether Enter, Tab, or Shift+Tab saved it.
 - Flag a pasted ticker, including a BRK-B or BRK/B class spelling, that is dropped without being added or named.
+- Flag a browser-kept copy of names, sectors, market cap, or P/E that stays after sign-out or hides a newer
+  publish.
 - Flag a CSV export that drops the view's filters, sort, or a text column it shows, or writes text a
   spreadsheet would run, or saves the shortened market cap shown on screen. Known gaps are in the task checklist, not new findings.
 - Flag a price line drawn under "Today" from another session than the shown prices.
@@ -89,6 +91,8 @@ formatting, and commit style to CI.
   that can be true without the final minute's bars.
 - Flag a weekend recap that compares anything but the week's last stored sweep with
   the last one stored before the week.
+- Flag a monthly recap that calls a month full unless it runs from the previous
+  month's final close to this month's, with every trading day stored.
 - Flag a provider request that sends a class-share ticker to Public with a hyphen.
 - Flag a price check that can delay a sweep, or that logs a key, ticker, or price.
 
