@@ -9,7 +9,7 @@ const row = (symbol: string, extra: Partial<ScreenerRow> = {}): ScreenerRow =>
 test("writes raw numbers, blanks, quotes, and defuses formulas", () => {
   const csv = toCsv([row("TESTA", { name: 'Comma, "quote" Co', sector: "=1+1" })], tableColumns());
   assert.equal(csv, "Symbol,Company,Sector,Price (USD),Market cap (USD),P/E ratio,Dividend yield (%),Past-year profit per share (USD)\r\n" +
-    'TESTA,"Comma, ""quote"" Co",\'=1+1,12.5,,-3,\r\n');
+    'TESTA,"Comma, ""quote"" Co",\'=1+1,12.5,,-3,,\r\n');
 });
 
 test("a change screen has its own columns, and bar times are added when present", () => {
