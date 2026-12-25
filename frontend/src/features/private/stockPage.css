@@ -1,0 +1,18 @@
+/* The symbol buttons in the table, and the stock page they open. */
+.symbol-link {
+  font: inherit; color: inherit; background: none; border: 0; padding: 0;
+  min-block-size: 1.5rem; text-decoration: underline; cursor: pointer;
+}
+.stock-page h3 { margin-block: 0.75rem 0.5rem; }
+.stock-page h3 span { font-weight: 400; font-size: 0.875rem; color: var(--muted); }
+.stock-chart h4 { margin-block: 0.75rem 0.25rem; }
+.stock-chart svg { display: block; inline-size: 100%; block-size: 10rem; background: var(--surface); }
+.stock-chart polyline { fill: none; stroke: currentColor; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.stock-chart line { vector-effect: non-scaling-stroke; }
+.stock-chart .day { stroke: var(--border); }
+.stock-chart .first { stroke: var(--muted); stroke-dasharray: 3 3; }
+.stock-chart p, .stock-note { margin-block: 0.25rem; font-size: 0.8125rem; color: var(--muted); }
+.stock-page dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0.5rem; }
+.stock-page dl > div { padding: 0.5rem 0.75rem; background: var(--surface); }
+.stock-page dt { font-size: 0.8125rem; color: var(--muted); }
+.stock-page dd { margin: 0; }

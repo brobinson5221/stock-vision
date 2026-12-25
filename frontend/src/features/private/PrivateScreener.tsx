@@ -27,6 +27,7 @@ import { describeFreshness, easternDate, formatDay, formatTime } from "./market"
 import Sparkline, { changeText } from "./Sparkline";
 import { formatVolume, readVolume } from "./volume";
 import WeekPanel from "./WeekPanel";
+import StockPage from "./StockPage";
 import type { RowAction } from "../screener/StockTable";
 import { useWatchlist } from "../screener/useWatchlist";
 import { useStored } from "../screener/useStored";
@@ -115,6 +116,17 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
     // `prices` is new after every reload, which is what retries a failed fetch.
   }, [cutoff, prices]);
 
+  // The stock page replaces the table, and closes when the view is switched.
+  const [opened, setOpened] = useState<{ symbol: string; view: string }>();
+  if (opened && opened.view !== view) setOpened(undefined);
+  const stock = opened?.view === view ? opened.symbol : undefined;
+  // Set by "Back" alone, so switching views never pulls focus into the table.
+  const returnTo = useRef<string>(undefined);
+  useEffect(() => {
+    if (stock || !returnTo.current) return;
+    document.querySelector<HTMLElement>(`[data-symbol="${returnTo.current}"]`)?.focus();
+    returnTo.current = undefined;
+  }, [stock]);
   const sinceClose = useMemo(
     () => data && sectorMoves(data.rows, baselines, data.snapshot),
     [data, baselines],
@@ -352,8 +364,20 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
 
   const movers = view === "all" ? baselineFor(baselines, "movers", snapshot) : undefined;
 
+  const stockPage = stock && <StockPage symbol={stock} rows={data.rows} snapshot={snapshot} baselines={baselines}
+    // Lines from another session than the shown prices would not be "today".
+    history={history && {
+      today: history.session_date === session ? history.bySymbol.get(stock)?.today ?? [] : [],
+      week: history.bySymbol.get(stock),
+    }}
+    onBack={() => {
+      returnTo.current = stock;
+      setOpened(undefined);
+    }} />;
+
   return <Screener fetchPage={fetchPage} sourceNote={sourceNote} onReload={reload} toolbar={toolbar}
-    board={view === "all" ? (sector, onSector) => <>
+    onSymbol={(symbol) => setOpened({ symbol, view })}
+    board={view === "all" && !stock ? (sector, onSector) => <>
       <MarketPulse rows={data.rows} baselines={baselines} snapshot={snapshot} history={history} />
       <SectorStrip rows={data.rows} baselines={baselines} snapshot={snapshot} sector={sector} onSector={onSector} />
       {movers && <MoversBoard rows={withChange(data.rows, movers)} note={changeNote("movers", movers)} />}
@@ -361,7 +385,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       ? <MoversBoard rows={withChange(data.rows, visitBase)} note="Biggest moves since your last visit" />
       : undefined}
     rowActions={actions} resetKey={resetKey}
-    panel={view === "compare" ? <Compare rows={data.rows} picks={picks} onPick={setPicks} />
+    panel={stockPage || (view === "compare" ? <Compare rows={data.rows} picks={picks} onPick={setPicks} />
       : view === "gaps" ? <GapsPanel rows={data.rows} baselines={baselines} snapshot={snapshot} />
       : view === "diary" ? <DiaryPanel />
       : view === "highs" ? <HighsPanel rows={data.rows} history={history} snapshot={snapshot} />
@@ -375,6 +399,6 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       : view === "calm" ? <CalmPanel rows={data.rows} history={history} snapshot={snapshot} />
       : view === "score" ? <ScorePanel rows={data.rows} baselines={baselines} snapshot={snapshot}
         fundamentalsLoaded={data.fundamentals !== null && fundamentals !== undefined} />
-      : undefined}
+      : undefined)}
     baselineLabel={changeScreen?.baselineLabel} defaultSort={changeScreen && BIGGEST_FIRST} />;
 }

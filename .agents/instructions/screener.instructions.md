@@ -55,6 +55,8 @@ loaded; price over time would need an owner-only view of stored sweeps.
 Its words state facts and never say which stock is better.
 The "vs S&P 500" and "vs sector" columns (`relativeStrength` in `sectors.ts`) use the heat strip's changes and medians,
 so keep one rule for which stocks can be compared.
+The stock page (`features/private/StockPage.tsx`) also replaces the table through `panel`; it opens from the
+symbol button (`onSymbol`), reads only loaded data, and closes when the view is switched.
 The private "Gaps" view (`features/private/GapsPanel.tsx`, rules in `gaps.ts`) uses the change baselines, but only
 from the previous NYSE session's close and today's first sweep.
 The "Close diary" view (`features/private/DiaryPanel.tsx`) reads `private_close_diary`, one sentence

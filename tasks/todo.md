@@ -122,3 +122,10 @@ Claimed-by: Claude, `claude/fix/review-follow-ups`; [plan](plans/review-fixes/pl
 
 - [x] If an automatic reload removes the focused sector block, move focus to another block or to
   the Filters button.
+
+## Task: Stock page
+
+Claimed-by: Claude, `claude/feat/stock-page`; [plan](plans/improvements/plan.md#added-on-december-24).
+
+- [x] A stock's symbol opens its price lines and key numbers, with a browser test.
+- [ ] Owner: approve the look from the PR screenshots.
