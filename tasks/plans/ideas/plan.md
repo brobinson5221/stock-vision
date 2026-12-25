@@ -167,7 +167,9 @@ the [fundamentals plan](../fundamentals/plan.md).
 limit and moves to a smaller Hostless plan on January 1, 2027. More stocks or
 pre-market prices add to its work.
 
-- [ ] 76 Faster price updates: many prices per request, if the source allows (L)
+- [ ] 76 Faster price updates: many prices per request, if the source allows (L).
+  Bars take one stock per request. Faster pacing is built and off; see
+  [Shorten a sweep](../../provider-experiments.md#shorten-a-sweep).
 - [ ] 64 Index strip: S&P 500, Nasdaq and Dow funds across the top (S)
 - [ ] 65 A short list of extra stocks outside the S&P 500 (M; keep the list out of Git)
 - [ ] 63 Sales growth, profit margin and debt (M)

@@ -26,7 +26,8 @@ line. Each run prints a JSON snapshot with a cutoff and per-symbol timestamps.
 A missing completed bar is represented by `null`. Requests are paced below
 four per second, including authentication and SDK retries, and do not wait for
 each other's answers, so a slow provider does not stretch a sweep. A rate-limit
-response stops the run. Save private results outside the checkout or under the ignored
+response stops the run. To pace faster, see
+[Shorten a sweep](#shorten-a-sweep). Save private results outside the checkout or under the ignored
 `.stock-vision-private/` directory. GitHub Actions uses offline fixtures.
 
 Pass `--cutoff` with an ISO 8601 minute and UTC offset to use a specific
@@ -156,6 +157,30 @@ the expected list and the summary passes. To roll back, restore
 S&P DJI change, merge a PR that adds the pin, update the private setting, and
 redeploy before the effective session, and
 [load the new names and sectors](#load-company-names-and-sectors).
+
+## Shorten a sweep
+
+Off until the private `STOCK_VISION_REQUEST_INTERVAL` setting is added: the seconds
+between Public requests, from `0.125` to `0.275` (the default). Anything else is
+ignored. Public's [FAQ](https://public.com/api/docs/faq) allows 10 requests a second
+per account across all endpoints, so stop other use of the key while testing.
+
+| Setting | Requests a second | Pacing floor for 503 stocks |
+| --- | --- | --- |
+| unset (`0.275`) | 3.6 | 138 seconds (sweeps took about 154 on December 21 to 24) |
+| `0.2` | 5 | 101 seconds |
+| `0.15` | 6.7 | 75 seconds |
+
+Set `0.2` before 9:20 AM or after 4 PM ET, then read `elapsed_seconds` and
+`status` for a full session before trying `0.15`. The worker's small CPU share may
+keep sweeps above the floor: an offline run of a full-day sweep used about 3.4 CPU
+seconds on the owner's PC, so about 34 at 0.1 vCPU if the worker's core is as fast.
+Two `throttled` sweeps in a row stop the session, so on any `throttled` sweep remove the setting; that redeploy restarts the collector.
+
+One request still returns one stock. Public's quotes request takes many stocks, but
+gives the last trade and quote times instead of completed one-minute bars, so the
+bar time, the freshness check and the unusable-close check would be lost. A local
+test found 557 of 604 last trades fresh. The collector keeps using bars.
 
 ## Publish S&P 500 sweeps to private storage
 
@@ -328,6 +353,7 @@ The worker logs `{"earnings": "published", "date": "..."}`; any other word means
 the stored dates were kept. Remove the setting to stop it. To undo the
 migration, run `drop view public.private_earnings; drop function
 private_prices.publish_earnings(jsonb); drop table private_prices.earnings;`.
+
 ## Turn on news headlines
 
 `scripts/publish_news.py` stores up to five headlines per stock after each close
@@ -594,6 +620,7 @@ says the diary is unavailable and everything else still shows.
    confirm the entry, and record the result in the [deployment history](deployment-history.md).
 
 To roll back, run `drop trigger write_close_diary on private_prices.snapshot;`. Past entries stay.
+
 ## Add the volume column
 
 The private page's "Volume" column reads `private_day_volume`, one row per
@@ -639,6 +666,7 @@ page leaves the column out, says the flags are unavailable, and prices still sho
    result in the [deployment history](deployment-history.md).
 
 To roll back, run `drop view public.private_move_baselines;`.
+
 ## Keep 90 days of history
 
 Until `20261224160000_keep_90_days.sql` is applied, each publish still deletes sweeps
@@ -653,6 +681,7 @@ December 24, 2026), so 90 days is about 55 MB of the 500 MB free database.
 
 To roll back, apply the function from `20261211120000_writer_hardening.sql` again. The next
 publish then deletes everything older than 7 days, for good.
+
 ## Turn on price alerts
 
 The private page's "Alerts" view stores levels in `private_prices.price_alert`, and the collector sends each
