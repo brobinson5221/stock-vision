@@ -53,7 +53,7 @@ The first real snapshot arrived on December 14. Wait for the owner-only view (Ta
 - [x] 11 Since-last-visit movers.
 - [x] 12 Unusual-move flag.
 - [x] 13 Gap-up and gap-down list.
-- [ ] 14 Relative strength versus the S&P 500 and the sector.
+- [x] 14 Relative strength versus the S&P 500 and the sector.
 - [x] 15 New high and new low list.
 - [ ] 16 Volume proxy. First check whether Public's bars include volume.
 
