@@ -1261,6 +1261,24 @@ test("switches to a readable light theme and remembers it", async ({ page }) => 
   expect(await background()).toBe("rgb(14, 23, 38)");
 });
 
+test("shortens table rows and remembers it", async ({ page }) => {
+  await openSample(page);
+  const toggle = page.getByRole("button", { name: "Compact rows" });
+  const height = async () => (await page.locator("tbody tr").first().boundingBox())!.height;
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  const normal = await height();
+  await toggle.press("Enter");
+  const compact = await height();
+  expect(compact).toBeLessThan(normal * 0.75);
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.reload();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(height).toBe(compact);
+  await toggle.click();
+  expect(await height()).toBe(normal);
+});
+
 test("moves and pins columns by keyboard, per screen, and keeps them after reload", async ({ page }) => {
   await page.setViewportSize({ width: 800, height: 720 });
   await openSample(page);
