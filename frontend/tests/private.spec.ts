@@ -645,6 +645,10 @@ test("shows each sector since the last close, and filters by the pressed one", a
   await expect(page.getByRole("columnheader", { name: "vs sector" })).toBeVisible();
   await expect(page.getByRole("row", { name: /AAPL/ })).toContainText("0.00 pts");
   await expect(page.getByRole("region", { name: /^S&P 500 since the last close/ })).toContainText("▲ 1 up ▼ 0 down 0 unchanged 2 not compared");
+  // Closed until asked for, so the table stays where it was.
+  await expect(page.getByText("Up under 1%")).toBeHidden();
+  await page.getByText("Size of moves").click();
+  await expect(page.getByRole("listitem").filter({ hasText: "Unchanged" })).toHaveText("Unchanged0");
   await block.click();
   await expect(block).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByText("Filters (1)")).toBeVisible();

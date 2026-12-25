@@ -171,6 +171,8 @@ A market pulse line at the top of "All stocks" counts the S&P 500 stocks up, dow
 previous session's last close, with a small chart of the up and down counts through the day. The chart counts only
 stocks priced at every collection, and needs `private_price_history`. The line hides when a day was skipped or the
 previous session stopped early.
+"Size of moves" under that line, closed until opened, counts the same stocks by how far they moved: under 1%,
+1% to 2%, 2% to 3%, and 3% or more, up and down, plus unchanged.
 The "Starter screens" view has four one-tap screens (low P/E and rising, big companies down today, up 3%
 or more today, and large with a low P/E). Each shows its exact rule, uses only the loaded rows, and says why
 when comparison prices or P/E and market cap are missing.
