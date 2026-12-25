@@ -37,10 +37,14 @@
 .last-move { display: inline-flex; align-items: center; gap: 0.375rem; }
 .flag { border: 1px solid var(--warn-line); color: var(--warn-line); border-radius: 0.375rem; padding: 0 0.375rem; font-size: 0.75rem; font-weight: 700; }
 .spark { display: inline-flex; align-items: center; gap: 0.375rem; font-size: 0.75rem; }
+:root[data-rows="compact"] tbody .spark svg { block-size: 1.125rem; }
 .spark polyline { fill: none; stroke: currentColor; stroke-width: 1.5; }
 .spark circle { fill: currentColor; }
 .spark .day { stroke: var(--border); }
 .spark .first { stroke: var(--muted); stroke-dasharray: 3 3; }
+.range-bar { display: inline-flex; align-items: center; gap: 0.375rem; font-size: 0.75rem; }
+.range-bar rect { fill: var(--border); }
+.range-bar line { stroke: var(--text); stroke-width: 2; }
 .screen-picks { display: flex; flex-wrap: wrap; gap: 0.375rem; }
 .screen-picks button[aria-pressed="true"] { background: var(--fill); border-color: var(--fill); color: var(--on-fill); }
 .screen-table { min-inline-size: 0; font-size: 0.875rem; }

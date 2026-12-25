@@ -56,6 +56,7 @@ record each applied migration file and the runbook check that followed it.
 To have an agent log a change, run the `record-hosted-event` skill
 (`/record-hosted-event` in Claude Code, `$record-hosted-event` in Codex). It opens
 a docs-only PR and never changes a hosted service.
+| 2026-12-25 | Supabase migration (private storage) | [`20261224235500_private_day_candles.sql`](../supabase/migrations/20261224235500_private_day_candles.sql) from PR 233, applied with the owner's approval at about 4:58 PM ET and recorded in the hosted ledger | The view returns rows, `anon` cannot select from it, and it runs with `security_invoker`. The signed-in page check is pending until PR 233 is deployed. | `drop view public.private_day_candles;` |
 
 Find the rollback target on the app's **Deployments** tab and rerun the
 HTTPS smoke check after any rollback. [Hostless deployment guide](https://docs.hostless.cloud/app/deployments)

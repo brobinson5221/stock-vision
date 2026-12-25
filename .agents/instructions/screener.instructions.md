@@ -22,14 +22,16 @@ The page is a private build of the frontend
 with the publishable key after TOTP (`aal2`) and never through `/api`. Only
 the newest reload may update its data. Old
 prices warn with a message that starts "Data is stale." (`market.ts`), only when
-the NYSE calendar expects newer ones. Market cap
-and P/E come from the optional `private_fundamentals` view: a missing or invalid
-view hides those values, never the prices. The
+the NYSE calendar expects newer ones. Market cap,
+P/E, dividend yield, profit per share and the 52-week range bar come from the optional `private_fundamentals` view: a missing or invalid
+view hides those values, never the prices. A column only the private page has, such as "From 52-week high" (`data.ts` computes it), is passed to
+`Screener` as `addedColumns`; change screens leave it out. The
 change views read the optional `private_change_baselines` the same way, and use a
 baseline only when its session fits the shown snapshot (`changes.ts`). The
 watchlist lives only in the browser's `localStorage`
 (`features/screener/useWatchlist.tsx`, `watchlist.ts`). Keep it out of Supabase, as with its
-groups, notes, and other browser settings (`useStored.ts`). The one exception is price alerts
+groups, notes, target prices, look-again dates, and other browser settings (`useStored.ts`). Add new data the owner
+would not want to lose to `SECTIONS` in `backup.ts`; a restore only adds. The one exception is price alerts
 (`features/private/AlertsPanel.tsx`): the ticker and levels of each alert are stored through
 `private_price_alerts`, which only the owner can read or write; store nothing else there. Keep
 focus on a control when an edit removes its row, and keep the
@@ -59,6 +61,8 @@ so keep one rule for which stocks can be compared.
 The stock page (`features/private/StockPage.tsx`) also replaces the table through `panel`; it opens from the
 symbol button (`onSymbol`), reads only loaded data, and closes when the view is switched.
 Under it, `StockNews.tsx` reads the opened ticker's row from the optional `private_news` view and links only `https`.
+`Candles.tsx` reads the opened ticker's half hours from the optional `private_day_candles` view and draws only
+those from the session on screen; rising candles are hollow and falling ones filled.
 The private "Gaps" view (`features/private/GapsPanel.tsx`, rules in `gaps.ts`) uses the change baselines, but only
 from the previous NYSE session's close and today's first sweep.
 The "Close diary" view (`features/private/DiaryPanel.tsx`) reads `private_close_diary`, one sentence
@@ -81,6 +85,10 @@ The private "Sector" view (`features/private/SectorPage.tsx`, ranking in `sector
 median from `sectorMoves`, the heat strip's rule.
 The private "Scatter plot" view (`ScatterPanel.tsx`, scales in `scatter.ts`) reads only loaded data. A stock
 missing either number is left out and counted, never drawn at zero.
+The "P/E vs peers" column and the stock page's P/E lines (`peSector.ts`) count only positive P/Es,
+so a loss or a missing value never reads as cheap, and need three of them in a sector.
+Names and sectors are kept in the browser for a quarter (fetched again at once for an unknown stock), and market
+cap, P/E and the other figures until a newer `fetched_at` is published (`features/private/companyCache.ts`). Sign-out clears both.
 The private sparkline columns read `private_price_history` (`features/private/history.ts`),
 load on their own so they never hold back prices, and reload only for a new snapshot.
 "Since last visit" compares with the prices kept in the browser from the last visit (`features/private/visit.ts`,
@@ -92,6 +100,8 @@ The Volume column reads `private_day_volume` (`features/private/volume.ts`) and 
 only when their cutoff is the shown snapshot's.
 The private "20-day average" view (`features/private/crosses.ts`) reads the same daily closes and lists
 nothing until 20 sessions in a row are stored; never average fewer.
+"Dividend payers" in the starter screens (`screens.ts`) leaves out an unavailable yield without saying the
+company pays nothing, and its words never call a payout safe.
 The movers tiles are `MoversBoard.tsx`. The owner picked the market board look on
 December 16, and restyles the screens only with their approval of the new look. A view switch clears the table while
 it loads, so rows never show under another view's headings. Those views hide

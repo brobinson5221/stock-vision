@@ -4,6 +4,9 @@ import { browseRows, type ScreenerRow } from "../screener/browse.ts";
 import { baselineFor, withChange, type Baselines } from "./changes.ts";
 import type { PrivateSnapshot } from "./data";
 
+/** A yield this high or higher, in percent, carries the caution. */
+export const HIGH_YIELD = 6;
+
 export interface StarterScreen {
   id: string;
   label: string;
@@ -40,6 +43,13 @@ export const STARTER_SCREENS: readonly StarterScreen[] = [
     ranges: { min_market_cap: "50B", min_pe_ratio: "0.01", max_pe_ratio: "15" },
     sortBy: "pe_ratio", sortDir: "asc",
   },
+  {
+    id: "dividends", label: "Dividend payers",
+    rule: "Pays a dividend, highest yield first. Stocks with no yield available are left out. " +
+      `A yield of ${HIGH_YIELD}% or more is marked “High, may not last”: a yield that high often ` +
+      "follows a falling price, and the payout may be cut. An unmarked payout can be cut too.",
+    ranges: { min_dividend_yield: "0.01" }, sortBy: "dividend_yield", sortDir: "desc",
+  },
 ];
 
 export type ScreenResult = { reason: string } | { matches: ScreenerRow[] };
@@ -55,6 +65,9 @@ export function runScreen(
   const usesFundamentals = Object.keys(screen.ranges).length > 0;
   // An empty list must mean nothing matched, never that nothing could be checked.
   if (usesFundamentals && !hasFundamentals) return { reason: "Market cap and P/E are not available right now." };
+  if (screen.sortBy === "dividend_yield" && !rows.some((row) => row.dividend_yield != null)) {
+    return { reason: "Dividend yields are not available right now." };
+  }
   let candidates = rows;
   if (screen.today) {
     if (baselines === undefined) return { reason: "Loading comparison prices…" };

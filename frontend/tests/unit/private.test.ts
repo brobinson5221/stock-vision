@@ -4,6 +4,7 @@ process.env.TZ = "Asia/Tokyo";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { buildPrivateData, InvalidPrivateData, UNCLASSIFIED } from "../../src/features/private/data.ts";
+import { rangePosition } from "../../src/features/private/range.ts";
 import { describeFreshness, easternInstant, sessionOn, type CollectorDay } from "../../src/features/private/market.ts";
 
 const at = (date: string, hour: number, minute: number) => easternInstant(date, hour, minute);
@@ -116,16 +117,39 @@ test("rejects an unknown collector status", () => {
   assert.throws(() => buildPrivateData(null, [], [{ session_date: "2026-12-11", status: "ok" }]), InvalidPrivateData);
 });
 
+test("places a price in its 52-week range, clamped, and only with both ends", () => {
+  assert.equal(rangePosition(175, 100, 200), 0.75);
+  assert.deepEqual([rangePosition(90, 100, 200), rangePosition(210, 100, 200)], [0, 1]);
+  for (const [price, low, high] of [[null, 100, 200], [150, null, 200], [150, 100, null], [150, 100, 100]]) {
+    assert.equal(rangePosition(price, low, high), null);
+  }
+});
+
 test("fundamentals fill their columns, and a bad or missing view keeps the prices", () => {
-  const row = { symbol: "AAA", market_cap: 5_000_000, pe_ratio: -3, fetched_at: "2026-12-11T22:00:00Z" };
+  const row = { symbol: "AAA", market_cap: 5_000_000, pe_ratio: -3, eps: -1.25, fetched_at: "2026-12-11T22:00:00Z" };
   const data = buildPrivateData(view, [], [], [row]);
   assert.deepEqual([data.rows[0].market_cap, data.rows[0].pe_ratio], [5_000_000, -3]);
   assert.deepEqual([data.rows[1].market_cap, data.rows[1].pe_ratio], [null, null]);
+  assert.deepEqual([data.rows[0].eps, data.rows[1].eps], [-1.25, null]);
   assert.equal(data.fundamentals?.fetched_at, row.fetched_at);
-  for (const bad of [null, [{ ...row, pe_ratio: "3" }], [{ ...row, fetched_at: "no" }]]) {
+  // The 52-week ends are read when present, and an absent one is null.
+  assert.equal(data.fundamentals?.rows.get("AAA")?.week52_high, null);
+  const ranged = buildPrivateData(view, [], [], [{ ...row, week52_low: 8, week52_high: 12 }]);
+  assert.deepEqual([ranged.fundamentals?.rows.get("AAA")?.week52_low, ranged.fundamentals?.rows.get("AAA")?.week52_high], [8, 12]);
+  for (const bad of [null, [{ ...row, week52_low: "8" }], [{ ...row, pe_ratio: "3" }], [{ ...row, eps: "3" }], [{ ...row, fetched_at: "no" }]]) {
     const result = buildPrivateData(view, [], [], bad);
     assert.equal(result.fundamentals, null);
     assert.equal(result.rows[0].price, 10.5);
     assert.equal(result.rows[0].pe_ratio, null);
   }
+});
+
+test("the distance from the 52-week high is a percent below it, and never above it", () => {
+  const off = (week52_high: number | null) => buildPrivateData(view, [], [],
+    [{ symbol: "AAA", market_cap: null, pe_ratio: null, week52_high, fetched_at: "2026-12-11T22:00:00Z" }]).rows[0].from_high_pct;
+  assert.equal(off(21), -50); // The price is 10.5.
+  assert.equal(off(10.5), 0);
+  assert.equal(off(10), 0); // A new high since the daily fetch.
+  assert.equal(off(null), null);
+  assert.equal(off(0), null);
 });

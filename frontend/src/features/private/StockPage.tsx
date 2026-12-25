@@ -2,10 +2,12 @@
 import "./stockPage.css";
 import { useEffect, useRef } from "react";
 import type { ScreenerRow } from "../screener/browse";
-import { median, percentBelow, rank } from "../screener/compareMath";
+import { percentBelow, rank, usablePe } from "../screener/compareMath";
 import { barNote, compactUsd } from "../screener/StockTable";
+import Candles from "./Candles";
 import { baselineFor, changeNote, withChange, type Baselines, type ChangeScreen } from "./changes";
 import type { PrivateSnapshot } from "./data";
+import { peText, sectorPes } from "./peSector";
 import { change, line, type History } from "./history.ts";
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
@@ -79,10 +81,11 @@ export default function StockPage({ symbol, rows, snapshot, baselines, history, 
     return `#${place} of ${of}`;
   };
   const above = (among: readonly ScreenerRow[]) => {
-    if (stock.pe_ratio === null) return "Unavailable";
-    const values = among.map((row) => row.pe_ratio);
-    const { of } = rank(stock.pe_ratio, values);
-    return of < 2 ? "No others to compare" : `${percentBelow(stock.pe_ratio, values)}% of ${of}`;
+    const pe = usablePe(stock.pe_ratio);
+    if (pe === null) return "Unavailable";
+    const values = among.map((row) => usablePe(row.pe_ratio));
+    const { of } = rank(pe, values);
+    return of < 2 ? "No others to compare" : `${percentBelow(pe, values)}% of ${of}`;
   };
   const since = (screen: ChangeScreen) => {
     if (baselines === undefined) return "Loading…";
@@ -91,7 +94,7 @@ export default function StockPage({ symbol, rows, snapshot, baselines, history, 
     if (row.change_pct == null || row.baseline_price == null) return "Unavailable";
     return <><Moved percent={row.change_pct} /> from {usd.format(row.baseline_price)}</>;
   };
-  const sectorPe = median(peers.map((row) => row.pe_ratio));
+  const sectorPe = sectorPes(peers).get(stock.sector);
   const numbers = [
     ["Price", stock.price === null ? "No price" : usd.format(stock.price) + barNote(stock)],
     ["Since first price today", since("movers")],
@@ -100,7 +103,8 @@ export default function StockPage({ symbol, rows, snapshot, baselines, history, 
     ["Size rank, all stocks", size(rows)],
     ["Size rank, its sector", size(peers)],
     ["P/E ratio", stock.pe_ratio === null ? "Unavailable" : ratio.format(stock.pe_ratio)],
-    ["Sector middle P/E", sectorPe === null ? "Unavailable" : ratio.format(sectorPe)],
+    ["Sector middle P/E", sectorPe === undefined ? "Unavailable" : ratio.format(sectorPe)],
+    ["P/E vs peers", peText(stock.pe_ratio, sectorPe)],
     ["P/E higher than, all stocks", above(rows)],
     ["P/E higher than, its sector", above(peers)],
   ] as const;
@@ -120,6 +124,7 @@ export default function StockPage({ symbol, rows, snapshot, baselines, history, 
       {back}
       <h3 ref={heading} tabIndex={-1}>{symbol} <span>{stock.name} · {stock.sector}</span></h3>
       {charts}
+      <Candles symbol={symbol} session={snapshot?.session_date} cutoff={snapshot?.cutoff} />
       <dl>
         {numbers.map(([label, value]) => (
           <div key={label}><dt>{label}</dt><dd>{value}</dd></div>

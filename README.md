@@ -31,7 +31,7 @@ to exercise snapshot publication and recovery. The screener shows the source,
 bar timestamp, and a stale label when a published snapshot has expired. The
 private page starts its warning with "Data is stale." when prices are older than
 the NYSE session calendar expects. A sweep's price requests overlap, at a fixed
-rate, to stay inside five minutes. Its market cap and P/E come from Finnhub,
+rate, to stay inside five minutes. Its market cap, P/E and dividend yield come from Finnhub,
 loaded by the hosted collector after each trading day's close (first on December 16); follow the
 [fundamentals runbook](tasks/provider-experiments.md#load-market-cap-and-pe-from-finnhub).
 See the
@@ -89,7 +89,10 @@ the last stored session's advancers, decliners, and five largest moves each way.
 storage about three minutes after its bar closes (four to five before December 17); the first real one did on December 14, when 76 of 77 sweeps were stored
 and the private page's stale label was checked. The same two settings also send a weekend recap after the
 week's last close: advancers, decliners, and the week's five largest moves each way. It needs the `weekend_recap`
-migration; apply it before redeploying the collector. Changing a
+migration; apply it before redeploying the collector. After the month's last close they also send a monthly
+recap: the month's five largest moves each way and its three best sectors by median stock. It names the days covered
+and calls the month partial until every trading day is stored. It needs the `monthly_recap` migration, applied
+the same way; until then the collector only logs `monthly_recap` as failed. Changing a
 Hostless setting redeploys the collector, so do it before 9:20 AM or after 4 PM ET on a trading day.
 A daily task on the owner's PC checks S&P's announcements page and has GitHub open an issue for each new
 S&P 500 change ([runbook](tasks/provider-experiments.md#watch-for-sp-500-changes), set up December 17, 2026). A run missed while the PC was off or asleep starts when it is back and waits for the network. It is best effort: read every
@@ -112,6 +115,14 @@ code; then that browser opens without either until the 7 days end or the owner
 signs out. Only the page enforces the 7 days, so tick it on your own computer only. The page keeps a
 watchlist of up to 200 tickers in the browser only; use Watch on a row, then "My watchlist" (switching views returns to page one). In that view, type a group name on a row and
 use "Group" to show one group; group names stay in the browser too, and removing a stock drops its group.
+In "My watchlist", "Paste tickers" adds many at once, separated by commas, spaces, or new lines (BRK-B and BRK/B count as BRK.B); it names the
+ones the page has no price for and leaves them in the box.
+The "Note" field on the same row keeps one line of up to 100 characters per stock, also only in the browser;
+it goes into the CSV export, and removing the stock deletes it.
+Open "Backup" to save the watchlist, groups, notes, target prices, look-again dates, and saved filters to a
+file, or restore them from one.
+Restoring only adds what is missing: it never changes or removes what the browser already holds. The file
+is read in the browser and sent nowhere. Column layouts, score choices, and the theme are not in it.
 The "Alerts" view sets an "at or above" or "at or below" price on a watched ticker. Those levels alone are stored in
 private storage, and the collector sends a phone notification through ntfy.sh when a stored price reaches one, once
 you [turn alerts on](tasks/provider-experiments.md#turn-on-price-alerts).
@@ -122,17 +133,28 @@ When results shrink under a later page, the table loads the last page that has r
 Pressing Enter, Tab, or Shift+Tab on a row that leaves the shown group moves focus back to "My watchlist",
 as does tabbing from that edit to anything else in the table.
 The "Light theme" button in the header switches from the dark look, and the browser remembers it.
+The "Compact rows" button beside it shortens the table rows to fit more stocks on screen, also remembered.
 Open "Columns" above the table to move columns or pin up to two beside Symbol; a pin holds only
 while it fits, and pins are off on a phone-width screen. The browser remembers the layout for the standard table and each change screen,
 and the CSV export follows it.
 The Volume column is the shares traded so far in the shown session, from the collector's
 one-minute bars. It appears once the [volume table](tasks/provider-experiments.md#add-the-volume-column)
 is applied, shows a dash for a sweep collected without volume, and cannot be sorted yet.
+The "Past-year profit per share" column is the trailing twelve months' earnings per share from the same
+Finnhub load as market cap and P/E. A loss shows with a minus sign. The change screens leave it out.
+
+The private page keeps company names and sectors in the browser for a quarter, and market cap, P/E and the other company figures
+until a newer set is published, so a refresh does not download them again. Signing out clears them.
 Market cap shows in short form, such as $4.91T or $504.07B; sorting, filters, and CSV use the full number.
+"From 52-week high (%)" shows how far each price is below the daily fetched 52-week high; a price at or above it shows "At high".
 "Saved filters" keeps the current search, sector, ranges, and sort under a name, up to 20, in this
-browser. Applying one on a change screen drops the market cap and P/E ranges.
+browser. Applying one on a change screen drops the market cap, P/E and dividend yield ranges.
+In "My watchlist" you can give a stock a target price, and the row shows how far the price is above
+or below it. Targets stay in this browser and never notify you; price alerts do that.
+In "My watchlist" you can also give a stock a "Look again" date. On that day, by your device's calendar,
+and until you change it, the stock is listed first and marked Due, and the "My watchlist" button counts it.
 "Export CSV" saves every row of the current view with its filters and sort (up to 2,000), with raw
-numbers, each row's bar time when there is one, and group names and notes in "My watchlist". The private page's file holds real prices, so keep
+numbers, each row's bar time when there is one, and target prices, look-again dates, group names and notes in "My watchlist". The private page's file holds real prices, so keep
 it on your own machine.
 The "Compare" view lets you pick two stocks to see their facts and rankings side by side, and see them on a market map of market cap against P/E, on a
 chart of how P/E is spread, and against their sector's median. A line chart draws those two and up to three more
@@ -146,9 +168,19 @@ into that session.
 The "Calm or jumpy" view lists the ten stocks that swing the most in a day and the ten that swing the
 least: each day's highest collected price over its lowest, averaged over up to five stored sessions. It
 uses the half-hour prices behind the price lines, and leaves out today until the session closes.
+The table's "52-week range" column marks where each price sits between its 52-week low and high, with
+the position as a percentage. Both ends come from the daily Finnhub fetch, so a newer price past either end
+shows as 0% or 100%.
+
+The "P/E vs peers" column says how far each stock's P/E is below or above the middle P/E of its sector's
+profitable companies, and the stock page repeats it. A missing, zero, or negative P/E is never compared,
+so a loss does not read as cheap; "Compare" leaves those out too. A sector needs three profitable companies.
 In the table, pressing a stock's symbol opens that stock's page: its collected prices today and over the
 last five sessions as charts, with its changes, market cap, P/E and ranks. It uses only what the page
 already loaded, and "Back to the list" returns to the same view.
+Above the numbers, "Half-hour candles" draws the latest session from the collected five-minute prices,
+not the exchange's figures: a hollow candle rose and a filled one fell. It needs the
+`private_day_candles` view ([how to add it](tasks/provider-experiments.md#add-half-hour-candles)).
 Under it, "News" links up to five recent headlines from Finnhub, which the collector stores after each
 close once [news headlines are turned on](tasks/provider-experiments.md#turn-on-news-headlines).
 A line under the page shows how much of the free 500 MB database is used and where it should level off,
@@ -181,9 +213,11 @@ stocks priced at every collection, and needs `private_price_history`. The line h
 previous session stopped early.
 "Size of moves" under that line, closed until opened, counts the same stocks by how far they moved: under 1%,
 1% to 2%, 2% to 3%, and 3% or more, up and down, plus unchanged.
-The "Starter screens" view has four one-tap screens (low P/E and rising, big companies down today, up 3%
-or more today, and large with a low P/E). Each shows its exact rule, uses only the loaded rows, and says why
-when comparison prices or P/E and market cap are missing.
+The "Starter screens" view has five one-tap screens (low P/E and rising, big companies down today, up 3%
+or more today, large with a low P/E, and dividend payers). Each shows its exact rule, uses only the loaded rows,
+and says why when comparison prices, P/E and market cap, or dividend yields are missing. "Dividend payers"
+ranks by yield and marks 6% or more "High, may not last"; an unmarked payout can be cut too. A stock with no
+yield from the source is left out, which does not mean it pays nothing.
 The "My score" view ranks the stocks by your own choice of how much price move (since the previous session's last
 close), P/E and company size matter, and which end of each scores higher. Each row shows the points for each part.
 A stock missing something you turned on, including a zero or negative P/E, is listed as not ranked instead. The
@@ -216,7 +250,9 @@ moves as tiles. It is kept only in this browser, prices included, and stays afte
 
 A "Last 5 min" column shows each stock's change between the last two sweeps, with a ⚡ chip when it is at
 least 3 times that stock's usual 5-minute move over the last five stored sessions. It needs the
-`private_move_baselines` view ([runbook](tasks/provider-experiments.md#add-the-unusual-move-flags)).
+`private_move_baselines` view ([runbook](tasks/provider-experiments.md#add-the-unusual-move-flags)). "About the columns", under the filters, says what each column on the screen is and where it
+comes from; pressing a column name still sorts.
+
 The table also draws each stock's collected prices as two lines, today and the last five stored
 sessions, with the percent change from the first price. "Today's movers" and "Since last close" use real stored sweeps:
 "today" starts from the first collected price (about 9:35 AM ET) and "last close" is the previous session's
@@ -389,13 +425,16 @@ Previous/Next controls browse 50-row pages and announce result ranges. On narrow
 use arrow keys to scroll horizontally; row and column headers stay visible.
 Loading, empty, and retryable error states remain available, and late responses
 cannot replace current results. Combine a symbol or company search and sector
-with minimum or maximum values for price, market cap, and P/E. Leave either
+with minimum or maximum values for price, market cap, P/E, and dividend yield (the
+yearly payout as a percent of the price; "Unavailable" when the source gives none). Leave either
 bound blank to leave that side open. Enter USD amounts as plain numbers; market
 cap also takes K, M, B, or T, such as `400M` or `1.5T`. Changing a filter returns
 to the first page. **Clear filters** restores the unfiltered list. Select another
 column heading to sort it ascending, or select the active heading to reverse the
 order. Unavailable values appear last in either direction. Heading buttons also
-work with Enter or Space.
+work with Enter or Space. Three buttons set the market cap range in one press:
+Giant ($200B or more), Large ($50B to $200B), and Smaller (under $50B).
+Pressing the same one again clears it.
 
 The line above the data source says whether the market is open, closed, or closing early, and how long
 until that changes, with the time in your own time zone. It follows the NYSE calendar, not trading halts.

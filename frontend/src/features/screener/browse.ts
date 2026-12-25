@@ -1,6 +1,6 @@
 // Filters, sorts, and pages rows in the browser.
 // tests/fixtures/browse_cases.json is run against both, so keep them in step.
-import type { RangeBound, Stock, StockQuery } from "./api";
+import type { RangeBound, RangeMetric, Stock, StockQuery } from "./api";
 
 export class StockRangeError extends Error {}
 
@@ -12,6 +12,8 @@ export interface ScreenerRow extends Omit<Stock, "price"> {
   /** Set only by the change screens. */
   baseline_price?: number | null;
   change_pct?: number | null;
+  /** Set only by the private page: percent below the 52-week high, zero or negative. */
+  from_high_pct?: number | null;
 }
 
 export interface BrowseResult<Row extends ScreenerRow> {
@@ -20,9 +22,9 @@ export interface BrowseResult<Row extends ScreenerRow> {
   sectors: string[];
 }
 
-type Metric = "price" | "market_cap" | "pe_ratio";
-const metrics: readonly Metric[] = ["price", "market_cap", "pe_ratio"];
-const nonNegative = new Set<Metric>(["price", "market_cap"]);
+type Metric = RangeMetric;
+const metrics: readonly Metric[] = ["price", "market_cap", "pe_ratio", "dividend_yield"];
+const nonNegative = new Set<Metric>(["price", "market_cap", "dividend_yield"]);
 const decimal = /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i;
 
 const scales = { k: 1e3, m: 1e6, b: 1e9, t: 1e12 };
@@ -74,7 +76,7 @@ export function browseRows<Row extends ScreenerRow>(rows: readonly Row[], query:
   const matches = rows.filter((row) =>
     (!sector || row.sector.toLowerCase() === sector) &&
     (row.symbol.toLowerCase().includes(search) || row.name.toLowerCase().includes(search)) &&
-    metrics.every((metric) => inRange(row[metric], ...bounds[metric])));
+    metrics.every((metric) => inRange(row[metric] ?? null, ...bounds[metric])));
   matches.sort((a, b) => compare(a.symbol, b.symbol));
   if (query.sortBy !== "symbol" || query.sortDir === "desc") {
     const direction = query.sortDir === "desc" ? -1 : 1;
