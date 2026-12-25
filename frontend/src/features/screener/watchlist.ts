@@ -49,6 +49,18 @@ export function addToWatchlist(symbols: readonly string[], symbol: string): stri
   return cleanWatchlist([...symbols, symbol]);
 }
 
+/** Splits pasted text on commas, spaces and new lines, and sorts each ticker by what happens to it. */
+export function pasteTickers(symbols: readonly string[], text: string, known: readonly string[]) {
+  const pasted = [...new Set(text.toUpperCase().split(/[\s,;]+/).filter(Boolean))];
+  const listed = new Set(known);
+  const watched = new Set(symbols);
+  const already = pasted.filter((symbol) => watched.has(symbol));
+  const found = pasted.filter((symbol) => !watched.has(symbol) && listed.has(symbol) && SYMBOL.test(symbol));
+  const notFound = pasted.filter((symbol) => !watched.has(symbol) && !found.includes(symbol));
+  const added = found.slice(0, Math.max(0, WATCHLIST_LIMIT - symbols.length));
+  return { next: [...symbols, ...added], added, already, notFound, noRoom: found.slice(added.length) };
+}
+
 export function removeFromWatchlist(symbols: readonly string[], symbol: string): string[] {
   return symbols.filter((item) => item !== symbol);
 }

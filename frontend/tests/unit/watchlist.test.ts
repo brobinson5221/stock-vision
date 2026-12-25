@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   addToWatchlist, browserStorage, cleanGroups, cleanNotes, cleanWatchlist, NOTE_LIMIT, setNote, groupNames, readWatchlist, removeFromWatchlist, saveWatchlist,
-  setGroup, WATCHLIST_KEY, WATCHLIST_LIMIT,
+  pasteTickers, setGroup, WATCHLIST_KEY, WATCHLIST_LIMIT,
 } from "../../src/features/screener/watchlist.ts";
 
 function memory(initial?: string) {
@@ -74,4 +74,14 @@ test("a note is one tidy line, capped, and an empty one removes it", () => {
   assert.deepEqual(cleanNotes({ AAPL: "  buy\n later ", bad: "x", MSFT: 7 }), { AAPL: "buy later" });
   assert.equal(setNote({}, "AAPL", "n".repeat(NOTE_LIMIT + 1)).AAPL.length, NOTE_LIMIT);
   assert.deepEqual(setNote({ AAPL: "old", MSFT: "keep" }, "AAPL", " "), { MSFT: "keep" });
+});
+
+test("pasted tickers are split, matched against the known list and capped at the limit", () => {
+  const known = ["AAPL", "MSFT", "BRK.B", "NVDA"];
+  assert.deepEqual(pasteTickers(["AAPL"], " aapl, msft;\nbrk.b\tMSFT nope,,", known), {
+    next: ["AAPL", "MSFT", "BRK.B"], added: ["MSFT", "BRK.B"], already: ["AAPL"], notFound: ["NOPE"], noRoom: [],
+  });
+  const full = Array.from({ length: WATCHLIST_LIMIT - 1 }, (_, index) => `S${index}`);
+  const result = pasteTickers(full, "MSFT NVDA", known);
+  assert.deepEqual([result.added, result.noRoom, result.next.length], [["MSFT"], ["NVDA"], WATCHLIST_LIMIT]);
 });
