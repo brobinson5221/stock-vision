@@ -111,8 +111,10 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
         <p role="status">Your watchlist is empty. Choose All stocks and press Watch on a row to add it.</p>
       )}
       {view === "watchlist" && shown > 0 && (
-        <p>Target prices stay in this browser and never notify you. For a phone notification, set a price alert.</p>
-        <p>A stock whose "Look again" date has arrived is listed first, marked Due.</p>
+        <>
+          <p>Target prices stay in this browser and never notify you. For a phone notification, set a price alert.</p>
+          <p>A stock whose "Look again" date has arrived is listed first, marked Due.</p>
+        </>
       )}
       {(saveFailed || groupSaveFailed || noteSaveFailed || targetSaveFailed || dateSaveFailed) && (
         <p role="alert">This browser wouldn't save your watchlist. It will reset when you reload.</p>
