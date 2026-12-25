@@ -167,6 +167,9 @@ The "Close diary" view lists a short written summary of each session: how many s
 the median move, and the three biggest rises and falls since the previous session's last collected price.
 The database writes it from the last stored prices, with no AI service
 ([runbook](tasks/provider-experiments.md#add-the-close-diary)).
+The "Status" view shows when prices last updated, what is missing now, how many price sweeps each of the last
+ten sessions saved, and whether the collector's emails went out. The last two need migration
+`20261225080000_private_status.sql`, applied outside market hours; emails are recorded only from then on.
 The "Backtest" view picks stocks as of an earlier stored session (that day's 20 biggest gainers or
 losers, or a saved filter) and shows how they did up to the latest price, beside all stocks. It uses
 each session's last collected price and only prices known that day, so filters on market cap or P/E

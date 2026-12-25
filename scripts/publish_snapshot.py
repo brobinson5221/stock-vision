@@ -154,6 +154,17 @@ class Publisher:
         )
         return json.loads(result["result"]) if "result" in result else None
 
+    def record_email(self, report, day, sent):
+        """Record whether an email went out; return the failure reason, if any."""
+        result = self._call(
+            "SELECT private_prices.record_email(:report, CAST(:day AS date), "
+            "CAST(:sent AS boolean))",
+            report=report,
+            day=day.isoformat(),
+            sent=str(sent).lower(),
+        )
+        return result.get("reason")
+
     def snapshot_symbols(self):
         """Return the newest snapshot's tickers, or None if unavailable."""
         result = self._call("SELECT private_prices.snapshot_symbols()")

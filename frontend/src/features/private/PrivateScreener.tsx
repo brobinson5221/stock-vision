@@ -27,6 +27,7 @@ import { relativeStrength, sectorMoves } from "./sectors";
 import Strength, { strengthText } from "./Strength";
 import StreaksPanel from "./StreaksPanel";
 import StarterScreens from "./StarterScreens";
+import StatusPanel from "./StatusPanel";
 import { readHistory, type Histories } from "./history";
 import { describeFreshness, easternDate, formatDay, formatTime } from "./market";
 import Sparkline, { changeText } from "./Sparkline";
@@ -61,6 +62,7 @@ const VIEWS = [
   { id: "score", label: "My score", note: "" },
   { id: "sector", label: "Sector", note: "" },
   { id: "crosses", label: "20-day average", note: "" },
+  { id: "status", label: "Status", note: "" },
 ];
 const BIGGEST_FIRST = { sortBy: "change_pct", sortDir: "desc" } as const;
 
@@ -438,6 +440,8 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       : view === "sector" ? <SectorPage rows={data.rows} baselines={baselines} snapshot={snapshot} />
       : view === "crosses" ? <CrossesPanel rows={data.rows} snapshot={snapshot} />
       : view === "diary" ? <DiaryPanel />
+      : view === "status" ? <StatusPanel data={data} now={now} reloaded={prices} volumes={volumes}
+        lines={history === undefined ? undefined : history !== null} />
       : view === "highs" ? <HighsPanel rows={data.rows} history={history} snapshot={snapshot} />
       : view === "backtest" ? <BacktestPanel rows={data.rows} cutoff={snapshot?.cutoff} />
       : view === "alerts" ? <AlertsPanel watched={watchlist} />

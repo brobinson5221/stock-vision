@@ -110,7 +110,7 @@ def admin(database):
     database.run(
         "TRUNCATE private_prices.snapshot, private_prices.collector_day,"
         " private_prices.fundamentals, private_prices.close_diary, private_prices.day_volume,"
-        " private_prices.earnings, private_prices.news",
+        " private_prices.earnings, private_prices.news, private_prices.email_log",
     )
     return database
 
@@ -412,6 +412,20 @@ def fundamentals_row(symbol, **values: object):
         ("market_cap", "pe_ratio", "eps", "dividend_yield", "week52_high", "week52_low"),
     )
     return {"symbol": symbol} | empty | values
+
+
+def test_a_sent_email_stays_sent(admin):
+    connection = writer()
+    query = (
+        "SELECT private_prices.record_email("
+        "'morning_brief', CAST(:day AS date), CAST(:sent AS boolean))"
+    )
+    for sent in ("false", "true", "false"):
+        connection.run(query, day=DAY, sent=sent)
+    with pytest.raises(pg8000.exceptions.DatabaseError, match="permission denied"):
+        connection.run("SELECT * FROM private_prices.email_log")
+    connection.close()
+    assert admin.run("SELECT sent FROM private_prices.email_log") == [[True]]
 
 
 def test_writer_replaces_fundamentals_and_reads_only_tickers(admin):
@@ -773,6 +787,7 @@ def test_only_the_owner_with_mfa_reads_private_rows(admin):
         "INSERT INTO private_prices.day_volume VALUES (CAST(:day AS date), now(), '{}')",
         day=DAY,
     )
+    admin.run("INSERT INTO private_prices.email_log VALUES ('morning_brief', current_date, true)")
     admin.run(
         "INSERT INTO private_prices.reference VALUES ('AAPL', 'Apple', 'Technology', '2026-12-07')",
     )
@@ -782,7 +797,7 @@ def test_only_the_owner_with_mfa_reads_private_rows(admin):
     views += ("private_move_baselines",)
     views += ("private_day_volume",)
     views += ("private_earnings",)
-    views += ("private_news", "private_day_candles")
+    views += ("private_news", "private_day_candles", "private_sweep_days", "private_emails")
 
     def visible(role, claims, names=views):
         admin.run("BEGIN")
