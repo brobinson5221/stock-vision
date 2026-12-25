@@ -1140,6 +1140,34 @@ def test_fundamentals_run_only_with_a_key_and_never_raise(
 
 @pytest.mark.parametrize(
     ("switch", "outcome", "logged"),
+    [("", "published", None), ("on", "published", "published"), ("on", RuntimeError, "error")],
+)
+def test_earnings_run_only_when_switched_on_and_never_raise(
+    monkeypatch,
+    capsys,
+    switch,
+    outcome,
+    logged,
+):
+    def run(*_args):
+        if outcome is RuntimeError:
+            message = "secret"
+            raise RuntimeError(message)
+        return outcome
+
+    monkeypatch.setitem(sys.modules, "publish_earnings", SimpleNamespace(run=run))
+    monkeypatch.setenv("FINNHUB_API_KEY", "k")
+    monkeypatch.setenv("STOCK_VISION_EARNINGS", switch)
+
+    module["load_earnings"](RecordingPublisher(), OPEN.date())
+
+    records = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    expected = [] if logged is None else [{"earnings": logged, "date": str(OPEN.date())}]
+    assert records == expected
+
+
+@pytest.mark.parametrize(
+    ("switch", "outcome", "logged"),
     [
         ("", "published", None),
         ("on", "published", "published"),
@@ -1217,3 +1245,87 @@ def test_heartbeat_covers_only_closed_hours_it_can_vouch_for(
         module["run_market_days"](tmp_path / "symbols.txt", b"AAPL\r\n")
 
     assert ((sent[0], sent[-1], len(sent)) if sent else None) == pings
+
+
+NTFY_TOPIC = "test-only-topic-0123456789abcdef"
+
+
+class AlertPublisher:
+    def __init__(self, due):
+        self.due, self.marked = due, []
+
+    def due_price_alerts(self):
+        return self.due
+
+    def mark_price_alerts(self, delivered):
+        self.marked.extend(delivered)
+
+
+def alert(symbol, side="above"):
+    return {"symbol": symbol, "side": side, "level": 100, "close": 101.5, "day": "2026-12-28"}
+
+
+def test_price_alerts_mark_only_what_was_delivered_and_log_counts():
+    publisher = AlertPublisher([alert("AAA"), alert("BBB", "below")])
+    sent = []
+
+    def sender(topic, message):
+        if sent:
+            raise OSError(topic)
+        sent.append(message)
+
+    result = module["send_price_alerts"](publisher, NTFY_TOPIC, sender)
+
+    assert sent == ["AAA is at $101.50, at or above your $100.00."]
+    assert publisher.marked == [alert("AAA")]
+    assert result == {"price_alerts": "sent", "sent": 1, "failed": 1}
+
+
+@pytest.mark.parametrize(("due", "outcome"), [([], "none"), (None, "unavailable")])
+def test_price_alerts_with_nothing_due_send_nothing(due, outcome):
+    result = module["send_price_alerts"](AlertPublisher(due), NTFY_TOPIC, pytest.fail)
+
+    assert result == {"price_alerts": outcome}
+
+
+@pytest.mark.parametrize("topic", ["", "  ", "short", "has space " * 4, "a/b" * 10])
+def test_price_alerts_stay_off_without_a_long_topic(monkeypatch, capsys, topic):
+    monkeypatch.setenv("STOCK_VISION_NTFY_TOPIC", topic)
+
+    assert module["load_price_alerts"](AlertPublisher([])) is None
+    out = capsys.readouterr().out
+    assert not topic.strip() or topic.strip() not in out
+
+
+@pytest.mark.parametrize(("publish", "calls"), [("published", 1), ("failed", 0)])
+def test_pilot_checks_alerts_only_after_stored_prices(monkeypatch, tmp_path, publish, calls):
+    namespace = module["main"].__globals__
+    manifest = b"AAPL\r\n"
+    path = tmp_path / "symbols.txt"
+    path.write_bytes(manifest)
+
+    class Publisher(RecordingPublisher):
+        def publish_sweep(self, bars, cutoff, fresh, session):
+            super().publish_sweep(bars, cutoff, fresh, session)
+            return {"publish": publish}
+
+    publisher = Publisher()
+    checked = []
+
+    def run_session(_opened, _closed, _collect, _emit, **extra):  # noqa: ANN003
+        extra["after"]({"cutoff": OPEN + INTERVAL, "fresh": 0}, {"AAPL": None})
+        return True
+
+    monkeypatch.setitem(namespace, "run_session", run_session)
+    monkeypatch.setitem(namespace, "load_price_alerts", lambda _p: lambda: checked.append(1))
+
+    module["run_pilot"](
+        path,
+        manifest,
+        OPEN,
+        OPEN + timedelta(hours=6),
+        single_sweep=False,
+        publisher=publisher,
+    )
+
+    assert len(checked) == calls
