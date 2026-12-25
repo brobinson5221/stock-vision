@@ -347,6 +347,13 @@ stored headlines were kept. Remove the setting to stop it. To undo the
 migration, run `drop view public.private_news; drop function
 private_prices.publish_news(jsonb); drop table private_prices.news;`.
 
+## Add half-hour candles
+
+With the owner's approval, outside market hours, apply
+`20261224235500_private_day_candles.sql` and record it in the hosted ledger. It
+adds only a view, so the stock page shows candles at once and the worker needs no
+change. To undo it, run `drop view public.private_day_candles;`.
+
 ## Load market cap and P/E from Finnhub
 
 `scripts/publish_fundamentals.py` updates `private_prices.fundamentals` once a

@@ -16,3 +16,6 @@
 .stock-page dl > div { padding: 0.5rem 0.75rem; background: var(--surface); }
 .stock-page dt { font-size: 0.8125rem; color: var(--muted); }
 .stock-page dd { margin: 0; }
+/* Rising candles are hollow and falling ones filled, so colour is never the only sign. */
+.stock-chart .candle { fill: currentColor; stroke: currentColor; }
+.stock-chart .candle.rose rect { fill: var(--surface); stroke-width: 2; vector-effect: non-scaling-stroke; }
