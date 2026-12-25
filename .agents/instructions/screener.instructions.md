@@ -63,6 +63,8 @@ The private "Highs & lows" view (`features/private/HighsPanel.tsx`, rules in `hi
 lines, only when they belong to the shown snapshot; earlier sessions are half-hour samples, and its words say so.
 The "Last 5 min" column reads `private_move_baselines` (`features/private/moves.ts`) and uses it only when its
 cutoff is the shown snapshot's.
+The private "Streaks" view (`features/private/streaks.ts`) reads the same history and counts only
+sessions the collector's daily records show as unbroken.
 The private sparkline columns read `private_price_history` (`features/private/history.ts`),
 load on their own so they never hold back prices, and reload only for a new snapshot.
 "Since last visit" compares with the prices kept in the browser from the last visit (`features/private/visit.ts`,

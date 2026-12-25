@@ -84,6 +84,12 @@ The first real snapshot arrived on December 14. Wait for the owner-only view (Ta
 
 - [ ] Earnings dates this week ([plan](plans/earnings-dates/plan.md)).
 
+### Added December 24
+
+- [x] 43 Streaks: stocks up or down several sessions in a row. [Plan](plans/streaks/plan.md).
+
+Claimed-by: Claude, `claude/feat/streaks`.
+
 ## Task: PR 151 review follow-ups
 
 Claimed-by: Claude, `claude/fix/review-follow-ups`; [plan](plans/review-fixes/plan.md).
