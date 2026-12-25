@@ -171,7 +171,7 @@ and low-coverage sweeps publish nothing, so the last good snapshot stays.
 The database accepts writes only through `private_prices.publish_snapshot`,
 which validates the rows, serializes publishers with an advisory lock, treats
 an identical retry as `duplicate`, refuses a cutoff older than the newest row,
-and prunes rows older than seven days. Its errors never name a ticker. The
+and prunes rows older than 90 days. Its errors never name a ticker. The
 writer role can call the two write functions and nothing else, holds at most
 five connections, and its sessions default to ending statements after 10
 seconds and idle open transactions after 30. Only the user id in `private_prices.owner`,
@@ -378,6 +378,30 @@ task's last result, and that `stock-vision-fetch` is still on a clean `main`. To
 `Unregister-ScheduledTask StockVisionFundamentals` and, if the account ends,
 `delete from private_prices.fundamentals;` in the SQL editor.
 
+## Cross-check prices against Alpaca
+
+The collector can compare 20 closes from each passing sweep with
+[Alpaca's free Basic plan](https://docs.alpaca.markets/us/docs/about-market-data-api).
+It is off until both keys below are set. That plan answers for the consolidated
+(SIP) feed only 15 minutes after the fact, so each sample is checked about four
+sweeps later, in one request. The free single-exchange IEX feed is not used,
+because its closes can differ from the full market's. The day's last three or so
+sweeps are not checked.
+
+1. Create a free account at [alpaca.markets](https://alpaca.markets/); paper
+   trading is enough and needs no funding.
+2. In the dashboard, generate an API key. The secret is shown once.
+3. In the Hostless worker's private settings, add `ALPACA_API_KEY_ID` and
+   `ALPACA_API_SECRET_KEY`, before 9:20 AM or after 4 PM ET because the change
+   redeploys the worker. Never put the keys in Git, a chat, or a log.
+
+Each check logs counts only, for example
+`{"price_check": "ok", "compared": 20, "differed": 0, "unmatched": 0}`.
+`flagged` means a close for the same minute differs by more than 1%. `empty`
+means nothing matched, `unmatched` counts tickers Alpaca had no bar for at that
+minute, and `failed` means the request did not work. Nothing here changes what
+is stored or whether a sweep passes. Remove either setting to stop it.
+
 ## Watch for S&P 500 changes
 
 S&P's announcements page answers GitHub's runners and Hostless with 403, so a
@@ -549,6 +573,33 @@ unavailable and prices still show.
 
 To roll back, run `drop view public.private_change_baselines;`.
 
+## Keep 90 days of history
+
+Until `20261224160000_keep_90_days.sql` is applied, each publish still deletes sweeps
+older than 7 days. A stored sweep of 503 symbols takes about 11 KB (measured
+December 24, 2026), so 90 days is about 55 MB of the 500 MB free database.
+
+1. With the owner's approval, outside market hours, apply the file and record it in the
+   hosted ledger.
+2. After the next sweep, confirm the function now says 90 days:
+   `select pg_get_functiondef('private_prices.publish_snapshot(jsonb)'::regprocedure) like '%90 days%';`
+3. Record the result in the [deployment history](deployment-history.md).
+
+To roll back, apply the function from `20261211120000_writer_hardening.sql` again. The next
+publish then deletes everything older than 7 days, for good.
+
+## Add the unusual-move flags
+
+The private page's "Last 5 min" column reads `private_move_baselines`. Until the view exists the
+page leaves the column out, says the flags are unavailable, and prices still show.
+
+1. With the owner's approval, outside market hours, apply
+   `20261224000000_private_move_baselines.sql` and record it in the hosted ledger.
+2. Sign in to the private page during a session and confirm the column shows moves. Record the
+   result in the [deployment history](deployment-history.md).
+
+To roll back, run `drop view public.private_move_baselines;`.
+
 ## Prepare the S&P 500 trial manifest
 
 Use a saved copy of the [IVV holdings CSV](https://www.ishares.com/us/products/239726/ishares-core-s-p-500-etf/latest-holdings.csv)
@@ -608,102 +659,6 @@ changing commands. Restore `--recurring --stay-alive @pilot` after the trial
 and before the next regular session. Record only coverage, timing, timeouts,
 throttling, and post-close billing aggregates. Recheck index membership if
 the dated list will be used after a constituent change.
-
-## Verify an S&P 500 membership refresh offline
-
-Prepare two private UTF-8 inputs. The constituent JSON has a `source_date`
-in `YYYY-MM-DD` format, the upstream `symbol_count`, and a `symbols` array.
-Use the count from the verified source independently of the extracted rows
-so a truncated export fails validation. The second input lists confirmed
-Public equity ticker identifiers, one per line. It may include other equities.
-Keep both files and the persisted result outside Git.
-
-```sh
-uv run --locked python scripts/refresh_sp500.py \
-  /private/constituents.json /private/public-tickers.txt /private/verified-sp500.json \
-  --source-date 2026-12-09
-```
-
-Set `--source-date` to the expected upstream date for the session. The command
-checks the declared count within 500–510, rejects duplicate normalized tickers,
-and requires each normalized symbol in the provider file. It preserves distinct
-share classes and converts spaces or dots in class tickers to hyphens. Store
-the result on a persistent path and run one writer per destination.
-The command trusts the supplied membership and provider files. A same-count
-substitution with another supported ticker passes these checks, and live
-provider support requires separate verification.
-
-`updated` means membership changed or the first list was saved. `unchanged`
-means the same membership passed validation, with the verified date advanced
-when appropriate. If the refresh fails, `fallback` returns the saved list's
-date, count, and checksum with exit code 0. `unavailable` exits with code 1
-when there is no usable list. These reports contain aggregate fields only.
-Verify the upstream feed, provider coverage, pre-market scheduling, and
-persistent storage on Hostless before wiring the command into collection.
-
-### Hold announced changes until their effective session
-
-Write a private notice from the official S&P DJI announcement. `checked_on`
-is the date you last read the announcements, at most seven days before the
-session. Use an empty `changes` list only after a check found no change.
-
-```json
-{"checked_on": "2026-12-17", "changes": [
-  {"effective_session": "2026-12-21", "add": ["NEW1", "NEW2"], "remove": ["OLD1", "OLD2"]}
-]}
-```
-
-```sh
-uv run --locked python scripts/refresh_sp500.py \
-  /private/constituents.json /private/public-tickers.txt /private/verified-sp500.json \
-  --source-date 2026-12-21 --session 2026-12-21 --changes /private/sp500-notice.json
-```
-
-A weekend `--session` fails as `closed_session`; exchange holidays are not
-checked yet. A candidate that already carries `effective_session` is refused
-in both modes. A candidate for an earlier session must still hold every announced removal
-and no addition (`future_membership`). From the effective session on, it must
-hold every addition and no removal (`stale_membership`). The session cannot
-be later than today's Eastern date, and a list saved for a later session is
-never reused (`session_regressed`). Every change a valid notice announces is
-saved in `<output>.changes.json` before the candidate is checked, even on
-the first run or when no list is saved. A later notice that drops one fails
-as `invalid_changes`. An unreadable history, or a session-managed list whose
-history file is missing, fails as `invalid_history`. Once the history file
-exists, the dateless command refuses the output with exit code 2.
-Applied changes stay as checks, so a retry with an old export cannot undo
-them. A ticker can appear in only one change, so an index that re-adds a
-removed ticker fails closed until that case is supported. To withdraw a
-revised announcement, replace the notice and move both files aside, which
-leaves no fallback until a candidate passes.
-
-| Result | Exit | Meaning |
-| --- | --- | --- |
-| `updated`, `unchanged` | 0 | The candidate passed and is the list for the session. |
-| `fallback` | 0 | The candidate failed; the saved list matches every change. |
-| `stale_fallback` | 3 | The saved list misses an effective change. Treat the day as degraded. |
-| `unavailable` | 1 | No list may be used for the session. |
-
-Every non-success report names one `reason`. Once an output is
-session-managed, the dateless command exits 2 without writing to it.
-
-### Record the December 21 candidate snapshots
-
-After the December 18 close and before the December 21 open, download the
-candidate and record it against the Monday session without saving it:
-
-```sh
-uv run --locked python scripts/refresh_sp500.py \
-  /private/constituents.json /private/public-tickers.txt /private/verified-sp500.json \
-  --record --session 2026-12-21 --changes /private/sp500-notice.json
-```
-
-The report gives `recorded_at`, the export's `source_date`, the count,
-SHA-256, missing provider tickers, symbols added or removed against the saved
-list, and each change as `pending`, `reflected`, or `partial`. `recorded_at`
-is when the command ran, not when the upstream changed. Store the download
-time and upstream job or page evidence beside each record, since replaying a
-saved file produces a new `recorded_at`.
 
 ## Verify the hosted membership storage probe
 

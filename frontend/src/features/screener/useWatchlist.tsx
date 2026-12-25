@@ -4,7 +4,7 @@ import type { RowAction } from "./StockTable";
 import { useStored } from "./useStored";
 import {
   addToWatchlist, browserStorage, cleanGroups, groupNames, GROUPS_KEY, readWatchlist, removeFromWatchlist,
-  saveWatchlist, setGroup, tidyGroupName, WATCHLIST_KEY, WATCHLIST_LIMIT,
+  cleanNotes, NOTES_KEY, saveWatchlist, setGroup, setNote, tidyGroupName, WATCHLIST_KEY, WATCHLIST_LIMIT,
 } from "./watchlist";
 
 /** An extra view button with a line explaining it, such as a sample change screen. */
@@ -32,6 +32,7 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
   const [view, setView] = useState("all");
   const [saveFailed, setSaveFailed] = useState(false);
   const [groups, updateGroups, groupSaveFailed] = useStored(GROUPS_KEY, cleanGroups);
+  const [notes, updateNotes, noteSaveFailed] = useStored(NOTES_KEY, cleanNotes);
   const [picked, setPicked] = useState(""); // "", "none", or "g:<name>"
   const viewButton = useRef<HTMLButtonElement>(null);
 
@@ -95,7 +96,7 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
       {view === "watchlist" && shown === 0 && (
         <p role="status">Your watchlist is empty. Choose All stocks and press Watch on a row to add it.</p>
       )}
-      {(saveFailed || groupSaveFailed) && (
+      {(saveFailed || groupSaveFailed || noteSaveFailed) && (
         <p role="alert">This browser wouldn't save your watchlist. It will reset when you reload.</p>
       )}
     </div>
@@ -108,6 +109,7 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
         onClick={() => {
           change(removeFromWatchlist(watchlist, symbol));
           updateGroups((current) => setGroup(current, symbol, ""));
+          updateNotes((current) => setNote(current, symbol, ""));
         }}>
         Remove
       </button>
@@ -117,6 +119,21 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
         onClick={() => change(addToWatchlist(watchlist, symbol))}>
         Watch
       </button>
+    ),
+  };
+  // Another tab may have removed the stock while its row was still on screen.
+  const stillWatched = (symbol: string) => {
+    const storage = browserStorage();
+    return !storage || saveFailed || readWatchlist(storage).includes(symbol);
+  };
+  const noteColumn: RowAction = {
+    header: "Note",
+    text: ({ symbol }) => notes[symbol] ?? "",
+    render: ({ symbol }) => (
+      <GroupInput note symbol={symbol} group={notes[symbol] ?? ""}
+        onSave={(note) => {
+          if (stillWatched(symbol)) updateNotes((current) => setNote(current, symbol, note));
+        }} />
     ),
   };
   const groupColumn: RowAction = {
@@ -133,10 +150,7 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
           if (group !== "" && key !== group && next !== "outside") {
             setTimeout(() => viewButton.current?.focus());
           }
-          // Another tab may have removed the stock while this row was still on screen.
-          const storage = browserStorage();
-          if (storage && !saveFailed && !readWatchlist(storage).includes(symbol)) return;
-          updateGroups((current) => setGroup(current, symbol, name));
+          if (stillWatched(symbol)) updateGroups((current) => setGroup(current, symbol, name));
         }} />
     ),
   };
@@ -147,6 +161,6 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
     grouped,
     /** Changes when the table should go back to its first page. */
     resetKey: view === "watchlist" ? `watchlist:${group}` : view,
-    rowActions: view === "watchlist" ? [groupColumn, watchColumn] : [watchColumn],
+    rowActions: view === "watchlist" ? [groupColumn, noteColumn, watchColumn] : [watchColumn],
   };
 }

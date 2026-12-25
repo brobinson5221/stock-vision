@@ -70,6 +70,9 @@ export function replayViews(now: number) {
       baseline("movers", latest.session_date, 1),
       ...(sweep > 0 ? [baseline("close", PREVIOUS, SWEEPS)] : []),
     ],
+    private_move_baselines: stocks.map(({ symbol }, index) => ({
+      symbol, cutoff: latest.cutoff, move: ((index % 7) - 3) / 10, usual: index % 11 === 0 ? 0.05 : 0.2, samples: 300,
+    })),
     private_price_history: stocks.map(({ symbol }, index) => {
       const points = stored.flatMap(({ days, cutoff, rows }) =>
         rows[index].close === null ? [] : [{ days, cutoff, close: rows[index].close }]);
