@@ -29,6 +29,8 @@
 .heat .down button { background: var(--tile-down); color: var(--on-tile); }
 .heat button[aria-pressed="true"] { border-color: var(--focus); text-decoration: underline; }
 .heat b { font-size: 0.9375rem; }
+.last-move { display: inline-flex; align-items: center; gap: 0.375rem; }
+.flag { border: 1px solid var(--warn-line); color: var(--warn-line); border-radius: 0.375rem; padding: 0 0.375rem; font-size: 0.75rem; font-weight: 700; }
 .spark { display: inline-flex; align-items: center; gap: 0.375rem; font-size: 0.75rem; }
 .spark polyline { fill: none; stroke: currentColor; stroke-width: 1.5; }
 .spark circle { fill: currentColor; }

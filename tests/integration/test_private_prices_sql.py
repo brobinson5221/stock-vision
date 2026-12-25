@@ -140,6 +140,14 @@ def test_price_history_keeps_every_close_today_and_half_hours_for_the_week(admin
     opens = OPEN + timedelta(days=3)
     later = publish_snapshot.Session(opens, CLOSE + timedelta(days=3), "b" * 64)
     connection = writer()
+    # Stored, but too old for the lines: the view reads only the last 14 days.
+    old = OPEN - timedelta(days=20)
+    session = publish_snapshot.Session(old, old.replace(hour=16), "b" * 64)
+    bars = {"AAPL": {"bar_start": old.isoformat(), "close": 1.0}}
+    publish(
+        connection,
+        publish_snapshot.build_payload(bars, old + timedelta(minutes=5), 1, session),
+    )
     for minutes in (5, 30, 35):
         publish(connection, payload(minutes))
     for minutes in (5, 10):
@@ -172,6 +180,49 @@ def test_change_baselines_are_first_sweep_and_previous_close(admin):
         ["close", OPEN + timedelta(minutes=10)],
         ["movers", opens + timedelta(minutes=5)],
     ]
+
+
+def test_writer_reads_the_morning_brief_moves(admin):
+    connection = writer()
+    query = "SELECT private_prices.morning_brief(CAST(:day AS date))"
+    empty = json.loads(connection.run(query, day=DAY)[0][0])
+    assert empty["session_date"] is None
+    assert empty["gainers"] == []
+    bar = {"bar_start": (OPEN + timedelta(minutes=4)).isoformat(), "close": 100}
+    publish(
+        connection,
+        publish_snapshot.build_payload({"AAA": bar}, OPEN + timedelta(minutes=5), 1, SESSION),
+    )
+    opens = OPEN + timedelta(days=3)
+    later = publish_snapshot.Session(opens, opens.replace(hour=16), SESSION.universe_sha256)
+    bar = {"bar_start": (opens + timedelta(minutes=4)).isoformat(), "close": 110}
+    publish(
+        connection,
+        publish_snapshot.build_payload({"AAA": bar}, opens + timedelta(minutes=5), 1, later),
+    )
+    day = (opens + timedelta(days=1)).date()
+    moves = json.loads(connection.run(query, day=day)[0][0])
+    assert (moves["up"], moves["down"], moves["losers"]) == (1, 0, [])
+    assert moves["gainers"] == [{"symbol": "AAA", "close": 110, "change": 10.0}]
+    connection.close()
+    with pytest.raises(pg8000.exceptions.DatabaseError):
+        admin.run("SET ROLE authenticated; SELECT private_prices.morning_brief(now()::date)")
+    admin.run("RESET ROLE")
+
+
+def test_move_baselines_compare_the_latest_pair_with_earlier_ones(admin):
+    connection = writer()
+    # 9:40 to 9:45 moves 1%, 9:45 to 9:50 none; 10:00 is a missed sweep's gap; 10:05 moves 2%.
+    for minutes, close in ((10, 100.0), (15, 101.0), (20, 101.0), (30, 100.0), (35, 102.0)):
+        publish(connection, payload(minutes, close))
+    connection.close()
+    rows = admin.run(
+        "SELECT symbol, cutoff, move, usual, samples FROM public.private_move_baselines",
+    )
+    [(symbol, cutoff, move, usual, samples)] = rows
+    assert (symbol, cutoff, samples) == ("AAPL", OPEN + timedelta(minutes=35), 2)
+    assert move == pytest.approx(2.0)
+    assert usual == pytest.approx(0.5)
 
 
 def test_writer_reads_only_weekly_counts(admin):
@@ -319,7 +370,7 @@ def test_writer_role_has_limits_and_the_migrator_keeps_no_owner_rights(admin):
     assert rights == [[False, False]]
 
 
-def test_publish_rejects_older_or_conflicting_snapshots_and_prunes(admin):
+def test_publish_rejects_older_or_conflicting_snapshots(admin):
     connection = writer()
     assert publish(connection, payload(10)) == "published"
     with pytest.raises(pg8000.exceptions.DatabaseError, match="newer snapshot"):
@@ -328,15 +379,23 @@ def test_publish_rejects_older_or_conflicting_snapshots_and_prunes(admin):
         publish(connection, payload(10, close=99.0))
     assert publish(connection, payload(15)) == "published"
     assert publish(connection, payload(10)) == "duplicate"  # A late retry after a newer commit.
-    later = OPEN + timedelta(days=8)
-    session = publish_snapshot.Session(later, later.replace(hour=16), "b" * 64)
-    body = publish_snapshot.build_payload({"AAPL": None}, later + timedelta(minutes=5), 0, session)
-    assert publish(connection, body) == "published"
-    # The week-old row is pruned, and a replay of it cannot move the latest cutoff back.
-    with pytest.raises(pg8000.exceptions.DatabaseError, match="newer snapshot"):
-        publish(connection, payload(10))
     connection.close()
-    assert cutoffs(admin) == [later + timedelta(minutes=5)]
+    assert cutoffs(admin) == [OPEN + timedelta(minutes=10), OPEN + timedelta(minutes=15)]
+
+
+def test_publish_prunes_only_sweeps_older_than_90_days(admin):
+    connection = writer()
+    kept = []
+    # Oldest first, because the database refuses a cutoff older than the newest.
+    for days_ago in (91, 89, 0):
+        opened = OPEN - timedelta(days=days_ago)
+        session = publish_snapshot.Session(opened, opened.replace(hour=16), "b" * 64)
+        cutoff = opened + timedelta(minutes=5)
+        body = publish_snapshot.build_payload({"AAPL": None}, cutoff, 0, session)
+        assert publish(connection, body) == "published"
+        kept.append(cutoff)
+    connection.close()
+    assert cutoffs(admin) == kept[1:]
 
 
 def test_publish_rejects_a_cutoff_from_the_future(admin):
@@ -437,6 +496,7 @@ def test_reference_sql_loads_reruns_and_keeps_newer_rows(admin):
 def test_only_the_owner_with_mfa_reads_private_rows(admin):
     connection = writer()
     publish(connection, payload(5))
+    publish(connection, payload(10))  # The move view needs a pair of sweeps.
     connection.run(
         "SELECT private_prices.record_collector_day(CAST(:day AS date), 'collecting')",
         day=DAY,
@@ -451,6 +511,7 @@ def test_only_the_owner_with_mfa_reads_private_rows(admin):
     )
     views = ("latest_private_snapshot", "private_reference", "private_collector_days")
     views += ("private_fundamentals", "private_change_baselines", "private_price_history")
+    views += ("private_move_baselines",)
 
     def visible(role, claims, names=views):
         admin.run("BEGIN")
@@ -467,10 +528,10 @@ def test_only_the_owner_with_mfa_reads_private_rows(admin):
     for view in views:
         with pytest.raises(pg8000.exceptions.DatabaseError, match="permission denied"):
             visible("anon", "{}", (view,))
-    assert visible("authenticated", claims(OWNER, "aal1")) == [0] * 6
-    assert visible("authenticated", claims(OTHER, "aal2")) == [0] * 6
+    assert visible("authenticated", claims(OWNER, "aal1")) == [0] * len(views)
+    assert visible("authenticated", claims(OTHER, "aal2")) == [0] * len(views)
     # One session so far: it has a "movers" baseline and no earlier close.
-    assert visible("authenticated", claims(OWNER, "aal2")) == [1] * 6
+    assert visible("authenticated", claims(OWNER, "aal2")) == [1] * len(views)
     for function in ("publish_snapshot(CAST('{}' AS jsonb))", "record_collector_day(NULL, NULL)"):
         admin.run("BEGIN")
         try:
