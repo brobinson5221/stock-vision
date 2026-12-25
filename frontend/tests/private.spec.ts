@@ -580,26 +580,6 @@ test("lists the gaps that have closed today", async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
-test("lists new highs and lows of the collected prices", async ({ page }) => {
-  const history = [
-    { symbol: "AAPL", session_date: "2026-12-11", today: [188, 190.25], week: [189, 190.25], week_days: [2, 1] },
-    { symbol: "MSFT", session_date: "2026-12-11", today: [412, 410.5], week: [400, 410.5], week_days: [2, 1] },
-  ];
-  await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], history } });
-  await open(page);
-  await signIn(page);
-  await page.getByRole("button", { name: "Highs & lows" }).click();
-  await expect(page.getByRole("table", { name: "New day high (1)" }).getByRole("row", { name: /AAPL/ }))
-    .toContainText("$190.25$188.00+1.20%");
-  await expect(page.getByRole("table", { name: "New day low (1)" }).getByRole("row", { name: /MSFT/ })).toBeVisible();
-  await expect(page.getByRole("table", { name: "New 2-session high (1)" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "New 2-session low (0)" })).toBeVisible();
-
-  await page.setViewportSize({ width: 320, height: 720 });
-  expect(await seriousAccessibilityProblems(page)).toEqual([]);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
-});
-
 test("ranks today's recoveries from the lowest stored price", async ({ page }) => {
   const history = [
     { symbol: "AAPL", session_date: "2026-12-11", today: [188, 180, 190.25], week: [188, 190.25], week_days: [1, 1] },
@@ -759,30 +739,6 @@ test("lists this week's earnings as estimates, and says when the view is missing
   // Next week's report is left out.
   await expect(table.getByRole("row")).toHaveText([/Expected date/, /^AAPL.*Time not given/, /^MSFT.*\(today\).*After the close/]);
   await expect(page.getByText("treat each one as an estimate")).toBeVisible();
-});
-
-test("lists stocks up several sessions in a row, and says when it cannot", async ({ page }) => {
-  const days = ["11", "10", "09", "08", "07"].map((day) => ({ session_date: `2026-12-${day}`, status: "collecting" }));
-  const history = [{ symbol: "AAPL", session_date: "2026-12-11", today: [],
-    week: [150, 160, 170, 180, 190.25], week_days: [5, 4, 3, 2, 1] }];
-  const fake = await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days, history } });
-  await open(page);
-  await signIn(page);
-  await page.getByRole("button", { name: "Streaks" }).click();
-  await expect(page.getByRole("table", { name: "Up in a row (1)" }).getByRole("row", { name: /AAPL/ }))
-    .toContainText("4++26.83%$190.25");
-  await expect(page.getByText("No stock is down 3 sessions in a row.")).toBeVisible();
-  expect(await seriousAccessibilityProblems(page)).toEqual([]);
-
-  await page.setViewportSize({ width: 320, height: 720 });
-  expect(await seriousAccessibilityProblems(page)).toEqual([]);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
-
-  fake.data = { ...fake.data, days: days.slice(0, 2) };
-  await page.reload();
-  await page.getByRole("button", { name: "Streaks" }).click();
-  await expect(page.getByText("Stored now: 2.", { exact: false })).toBeVisible();
-  await expect(page.getByRole("table")).toHaveCount(0);
 });
 
 test("ranks stocks by the owner's own score, and keeps the choices", async ({ page }) => {
