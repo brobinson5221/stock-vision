@@ -62,6 +62,8 @@ function Cell({ column, stock, pinned }: {
     case "market_cap": return usdOr(stock.market_cap, "Unavailable", compactUsd);
     case "pe_ratio":
       return <td className={number}>{stock.pe_ratio === null ? "Unavailable" : ratio.format(stock.pe_ratio)}</td>;
+    case "dividend_yield":
+      return <td className={number}>{stock.dividend_yield == null ? "Unavailable" : `${ratio.format(stock.dividend_yield)}%`}</td>;
     default: return <td className={pinned ? "pinned" : undefined}>{stock[column]}</td>;
   }
 }

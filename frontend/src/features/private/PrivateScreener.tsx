@@ -231,7 +231,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
         if (id === latestReload.current) setFailedAt(Date.now());
       },
     );
-    supabase.from("private_fundamentals").select("symbol, market_cap, pe_ratio, fetched_at").then(
+    supabase.from("private_fundamentals").select("symbol, market_cap, pe_ratio, dividend_yield, fetched_at").then(
       (result) => {
         if (id === latestReload.current) setFundamentals(result.error ? null : result.data);
       },
@@ -315,12 +315,12 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
   const fetched = data.fundamentals?.fetched_at;
   const oldFundamentals = fetched != null && now - Date.parse(fetched) > OLD_FUNDAMENTALS_MS;
   const fundamentalsNote = fundamentals === undefined
-    ? "Loading market cap and P/E…"
+    ? "Loading market cap, P/E and dividend yield…"
     : !data.fundamentals
-    ? "Market cap and P/E are unavailable right now."
+    ? "Market cap, P/E and dividend yield are unavailable right now."
     : fetched
-    ? `Market cap and P/E from Finnhub, fetched ${formatDay(easternDate(Date.parse(fetched)))}.`
-    : "Market cap and P/E have not been loaded yet.";
+    ? `Market cap, P/E and dividend yield from Finnhub, fetched ${formatDay(easternDate(Date.parse(fetched)))}.`
+    : "Market cap, P/E and dividend yield have not been loaded yet.";
   const sourceNote = (
     <div className="private-source">
       <p>

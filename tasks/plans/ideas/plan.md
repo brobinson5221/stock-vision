@@ -41,7 +41,7 @@ already stored or kept in the browser.
 
 ### 1. Quick wins
 
-- [ ] 1 Dividend yield: a column and filter for the yearly payout (S)
+- [x] 1 Dividend yield: a column and filter for the yearly payout (S)
 - [ ] 4 Earnings per share: a column for profit per share over the past year (S)
 - [ ] 2 Distance from the 52-week high (S)
 - [ ] 3 52-week range bar in each row (S)
