@@ -166,6 +166,28 @@ def test_price_history_keeps_every_close_today_and_half_hours_for_the_week(admin
     assert week[-1] == today[-1]
 
 
+def test_day_candles_cover_the_latest_session_and_count_each_bar_once(admin):
+    def bar(end, close):
+        start = (OPEN + timedelta(minutes=end - 5)).isoformat()
+        return {"AAPL": {"bar_start": start, "close": close}, "MSFT": None}
+
+    with writer() as connection:
+        publish(connection, payload(5, bars=bar(5, 10.0)))
+        publish(connection, payload(10, bars=bar(10, 12.0)))
+        publish(connection, payload(30, bars=bar(30, 9.0)))
+        # The same stale bar again, then the first bar of the next half hour.
+        publish(connection, payload(35, bars=bar(30, 9.0)))
+        publish(connection, payload(40, bars=bar(35, 11.0)))
+    rows = admin.run(
+        "SELECT symbol, slot, starts_at, open, high, low, close"
+        " FROM public.private_day_candles ORDER BY slot",
+    )
+    assert rows == [
+        ["AAPL", 0, OPEN, 10, 12, 9, 9],
+        ["AAPL", 1, OPEN + timedelta(minutes=30), 11, 11, 11, 11],
+    ]
+
+
 def test_close_diary_is_written_near_the_close_and_read_only_by_the_owner(admin):
     opens = OPEN + timedelta(days=3)
     later = publish_snapshot.Session(opens, opens.replace(hour=16, minute=0), "b" * 64)
@@ -729,7 +751,7 @@ def test_only_the_owner_with_mfa_reads_private_rows(admin):
     views += ("private_daily_closes",)
     views += ("private_day_volume",)
     views += ("private_earnings",)
-    views += ("private_news",)
+    views += ("private_news", "private_day_candles")
 
     def visible(role, claims, names=views):
         admin.run("BEGIN")

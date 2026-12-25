@@ -328,6 +328,7 @@ The worker logs `{"earnings": "published", "date": "..."}`; any other word means
 the stored dates were kept. Remove the setting to stop it. To undo the
 migration, run `drop view public.private_earnings; drop function
 private_prices.publish_earnings(jsonb); drop table private_prices.earnings;`.
+
 ## Turn on news headlines
 
 `scripts/publish_news.py` stores up to five headlines per stock after each close
@@ -345,6 +346,13 @@ The worker logs `{"news": "published", "date": "..."}`; any other word means the
 stored headlines were kept. Remove the setting to stop it. To undo the
 migration, run `drop view public.private_news; drop function
 private_prices.publish_news(jsonb); drop table private_prices.news;`.
+
+## Add half-hour candles
+
+With the owner's approval, outside market hours, apply
+`20261224235500_private_day_candles.sql` and record it in the hosted ledger. It
+adds only a view, so the stock page shows candles at once and the worker needs no
+change. To undo it, run `drop view public.private_day_candles;`.
 
 ## Load market cap and P/E from Finnhub
 
@@ -594,6 +602,7 @@ says the diary is unavailable and everything else still shows.
    confirm the entry, and record the result in the [deployment history](deployment-history.md).
 
 To roll back, run `drop trigger write_close_diary on private_prices.snapshot;`. Past entries stay.
+
 ## Add the volume column
 
 The private page's "Volume" column reads `private_day_volume`, one row per
@@ -639,6 +648,7 @@ page leaves the column out, says the flags are unavailable, and prices still sho
    result in the [deployment history](deployment-history.md).
 
 To roll back, run `drop view public.private_move_baselines;`.
+
 ## Keep 90 days of history
 
 Until `20261224160000_keep_90_days.sql` is applied, each publish still deletes sweeps
@@ -653,6 +663,7 @@ December 24, 2026), so 90 days is about 55 MB of the 500 MB free database.
 
 To roll back, apply the function from `20261211120000_writer_hardening.sql` again. The next
 publish then deletes everything older than 7 days, for good.
+
 ## Turn on price alerts
 
 The private page's "Alerts" view stores levels in `private_prices.price_alert`, and the collector sends each

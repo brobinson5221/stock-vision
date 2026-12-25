@@ -47,7 +47,7 @@ const reference = [
 interface Fake {
   aal: "aal1" | "aal2";
   factors: object[];
-  data: { snapshot: object | null; reference: object[]; days: object[]; fundamentals?: object[]; history?: object[]; moves?: object[]; diary?: object[]; closes?: object[]; volume?: object[]; earnings?: object[] };
+  data: { snapshot: object | null; reference: object[]; days: object[]; fundamentals?: object[]; history?: object[]; moves?: object[]; diary?: object[]; closes?: object[]; volume?: object[]; earnings?: object[]; candles?: object[] };
   storeDown: boolean;
   /** When set, snapshot requests wait for this before answering. */
   hold?: Promise<void>;
@@ -129,6 +129,11 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
         return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*" } });
       }
       if (view === "private_earnings" && fake.data.earnings) return json(route, fake.data.earnings);
+      if (view === "private_day_candles") {
+        return fake.data.candles
+          ? json(route, fake.data.candles)
+          : json(route, { message: "relation does not exist" }, 404);
+      }
       if (view === "private_news" && fake.data.news) {
         const wanted = url.searchParams.get("symbol");
         return json(route, fake.data.news.filter((row) => `eq.${row.symbol}` === wanted));
@@ -811,7 +816,9 @@ test("compares two stocks from the loaded snapshot", async ({ page }) => {
 test("opens a stock's page from the table, and returns to the same list", async ({ page }) => {
   const history = [{ symbol: "AAPL", session_date: "2026-12-11", today: [188, 186, 190.25], week: [180, 190.25], week_days: [2, 1] }];
   const fundamentals = [{ symbol: "AAPL", market_cap: 2_900_000_000_000, pe_ratio: 31.5, fetched_at: "2026-12-11T12:00:00Z" }];
-  await fakeSupabase(page, { data: { snapshot, reference, days: [], history, fundamentals } });
+  const candle = { session_date: "2026-12-11", slot: 0, starts_at: "2026-12-11T14:30:00Z", open: 188, high: 191, low: 186, close: 190 };
+  const candles = [candle, { ...candle, slot: 1, starts_at: "2026-12-11T15:00:00Z", open: 190, close: 187 }];
+  await fakeSupabase(page, { data: { snapshot, reference, days: [], history, fundamentals, candles } });
   await open(page);
   await signIn(page);
   await enterCode(page);
@@ -823,6 +830,8 @@ test("opens a stock's page from the table, and returns to the same list", async 
   await expect(page.getByRole("img", { name: "AAPL price today" })).toBeVisible();
   await expect(page.getByText("First $188.00 · Low $186.00 · High $190.25 · Last $190.25")).toBeVisible();
   await expect(page.getByRole("img", { name: "AAPL price over five sessions" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "AAPL half-hour candles: 1 rose, 1 fell, 0 unchanged" })).toBeVisible();
+  await expect(page.getByText("not the exchange's figures")).toBeVisible();
   const numbers = page.locator(".stock-page dl");
   await expect(numbers).toContainText("$2.9T");
   await expect(numbers).toContainText("31.5");

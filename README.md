@@ -149,6 +149,9 @@ uses the half-hour prices behind the price lines, and leaves out today until the
 In the table, pressing a stock's symbol opens that stock's page: its collected prices today and over the
 last five sessions as charts, with its changes, market cap, P/E and ranks. It uses only what the page
 already loaded, and "Back to the list" returns to the same view.
+Above the numbers, "Half-hour candles" draws the latest session from the collected five-minute prices,
+not the exchange's figures: a hollow candle rose and a filled one fell. It needs the
+`private_day_candles` view ([how to add it](tasks/provider-experiments.md#add-half-hour-candles)).
 Under it, "News" links up to five recent headlines from Finnhub, which the collector stores after each
 close once [news headlines are turned on](tasks/provider-experiments.md#turn-on-news-headlines).
 The "Gaps" view lists the stocks that opened 2% or more above or below the previous session's
