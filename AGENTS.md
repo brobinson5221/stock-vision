@@ -51,6 +51,7 @@ formatting, and commit style to CI.
   and pinned columns that leave no room to scroll to the rest.
 - Flag a view switch or an applied saved filter that keeps the page offset, a sort or hidden range filter
   the new view cannot show, or old rows under new headings.
+- Flag a company size button that reads as pressed while the market cap range differs from its label.
 - Flag a market cap shown or typed only as a long number: the page shows T, B, M and its
   filters take `500B`, expanded in the browser so sorting and CSV keep plain numbers.
 - Flag a browsing change in `browse.ts` without a case in
