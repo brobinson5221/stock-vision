@@ -18,7 +18,7 @@ export interface ReferenceRow {
 }
 
 export interface Fundamentals {
-  rows: Map<string, Record<"market_cap" | "pe_ratio" | "dividend_yield" | "week52_high" | "week52_low", number | null>>;
+  rows: Map<string, Record<"market_cap" | "pe_ratio" | "eps" | "dividend_yield" | "week52_high" | "week52_low", number | null>>;
   fetched_at: string | null;
 }
 
@@ -112,12 +112,13 @@ function readFundamentals(values: unknown): Fundamentals | null {
   let oldest: string | null = null;
   for (const value of values as unknown[]) {
     if (!isRecord(value) || typeof value.symbol !== "string" || !optional(value.market_cap) ||
-      !optional(value.pe_ratio) || !optional(value.dividend_yield ?? null) || !optional(value.week52_high ?? null) ||
-      !optional(value.week52_low ?? null) || typeof value.fetched_at !== "string" ||
+      !optional(value.pe_ratio) || !optional(value.eps ?? null) || !optional(value.dividend_yield ?? null) ||
+      !optional(value.week52_high ?? null) || !optional(value.week52_low ?? null) || typeof value.fetched_at !== "string" ||
       !Number.isFinite(Date.parse(value.fetched_at))) return null;
     rows.set(value.symbol, {
       market_cap: value.market_cap as number | null,
       pe_ratio: value.pe_ratio as number | null,
+      eps: (value.eps ?? null) as number | null,
       dividend_yield: (value.dividend_yield ?? null) as number | null,
       week52_high: (value.week52_high ?? null) as number | null,
       week52_low: (value.week52_low ?? null) as number | null,
@@ -139,6 +140,7 @@ export function withFundamentals(data: PrivateData, values: unknown): PrivateDat
     ...row,
     market_cap: fundamentals?.rows.get(row.symbol)?.market_cap ?? null,
     pe_ratio: fundamentals?.rows.get(row.symbol)?.pe_ratio ?? null,
+    eps: fundamentals?.rows.get(row.symbol)?.eps ?? null,
     dividend_yield: fundamentals?.rows.get(row.symbol)?.dividend_yield ?? null,
     from_high_pct: fromHigh(row.price, fundamentals?.rows.get(row.symbol)?.week52_high),
   }));

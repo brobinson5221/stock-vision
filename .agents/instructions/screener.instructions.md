@@ -23,7 +23,7 @@ with the publishable key after TOTP (`aal2`) and never through `/api`. Only
 the newest reload may update its data. Old
 prices warn with a message that starts "Data is stale." (`market.ts`), only when
 the NYSE calendar expects newer ones. Market cap,
-P/E, dividend yield and the 52-week range bar come from the optional `private_fundamentals` view: a missing or invalid
+P/E, dividend yield, profit per share and the 52-week range bar come from the optional `private_fundamentals` view: a missing or invalid
 view hides those values, never the prices. A column only the private page has, such as "From 52-week high" (`data.ts` computes it), is passed to
 `Screener` as `addedColumns`; change screens leave it out. The
 change views read the optional `private_change_baselines` the same way, and use a

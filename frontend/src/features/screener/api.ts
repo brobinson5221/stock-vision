@@ -11,6 +11,8 @@ export interface Stock {
   pe_ratio: number | null;
   /** Percent of the price paid out in a year; only the private page fills it. */
   dividend_yield?: number | null;
+  /** Profit per share over the past year, negative for a loss. Only the private page loads it. */
+  eps?: number | null;
 }
 
 export interface StockPage {

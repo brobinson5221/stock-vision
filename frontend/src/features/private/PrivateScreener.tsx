@@ -247,7 +247,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
         if (id === latestReload.current) setFailedAt(Date.now());
       },
     );
-    supabase.from("private_fundamentals").select("symbol, market_cap, pe_ratio, dividend_yield, week52_high, week52_low, fetched_at").then(
+    supabase.from("private_fundamentals").select("symbol, market_cap, pe_ratio, eps, dividend_yield, week52_high, week52_low, fetched_at").then(
       (result) => {
         if (id === latestReload.current) setFundamentals(result.error ? null : result.data);
       },

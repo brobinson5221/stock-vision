@@ -8,7 +8,7 @@ const row = (symbol: string, extra: Partial<ScreenerRow> = {}): ScreenerRow =>
 
 test("writes raw numbers, blanks, quotes, and defuses formulas", () => {
   const csv = toCsv([row("TESTA", { name: 'Comma, "quote" Co', sector: "=1+1" })], tableColumns());
-  assert.equal(csv, "Symbol,Company,Sector,Price (USD),Market cap (USD),P/E ratio,Dividend yield (%)\r\n" +
+  assert.equal(csv, "Symbol,Company,Sector,Price (USD),Market cap (USD),P/E ratio,Dividend yield (%),Past-year profit per share (USD)\r\n" +
     'TESTA,"Comma, ""quote"" Co",\'=1+1,12.5,,-3,\r\n');
 });
 
@@ -45,9 +45,9 @@ test("reads every page and stops at the limit", async () => {
 
 test("orders and pins columns, ignoring unknown names and keeping new ones", () => {
   const keys = (layout?: unknown) => arrange(tableColumns(), cleanLayouts({ s: layout }).s).columns.map(({ key }) => key);
-  assert.deepEqual(keys(), ["symbol", "name", "sector", "price", "market_cap", "pe_ratio", "dividend_yield"]);
+  assert.deepEqual(keys(), ["symbol", "name", "sector", "price", "market_cap", "pe_ratio", "dividend_yield", "eps"]);
   assert.deepEqual(keys({ order: ["pe_ratio", "gone", "name"], pinned: ["price", "symbol", "gone"] }),
-    ["symbol", "price", "pe_ratio", "name", "sector", "market_cap", "dividend_yield"]);
+    ["symbol", "price", "pe_ratio", "name", "sector", "market_cap", "dividend_yield", "eps"]);
   assert.equal(arrange(tableColumns(), { order: [], pinned: ["name", "sector", "price"] }).pinned, 2);
   assert.deepEqual(keys({ order: 3, pinned: null }), keys());
   assert.deepEqual(cleanLayouts("junk"), {});

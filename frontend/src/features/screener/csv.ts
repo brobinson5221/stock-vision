@@ -12,12 +12,13 @@ const columns = [
   { key: "market_cap", label: "Market cap (USD)", numeric: true },
   { key: "pe_ratio", label: "P/E ratio", numeric: true },
   { key: "dividend_yield", label: "Dividend yield (%)", numeric: true },
+  { key: "eps", label: "Past-year profit per share (USD)", numeric: true },
 ] as const;
 
 /** A column only one build has; its label stays out of the other build. */
 export interface AddedColumn { key: "from_high_pct"; label: string; numeric: true }
 
-/** The change screens drop market cap, P/E and added columns, and put the change next to the symbol so a phone shows it. */
+/** The change screens drop the fundamentals and added columns, and put the change next to the symbol so a phone shows it. */
 export function tableColumns(baselineLabel?: string, added: readonly AddedColumn[] = []) {
   if (!baselineLabel) return [...columns, ...added];
   const [symbol, name, sector, price] = columns;
