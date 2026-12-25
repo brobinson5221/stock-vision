@@ -62,6 +62,8 @@ The private "Gaps" view (`features/private/GapsPanel.tsx`, rules in `gaps.ts`) u
 from the previous NYSE session's close and today's first sweep.
 The "Last 5 min" column reads `private_move_baselines` (`features/private/moves.ts`) and uses it only when its
 cutoff is the shown snapshot's.
+The private "Today" view (`TodayPanel.tsx`) holds lists picked inside it. "Morning reversals" (`reversals.ts`)
+compares the day's first sweep and the shown price with the last close, through `openingPrices` in `gaps.ts`.
 The private "Highs & lows" view (`features/private/HighsPanel.tsx`, rules in `highs.ts`) reads the same price
 lines, only when they belong to the shown snapshot; earlier sessions are half-hour samples, and its words say so.
 The "Close diary" view (`features/private/DiaryPanel.tsx`) reads `private_close_diary`, one sentence

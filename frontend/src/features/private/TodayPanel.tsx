@@ -4,6 +4,7 @@ import type { Baselines } from "./changes";
 import type { PrivateSnapshot } from "./data";
 import type { CollectorDay } from "./market";
 import RecoveriesList from "./RecoveriesList";
+import ReversalsList from "./ReversalsList";
 import type { TodayHistory } from "./today";
 
 /** What every list in the "Today" view is given. */
@@ -18,6 +19,7 @@ export interface TodayProps {
 // A new list is one component taking TodayProps and one line here.
 const LISTS: { id: string; label: string; List: ComponentType<TodayProps> }[] = [
   { id: "recoveries", label: "Biggest recoveries", List: RecoveriesList },
+  { id: "reversals", label: "Morning reversals", List: ReversalsList },
 ];
 
 /** Replaces the main table with one of the day's lists, picked here. */
@@ -27,7 +29,7 @@ export default function TodayPanel(props: TodayProps) {
   // refresh never removes a focused table.
   const [held, setHeld] = useState<TodayProps>();
   const { history, rows, snapshot } = props;
-  if (history && history.cutoff === snapshot?.cutoff && (held?.history !== history || held.rows !== rows)) {
+  if (history && history.cutoff === snapshot?.cutoff && (held?.history !== history || held.rows !== rows || held.baselines !== props.baselines)) {
     setHeld(props);
   }
   const shown = history === null ? props : held ?? props;
