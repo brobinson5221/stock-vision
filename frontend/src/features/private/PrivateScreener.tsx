@@ -18,6 +18,7 @@ import Strength, { strengthText } from "./Strength";
 import { readHistory, type Histories } from "./history";
 import { describeFreshness, easternDate, formatDay, formatTime } from "./market";
 import Sparkline, { changeText } from "./Sparkline";
+import { formatVolume, readVolume } from "./volume";
 import type { RowAction } from "../screener/StockTable";
 import { useWatchlist } from "../screener/useWatchlist";
 import { useStored } from "../screener/useStored";
@@ -59,6 +60,8 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
   const data = useMemo(() => prices && withFundamentals(prices, fundamentals === undefined ? [] : fundamentals), [prices, fundamentals]);
   // Optional too. Undefined while loading, null when the view could not be read.
   const [baselines, setBaselines] = useState<Baselines | null>();
+  // Optional as well. Undefined while loading, null when the view could not be read.
+  const [volumeRows, setVolumeRows] = useState<unknown>();
   const [failedAt, setFailedAt] = useState<number>();
   const [now, setNow] = useState(() => Date.now());
 
@@ -122,6 +125,10 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
   }, [cutoff, prices]);
 
   const session = prices?.snapshot?.session_date;
+  const volumes = useMemo(
+    () => (volumeRows === undefined ? undefined : readVolume(volumeRows, cutoff)),
+    [volumeRows, cutoff],
+  );
   const actions = useMemo<RowAction[]>(() => {
     const of = (symbol: string) => history?.bySymbol.get(symbol);
     // Lines from another session than the shown prices would not be "today".
@@ -161,9 +168,19 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
           <Sparkline label={`${symbol} price over five sessions`} values={week(symbol)} days={of(symbol)?.weekDays} width={130} />
         ),
       },
+      // Without the view there is no column, rather than a column of dashes.
+      ...(volumes ? [{
+        header: "Volume",
+        afterPrice: true,
+        text: ({ symbol }) => String(volumes.get(symbol) ?? ""),
+        render: ({ symbol }) => {
+          const shares = volumes.get(symbol);
+          return shares === undefined ? "—" : <span title={`${shares.toLocaleString("en-US")} shares`}>{formatVolume(shares)}</span>;
+        },
+      } satisfies RowAction] : []),
       ...rowActions,
     ];
-  }, [history, session, moves, cutoff, strength, rowActions]);
+  }, [history, session, moves, cutoff, strength, volumes, rowActions]);
 
   const reload = useCallback(() => {
     // Only the newest reload may update the page, so a slow older response can't
@@ -188,6 +205,14 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       },
       () => {
         if (id === latestReload.current) setFundamentals(null);
+      },
+    );
+    supabase.from("private_day_volume").select("cutoff, volumes").then(
+      (result) => {
+        if (id === latestReload.current) setVolumeRows(result.error ? null : result.data);
+      },
+      () => {
+        if (id === latestReload.current) setVolumeRows(null);
       },
     );
     supabase.from("private_change_baselines").select("screen, session_date, cutoff, rows").then(
@@ -284,6 +309,10 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
         <p>No private data is visible to this account yet. The owner account sees data once the stock list and the first snapshot are loaded.</p>
       )}
       {history === null && <p>Price lines are unavailable right now.</p>}
+      {volumes === null && <p>Volume is unavailable right now.</p>}
+      {volumes && <p>{volumes.size > 0
+        ? "Volume is shares traded so far this session, from Public.com's regular-hours one-minute bars."
+        : "Volume has not been collected for this snapshot."}</p>}
       {history && <p>Price lines use collected prices. Today starts at the first one, not the official open.</p>}
       {changeScreen?.id === "visit" ? <p>
         {baseline && snapshot ? visitNote(baseline, snapshot.cutoff)

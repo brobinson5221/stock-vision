@@ -55,7 +55,8 @@ The first real snapshot arrived on December 14. Wait for the owner-only view (Ta
 - [x] 13 Gap-up and gap-down list.
 - [x] 14 Relative strength versus the S&P 500 and the sector.
 - [x] 15 New high and new low list.
-- [ ] 16 Volume proxy. First check whether Public's bars include volume.
+- [x] 16 Volume proxy. Public's bars include volume; the page shows the session's total.
+  The live steps are in the [volume runbook](provider-experiments.md#add-the-volume-column).
 
 ### Daily rhythm
 

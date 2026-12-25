@@ -559,6 +559,26 @@ says the diary is unavailable and everything else still shows.
 
 To roll back, run `drop trigger write_close_diary on private_prices.snapshot;`. Past entries stay.
 
+## Add the volume column
+
+The private page's "Volume" column reads `private_day_volume`, one row per
+session with the newest sweep's totals, kept 90 days (under 1 MB). It needs both
+the migration and the collector's redeploy, in either order. Until the view
+exists the page has no column and says volume is unavailable; until the
+collector is redeployed every row shows a dash, and before the migration it logs
+`"volume": "rejected"` while prices still publish.
+
+1. With the owner's approval, outside market hours, apply
+   `20261224233000_private_day_volume.sql` and record it in the hosted ledger.
+2. Redeploy the collector before 9:20 AM or after 4 PM ET, and build and deploy
+   the private page.
+3. After the next passing sweep, confirm the column shows numbers, compare one
+   or two against another source, and confirm sweep times are unchanged. Record
+   the result in the [deployment history](deployment-history.md).
+
+To roll back, run `drop view public.private_day_volume;` and redeploy the
+previous collector revision.
+
 ## Add the change views
 
 The private page's "Today's movers" and "Since last close" read

@@ -27,7 +27,20 @@ def test_completed_bar_accepts_zero_volume_and_excludes_open_minute():
         {"timestamp": "2026-12-01T14:54:00Z", "close": "13"},
     ]
     result = module["completed_bar"]([SimpleNamespace(**row) for row in rows], cutoff)
-    assert result == {"bar_start": "2026-12-01T14:53:00+00:00", "close": 12}
+    assert result == {"bar_start": "2026-12-01T14:53:00+00:00", "close": 12, "volume": 0}
+
+
+@pytest.mark.parametrize(("older", "total"), [(100, 350), (None, None), (-1, None)])
+def test_completed_bar_totals_the_days_volume_or_leaves_it_out(older, total):
+    cutoff = datetime(2026, 12, 1, 14, 54, tzinfo=UTC)
+    rows = [
+        {"timestamp": "2026-11-30T20:59:00Z", "close": "9", "volume": 9999},
+        {"timestamp": "2026-12-01T14:51:00Z", "close": "11", "volume": older},
+        {"timestamp": "2026-12-01T14:52:00Z", "close": "12", "volume": 250},
+        {"timestamp": "2026-12-01T14:54:00Z", "close": "13", "volume": 5000},
+    ]
+    result = module["completed_bar"]([SimpleNamespace(**row) for row in rows], cutoff)
+    assert result.get("volume") == total
 
 
 @pytest.mark.parametrize(

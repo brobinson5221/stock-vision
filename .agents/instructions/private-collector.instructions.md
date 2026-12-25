@@ -101,6 +101,10 @@ An S&P 500 list change also needs its company names and sectors in private
 storage; see
 [Load company names and sectors](../../tasks/provider-experiments.md#load-company-names-and-sectors).
 
+Each passing sweep also stores the session's volume through
+`private_prices.publish_volume`, after the snapshot and within the same publish
+budget; a failure there is logged as `volume` and never fails the sweep.
+
 `price_check.py` compares 20 closes per passing sweep with Alpaca's delayed
 consolidated bars while the private `ALPACA_API_KEY_ID` and
 `ALPACA_API_SECRET_KEY` are set. It runs on a thread nobody waits for and logs
