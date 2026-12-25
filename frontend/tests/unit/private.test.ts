@@ -129,3 +129,13 @@ test("fundamentals fill their columns, and a bad or missing view keeps the price
     assert.equal(result.rows[0].pe_ratio, null);
   }
 });
+
+test("the distance from the 52-week high is a percent below it, and never above it", () => {
+  const off = (week52_high: number | null) => buildPrivateData(view, [], [],
+    [{ symbol: "AAA", market_cap: null, pe_ratio: null, week52_high, fetched_at: "2026-12-11T22:00:00Z" }]).rows[0].from_high_pct;
+  assert.equal(off(21), -50); // The price is 10.5.
+  assert.equal(off(10.5), 0);
+  assert.equal(off(10), 0); // A new high since the daily fetch.
+  assert.equal(off(null), null);
+  assert.equal(off(0), null);
+});

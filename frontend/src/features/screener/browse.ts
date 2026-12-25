@@ -12,6 +12,8 @@ export interface ScreenerRow extends Omit<Stock, "price"> {
   /** Set only by the change screens. */
   baseline_price?: number | null;
   change_pct?: number | null;
+  /** Set only by the private page: percent below the 52-week high, zero or negative. */
+  from_high_pct?: number | null;
 }
 
 export interface BrowseResult<Row extends ScreenerRow> {

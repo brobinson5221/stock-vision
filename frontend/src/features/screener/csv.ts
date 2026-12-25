@@ -14,9 +14,12 @@ const columns = [
   { key: "dividend_yield", label: "Dividend yield (%)", numeric: true },
 ] as const;
 
-/** The change screens drop market cap and P/E, and put the change next to the symbol so a phone shows it. */
-export function tableColumns(baselineLabel?: string) {
-  if (!baselineLabel) return columns;
+/** A column only one build has; its label stays out of the other build. */
+export interface AddedColumn { key: "from_high_pct"; label: string; numeric: true }
+
+/** The change screens drop market cap, P/E and added columns, and put the change next to the symbol so a phone shows it. */
+export function tableColumns(baselineLabel?: string, added: readonly AddedColumn[] = []) {
+  if (!baselineLabel) return [...columns, ...added];
   const [symbol, name, sector, price] = columns;
   return [
     symbol,
@@ -28,7 +31,7 @@ export function tableColumns(baselineLabel?: string) {
   ] as const;
 }
 
-export type Column = ReturnType<typeof tableColumns>[number];
+export type Column = AddedColumn | Exclude<ReturnType<typeof tableColumns>[number], AddedColumn>;
 export interface Layout { order: string[]; pinned: string[] }
 export type Layouts = Record<string, Layout>;
 

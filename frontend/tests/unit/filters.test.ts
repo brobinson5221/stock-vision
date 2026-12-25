@@ -22,6 +22,10 @@ test("replaces the same name and stops at the limit", () => {
   assert.equal(saveFilter(full, entry("n0", { q: "x" }))[0].q, "x");
 });
 
+test("keeps a sort by the 52-week high", () => {
+  assert.equal(cleanFilters([entry("a", { sortBy: "from_high_pct" })])[0].sortBy, "from_high_pct");
+});
+
 test("applies by the rules of the screen", () => {
   const query = { ...entry(""), limit: 50, offset: 100 } as StockQuery;
   const saved = entry("a", { ranges: { min_price: "1", min_market_cap: "2" }, sortBy: "market_cap", sortDir: "desc" });

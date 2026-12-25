@@ -129,6 +129,7 @@ The Volume column is the shares traded so far in the shown session, from the col
 one-minute bars. It appears once the [volume table](tasks/provider-experiments.md#add-the-volume-column)
 is applied, shows a dash for a sweep collected without volume, and cannot be sorted yet.
 Market cap shows in short form, such as $4.91T or $504.07B; sorting, filters, and CSV use the full number.
+"From 52-week high (%)" shows how far each price is below the daily fetched 52-week high; a price at or above it shows "At high".
 "Saved filters" keeps the current search, sector, ranges, and sort under a name, up to 20, in this
 browser. Applying one on a change screen drops the market cap, P/E and dividend yield ranges.
 "Export CSV" saves every row of the current view with its filters and sort (up to 2,000), with raw

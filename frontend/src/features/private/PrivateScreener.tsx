@@ -59,6 +59,7 @@ const VIEWS = [
   { id: "sector", label: "Sector", note: "" },
   { id: "crosses", label: "20-day average", note: "" },
 ];
+const HIGH_COLUMNS = [{ key: "from_high_pct", label: "From 52-week high (%)", numeric: true }] as const;
 const BIGGEST_FIRST = { sortBy: "change_pct", sortDir: "desc" } as const;
 
 async function loadPrivateData(): Promise<PrivateData> {
@@ -231,7 +232,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
         if (id === latestReload.current) setFailedAt(Date.now());
       },
     );
-    supabase.from("private_fundamentals").select("symbol, market_cap, pe_ratio, dividend_yield, fetched_at").then(
+    supabase.from("private_fundamentals").select("symbol, market_cap, pe_ratio, dividend_yield, week52_high, fetched_at").then(
       (result) => {
         if (id === latestReload.current) setFundamentals(result.error ? null : result.data);
       },
@@ -336,6 +337,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       </p>
       <p className={oldFundamentals ? "freshness warning" : undefined}>
         {fundamentalsNote}{oldFundamentals ? " These values are old; the daily fetch may have stopped." : ""}
+        {fetched ? " The 52-week high comes from the same fetch." : ""}
       </p>
       {!snapshot && data.referenceCount === 0 && (
         <p>No private data is visible to this account yet. The owner account sees data once the stock list and the first snapshot are loaded.</p>
@@ -380,7 +382,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       setOpened(undefined);
     }} />;
 
-  return <Screener fetchPage={fetchPage} sourceNote={sourceNote} onReload={reload} toolbar={toolbar}
+  return <Screener addedColumns={HIGH_COLUMNS} fetchPage={fetchPage} sourceNote={sourceNote} onReload={reload} toolbar={toolbar}
     onSymbol={(symbol) => setOpened({ symbol, view })}
     board={view === "all" && !stock ? (sector, onSector) => <>
       <MarketPulse rows={data.rows} baselines={baselines} snapshot={snapshot} history={history} />
