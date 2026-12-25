@@ -12,6 +12,12 @@ the PR (made-up data) instead of a mockup.
 Accept: each screen lists exactly what its rule says, edges included; no page-wide
 sideways scroll at 320px; no serious axe findings.
 
+Idea 7 (December 24) added a fifth screen, "Dividend payers": yield of 0.01% or more, highest first,
+with "High, may not last" at 6% or more. An unavailable yield is left out.
+
+![Dividend payers](dividends-desktop.png)
+![Dividend payers on a phone](dividends-phone.png)
+
 Not built: your own screens, saving a starter screen, and CSV export from this view.
 
 ![Desktop](desktop.png)

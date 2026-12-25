@@ -87,6 +87,8 @@ The Volume column reads `private_day_volume` (`features/private/volume.ts`) and 
 only when their cutoff is the shown snapshot's.
 The private "20-day average" view (`features/private/crosses.ts`) reads the same daily closes and lists
 nothing until 20 sessions in a row are stored; never average fewer.
+"Dividend payers" in the starter screens (`screens.ts`) leaves out an unavailable yield without saying the
+company pays nothing, and its words never call a payout safe.
 The movers tiles are `MoversBoard.tsx`. The owner picked the market board look on
 December 16, and restyles the screens only with their approval of the new look. A view switch clears the table while
 it loads, so rows never show under another view's headings. Those views hide

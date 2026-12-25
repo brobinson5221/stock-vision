@@ -47,7 +47,7 @@ already stored or kept in the browser.
 - [ ] 3 52-week range bar in each row (S)
 - [ ] 5 P/E next to its sector's (S)
 - [ ] 6 Size bands: one tap for giant, large or smaller companies (S)
-- [ ] 7 Income list: payers ranked by yield, with a caution on unsustainably high ones (M)
+- [x] 7 Income list: payers ranked by yield, with a caution on unsustainably high ones (M)
 - [ ] 80 Explain this number: press a column name for what it is and its source (S)
 - [ ] 43 Compact rows (S)
 - [ ] 77 Market clock: open, closed or early close, time left, in your time zone (S)
