@@ -1,4 +1,5 @@
 import { useState, type ComponentType } from "react";
+import FinishesList from "./FinishesList";
 import type { ScreenerRow } from "../screener/browse";
 import AgainstSectorList from "./AgainstSectorList";
 import type { Baselines } from "./changes";
@@ -24,6 +25,7 @@ const LISTS: { id: string; label: string; List: ComponentType<TodayProps> }[] = 
   { id: "against-sector", label: "Against its sector", List: AgainstSectorList },
   { id: "reversals", label: "Morning reversals", List: ReversalsList },
   { id: "hour", label: "Past hour", List: HourMoversList },
+  { id: "finishes", label: "Strong and weak finishes", List: FinishesList },
 ];
 
 /** Replaces the main table with one of the day's lists, picked here. */
