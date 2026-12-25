@@ -21,6 +21,7 @@ import { readMoves, type Moves } from "./moves";
 import LastMove, { moveText } from "./LastMove";
 import EarningsPanel from "./EarningsPanel";
 import MarketPulse from "./MarketPulse";
+import MysteryPanel from "./MysteryPanel";
 import ScorePanel from "./ScorePanel";
 import SectorPage from "./SectorPage";
 import SectorStrip from "./SectorStrip";
@@ -62,6 +63,7 @@ const VIEWS = [
   { id: "score", label: "My score", note: "" },
   { id: "sector", label: "Sector", note: "" },
   { id: "crosses", label: "20-day average", note: "" },
+  { id: "mystery", label: "Mystery chart", note: "" },
 ];
 const BIGGEST_FIRST = { sortBy: "change_pct", sortDir: "desc" } as const;
 
@@ -441,6 +443,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       : undefined}
     rowActions={actions} resetKey={resetKey}
     panel={(stock && <>{stockPage}<StockNews symbol={stock} now={now} /></>) || (view === "compare" ? <Compare rows={data.rows} picks={picks} onPick={setPicks} />
+      : view === "mystery" ? <MysteryPanel rows={data.rows} />
       : view === "gaps" ? <GapsPanel rows={data.rows} baselines={baselines} snapshot={snapshot} />
       : view === "sector" ? <SectorPage rows={data.rows} baselines={baselines} snapshot={snapshot} />
       : view === "crosses" ? <CrossesPanel rows={data.rows} snapshot={snapshot} />

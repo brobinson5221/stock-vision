@@ -201,6 +201,9 @@ choices stay in this browser. It is your own ranking, not advice.
 The "Sector" view lists every stock of the sector you pick, ranked by its change since the previous session's last
 close, beside the sector's median change and each stock's gap from it in percentage points. Stocks without a
 current price or a last close are listed last.
+The "Mystery chart" view draws one stock's last collected price of each stored session, as changes only, and asks
+which of four stocks it is. A button shows its sector. It reads `private_daily_closes`, and the score stays in
+this browser (it is not part of the backup file).
 The "20-day average" view lists the stocks whose latest price is on the other side of their 20-day average
 from where they ended the previous session. The average covers the 20 sessions before the shown one. It reads
 `private_daily_closes`, and shows no list until all 20 are stored with none skipped, or when the previous

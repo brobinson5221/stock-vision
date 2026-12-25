@@ -550,6 +550,42 @@ test("lists new highs and lows of the collected prices", async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
+test("guesses the mystery chart and keeps the score in the browser", async ({ page }) => {
+  const symbols = ["AAPL", "MSFT", "ZZZZ", "YYYY"];
+  const closes = [1, 2, 3].map((day) => ({
+    session_date: `2026-12-0${day}`, cutoff: `2026-12-0${day}T21:00:00Z`,
+    closes: Object.fromEntries(symbols.map((symbol, index) => [symbol, 100 + day * (index + 1)])),
+  }));
+  const four = { ...snapshot, symbol_count: 4, fresh: 4, missing: 0,
+    rows: symbols.map((symbol) => ({ ...snapshot.rows[0], symbol })) };
+  await fakeSupabase(page, {
+    aal: "aal2",
+    data: { snapshot: four, reference: symbols.map((symbol) => ({ symbol, name: `${symbol} Co`, sector: "Energy" })), days: [], closes },
+  });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Mystery chart" }).click();
+  await expect(page.getByRole("heading", { name: "Which stock is this?" })).toBeVisible();
+  await page.getByRole("button", { name: "Show its sector" }).click();
+  await expect(page.getByText("Sector: Energy")).toBeVisible();
+
+  const choices = page.locator(".mystery-choices button");
+  await expect(choices).toHaveCount(4);
+  await choices.first().press("Enter");
+  await expect(choices.first()).toBeFocused();
+  await choices.nth(1).click({ force: true });
+  await expect(page.getByText(/of 1 right/)).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  await page.getByRole("button", { name: "Next chart" }).click();
+  await expect(page.getByRole("heading", { name: "Which stock is this?" })).toBeFocused();
+  await page.getByRole("button", { name: "Calm or jumpy" }).click();
+  await page.getByRole("button", { name: "Mystery chart" }).click();
+  await expect(page.getByText(/of 1 right/)).toBeVisible();
+});
+
 test("ranks the jumpiest and calmest stocks", async ({ page }) => {
   const line = (symbol: string, high: number) => ({
     symbol, session_date: "2026-12-11", today: [],
