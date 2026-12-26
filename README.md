@@ -263,6 +263,8 @@ dot opens that stock; from the keyboard, pick it in "Open a stock".
 The "Mystery chart" view draws one stock's last collected price of each stored session, as changes only, and asks
 which of four stocks it is. A button shows its sector. It reads `private_daily_closes`, and the score stays in
 this browser (it is not part of the backup file).
+The "Stock of the day" view shows one company's stock page, chosen by the Eastern date, so it is the same all day on
+every device and every company gets a turn before any repeats. Adding or removing a company reshuffles the order.
 The "20-day average" view lists the stocks whose latest price is on the other side of their 20-day average
 from where they ended the previous session. The average covers the 20 sessions before the shown one. It reads
 `private_daily_closes`, and shows no list until all 20 are stored with none skipped, or when the previous
@@ -276,7 +278,9 @@ only the pressed sector's. "Colour by" picks the change since the last close, to
 the stored sessions, or the P/E ratio or market cap; each block also shows the number, and "—" marks none.
 The table's "vs S&P 500" and "vs sector" columns show how far each stock's change since the last close is above
 or below the median stock's, of all of them and of its own sector, in percentage points. The median is not the
-cap-weighted index. To rank them, sort "Since last close" by change, with a sector picked for a sector ranking.
+cap-weighted index. Once a watched stock is in a group, "My watchlist" also shows each group's average change
+since the last close above the table, next to the median S&P 500 stock's. To rank them, sort "Since last close" by
+change, with a sector picked for a sector ranking.
 
 "Movers and watchlist" shows the ten biggest moves since the first collected price today beside your
 watchlist, measured the same way. The two stack on a narrow screen.

@@ -81,7 +81,7 @@ not the exchange's official figures. Say so on screen.
 - [x] 48 Target prices, and how close each stock is (S)
 - [x] 51 Look again on a date (S)
 - [x] 52 Research checklist: the same few questions for each stock (S)
-- [ ] 49 How my groups are doing, next to the S&P 500 (S; the S&P 500 figure depends on PR 209 or idea 64)
+- [x] 49 How my groups are doing, next to the S&P 500 (S; the S&P 500 figure depends on PR 209 or idea 64)
 - [ ] 46 Decision journal: write why, get asked 30 days later (M)
 - [ ] 53 The ones I dropped: how they did after you removed them (M)
 - [ ] 84 Guess tomorrow: pick up or down and track your score (M)
@@ -96,7 +96,7 @@ The watchlist stays in the browser (see idea 47 below), so 44 is what protects i
 - [x] 34 Plot any two numbers, one dot per stock (M)
 - [x] 35 Market map: colored blocks, you choose what sets the color (M)
 - [x] 85 Mystery chart: guess the stock (S)
-- [ ] 86 Stock of the day (S)
+- [x] 86 Stock of the day (S)
 - [ ] 32 Home screen you arrange (L; after the lists it would hold)
 - [ ] Maybe: 31 Tidier menu, grouping the view buttons (S). Ask before building.
 
@@ -153,7 +153,7 @@ when you start each one**.
 
 - [x] 81 Storage gauge: space used and when it would fill (S)
 - [ ] 83 Look-change tests: screenshots that catch a broken view (M)
-- [x] 78 Status page: last update, what is missing, whether emails went out (M; needs migration `20261225080000`, not applied yet)
+- [x] 78 Status page: last update, what is missing, whether emails went out (M; migration `20261225080000`, applied December 25)
 - [x] 79 Weekly private database backup (M; [how to](../../provider-experiments.md#back-up-and-restore-the-history); the Saturday task is created after the merge)
 - [ ] 82 Price doubt badge when the second source disagrees (M; PR 210)
 
