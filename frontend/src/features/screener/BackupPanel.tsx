@@ -46,8 +46,8 @@ export default function BackupPanel() {
     <details className="panel">
       <summary>Backup</summary>
       <p>
-        Saves your watchlist, groups, notes, target prices, look-again dates, and saved filters to a file. Restoring adds
-        what is missing and keeps what you already have.
+        Saves your watchlist, groups, notes, target prices, look-again dates, research answers, and saved filters to a file.
+        Restoring adds what is missing and keeps what you already have.
       </p>
       <button type="button" onClick={save}>Save backup file</button>{" "}
       <label>Restore from a file{" "}

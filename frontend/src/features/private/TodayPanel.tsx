@@ -2,6 +2,7 @@ import { useState, type ComponentType } from "react";
 import FinishesList from "./FinishesList";
 import type { ScreenerRow } from "../screener/browse";
 import AgainstSectorList from "./AgainstSectorList";
+import BreakoutsList from "./BreakoutsList";
 import type { Baselines } from "./changes";
 import ClosedGapsList from "./ClosedGapsList";
 import DayAfterList from "./DayAfterList";
@@ -10,6 +11,7 @@ import type { CollectorDay } from "./market";
 import HourMoversList from "./HourMoversList";
 import RecoveriesList from "./RecoveriesList";
 import ReversalsList from "./ReversalsList";
+import SteadyList from "./SteadyList";
 import { outdated, type TodayHistory } from "./today";
 
 /** What every list in the "Today" view is given. */
@@ -29,7 +31,9 @@ const LISTS: { id: string; label: string; List: ComponentType<TodayProps> }[] = 
   { id: "hour", label: "Past hour", List: HourMoversList },
   { id: "finishes", label: "Strong and weak finishes", List: FinishesList },
   { id: "closed-gaps", label: "Gaps closed", List: ClosedGapsList },
+  { id: "steady", label: "Steady climbers", List: SteadyList },
   { id: "day-after", label: "Day after", List: DayAfterList },
+  { id: "breakouts", label: "First half-hour breakouts", List: BreakoutsList },
 ];
 
 /** Replaces the main table with one of the day's lists, picked here. */

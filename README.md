@@ -119,8 +119,9 @@ In "My watchlist", "Paste tickers" adds many at once, separated by commas, space
 ones the page has no price for and leaves them in the box.
 The "Note" field on the same row keeps one line of up to 100 characters per stock, also only in the browser;
 it goes into the CSV export, and removing the stock deletes it.
-Open "Backup" to save the watchlist, groups, notes, target prices, look-again dates, and saved filters to a
+Open "Backup" to save the watchlist, groups, notes, target prices, look-again dates, research answers, and saved filters to a
 file, or restore them from one.
+A stock's page asks the same four research questions; the answers stay in the browser, watched or not.
 Restoring only adds what is missing: it never changes or removes what the browser already holds. The file
 is read in the browser and sent nowhere. Column layouts, score choices, and the theme are not in it.
 The "Alerts" view sets an "at or above" or "at or below" price on a watched ticker. Those levels alone are stored in
@@ -149,6 +150,8 @@ The private page keeps company names and sectors in the browser for a quarter, a
 until a newer set is published, so a refresh does not download them again. Signing out clears them.
 Market cap shows in short form, such as $4.91T or $504.07B; sorting, filters, and CSV use the full number.
 "From 52-week high (%)" shows how far each price is below the daily fetched 52-week high; a price at or above it shows "At high".
+When a number filter is on, "Just missed" under the table lists up to ten stocks that fail only
+that one filter, by 10% of its limit or less; search and sector still apply.
 "Saved filters" keeps the current search, sector, ranges, and sort under a name, up to 20, in this
 browser. Applying one on a change screen drops the market cap, P/E and dividend yield ranges.
 In "My watchlist" you can give a stock a target price, and the row shows how far the price is above
@@ -174,11 +177,17 @@ the day's first collected price, and are at least 1% on the other side of it now
 "Past hour" lists the 25 biggest moves, up or down, since the stored sweep closest to one hour before the
 shown prices (within 10 minutes), shows both times, and leaves out stocks without a price near either one.
 It needs migration `20261225030000_private_hour_baseline.sql`, applied by the owner.
+"First half-hour breakouts" lists up to 25 stocks each way now above or below every price collected from 9:35
+to 10:00 AM ET, leaving out stocks with fewer than five of those six. It needs migration
+`20261225100000_private_opening_range.sql`, applied by the owner.
 "Strong and weak finishes" lists up to 25 stocks within a tenth of their range from the high, and 25
 from the low, using the same stored five-minute prices. Until the session closes, the page says the day
 isn't finished.
 "Gaps closed" lists the stocks that opened 2% or more from the last close, as the "Gaps" view counts it,
 and have since traded back to it, even if they moved away again.
+"Steady climbers" lists up to 25 stocks up 1% or more since their first stored price today that got there
+bit by bit: no step over a quarter of the rise, no fall from a high over a third of it, and both halves of
+the day adding to it. It needs an hour of stored prices.
 "Day after" lists the 20 biggest jumps and drops of the previous session and what each has done since. It reads
 `private_daily_closes`, names both days, and shows no list unless both sessions before the shown one were collected to their close.
 The "Week movers" view lists the 20 biggest gains and falls over the last stored sessions (five
@@ -251,6 +260,9 @@ The "Scatter plot" view draws one dot per stock, with P/E, change since the last
 cap or volume on either axis, and says how many stocks are left out for a missing number. Clicking a
 dot opens that stock; from the keyboard, pick it in "Open a stock".
 
+The "Mystery chart" view draws one stock's last collected price of each stored session, as changes only, and asks
+which of four stocks it is. A button shows its sector. It reads `private_daily_closes`, and the score stays in
+this browser (it is not part of the backup file).
 The "20-day average" view lists the stocks whose latest price is on the other side of their 20-day average
 from where they ended the previous session. The average covers the 20 sessions before the shown one. It reads
 `private_daily_closes`, and shows no list until all 20 are stored with none skipped, or when the previous

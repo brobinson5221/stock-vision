@@ -9,6 +9,7 @@ import { baselineFor, changeNote, withChange, type Baselines, type ChangeScreen 
 import type { PrivateSnapshot } from "./data";
 import { peText, sectorPes } from "./peSector";
 import { change, line, type History } from "./history.ts";
+import ResearchQuestions from "./ResearchQuestions";
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const ratio = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
@@ -131,6 +132,7 @@ export default function StockPage({ symbol, rows, snapshot, baselines, history, 
         ))}
       </dl>
       {notes.map((note) => <p key={note} className="stock-note">{note}</p>)}
+      <ResearchQuestions symbol={symbol} />
     </div>
   );
 }
