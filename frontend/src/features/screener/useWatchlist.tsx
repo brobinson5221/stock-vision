@@ -19,7 +19,7 @@ export interface ExtraView {
 }
 
 /** Keeps a typed group from looking like a built-in choice, or like another group. */
-function groupLabel(name: string, names: readonly string[]) {
+export function groupLabel(name: string, names: readonly string[]) {
   let label = name;
   while (/^(all groups|no group)$/i.test(label) || label !== name && names.includes(label)) label += " (your group)";
   return label;
@@ -205,7 +205,7 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
   };
 
   return {
-    watchlist, watched, view, toolbar,
+    watchlist, watched, view, toolbar, groups,
     /** The watched tickers to show, narrowed to the picked group. */
     grouped,
     /** Watched tickers to list first. */
