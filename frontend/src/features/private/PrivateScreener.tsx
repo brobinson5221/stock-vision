@@ -16,6 +16,8 @@ import {
   buildPrivateData, checkReference, readFundamentals, withFundamentals, type PrivateData, type ReferenceRow,
 } from "./data";
 import DiaryPanel from "./DiaryPanel";
+import { JournalPanel } from "./Journal";
+import { cleanJournal, isAsking, JOURNAL_KEY } from "../screener/journal";
 import GapsPanel from "./GapsPanel";
 import GroupMoves from "./GroupMoves";
 import { peText, sectorPes } from "./peSector";
@@ -49,6 +51,7 @@ import WeekPanel from "./WeekPanel";
 import StockPage from "./StockPage";
 import type { RowAction } from "../screener/StockTable";
 import { useWatchlist } from "../screener/useWatchlist";
+import { localDay } from "../screener/watchlist";
 import { useStored } from "../screener/useStored";
 import { cleanVisit, nextVisit, VISIT_KEY, visitBaseline, visitNote } from "./visit";
 
@@ -65,6 +68,7 @@ const VIEWS = [
   { id: "side", label: "Movers and watchlist", note: "" },
   { id: "gaps", label: "Gaps", note: "" },
   { id: "diary", label: "Close diary", note: "" },
+  { id: "journal", label: "Journal", note: "" },
   { id: "highs", label: "Highs & lows", note: "" },
   { id: "backtest", label: "Backtest", note: "" },
   { id: "alerts", label: "Alerts", note: "" },
@@ -158,7 +162,14 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
   const [visit, updateVisit, visitSaveFailed] = useStored(VISIT_KEY, cleanVisit);
   const visitBase = useMemo(() => visitBaseline(visit), [visit]);
 
-  const { watchlist, watched, groups, grouped, due, view, toolbar, rowActions, resetKey } = useWatchlist(data?.rows.map((row) => row.symbol) ?? [], VIEWS);
+  // Held once here, so the button's count follows an entry saved on a stock's page.
+  const [entries, updateJournal, journalSaveFailed] = useStored(JOURNAL_KEY, cleanJournal);
+  const journalDay = localDay(new Date(now));
+  const journal = { entries, update: updateJournal, saveFailed: journalSaveFailed, today: journalDay };
+  const asking = entries.filter((entry) => isAsking(entry, journalDay)).length;
+  const views = asking === 0 ? VIEWS
+    : VIEWS.map((item) => (item.id === "journal" ? { ...item, label: `Journal (${asking} due)` } : item));
+  const { watchlist, watched, groups, grouped, due, view, toolbar, rowActions, resetKey } = useWatchlist(data?.rows.map((row) => row.symbol) ?? [], views);
   const changeScreen = TABLE_SCREENS.find((screen) => screen.id === view);
   const baseline = !changeScreen ? undefined : changeScreen.id === "visit" ? visitBase
     : baselineFor(baselines, changeScreen.id, data?.snapshot ?? null);
@@ -492,6 +503,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       today: history.session_date === session ? history.bySymbol.get(shown)?.today ?? [] : [],
       week: history.bySymbol.get(shown),
     }}
+    journal={journal}
     onBack={stock ? () => {
       // Within the list it was opened from, when a view shows the stock twice.
       returnTo.current = `${opened?.within ?? ""} [data-symbol="${stock}"]`;
@@ -531,6 +543,8 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       : view === "sector" ? <SectorPage rows={data.rows} baselines={baselines} snapshot={snapshot} />
       : view === "crosses" ? <CrossesPanel rows={data.rows} snapshot={snapshot} />
       : view === "diary" ? <DiaryPanel />
+      : view === "journal" ? <JournalPanel rows={data.rows} journal={journal}
+        onOpen={(symbol) => setOpened({ symbol, view })} />
       : view === "status" ? <StatusPanel data={data} now={now} reloaded={prices} volumes={volumes}
         lines={history === undefined ? undefined : history !== null} />
       : view === "highs" ? <HighsPanel rows={data.rows} history={history} snapshot={snapshot} />

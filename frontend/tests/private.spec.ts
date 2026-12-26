@@ -2458,6 +2458,37 @@ test("keeps research answers per stock in the browser", async ({ page }) => {
   await expect(risk).toHaveValue("Made up risk");
 });
 
+test("asks about a journal entry 30 days later", async ({ page }) => {
+  await fakeSupabase(page, { aal: "aal2" });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "MSFT", exact: true }).click();
+  await page.getByRole("radio", { name: "I like it" }).check();
+  await page.getByRole("textbox", { name: "Why?" }).fill("Made up reason");
+  await page.getByRole("button", { name: "Save to journal" }).click();
+  await expect(page.getByText("Saved. You will be asked on")).toBeVisible();
+  await page.getByRole("button", { name: "Journal", exact: true }).click();
+  await expect(page.getByText("Made up reason")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Save answer/ })).toHaveCount(0);
+
+  // Age the entry instead of the clock, which would also expire the sign-in.
+  await page.evaluate(() => {
+    const key = "stock-vision:journal:v1";
+    const [entry] = JSON.parse(localStorage.getItem(key)!) as { day: string }[];
+    localStorage.setItem(key, JSON.stringify([{ ...entry, day: "2026-11-01" }]));
+    window.dispatchEvent(new StorageEvent("storage", { key }));
+  });
+  await expect(page.getByRole("button", { name: "Journal (1 due)" })).toBeVisible();
+  await page.getByRole("textbox", { name: /Do you still think so about MSFT/ }).fill("Made up answer");
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.getByRole("button", { name: "Save answer about MSFT" }).click();
+  await expect(page.getByRole("heading", { name: "Decision journal" })).toBeFocused();
+  await expect(page.getByText(/Your answer on .*: Made up answer/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Journal", exact: true })).toBeVisible();
+});
+
 test("guesses the mystery chart and keeps the score in the browser", async ({ page }) => {
   const symbols = ["AAPL", "MSFT", "ZZZZ", "YYYY"];
   const closes = [1, 2, 3].map((day) => ({

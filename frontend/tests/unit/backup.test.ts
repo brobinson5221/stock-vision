@@ -9,6 +9,7 @@ const TARGETS = "stock-vision:watchlist-targets:v1";
 const DATES = "stock-vision:watchlist-dates:v1";
 const RESEARCH = "stock-vision:research:v1";
 const FILTERS = "stock-vision:filters:v1";
+const JOURNAL = "stock-vision:journal:v1";
 
 function memory(items: Record<string, unknown> = {}) {
   const saved = new Map(Object.entries(items).map(([key, value]) => [key, JSON.stringify(value)]));
@@ -27,6 +28,7 @@ const full = {
   [DATES]: { BBB: "2027-01-05" },
   [RESEARCH]: { "ZZZ|risk": "Debt " },
   [FILTERS]: [{ name: "Cheap", q: "", sector: "", ranges: { max_price: "10" }, sortBy: "price", sortDir: "asc" }],
+  [JOURNAL]: [{ symbol: "AAA", day: "2026-12-11", liked: false, why: "Too dear", price: 10 }],
 };
 const file = (data: unknown, extra = {}) => JSON.stringify({ app: "stock-vision-backup", version: 1, data, ...extra });
 
@@ -34,7 +36,7 @@ test("a backup restores into an empty browser unchanged", () => {
   const next = memory();
   const { ok, message } = restoreBackup(next, makeBackup(memory(full)).text);
   assert.equal(ok, true);
-  assert.equal(message, "Added 2 stocks, 1 group, 1 note, 1 target price, 1 look-again date, 1 research answer, 1 saved filter.");
+  assert.equal(message, "Added 2 stocks, 1 group, 1 note, 1 target price, 1 look-again date, 1 research answer, 1 saved filter, 1 journal entry.");
   for (const [key, value] of Object.entries(full)) assert.deepEqual(next.read(key), value);
 });
 

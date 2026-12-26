@@ -122,6 +122,9 @@ it goes into the CSV export, and removing the stock deletes it.
 Open "Backup" to save the watchlist, groups, notes, target prices, look-again dates, research answers, and saved filters to a
 file, or restore them from one.
 A stock's page asks the same four research questions; the answers stay in the browser, watched or not.
+It also has a decision journal: say whether you like the stock and why, and 30 days later the "Journal" view asks
+whether you still think so, showing the price then and now. Entries stay in this browser, up to 300, and are part of
+the backup file. Nothing notifies you; the view's button shows how many are due.
 Restoring only adds what is missing: it never changes or removes what the browser already holds. The file
 is read in the browser and sent nowhere. Column layouts, score choices, and the theme are not in it.
 The "Alerts" view sets an "at or above" or "at or below" price on a watched ticker. Those levels alone are stored in

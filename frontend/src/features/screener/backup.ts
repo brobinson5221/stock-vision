@@ -1,5 +1,6 @@
 // A backup file of what this browser saves. Restoring only adds: nothing saved here is changed or removed.
 import { cleanFilters, FILTER_LIMIT, FILTERS_KEY } from "./filters.ts";
+import { cleanJournal, entryId, JOURNAL_KEY, JOURNAL_LIMIT } from "./journal.ts";
 import {
   cleanDates, cleanGroups, cleanNotes, cleanResearch, cleanTargets, cleanWatchlist, DATES_KEY, GROUPS_KEY, NOTES_KEY,
   RESEARCH_KEY, RESEARCH_LIMIT, TARGETS_KEY, WATCHLIST_KEY, WATCHLIST_LIMIT,
@@ -50,6 +51,10 @@ const SECTIONS: readonly Section[] = [
   {
     name: "filters", noun: ["saved filter", "saved filters"], key: FILTERS_KEY, limit: FILTER_LIMIT, list: true,
     entries: (value) => cleanFilters(value).map((filter) => [filter.name, filter]), stored: values,
+  },
+  {
+    name: "journal", noun: ["journal entry", "journal entries"], key: JOURNAL_KEY, limit: JOURNAL_LIMIT, list: true,
+    entries: (value) => cleanJournal(value).map((entry) => [entryId(entry), entry]), stored: values,
   },
 ];
 

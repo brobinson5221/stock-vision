@@ -107,6 +107,8 @@ The private "20-day average" view (`features/private/crosses.ts`) reads the same
 nothing until 20 sessions in a row are stored; never average fewer.
 "Dividend payers" in the starter screens (`screens.ts`) leaves out an unavailable yield without saying the
 company pays nothing, and its words never call a payout safe.
+The decision journal (`features/screener/journal.ts`, form and "Journal" view in `features/private/Journal.tsx`)
+keeps what the owner wrote in this browser and never drops an entry to make room.
 The private "Status" view (`features/private/StatusPanel.tsx`, rules in `status.ts`) reads `private_sweep_days` and
 `private_emails`; an email counts as missing only from the first recorded day on.
 The movers tiles are `MoversBoard.tsx`. The owner picked the market board look on
