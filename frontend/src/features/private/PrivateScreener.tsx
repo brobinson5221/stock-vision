@@ -33,6 +33,7 @@ import ScorePanel from "./ScorePanel";
 import TodayPanel from "./TodayPanel";
 import SectorPage from "./SectorPage";
 import SectorStrip from "./SectorStrip";
+import SideBySide from "./SideBySide";
 import { relativeStrength, sectorMoves } from "./sectors";
 import Strength, { strengthText } from "./Strength";
 import StreaksPanel from "./StreaksPanel";
@@ -61,6 +62,7 @@ const TABLE_SCREENS = [...CHANGE_SCREENS, VISIT_SCREEN];
 const VIEWS = [
   ...TABLE_SCREENS.map((screen) => ({ ...screen, note: "" })),
   { id: "today", label: "Today", note: "" },
+  { id: "side", label: "Movers and watchlist", note: "" },
   { id: "gaps", label: "Gaps", note: "" },
   { id: "diary", label: "Close diary", note: "" },
   { id: "highs", label: "Highs & lows", note: "" },
@@ -156,7 +158,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
   const [visit, updateVisit, visitSaveFailed] = useStored(VISIT_KEY, cleanVisit);
   const visitBase = useMemo(() => visitBaseline(visit), [visit]);
 
-  const { watchlist, groups, grouped, due, view, toolbar, rowActions, resetKey } = useWatchlist(data?.rows.map((row) => row.symbol) ?? [], VIEWS);
+  const { watchlist, watched, groups, grouped, due, view, toolbar, rowActions, resetKey } = useWatchlist(data?.rows.map((row) => row.symbol) ?? [], VIEWS);
   const changeScreen = TABLE_SCREENS.find((screen) => screen.id === view);
   const baseline = !changeScreen ? undefined : changeScreen.id === "visit" ? visitBase
     : baselineFor(baselines, changeScreen.id, data?.snapshot ?? null);
@@ -187,14 +189,14 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
   }, [cutoff, prices]);
 
   // The stock page replaces the table, and closes when the view is switched.
-  const [opened, setOpened] = useState<{ symbol: string; view: string }>();
+  const [opened, setOpened] = useState<{ symbol: string; view: string; within?: string }>();
   if (opened && opened.view !== view) setOpened(undefined);
   const stock = opened?.view === view ? opened.symbol : undefined;
   // Set by "Back" alone, so switching views never pulls focus into the table.
   const returnTo = useRef<string>(undefined);
   useEffect(() => {
     if (stock || !returnTo.current) return;
-    document.querySelector<HTMLElement>(`[data-symbol="${returnTo.current}"]`)?.focus();
+    document.querySelector<HTMLElement>(returnTo.current)?.focus();
     returnTo.current = undefined;
   }, [stock]);
   const sinceClose = useMemo(
@@ -491,7 +493,8 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       week: history.bySymbol.get(shown),
     }}
     onBack={stock ? () => {
-      returnTo.current = stock;
+      // Within the list it was opened from, when a view shows the stock twice.
+      returnTo.current = `${opened?.within ?? ""} [data-symbol="${stock}"]`;
       setOpened(undefined);
     } : undefined} />;
 
@@ -520,6 +523,8 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
     </>) || (view === "compare" ? <Compare rows={data.rows} picks={picks} onPick={setPicks}
       chart={(first) => <OverlayChart rows={data.rows} first={first} extras={extraPicks} onExtras={setExtraPicks}
         cutoff={snapshot?.cutoff} />} />
+      : view === "side" ? <SideBySide rows={data.rows} baseline={baselineFor(baselines, "movers", snapshot)}
+        loading={baselines === undefined} watched={watched} onOpen={(symbol, within) => setOpened({ symbol, view, within })} />
       : view === "mystery" ? <MysteryPanel rows={data.rows} />
       : view === "today" ? <TodayPanel rows={data.rows} history={history} snapshot={snapshot} baselines={baselines} days={data.days} />
       : view === "gaps" ? <GapsPanel rows={data.rows} baselines={baselines} snapshot={snapshot} />
