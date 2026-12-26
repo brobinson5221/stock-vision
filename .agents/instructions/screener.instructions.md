@@ -58,6 +58,7 @@ loaded; price over time would need an owner-only view of stored sweeps.
 Its words state facts and never say which stock is better.
 The "vs S&P 500" and "vs sector" columns (`relativeStrength` in `sectors.ts`) use the heat strip's changes and medians,
 so keep one rule for which stocks can be compared.
+The watchlist's group table (`GroupMoves.tsx`, arithmetic in `groupAverage.ts`) uses the same changes and median.
 The stock page (`features/private/StockPage.tsx`) also replaces the table through `panel`; it opens from the
 symbol button (`onSymbol`), reads only loaded data, and closes when the view is switched.
 Under it, `StockNews.tsx` reads the opened ticker's row from the optional `private_news` view and links only `https`.

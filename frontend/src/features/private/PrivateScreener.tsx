@@ -17,6 +17,7 @@ import {
 } from "./data";
 import DiaryPanel from "./DiaryPanel";
 import GapsPanel from "./GapsPanel";
+import GroupMoves from "./GroupMoves";
 import { peText, sectorPes } from "./peSector";
 import HighsPanel from "./HighsPanel";
 import { readMoves, type Moves } from "./moves";
@@ -153,7 +154,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
   const [visit, updateVisit, visitSaveFailed] = useStored(VISIT_KEY, cleanVisit);
   const visitBase = useMemo(() => visitBaseline(visit), [visit]);
 
-  const { watchlist, grouped, due, view, toolbar, rowActions, resetKey } = useWatchlist(data?.rows.map((row) => row.symbol) ?? [], VIEWS);
+  const { watchlist, groups, grouped, due, view, toolbar, rowActions, resetKey } = useWatchlist(data?.rows.map((row) => row.symbol) ?? [], VIEWS);
   const changeScreen = TABLE_SCREENS.find((screen) => screen.id === view);
   const baseline = !changeScreen ? undefined : changeScreen.id === "visit" ? visitBase
     : baselineFor(baselines, changeScreen.id, data?.snapshot ?? null);
@@ -500,7 +501,9 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       <SectorStrip rows={data.rows} baselines={baselines} snapshot={snapshot} sector={sector} onSector={onSector} />
       <StockBlocks rows={data.rows} baselines={baselines} history={history} snapshot={snapshot} sector={sector} />
       {movers && <MoversBoard rows={withChange(data.rows, movers)} note={changeNote("movers", movers)} />}
-    </> : view === "visit" && visitBase && snapshot && visitBase.cutoff !== snapshot.cutoff
+    </> : view === "watchlist" && !stock ? sinceClose && snapshot && <GroupMoves groups={groups} moves={sinceClose}
+      symbols={data.rows.flatMap(({ symbol }) => watchlist.includes(symbol) ? symbol : [])} cutoff={snapshot.cutoff} />
+      : view === "visit" && visitBase && snapshot && visitBase.cutoff !== snapshot.cutoff
       ? <MoversBoard rows={withChange(data.rows, visitBase)} note="Biggest moves since your last visit" />
       : undefined}
     rowActions={actions} resetKey={resetKey}

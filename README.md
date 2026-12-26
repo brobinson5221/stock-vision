@@ -276,7 +276,9 @@ only the pressed sector's. "Colour by" picks the change since the last close, to
 the stored sessions, or the P/E ratio or market cap; each block also shows the number, and "—" marks none.
 The table's "vs S&P 500" and "vs sector" columns show how far each stock's change since the last close is above
 or below the median stock's, of all of them and of its own sector, in percentage points. The median is not the
-cap-weighted index. To rank them, sort "Since last close" by change, with a sector picked for a sector ranking.
+cap-weighted index. Once a watched stock is in a group, "My watchlist" also shows each group's average change
+since the last close above the table, next to the median S&P 500 stock's. To rank them, sort "Since last close" by
+change, with a sector picked for a sector ranking.
 
 "Since last visit" shows the change from the prices the page showed the last time you had it open, with the biggest
 moves as tiles. It is kept only in this browser, prices included, and stays after sign-out. A visit ends after

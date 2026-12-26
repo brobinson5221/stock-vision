@@ -2493,3 +2493,34 @@ test("saves a backup file and restores it without removing what is saved", async
   await expect(page.getByRole("button", { name: "My watchlist (2)" })).toBeVisible();
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
 });
+
+test("shows how each watchlist group is doing next to the S&P 500", async ({ page }) => {
+  const fake = await openSample(page, 0);
+  const close = "2026-12-10T20:55:00Z";
+  // The group table compares only closes that carry their bar's time.
+  fake.data.baselines = [{ screen: "close", session_date: "2026-12-10", cutoff: close,
+    rows: baselineRows(sampleStocks(0), 0.002).map((row) => ({ ...row, bar_end: close })) }];
+  await page.evaluate(() => {
+    localStorage.setItem("stock-vision:watchlist:v1", '["DEMOA","DEMOD","DEMOE","DEMOF"]');
+    localStorage.setItem("stock-vision:watchlist-groups:v1",
+      '{"DEMOA":"Core","DEMOD":"Core","DEMOE":"Dividend payers"}');
+  });
+  await page.reload();
+  await page.getByRole("button", { name: "My watchlist (4)" }).click();
+  const table = page.getByRole("table", { name: /^How your groups are doing/ });
+  await expect(table.getByRole("row")).toHaveText([
+    "GroupMoveStocks compared", "Core+2.38%2 of 2", "Dividend payers-0.20%1 of 1", "No group-1.19%1 of 1", "S&P 500+1.32%6",
+  ]);
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.setViewportSize({ width: 1000, height: 900 });
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+  // The longest, widest group name still fits a narrow phone.
+  const wide = "W".repeat(30);
+  await page.getByRole("combobox", { name: "Group for DEMOE" }).fill(wide);
+  await page.getByRole("combobox", { name: "Group for DEMOE" }).press("Enter");
+  await expect(table.getByRole("rowheader", { name: wide })).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
