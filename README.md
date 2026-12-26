@@ -278,6 +278,9 @@ The table's "vs S&P 500" and "vs sector" columns show how far each stock's chang
 or below the median stock's, of all of them and of its own sector, in percentage points. The median is not the
 cap-weighted index. To rank them, sort "Since last close" by change, with a sector picked for a sector ranking.
 
+"Movers and watchlist" shows the ten biggest moves since the first collected price today beside your
+watchlist, measured the same way. The two stack on a narrow screen.
+
 "Since last visit" shows the change from the prices the page showed the last time you had it open, with the biggest
 moves as tiles. It is kept only in this browser, prices included, and stays after sign-out. A visit ends after
 30 minutes away, so a refresh keeps the same comparison; a stock split shows as a false move.

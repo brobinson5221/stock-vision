@@ -1871,6 +1871,31 @@ test("shows the biggest moves as tiles on All stocks only", async ({ page }) => 
 
 });
 
+test("shows movers beside the watchlist, side by side when there is room", async ({ page }) => {
+  await openSample(page);
+  await page.getByRole("button", { name: /^Watch / }).first().click();
+  await page.getByRole("button", { name: "Movers and watchlist" }).click();
+  const movers = page.getByRole("table", { name: "Biggest movers (10)" });
+  const mine = page.getByRole("table", { name: "My watchlist (1)" });
+  const moves = (await movers.locator("tbody td:last-child").allTextContents()).map((text) => Math.abs(parseFloat(text)));
+  expect(moves).toEqual([...moves].sort((a, b) => b - a));
+  await expect(mine.locator("tbody tr")).toHaveCount(1);
+  for (const width of [1280, 320]) {
+    await page.setViewportSize({ width, height: 720 });
+    const [left, right] = [await movers.boundingBox(), await mine.boundingBox()];
+    if (width === 1280) expect(right!.x).toBeGreaterThan(left!.x + left!.width);
+    else expect(right!.y).toBeGreaterThan(left!.y + left!.height);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  }
+  const symbol = mine.getByRole("button");
+  const name = await symbol.textContent();
+  await symbol.click();
+  await page.getByRole("button", { name: "Back to the list" }).click();
+  // The ticker is in both lists; focus goes back to the one it was opened from.
+  await expect(mine.getByRole("button", { name: name! })).toBeFocused();
+});
+
 test("tells a typed group apart from the built-in choices", async ({ page }) => {
   await openSample(page);
   await page.getByRole("button", { name: "Watch DEMOA" }).click();
