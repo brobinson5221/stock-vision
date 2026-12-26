@@ -1,0 +1,3 @@
+/* A pinned cell is drawn on its own layer, whose letter smoothing changes from run to run.
+   Pictures are taken unscrolled, where pinned and unpinned look the same. */
+.pinned { position: static !important; }

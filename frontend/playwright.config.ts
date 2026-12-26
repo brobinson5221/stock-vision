@@ -11,6 +11,13 @@ export default defineConfig({
   projects: [
     { name: "private", testMatch: "private.spec.ts", use: { baseURL: privateUrl, timezoneId: "Asia/Tokyo" } },
     { name: "replay", testMatch: "replay.spec.ts", use: { baseURL: replayUrl } },
+    {
+      name: "screens",
+      testMatch: "screens.spec.ts",
+      snapshotPathTemplate: "{testDir}/screenshots/{arg}{ext}",
+      expect: { toHaveScreenshot: { stylePath: "./tests/screens.css" } },
+      use: { baseURL: replayUrl, locale: "en-US", timezoneId: "America/New_York" },
+    },
   ],
   webServer: [
     {
