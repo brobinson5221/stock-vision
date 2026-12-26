@@ -38,12 +38,12 @@ export default function DroppedPanel({ rows, watched }: { rows: readonly Screene
             {list.map(([symbol, { day, price }]) => {
               const row = bySymbol.get(symbol);
               const now = row?.price ?? null;
-              const change = now === null ? null : (now - price) / price;
+              const change = now === null || price === null ? null : (now - price) / price;
               return (
                 <tr key={symbol}>
                   <th scope="row">{symbol}</th>
                   <td>{formatDay(day)}</td>
-                  <td className="numeric">{usd.format(price)}</td>
+                  <td className="numeric">{price === null ? "—" : usd.format(price)}</td>
                   <td className="numeric">
                     {now === null ? "—" : usd.format(now)}
                     {row?.older_bar && <span className="bar-time older-bar">{barNote(row)}</span>}

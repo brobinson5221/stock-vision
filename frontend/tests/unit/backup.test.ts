@@ -90,7 +90,7 @@ test("says when the browser won't keep the restored data", () => {
 
 test("removed stocks are backed up and junk entries are dropped", () => {
   const key = "stock-vision:watchlist-dropped:v1";
-  const good = { AAA: { day: "2026-12-01", price: 12.5 } };
+  const good = { AAA: { day: "2026-12-01", price: 12.5 }, NOPRICE: { day: "2026-12-02", price: null } };
   const next = memory();
   restoreBackup(next, makeBackup(memory({ [key]: good })).text);
   assert.deepEqual(next.read(key), good);

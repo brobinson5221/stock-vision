@@ -173,14 +173,15 @@ export const isDue = (day: string | undefined, today: string) => day !== undefin
 
 // Stocks taken off the watchlist, with the price on screen at the time. Browser only.
 export const DROPPED_KEY = "stock-vision:watchlist-dropped:v1";
-export type Dropped = Record<string, { day: string; price: number }>;
+/** `price` is null when the page had none. */
+export type Dropped = Record<string, { day: string; price: number | null }>;
 
 /** Keeps only valid entries, the latest removals up to the watchlist limit. */
 export function cleanDropped(value: unknown): Dropped {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
   return Object.fromEntries(Object.entries(value).flatMap(([symbol, entry]) => {
     const { day, price } = (entry ?? {}) as Partial<Dropped[string]>;
-    return SYMBOL.test(symbol) && typeof day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(day) && isTarget(price)
+    return SYMBOL.test(symbol) && typeof day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(day) && (price === null || isTarget(price))
       ? [[symbol, { day, price }] as const] : [];
   }).slice(-WATCHLIST_LIMIT));
 }
