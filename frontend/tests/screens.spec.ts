@@ -7,7 +7,14 @@ test.skip(process.platform !== "linux" && !process.env.STOCK_VISION_SCREENS, "co
 
 // The replay reads its start time from `at`; a frozen browser clock keeps it there.
 const AT = "/replay.html?at=14:00&speed=1";
-test.beforeEach(({ page }) => page.clock.setFixedTime("2026-12-11T19:00:00Z"));
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime("2026-12-11T19:00:00Z");
+  // The mystery chart picks its stock at random.
+  await page.addInitScript(() => {
+    let seed = 1;
+    Math.random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  });
+});
 
 async function shoot(page: Page, name: string) {
   // No hover or focus styles left over from the click that opened the view.
@@ -51,6 +58,29 @@ test("the stock page and the light theme look as saved", async ({ page }) => {
   await shoot(page, "light-stock-page");
   await page.evaluate(() => { delete document.documentElement.dataset.theme; });
   await shoot(page, "wide-stock-page");
+});
+
+test("each of Today's lists looks as saved", async ({ page }) => {
+  await openReplay(page);
+  await page.getByRole("button", { name: "Today", exact: true }).click();
+  const picker = page.getByRole("combobox", { name: "List" });
+  const lists = await picker.locator("option").evaluateAll((all) => all.map((option) => (option as HTMLOptionElement).value));
+  expect(lists.length).toBeGreaterThan(1);
+  for (const list of lists) {
+    await picker.selectOption(list);
+    // A list still loading its comparison prices is not the finished one.
+    await expect(page.getByText(/^Loading/)).toHaveCount(0);
+    await shoot(page, `today-${list}`);
+  }
+});
+
+test("the big board and the opened panels look as saved", async ({ page }) => {
+  await openReplay(page);
+  await page.evaluate(() => { for (const panel of document.querySelectorAll("details")) panel.open = true; });
+  await shoot(page, "wide-panels-open");
+  await page.getByRole("button", { name: "Big board" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect.soft(page).toHaveScreenshot("wide-big-board.png");
 });
 
 test("the sign-in form looks as saved", async ({ page }) => {

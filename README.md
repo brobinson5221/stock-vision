@@ -544,8 +544,8 @@ checks that nothing leaves the machine. Failed runs retain `trace.zip` under
 ### Screenshot checks
 
 `frontend/tests/screens.spec.ts` pictures every view over the made-up replay day,
-wide and at 375 pixels, plus the stock page, the light theme, and the sign-in
-form. The Checks job fails when a picture differs from the one saved in
+wide and at 375 pixels, plus each of Today's lists, the stock page, the big
+board, the opened panels, the light theme, and the sign-in form. The Checks job fails when a picture differs from the one saved in
 `frontend/tests/screenshots/`. A new view button is pictured automatically.
 
 The saved pictures are made in GitHub Actions on Linux, never on Windows or

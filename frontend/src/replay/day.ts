@@ -49,6 +49,59 @@ function snapshot(date: string, sweep: number) {
   };
 }
 
+/** Earlier sessions' last prices, then the previous session's: enough for the 20-day average. */
+function dailyCloses() {
+  const dates = [];
+  for (let at = Date.parse(`${PREVIOUS}T12:00:00Z`); dates.length < 22; at -= 86_400_000) {
+    if (new Date(at).getUTCDay() % 6 !== 0) dates.unshift(new Date(at).toISOString().slice(0, 10));
+  }
+  return dates.map((session_date, day) => ({
+    session_date,
+    cutoff: new Date(easternInstant(session_date, 16, 0)).toISOString(),
+    closes: Object.fromEntries(stocks.flatMap(({ symbol }, index) =>
+      index === MISSING ? [] : [[symbol, price(index, SWEEPS - (dates.length - 1 - day) * 7)]])),
+  }));
+}
+
+/** The pages beyond the price table: made up, and the same at every instant. */
+function extras() {
+  const at = (date: string, hour: number, minute: number) => new Date(easternInstant(date, hour, minute)).toISOString();
+  return {
+    private_daily_closes: dailyCloses(),
+    private_price_alerts: [{ symbol: "SYN01", above: 25, below: 18 }, { symbol: "SYN04", above: null, below: 120 }],
+    private_alert_settings: [{ quiet_start: "22:00:00", quiet_end: "07:00:00", daily_limit: 5 }],
+    private_earnings: [{
+      from_date: "2026-12-07", to_date: "2026-12-20", fetched_at: at(PREVIOUS, 17, 0),
+      rows: [
+        { symbol: "SYN02", date: PREVIOUS, hour: "amc" },
+        { symbol: "SYN04", date: SESSION, hour: "bmo" },
+        { symbol: "SYN09", date: SESSION, hour: "" },
+      ],
+    }],
+    // The stock page pictures SYN01, so only it has candles and headlines.
+    private_day_candles: Array.from({ length: 9 }, (_, slot) => ({
+      session_date: SESSION, slot,
+      starts_at: new Date(easternInstant(SESSION, 9, 30) + slot * 30 * MINUTE).toISOString(),
+      open: price(0, SWEEPS + slot * 6), close: price(0, SWEEPS + slot * 6 + 6),
+      high: Math.max(price(0, SWEEPS + slot * 6), price(0, SWEEPS + slot * 6 + 6)) + 0.1,
+      low: Math.min(price(0, SWEEPS + slot * 6), price(0, SWEEPS + slot * 6 + 6)) - 0.1,
+    })),
+    private_news: [{
+      fetched_at: at(PREVIOUS, 17, 0),
+      items: ["opens a made-up plant", "names a made-up chief", "reports made-up results"].map((story, index) => ({
+        headline: `Synthetic Company 1 ${story}`, source: "Made-up Wire",
+        url: `https://example.test/${index}`, published_at: at(PREVIOUS, 9 + index, 0),
+      })),
+    }],
+    private_database_size: [{ bytes: 60 * 1024 * 1024, snapshot_bytes: 3 * 1024 * 1024, sessions: 22 }],
+    private_emails: [
+      { report: "morning_brief", session_date: SESSION, sent: true, recorded_at: at(SESSION, 8, 30) },
+      { report: "weekly_report", session_date: "2026-12-04", sent: false, recorded_at: at("2026-12-04", 17, 0) },
+    ],
+    private_sweep_days: dailyCloses().slice(-5).map(({ session_date }, day) => ({ session_date, stored: 77 - day % 2 })),
+  };
+}
+
 /** What the owner-only views would return at a simulated instant. */
 export function replayViews(now: number) {
   const open = easternInstant(SESSION, 9, 30);
@@ -64,7 +117,15 @@ export function replayViews(now: number) {
     const { session_date, cutoff, rows } = snapshot(date, at);
     return { screen, session_date, cutoff, rows };
   };
+  const hourAgo = snapshot(sweep > 12 ? SESSION : PREVIOUS, sweep > 12 ? sweep - 12 : SWEEPS);
   return {
+    ...extras(),
+    private_hour_baseline: [{ latest_cutoff: latest.cutoff, cutoff: hourAgo.cutoff, rows: hourAgo.rows }],
+    private_opening_range: stocks.flatMap(({ symbol }, index) => {
+      if (index === MISSING) return [];
+      const prices = Array.from({ length: 6 }, (_, step) => price(index, SWEEPS + step + 1));
+      return [{ symbol, session_date: latest.session_date, low: Math.min(...prices), high: Math.max(...prices), prices: 6 }];
+    }),
     latest_private_snapshot: [latest],
     private_change_baselines: [
       baseline("movers", latest.session_date, 1),
