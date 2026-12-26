@@ -9,6 +9,12 @@ interface Level {
   below: number | null;
 }
 
+interface Limits {
+  quiet_start: string | null;
+  quiet_end: string | null;
+  daily_limit: number | null;
+}
+
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const TOP = 1_000_000_000;
 
@@ -23,6 +29,13 @@ const describe = ({ above, below }: Level) => [
   above !== null && `at or above ${usd.format(above)}`,
   below !== null && `at or below ${usd.format(below)}`,
 ].filter(Boolean).join(" or ");
+
+function readLimits(value: unknown): Limits | null {
+  const row = (Array.isArray(value) ? value[0] : undefined) as Limits | undefined;
+  const time = (entry: unknown) => entry === null || typeof entry === "string";
+  const count = row && (row.daily_limit === null || typeof row.daily_limit === "number");
+  return row && count && time(row.quiet_start) && time(row.quiet_end) ? row : null;
+}
 
 /** An empty box is no level; anything else must be a positive price. */
 function parse(text: string): number | null | undefined {
@@ -40,6 +53,12 @@ export default function AlertsPanel({ watched }: { watched: readonly string[] })
   const [below, setBelow] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  // Undefined while loading, null when the view could not be read.
+  const [limits, setLimits] = useState<Limits | null>();
+  const [from, setFrom] = useState("");
+  const [until, setUntil] = useState("");
+  const [most, setMost] = useState("");
+  const [limitNote, setLimitNote] = useState("");
   const picker = useRef<HTMLSelectElement>(null);
   const latest = useRef(0);
 
@@ -57,6 +76,47 @@ export default function AlertsPanel({ watched }: { watched: readonly string[] })
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    async function read() {
+      let next: Limits | null = null;
+      try {
+        const result = await supabase.from("private_alert_settings").select("quiet_start, quiet_end, daily_limit");
+        if (!result.error) next = readLimits(result.data);
+      } catch {
+        // Shown as unavailable.
+      }
+      setLimits(next);
+      setFrom(next?.quiet_start?.slice(0, 5) ?? "");
+      setUntil(next?.quiet_end?.slice(0, 5) ?? "");
+      setMost(next?.daily_limit?.toString() ?? "");
+    }
+    void read();
+  }, []);
+
+  async function saveLimits(event: FormEvent) {
+    event.preventDefault();
+    if (busy) return;
+    const limit = most.trim() ? Number(most) : null;
+    if (!from !== !until || (from && from === until)) {
+      return setLimitNote("Enter two different quiet times, or leave both empty.");
+    }
+    if (limit !== null && !(Number.isInteger(limit) && limit >= 1 && limit <= 500)) {
+      return setLimitNote("Enter a whole number from 1 to 500, or leave it empty.");
+    }
+    setBusy(true);
+    setLimitNote("");
+    let saved = false;
+    try {
+      saved = !(await supabase.from("private_alert_settings")
+        .update({ quiet_start: from || null, quiet_end: until || null, daily_limit: limit })
+        .eq("id", true)).error;
+    } catch {
+      // Reported below.
+    }
+    setLimitNote(saved ? "Alert limits saved." : "The alert limits weren't saved. Try again.");
+    setBusy(false);
+  }
 
   const choices = [...new Set([...watched, ...(levels ?? []).map((row) => row.symbol)])].sort();
 
@@ -152,6 +212,21 @@ export default function AlertsPanel({ watched }: { watched: readonly string[] })
           ))}
         </ul>
       )}
+      <h4>Quiet hours and daily limit</h4>
+      {limits === null && <p role="alert">Alert limits are unavailable right now.</p>}
+      {limits && (
+        <form noValidate onSubmit={(event) => void saveLimits(event)}>
+          <label htmlFor="quiet-from">Quiet from (Eastern)</label>
+          <input id="quiet-from" type="time" value={from} onChange={(event) => setFrom(event.target.value)} />
+          <label htmlFor="quiet-until">Quiet until (Eastern)</label>
+          <input id="quiet-until" type="time" value={until} onChange={(event) => setUntil(event.target.value)} />
+          <label htmlFor="alert-limit">Most alerts a day</label>
+          <input id="alert-limit" inputMode="numeric" value={most} onChange={(event) => setMost(event.target.value)} />
+          <button type="submit" aria-disabled={busy}>Save limits</button>
+        </form>
+      )}
+      <p className="note" role="status">{limitNote}</p>
+      <p>A held alert is sent later only if the price is still past its level. Leave a box empty for no limit.</p>
     </section>
   );
 }

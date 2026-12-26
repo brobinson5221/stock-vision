@@ -140,7 +140,7 @@ when you start each one**.
 | 54 | Your saved filters, which the server would also have to run |
 | 55 | The watchlist, for the email. Smaller choice: only tickers with an alert |
 
-- [ ] 59 Quiet hours and a daily limit (S; do before adding alert kinds)
+- [x] 59 Quiet hours and a daily limit (S; do before adding alert kinds)
 - [ ] 56 Alert on a percent move (S)
 - [ ] 58 Sector alert (S)
 - [ ] 60 Alert history, and what the stock did next (M)
@@ -153,7 +153,7 @@ when you start each one**.
 
 - [x] 81 Storage gauge: space used and when it would fill (S)
 - [ ] 83 Look-change tests: screenshots that catch a broken view (M)
-- [ ] 78 Status page: last update, what is missing, whether emails went out (M)
+- [x] 78 Status page: last update, what is missing, whether emails went out (M; needs migration `20261225080000`, not applied yet)
 - [x] 79 Weekly private database backup (M; [how to](../../provider-experiments.md#back-up-and-restore-the-history); the Saturday task is created after the merge)
 - [ ] 82 Price doubt badge when the second source disagrees (M; PR 210)
 

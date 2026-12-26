@@ -47,12 +47,13 @@ const reference = [
 interface Fake {
   aal: "aal1" | "aal2";
   factors: object[];
-  data: { snapshot: object | null; reference: object[]; days: object[]; diary?: object[]; fundamentals?: object[]; history?: object[]; news?: { symbol: string }[]; moves?: object[]; closes?: object[]; volume?: object[]; earnings?: object[]; candles?: object[]; range?: object[] };
+  data: { snapshot: object | null; reference: object[]; days: object[]; diary?: object[]; fundamentals?: object[]; history?: object[]; news?: { symbol: string }[]; moves?: object[]; closes?: object[]; volume?: object[]; earnings?: object[]; candles?: object[]; range?: object[]; sweepDays?: object[]; emails?: object[] };
   storeDown: boolean;
   /** When set, snapshot requests wait for this before answering. */
   hold?: Promise<void>;
   holdFundamentals?: Promise<void>;
   alerts?: { symbol: string; above: number | null; below: number | null }[];
+  limits?: { quiet_start: string | null; quiet_end: string | null; daily_limit: number | null };
   calls: string[];
 }
 
@@ -118,6 +119,8 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
       }
       if (view === "private_daily_closes" && fake.data.closes) return json(route, fake.data.closes);
       if (view === "private_close_diary" && fake.data.diary) return json(route, fake.data.diary);
+      if (view === "private_sweep_days" && fake.data.sweepDays) return json(route, fake.data.sweepDays);
+      if (view === "private_emails" && fake.data.emails) return json(route, fake.data.emails);
       if (view === "private_move_baselines") {
         return fake.data.moves ? json(route, fake.data.moves) : json(route, { message: "relation does not exist" }, 404);
       }
@@ -142,6 +145,11 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
       }
       if (view === "private_database_size") {
         return json(route, [{ bytes: 61 * 1024 * 1024, snapshot_bytes: 1024 * 1024, sessions: 1 }]);
+      }
+      if (view === "private_alert_settings" && fake.limits) {
+        if (request.method() === "GET") return json(route, [fake.limits]);
+        fake.limits = request.postDataJSON();
+        return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*" } });
       }
       if (view === "private_day_candles") {
         return fake.data.candles
@@ -541,6 +549,33 @@ test("lists the close diary newest first, and says when it cannot", async ({ pag
   await page.getByRole("button", { name: "Close diary" }).click();
   await expect(page.getByText("The close diary is unavailable right now.")).toBeVisible();
   });
+
+test("shows what updated, what is missing, and which emails went out", async ({ page }) => {
+  const email = (report: string, session_date: string, sent: boolean) =>
+    ({ report, session_date, sent, recorded_at: `${session_date}T13:30:00Z` });
+  const fake = await fakeSupabase(page, { aal: "aal2", data: {
+    snapshot, reference, days: [],
+    sweepDays: [{ session_date: "2026-12-11", stored: 18 }, { session_date: "2026-12-10", stored: 74 }],
+    emails: [email("morning_brief", "2026-12-10", true), email("morning_brief", "2026-12-11", false)],
+  } });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Status" }).click();
+  await expect(page.getByText("Stocks without a price: 1 of 3 (ZZZZ)")).toBeVisible();
+  const days = page.getByRole("table", { name: "Recent sessions" });
+  await expect(days.getByRole("row", { name: "Fri, Dec 11, 2026" })).toContainText("18 so far");
+  await expect(days.getByRole("row", { name: "Thu, Dec 10, 2026" })).toContainText("74 of 77, 3 missing");
+  await expect(days.getByRole("row")).toHaveCount(3);
+  const emails = page.getByRole("table", { name: "Emails" });
+  await expect(emails.getByRole("row")).toHaveText([/Email/, /Dec 11, 2026Failed/, /Dec 10, 2026Sent 8:30 AM ET/]);
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  fake.data = { ...fake.data, sweepDays: undefined, emails: undefined };
+  await page.getByRole("button", { name: "All stocks" }).click();
+  await page.getByRole("button", { name: "Status" }).click();
+  await expect(page.getByText("Sweep counts are unavailable right now.")).toBeVisible();
+  await expect(page.getByText("Email records are unavailable right now.")).toBeVisible();
+});
 
 test("lists new highs and lows of the collected prices", async ({ page }) => {
   const history = [
@@ -2131,6 +2166,26 @@ test("sets and removes a price alert on a ticker", async ({ page }) => {
   await panel.getByRole("button", { name: "Remove alert for MSFT" }).click();
   await expect(panel.getByRole("listitem")).toHaveText(["AAPL at or above $200.00Remove"]);
   await expect(panel.getByLabel("Ticker")).toBeFocused();
+});
+
+test("sets quiet hours and a daily alert limit", async ({ page }) => {
+  const fake = await fakeSupabase(page, {
+    aal: "aal2", alerts: [], limits: { quiet_start: null, quiet_end: null, daily_limit: null },
+  });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Alerts", exact: true }).click();
+
+  const note = page.getByRole("status").filter({ hasText: /quiet|limit|number/i });
+  await page.getByLabel("Quiet from (Eastern)").fill("12:00");
+  await page.getByRole("button", { name: "Save limits" }).click();
+  await expect(note).toHaveText("Enter two different quiet times, or leave both empty.");
+  await page.getByLabel("Quiet until (Eastern)").fill("13:00");
+  await page.getByLabel("Most alerts a day").fill("5");
+  await page.getByRole("button", { name: "Save limits" }).click();
+  await expect(note).toHaveText("Alert limits saved.");
+  expect(fake.limits).toEqual({ quiet_start: "12:00", quiet_end: "13:00", daily_limit: 5 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
 });
 
 test("ranks the moves over the stored sessions", async ({ page }) => {
