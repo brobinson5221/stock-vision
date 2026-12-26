@@ -1,4 +1,5 @@
 // A backup file of what this browser saves. Restoring only adds: nothing saved here is changed or removed.
+import { cleanGuesses, GUESS_LIMIT, GUESSES_KEY } from "../private/guesses.ts";
 import { cleanFilters, FILTER_LIMIT, FILTERS_KEY } from "./filters.ts";
 import {
   cleanDates, cleanGroups, cleanNotes, cleanResearch, cleanTargets, cleanWatchlist, DATES_KEY, GROUPS_KEY, NOTES_KEY,
@@ -50,6 +51,10 @@ const SECTIONS: readonly Section[] = [
   {
     name: "filters", noun: ["saved filter", "saved filters"], key: FILTERS_KEY, limit: FILTER_LIMIT, list: true,
     entries: (value) => cleanFilters(value).map((filter) => [filter.name, filter]), stored: values,
+  },
+  {
+    name: "guesses", noun: ["up or down pick", "up or down picks"], key: GUESSES_KEY, limit: GUESS_LIMIT, list: false,
+    entries: (value) => Object.entries(cleanGuesses(value)), stored: Object.fromEntries,
   },
 ];
 

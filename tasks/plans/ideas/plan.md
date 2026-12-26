@@ -84,7 +84,7 @@ not the exchange's official figures. Say so on screen.
 - [x] 49 How my groups are doing, next to the S&P 500 (S; the S&P 500 figure depends on PR 209 or idea 64)
 - [ ] 46 Decision journal: write why, get asked 30 days later (M)
 - [ ] 53 The ones I dropped: how they did after you removed them (M)
-- [ ] 84 Guess tomorrow: pick up or down and track your score (M)
+- [x] 84 Guess tomorrow: pick up or down and track your score (M)
 
 The watchlist stays in the browser (see idea 47 below), so 44 is what protects it.
 

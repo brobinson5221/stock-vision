@@ -2565,3 +2565,32 @@ test("shows how each watchlist group is doing next to the S&P 500", async ({ pag
   await page.setViewportSize({ width: 320, height: 720 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
+
+test("takes an up or down pick and scores it from the stored closes", async ({ page }) => {
+  const closes = [["2026-12-04", 100], ["2026-12-07", 102]].map(([date, price]) => ({
+    session_date: date, cutoff: `${date}T21:00:00Z`, closes: { AAPL: price },
+  }));
+  await page.addInitScript(() => localStorage.setItem("stock-vision:guesses:v1",
+    JSON.stringify({ "AAPL 2026-12-07": { up: true } })));
+  await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], closes } });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Up or down" }).click();
+  await expect(page.getByText("Right 1 of 1 (100%).")).toBeVisible();
+  await expect(page.getByRole("table", { name: /Results/ })).toContainText("+2.00%");
+
+  const ticker = page.getByRole("combobox", { name: "Ticker" });
+  await ticker.fill("nope");
+  await page.getByRole("button", { name: "Down", exact: true }).press("Enter");
+  await expect(page.getByText("Type a ticker from the list first.")).toBeVisible();
+  await ticker.fill("msft");
+  await page.getByRole("button", { name: "Down", exact: true }).press("Enter");
+  await expect(page.getByRole("table", { name: /Waiting/ })).toContainText("MSFT");
+  await expect(ticker).toBeFocused();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.getByRole("button", { name: /Remove MSFT/ }).press("Enter");
+  await expect(page.getByRole("table", { name: /Waiting/ })).toHaveCount(0);
+  await expect(ticker).toBeFocused();
+});

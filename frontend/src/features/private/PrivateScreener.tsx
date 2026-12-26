@@ -19,6 +19,7 @@ import DiaryPanel from "./DiaryPanel";
 import GapsPanel from "./GapsPanel";
 import GroupMoves from "./GroupMoves";
 import { peText, sectorPes } from "./peSector";
+import GuessPanel from "./GuessPanel";
 import HighsPanel from "./HighsPanel";
 import { readMoves, type Moves } from "./moves";
 import RangeBar, { rangeText } from "./RangeBar";
@@ -79,6 +80,7 @@ const VIEWS = [
   { id: "plot", label: "Scatter plot", note: "" },
   { id: "mystery", label: "Mystery chart", note: "" },
   { id: "daily", label: "Stock of the day", note: "" },
+  { id: "guess", label: "Up or down", note: "" },
   { id: "status", label: "Status", note: "" },
 ];
 const HIGH_COLUMNS = [{ key: "from_high_pct", label: "From 52-week high (%)", numeric: true,
@@ -526,6 +528,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       : view === "side" ? <SideBySide rows={data.rows} baseline={baselineFor(baselines, "movers", snapshot)}
         loading={baselines === undefined} watched={watched} onOpen={(symbol, within) => setOpened({ symbol, view, within })} />
       : view === "mystery" ? <MysteryPanel rows={data.rows} />
+      : view === "guess" ? <GuessPanel rows={data.rows} now={now} cutoff={snapshot?.cutoff} />
       : view === "today" ? <TodayPanel rows={data.rows} history={history} snapshot={snapshot} baselines={baselines} days={data.days} />
       : view === "gaps" ? <GapsPanel rows={data.rows} baselines={baselines} snapshot={snapshot} />
       : view === "sector" ? <SectorPage rows={data.rows} baselines={baselines} snapshot={snapshot} />
