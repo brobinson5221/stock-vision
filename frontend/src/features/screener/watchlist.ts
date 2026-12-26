@@ -171,6 +171,26 @@ export function localDay(date = new Date()): string {
 /** A day that passed while the page was closed stays due until it is changed. */
 export const isDue = (day: string | undefined, today: string) => day !== undefined && day <= today;
 
+// Stocks taken off the watchlist, with the price on screen at the time. Browser only.
+export const DROPPED_KEY = "stock-vision:watchlist-dropped:v1";
+export type Dropped = Record<string, { day: string; price: number }>;
+
+/** Keeps only valid entries, the latest removals up to the watchlist limit. */
+export function cleanDropped(value: unknown): Dropped {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  return Object.fromEntries(Object.entries(value).flatMap(([symbol, entry]) => {
+    const { day, price } = (entry ?? {}) as Partial<Dropped[string]>;
+    return SYMBOL.test(symbol) && typeof day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(day) && isTarget(price)
+      ? [[symbol, { day, price }] as const] : [];
+  }).slice(-WATCHLIST_LIMIT));
+}
+
+/** A second removal replaces the first and counts as the latest. */
+export function addDropped(dropped: Dropped, symbol: string, day: string, price: number | null): Dropped {
+  const rest = Object.fromEntries(Object.entries(dropped).filter(([key]) => key !== symbol));
+  return cleanDropped({ ...rest, [symbol]: { day, price } });
+}
+
 // The same research questions for each stock, watched or not. Browser only.
 export const RESEARCH_KEY = "stock-vision:research:v1";
 export const RESEARCH_QUESTIONS = [

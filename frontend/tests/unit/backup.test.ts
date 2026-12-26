@@ -87,3 +87,13 @@ test("says when the browser won't keep the restored data", () => {
   const here = { getItem: () => null, setItem: () => { throw new Error("full"); } };
   assert.equal(restoreBackup(here, makeBackup(memory(full)).text).ok, false);
 });
+
+test("removed stocks are backed up and junk entries are dropped", () => {
+  const key = "stock-vision:watchlist-dropped:v1";
+  const good = { AAA: { day: "2026-12-01", price: 12.5 } };
+  const next = memory();
+  restoreBackup(next, makeBackup(memory({ [key]: good })).text);
+  assert.deepEqual(next.read(key), good);
+  restoreBackup(next, file({ dropped: { BBB: { day: "soon", price: 1 }, CCC: { day: "2026-12-01", price: 0 }, DDD: null } }));
+  assert.deepEqual(next.read(key), good);
+});

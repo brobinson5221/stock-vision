@@ -2565,3 +2565,20 @@ test("shows how each watchlist group is doing next to the S&P 500", async ({ pag
   await page.setViewportSize({ width: 320, height: 720 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
+
+test("lists a removed stock with its change since removal until it is watched again", async ({ page }) => {
+  await fakeSupabase(page, { aal: "aal2" });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Watch MSFT" }).click();
+  await page.getByRole("button", { name: "Remove MSFT from watchlist" }).click();
+  await page.getByRole("button", { name: "Removed", exact: true }).click();
+  const row = page.getByRole("table", { name: "Removed stocks" }).getByRole("row", { name: /MSFT/ });
+  await expect(row).toContainText("0.00%");
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.getByRole("button", { name: "All stocks" }).click();
+  await page.getByRole("button", { name: "Watch MSFT" }).click();
+  await page.getByRole("button", { name: "Removed", exact: true }).click();
+  await expect(page.getByText("Nothing here yet.")).toBeVisible();
+});
