@@ -17,6 +17,10 @@
 .gaps > div { flex: 1 1 28rem; min-inline-size: 0; }
 .gaps h3 { margin: 0.25rem 0; font-size: 1rem; }
 .gaps table { min-inline-size: 0; font-size: 0.875rem; }
+.side-by-side { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 1rem; }
+.side-by-side > div { flex: 1 1 20rem; min-inline-size: 0; }
+.side-by-side h3 { margin: 0.25rem 0; font-size: 1rem; }
+.side-by-side table { min-inline-size: 0; font-size: 0.875rem; }
 .highs-scroll { max-block-size: 24rem; overflow-y: auto; }
 .sector-page h3 { margin: 0.25rem 0; font-size: 1rem; }
 .sector-page table { min-inline-size: 0; font-size: 0.875rem; }

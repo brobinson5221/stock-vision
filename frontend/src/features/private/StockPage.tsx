@@ -59,12 +59,17 @@ export default function StockPage({ symbol, rows, snapshot, baselines, history, 
   /** Undefined while loading, null when unreadable; `history` is the same. */
   baselines: Baselines | null | undefined;
   history: { today: number[]; week: History | undefined } | null | undefined;
-  onBack: () => void;
+  /** Absent when the page is a view of its own, with no list to go back to. */
+  onBack?: () => void;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => heading.current?.focus(), [symbol]);
+  // Only a stock opened from a list takes focus; a view button keeps its own.
+  const fromList = onBack !== undefined;
+  useEffect(() => {
+    if (fromList) heading.current?.focus();
+  }, [symbol, fromList]);
   const stock = rows.find((row) => row.symbol === symbol);
-  const back = <button type="button" onClick={onBack}>Back to the list</button>;
+  const back = onBack && <button type="button" onClick={onBack}>Back to the list</button>;
   if (!stock) {
     return (
       <div className="stock-page">

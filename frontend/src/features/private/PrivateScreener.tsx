@@ -17,6 +17,7 @@ import {
 } from "./data";
 import DiaryPanel from "./DiaryPanel";
 import GapsPanel from "./GapsPanel";
+import GroupMoves from "./GroupMoves";
 import { peText, sectorPes } from "./peSector";
 import HighsPanel from "./HighsPanel";
 import { readMoves, type Moves } from "./moves";
@@ -26,11 +27,13 @@ import StockBlocks from "./StockBlocks";
 import EarningsPanel from "./EarningsPanel";
 import MarketPulse from "./MarketPulse";
 import ScatterPanel, { FIRST_CHOICE } from "./ScatterPanel";
+import { dailySymbol } from "./daily.ts";
 import MysteryPanel from "./MysteryPanel";
 import ScorePanel from "./ScorePanel";
 import TodayPanel from "./TodayPanel";
 import SectorPage from "./SectorPage";
 import SectorStrip from "./SectorStrip";
+import SideBySide from "./SideBySide";
 import { relativeStrength, sectorMoves } from "./sectors";
 import Strength, { strengthText } from "./Strength";
 import StreaksPanel from "./StreaksPanel";
@@ -59,6 +62,7 @@ const TABLE_SCREENS = [...CHANGE_SCREENS, VISIT_SCREEN];
 const VIEWS = [
   ...TABLE_SCREENS.map((screen) => ({ ...screen, note: "" })),
   { id: "today", label: "Today", note: "" },
+  { id: "side", label: "Movers and watchlist", note: "" },
   { id: "gaps", label: "Gaps", note: "" },
   { id: "diary", label: "Close diary", note: "" },
   { id: "highs", label: "Highs & lows", note: "" },
@@ -74,6 +78,7 @@ const VIEWS = [
   { id: "crosses", label: "20-day average", note: "" },
   { id: "plot", label: "Scatter plot", note: "" },
   { id: "mystery", label: "Mystery chart", note: "" },
+  { id: "daily", label: "Stock of the day", note: "" },
   { id: "status", label: "Status", note: "" },
 ];
 const HIGH_COLUMNS = [{ key: "from_high_pct", label: "From 52-week high (%)", numeric: true,
@@ -153,7 +158,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
   const [visit, updateVisit, visitSaveFailed] = useStored(VISIT_KEY, cleanVisit);
   const visitBase = useMemo(() => visitBaseline(visit), [visit]);
 
-  const { watchlist, grouped, due, view, toolbar, rowActions, resetKey } = useWatchlist(data?.rows.map((row) => row.symbol) ?? [], VIEWS);
+  const { watchlist, watched, groups, grouped, due, view, toolbar, rowActions, resetKey } = useWatchlist(data?.rows.map((row) => row.symbol) ?? [], VIEWS);
   const changeScreen = TABLE_SCREENS.find((screen) => screen.id === view);
   const baseline = !changeScreen ? undefined : changeScreen.id === "visit" ? visitBase
     : baselineFor(baselines, changeScreen.id, data?.snapshot ?? null);
@@ -184,14 +189,14 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
   }, [cutoff, prices]);
 
   // The stock page replaces the table, and closes when the view is switched.
-  const [opened, setOpened] = useState<{ symbol: string; view: string }>();
+  const [opened, setOpened] = useState<{ symbol: string; view: string; within?: string }>();
   if (opened && opened.view !== view) setOpened(undefined);
   const stock = opened?.view === view ? opened.symbol : undefined;
   // Set by "Back" alone, so switching views never pulls focus into the table.
   const returnTo = useRef<string>(undefined);
   useEffect(() => {
     if (stock || !returnTo.current) return;
-    document.querySelector<HTMLElement>(`[data-symbol="${returnTo.current}"]`)?.focus();
+    document.querySelector<HTMLElement>(returnTo.current)?.focus();
     returnTo.current = undefined;
   }, [stock]);
   const sinceClose = useMemo(
@@ -479,16 +484,19 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
 
   const movers = view === "all" ? baselineFor(baselines, "movers", snapshot) : undefined;
 
-  const stockPage = stock && <StockPage symbol={stock} rows={data.rows} snapshot={snapshot} baselines={baselines}
+  const daily = view === "daily" ? dailySymbol(data.rows.map((row) => row.symbol), easternDate(now)) : undefined;
+  const shown = stock ?? daily;
+  const stockPage = shown && <StockPage symbol={shown} rows={data.rows} snapshot={snapshot} baselines={baselines}
     // Lines from another session than the shown prices would not be "today".
     history={history && {
-      today: history.session_date === session ? history.bySymbol.get(stock)?.today ?? [] : [],
-      week: history.bySymbol.get(stock),
+      today: history.session_date === session ? history.bySymbol.get(shown)?.today ?? [] : [],
+      week: history.bySymbol.get(shown),
     }}
-    onBack={() => {
-      returnTo.current = stock;
+    onBack={stock ? () => {
+      // Within the list it was opened from, when a view shows the stock twice.
+      returnTo.current = `${opened?.within ?? ""} [data-symbol="${stock}"]`;
       setOpened(undefined);
-    }} />;
+    } : undefined} />;
 
   return <>
     {bigBoard && <BigBoard rows={data.rows} baselines={baselines} snapshot={snapshot} freshness={freshness}
@@ -500,13 +508,23 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       <SectorStrip rows={data.rows} baselines={baselines} snapshot={snapshot} sector={sector} onSector={onSector} />
       <StockBlocks rows={data.rows} baselines={baselines} history={history} snapshot={snapshot} sector={sector} />
       {movers && <MoversBoard rows={withChange(data.rows, movers)} note={changeNote("movers", movers)} />}
-    </> : view === "visit" && visitBase && snapshot && visitBase.cutoff !== snapshot.cutoff
+    </> : view === "watchlist" && !stock ? sinceClose && snapshot && <GroupMoves groups={groups} moves={sinceClose}
+      symbols={data.rows.flatMap(({ symbol }) => watchlist.includes(symbol) ? symbol : [])} cutoff={snapshot.cutoff} />
+      : view === "visit" && visitBase && snapshot && visitBase.cutoff !== snapshot.cutoff
       ? <MoversBoard rows={withChange(data.rows, visitBase)} note="Biggest moves since your last visit" />
       : undefined}
     rowActions={actions} resetKey={resetKey}
-    panel={(stock && <>{stockPage}<StockNews symbol={stock} now={now} /></>) || (view === "compare" ? <Compare rows={data.rows} picks={picks} onPick={setPicks}
+    panel={(shown && <>
+      {daily && <p>
+        Stock of the day, {formatDay(easternDate(now))}: one company to learn about. It changes at midnight
+        Eastern time, and every company gets a turn before any repeats unless the list changes. It is not a recommendation.
+      </p>}
+      {stockPage}<StockNews symbol={shown} now={now} />
+    </>) || (view === "compare" ? <Compare rows={data.rows} picks={picks} onPick={setPicks}
       chart={(first) => <OverlayChart rows={data.rows} first={first} extras={extraPicks} onExtras={setExtraPicks}
         cutoff={snapshot?.cutoff} />} />
+      : view === "side" ? <SideBySide rows={data.rows} baseline={baselineFor(baselines, "movers", snapshot)}
+        loading={baselines === undefined} watched={watched} onOpen={(symbol, within) => setOpened({ symbol, view, within })} />
       : view === "mystery" ? <MysteryPanel rows={data.rows} />
       : view === "today" ? <TodayPanel rows={data.rows} history={history} snapshot={snapshot} baselines={baselines} days={data.days} />
       : view === "gaps" ? <GapsPanel rows={data.rows} baselines={baselines} snapshot={snapshot} />
