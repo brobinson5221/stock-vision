@@ -2469,6 +2469,22 @@ test("guesses the mystery chart and keeps the score in the browser", async ({ pa
   await expect(page.getByText(/of 1 right/)).toBeVisible();
 });
 
+test("shows the stock of the day as its own view", async ({ page }) => {
+  await fakeSupabase(page, { aal: "aal2" });
+  await open(page);
+  await signIn(page);
+  const view = page.getByRole("button", { name: "Stock of the day" });
+  await view.press("Enter");
+  await expect(page.getByText("It is not a recommendation.")).toBeVisible();
+  await expect(page.locator(".stock-page h3")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "News" })).toBeVisible();
+  await expect(view).toBeFocused();
+  await expect(page.getByRole("button", { name: "Back to the list" })).toHaveCount(0);
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
 test("saves a backup file and restores it without removing what is saved", async ({ page }) => {
   await fakeSupabase(page, { aal: "aal2" });
   await open(page);

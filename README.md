@@ -263,6 +263,8 @@ dot opens that stock; from the keyboard, pick it in "Open a stock".
 The "Mystery chart" view draws one stock's last collected price of each stored session, as changes only, and asks
 which of four stocks it is. A button shows its sector. It reads `private_daily_closes`, and the score stays in
 this browser (it is not part of the backup file).
+The "Stock of the day" view shows one company's stock page, chosen by the Eastern date, so it is the same all day on
+every device and every company gets a turn before any repeats. Adding or removing a company reshuffles the order.
 The "20-day average" view lists the stocks whose latest price is on the other side of their 20-day average
 from where they ended the previous session. The average covers the 20 sessions before the shown one. It reads
 `private_daily_closes`, and shows no list until all 20 are stored with none skipped, or when the previous

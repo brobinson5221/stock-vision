@@ -26,6 +26,7 @@ import StockBlocks from "./StockBlocks";
 import EarningsPanel from "./EarningsPanel";
 import MarketPulse from "./MarketPulse";
 import ScatterPanel, { FIRST_CHOICE } from "./ScatterPanel";
+import { dailySymbol } from "./daily.ts";
 import MysteryPanel from "./MysteryPanel";
 import ScorePanel from "./ScorePanel";
 import TodayPanel from "./TodayPanel";
@@ -74,6 +75,7 @@ const VIEWS = [
   { id: "crosses", label: "20-day average", note: "" },
   { id: "plot", label: "Scatter plot", note: "" },
   { id: "mystery", label: "Mystery chart", note: "" },
+  { id: "daily", label: "Stock of the day", note: "" },
   { id: "status", label: "Status", note: "" },
 ];
 const HIGH_COLUMNS = [{ key: "from_high_pct", label: "From 52-week high (%)", numeric: true,
@@ -479,16 +481,18 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
 
   const movers = view === "all" ? baselineFor(baselines, "movers", snapshot) : undefined;
 
-  const stockPage = stock && <StockPage symbol={stock} rows={data.rows} snapshot={snapshot} baselines={baselines}
+  const daily = view === "daily" ? dailySymbol(data.rows.map((row) => row.symbol), easternDate(now)) : undefined;
+  const shown = stock ?? daily;
+  const stockPage = shown && <StockPage symbol={shown} rows={data.rows} snapshot={snapshot} baselines={baselines}
     // Lines from another session than the shown prices would not be "today".
     history={history && {
-      today: history.session_date === session ? history.bySymbol.get(stock)?.today ?? [] : [],
-      week: history.bySymbol.get(stock),
+      today: history.session_date === session ? history.bySymbol.get(shown)?.today ?? [] : [],
+      week: history.bySymbol.get(shown),
     }}
-    onBack={() => {
+    onBack={stock ? () => {
       returnTo.current = stock;
       setOpened(undefined);
-    }} />;
+    } : undefined} />;
 
   return <>
     {bigBoard && <BigBoard rows={data.rows} baselines={baselines} snapshot={snapshot} freshness={freshness}
@@ -504,7 +508,13 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       ? <MoversBoard rows={withChange(data.rows, visitBase)} note="Biggest moves since your last visit" />
       : undefined}
     rowActions={actions} resetKey={resetKey}
-    panel={(stock && <>{stockPage}<StockNews symbol={stock} now={now} /></>) || (view === "compare" ? <Compare rows={data.rows} picks={picks} onPick={setPicks}
+    panel={(shown && <>
+      {daily && <p>
+        Stock of the day, {formatDay(easternDate(now))}: one company to learn about. It changes at midnight
+        Eastern time, and every company gets a turn before any repeats unless the list changes. It is not a recommendation.
+      </p>}
+      {stockPage}<StockNews symbol={shown} now={now} />
+    </>) || (view === "compare" ? <Compare rows={data.rows} picks={picks} onPick={setPicks}
       chart={(first) => <OverlayChart rows={data.rows} first={first} extras={extraPicks} onExtras={setExtraPicks}
         cutoff={snapshot?.cutoff} />} />
       : view === "mystery" ? <MysteryPanel rows={data.rows} />
