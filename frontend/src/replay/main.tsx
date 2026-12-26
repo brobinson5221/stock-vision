@@ -34,12 +34,16 @@ window.addEventListener("storage", ({ key }) => {
 // Answers Supabase from the synthetic day. No Supabase request is ever passed on.
 const realFetch = window.fetch.bind(window);
 window.fetch = async (input, init) => {
-  const { pathname } = new URL(input instanceof Request ? input.url : input, location.href);
+  const { pathname, searchParams } = new URL(input instanceof Request ? input.url : input, location.href);
   if (pathname.startsWith("/auth/v1/")) return Response.json({ message: "No sign-in in replay." }, { status: 401 });
   if (!pathname.startsWith("/rest/v1/")) return realFetch(input, init);
   const views: Record<string, unknown> = replayViews(Date.now());
   const view = views[pathname.slice("/rest/v1/".length)];
-  return view ? Response.json(view) : Response.json({ message: "Unknown view." }, { status: 404 });
+  if (!view) return Response.json({ message: "Unknown view." }, { status: 404 });
+  // A stock page asks for one stock's rows; another stock's must not show under it.
+  const symbol = searchParams.get("symbol");
+  return Response.json(symbol && Array.isArray(view)
+    ? view.filter((row: { symbol?: string }) => `eq.${row.symbol}` === symbol) : view);
 };
 
 function SimulatedClock() {

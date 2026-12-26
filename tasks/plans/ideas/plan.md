@@ -152,7 +152,7 @@ when you start each one**.
 ### 7. Upkeep
 
 - [x] 81 Storage gauge: space used and when it would fill (S)
-- [ ] 83 Look-change tests: screenshots that catch a broken view (M)
+- [x] 83 Look-change tests: screenshots that catch a broken view (M; [how to](../../../README.md#screenshot-checks))
 - [x] 78 Status page: last update, what is missing, whether emails went out (M; migration `20261225080000`, applied December 25)
 - [x] 79 Weekly private database backup (M; [how to](../../provider-experiments.md#back-up-and-restore-the-history); the Saturday task is created after the merge)
 - [ ] 82 Price doubt badge when the second source disagrees (M; PR 210)
