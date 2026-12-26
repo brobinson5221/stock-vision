@@ -90,7 +90,7 @@ The watchlist stays in the browser (see idea 47 below), so 44 is what protects i
 
 ### 4. Charts and layout
 
-- [ ] 41 Two lists side by side (M)
+- [x] 41 Two lists side by side (M)
 - [x] 36 Up to five stocks on one chart (M)
 - [x] 37 Half-hour candles from the five-minute prices (M)
 - [x] 34 Plot any two numbers, one dot per stock (M)
