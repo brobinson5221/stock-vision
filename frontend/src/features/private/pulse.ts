@@ -11,6 +11,8 @@ export interface Pulse {
   up: number;
   down: number;
   flat: number;
+  /** The same up, unchanged and down stocks by size of move, biggest rise first. */
+  sizes: { label: string; side: "gain" | "loss" | null; count: number }[];
   /** Stocks with no current price or no last close to compare. */
   missing: number;
   /** Counts at each collection today, over the same stocks throughout; null when too few to draw. */
@@ -30,11 +32,15 @@ export function marketPulse(
     (close.barEnds.get(symbol) ?? 0) >= before.close - OLDER_BAR ? close.prices.get(symbol) : undefined;
 
   let up = 0, down = 0, flat = 0;
+  // Index 0 is under 1%, 1 is 1% to 2%, 2 is 2% to 3%, 3 is 3% or more.
+  const rises = [0, 0, 0, 0], falls = [0, 0, 0, 0];
+  // The tiny addition keeps a move of exactly 1%, 2% or 3% from rounding into the band below.
+  const size = (price: number, last: number) => Math.min(3, Math.floor((100 * Math.abs(price - last)) / last + 1e-9));
   for (const { symbol, price, older_bar } of rows) {
     const last = lastClose(symbol);
     if (price === null || older_bar || last === undefined) continue;
-    if (price > last) up++;
-    else if (price < last) down++;
+    if (price > last) { up++; rises[size(price, last)]++; }
+    else if (price < last) { down++; falls[size(price, last)]++; }
     else flat++;
   }
   if (up + down + flat === 0) return undefined;
@@ -56,5 +62,12 @@ export function marketPulse(
     ? { stocks: complete.length, up: counts((value, last) => value > last), down: counts((value, last) => value < last) }
     : null;
 
-  return { close, up, down, flat, missing: rows.length - up - down - flat, day };
+  const bands = ["under 1%", "1% to 2%", "2% to 3%", "3% or more"];
+  const sizes: Pulse["sizes"] = [
+    ...rises.map((count, at) => ({ label: `Up ${bands[at]}`, side: "gain" as const, count })).reverse(),
+    { label: "Unchanged", side: null, count: flat },
+    ...falls.map((count, at) => ({ label: `Down ${bands[at]}`, side: "loss" as const, count })),
+  ];
+
+  return { close, up, down, flat, sizes, missing: rows.length - up - down - flat, day };
 }

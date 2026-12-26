@@ -1,4 +1,5 @@
-import { barSpan, capPosition, median, PE_BINS, PE_TOP, peBin, pePosition, percentBelow, rank } from "./compareMath";
+import type { ReactNode } from "react";
+import { barSpan, capPosition, median, PE_BINS, PE_TOP, peBin, pePosition, percentBelow, rank, usablePe } from "./compareMath";
 import type { ScreenerRow } from "./browse";
 import { barNote, compactUsd as big } from "./StockTable";
 
@@ -222,14 +223,16 @@ function SectorCard({ rows, pick, second }: { rows: readonly ScreenerRow[]; pick
   );
 }
 
-/** Two picked stocks against the whole list and their sectors. */
-export default function Compare({ rows, picks, onPick }: {
+/** Two picked stocks, with an optional chart under them, against the whole list and their sectors. */
+export default function Compare({ rows, picks, onPick, chart }: {
   rows: readonly ScreenerRow[];
   picks: Picks;
   onPick: (picks: Picks) => void;
+  chart?: (symbols: string[]) => ReactNode;
 }) {
   if (rows.length === 0) return <p role="status">No stocks to compare yet.</p>;
-  const sorted = [...rows].sort((a, b) => (a.symbol < b.symbol ? -1 : 1));
+  const compared = rows.map((row) => ({ ...row, pe_ratio: usablePe(row.pe_ratio) }));
+  const sorted = [...compared].sort((a, b) => (a.symbol < b.symbol ? -1 : 1));
   // A pick that is empty or has left the list falls back to the top of the list.
   const chosen = picks.map((symbol, index) =>
     sorted.find((row) => row.symbol === symbol) ?? sorted[Math.min(index, sorted.length - 1)]);
@@ -248,13 +251,14 @@ export default function Compare({ rows, picks, onPick }: {
           </div>
         ))}
       </div>
-      <Facts rows={rows} picks={chosen} />
-      <MarketMap rows={rows} picks={chosen} />
-      <Histogram rows={rows} picks={chosen} />
+      <Facts rows={compared} picks={chosen} />
+      {chart?.(chosen.map((pick) => pick.symbol))}
+      <MarketMap rows={compared} picks={chosen} />
+      <Histogram rows={compared} picks={chosen} />
       <section aria-labelledby="sector-heading">
         <h3 id="sector-heading">Against their sectors</h3>
         <div className="sector-cards">
-          {chosen.map((pick, index) => <SectorCard key={index} rows={rows} pick={pick} second={index === 1} />)}
+          {chosen.map((pick, index) => <SectorCard key={index} rows={compared} pick={pick} second={index === 1} />)}
         </div>
       </section>
     </div>

@@ -4,10 +4,11 @@ const metrics = [
   ["price", "Price (USD)"],
   ["market_cap", "Market cap (USD)"],
   ["pe_ratio", "P/E ratio"],
+  ["dividend_yield", "Dividend yield (%)"],
 ] as const satisfies ReadonlyArray<readonly [RangeMetric, string]>;
 
 export default function RangeFilters({ ranges, invalid, priceOnly, onChange }: {
-  /** Hides the market cap and P/E filters on screens without those columns. */
+  /** Hides the market cap, P/E and dividend filters on screens without those columns. */
   priceOnly?: boolean;
   ranges: StockQuery["ranges"];
   invalid: boolean;

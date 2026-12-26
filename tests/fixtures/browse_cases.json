@@ -3,10 +3,10 @@
   "items": [
     {"symbol": "MSFT", "name": "Microsoft Corp", "sector": "Information Technology", "price": 410.5, "market_cap": null, "pe_ratio": null},
     {"symbol": "AAPL", "name": "Apple Inc", "sector": "Information Technology", "price": 190.25, "market_cap": null, "pe_ratio": null},
-    {"symbol": "XOM", "name": "Exxon Mobil", "sector": "Energy", "price": 110.0, "market_cap": 450000000000, "pe_ratio": 12.5},
+    {"symbol": "XOM", "name": "Exxon Mobil", "sector": "Energy", "price": 110.0, "market_cap": 450000000000, "pe_ratio": 12.5, "dividend_yield": 3.4},
     {"symbol": "BRK.B", "name": "Berkshire Hathaway", "sector": "Financials", "price": 410.5, "market_cap": 900000000000, "pe_ratio": null},
-    {"symbol": "KO", "name": "Coca-Cola Co", "sector": "consumer staples", "price": 60.1, "market_cap": 260000000000, "pe_ratio": 24.0},
-    {"symbol": "PG", "name": "Procter & Gamble", "sector": "Consumer Staples", "price": 160.0, "market_cap": 380000000000, "pe_ratio": -3.5}
+    {"symbol": "KO", "name": "Coca-Cola Co", "sector": "consumer staples", "price": 60.1, "market_cap": 260000000000, "pe_ratio": 24.0, "dividend_yield": 3.1},
+    {"symbol": "PG", "name": "Procter & Gamble", "sector": "Consumer Staples", "price": 160.0, "market_cap": 380000000000, "pe_ratio": -3.5, "dividend_yield": 0}
   ],
   "cases": [
     {"name": "default symbol order", "query": {}, "symbols": ["AAPL", "BRK.B", "KO", "MSFT", "PG", "XOM"], "total": 6},
@@ -24,10 +24,16 @@
     {"name": "range excludes nulls once a bound is set", "query": {"min_market_cap": "0"}, "symbols": ["BRK.B", "KO", "PG", "XOM"], "total": 4},
     {"name": "inclusive price bounds", "query": {"min_price": "110", "max_price": "190.25"}, "symbols": ["AAPL", "PG", "XOM"], "total": 3},
     {"name": "negative P/E bound is allowed", "query": {"max_pe_ratio": "-1"}, "symbols": ["PG"], "total": 1},
+    {"name": "dividend yield sorts with missing values last", "query": {"sort_by": "dividend_yield", "sort_dir": "desc"}, "symbols": ["XOM", "KO", "PG", "AAPL", "BRK.B", "MSFT"], "total": 6},
+    {"name": "dividend yield range is inclusive and excludes missing values", "query": {"min_dividend_yield": "3.1", "max_dividend_yield": "3.4"}, "symbols": ["KO", "XOM"], "total": 2},
+    {"name": "negative dividend yield is rejected", "query": {"min_dividend_yield": "-1"}, "error": "range"},
     {"name": "minimum above maximum is rejected", "query": {"min_price": "5", "max_price": "4"}, "error": "range"},
     {"name": "negative price is rejected", "query": {"min_price": "-1"}, "error": "range"},
     {"name": "a short amount is rejected outside market cap", "query": {"min_price": "1K"}, "error": "range"},
     {"name": "non-finite bound is rejected", "query": {"max_market_cap": "inf"}, "error": "range"},
+    {"name": "one bound missed by 10% or less is a near miss, closest first", "query": {"max_pe_ratio": "11.5", "min_dividend_yield": "3"}, "symbols": [], "total": 0, "near": ["XOM"]},
+    {"name": "near misses ignore paging, and need every other filter to pass", "query": {"min_price": "66", "limit": 1}, "symbols": ["AAPL"], "total": 5, "near": ["KO"]},
+    {"name": "search still applies to near misses", "query": {"q": "apple", "min_price": "66"}, "symbols": ["AAPL"], "total": 1, "near": []},
     {"name": "text bound is rejected", "query": {"min_pe_ratio": "abc"}, "error": "range"}
   ],
   "sectors": ["consumer staples", "Energy", "Financials", "Information Technology"]

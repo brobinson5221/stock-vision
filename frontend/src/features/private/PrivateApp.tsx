@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { expireRemembered, forget, remember, REMEMBER_DAYS, supabase } from "./client";
 import { clearCompanyCache } from "./companyCache";
 import PrivateScreener from "./PrivateScreener";
+import StorageNote from "./StorageNote";
 
 type Auth =
   | { step: "checking" }
@@ -193,6 +194,6 @@ export default function PrivateApp() {
         </section>
       );
     case "ready":
-      return <PrivateScreener signOut={signOutButton} />;
+      return <><PrivateScreener signOut={signOutButton} /><StorageNote /></>;
   }
 }

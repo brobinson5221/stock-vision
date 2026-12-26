@@ -79,3 +79,20 @@ export default function ColumnsPanel({ columns, layout, onChange }: {
     </details>
   );
 }
+
+/** What each column on the screen means. Column names themselves sort, so this has its own button. */
+export function AboutColumns({ columns }: { columns: readonly { label: string; about?: string }[] }) {
+  return (
+    <details className="panel about-columns">
+      <summary>About the columns</summary>
+      <dl>
+        {columns.map(({ label, about }) => about && (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{about}</dd>
+          </div>
+        ))}
+      </dl>
+    </details>
+  );
+}

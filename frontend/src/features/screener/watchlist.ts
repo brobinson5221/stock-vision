@@ -49,6 +49,23 @@ export function addToWatchlist(symbols: readonly string[], symbol: string): stri
   return cleanWatchlist([...symbols, symbol]);
 }
 
+/** Splits pasted text on commas, spaces and new lines, and sorts each ticker by what happens to it. */
+export function pasteTickers(symbols: readonly string[], text: string, known: readonly string[]) {
+  const listed = new Set(known);
+  // Other sites write share classes as BRK-B or BRK/B.
+  const dotted = (symbol: string) => {
+    const dot = symbol.replace(/[-/]/, ".");
+    return !listed.has(symbol) && listed.has(dot) ? dot : symbol;
+  };
+  const pasted = [...new Set(text.toUpperCase().split(/[\s,;]+/).filter(Boolean).map(dotted))];
+  const watched = new Set(symbols);
+  const already = pasted.filter((symbol) => watched.has(symbol));
+  const found = pasted.filter((symbol) => !watched.has(symbol) && listed.has(symbol) && SYMBOL.test(symbol));
+  const notFound = pasted.filter((symbol) => !watched.has(symbol) && !found.includes(symbol));
+  const added = found.slice(0, Math.max(0, WATCHLIST_LIMIT - symbols.length));
+  return { next: [...symbols, ...added], added, already, notFound, noRoom: found.slice(added.length) };
+}
+
 export function removeFromWatchlist(symbols: readonly string[], symbol: string): string[] {
   return symbols.filter((item) => item !== symbol);
 }
@@ -95,4 +112,84 @@ export function groupNames(groups: Groups, symbols: readonly string[]): string[]
 export function setNote(notes: Groups, symbol: string, note: string): Groups {
   const rest = Object.fromEntries(Object.entries(notes).filter(([key]) => key !== symbol));
   return cleanNotes({ ...rest, [symbol]: note });
+}
+
+// The price each watched stock would be acted at. Browser only, unlike price alerts.
+export const TARGETS_KEY = "stock-vision:watchlist-targets:v1";
+export const TARGET_TOP = 1_000_000_000;
+export type Targets = Record<string, number>;
+
+const isTarget = (value: unknown): value is number => typeof value === "number" && value > 0 && value < TARGET_TOP;
+
+/** Keeps only valid tickers with a positive price, up to the watchlist limit. */
+export function cleanTargets(value: unknown): Targets {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  return Object.fromEntries(Object.entries(value)
+    .filter((entry): entry is [string, number] => SYMBOL.test(entry[0]) && isTarget(entry[1]))
+    .slice(0, WATCHLIST_LIMIT));
+}
+
+/** `undefined` removes it. */
+export function setTarget(targets: Targets, symbol: string, target: number | undefined): Targets {
+  const rest = Object.fromEntries(Object.entries(targets).filter(([key]) => key !== symbol));
+  return cleanTargets({ ...rest, [symbol]: target });
+}
+
+/** An empty box is `undefined` (no target); anything that is not a positive price is null. */
+export function parseTarget(text: string): number | null | undefined {
+  // Only thousands commas, so "90,5" is refused rather than read as 905.
+  const plain = text.replace(/[$\s]|,(?=\d{3}(\D|$))/g, "");
+  if (!plain) return undefined;
+  const value = Number(plain);
+  return isTarget(value) ? value : null;
+}
+
+/** How far the price is from the target, as a share of the target, to two places. */
+export function targetDistance(price: number, target: number): string {
+  const percent = ((price - target) / target * 100).toFixed(2);
+  if (Number(percent) === 0) return "At target";
+  return `${Math.abs(Number(percent)).toFixed(2)}% ${Number(percent) > 0 ? "above" : "below"} target`;
+}
+
+// The day to look at a watched stock again, as YYYY-MM-DD on the viewer's own calendar.
+export const DATES_KEY = "stock-vision:watchlist-dates:v1";
+
+export const cleanDates = (value: unknown): Groups => Object.fromEntries(
+  Object.entries(cleanTexts(value, 20)).filter(([, day]) => /^\d{4}-\d{2}-\d{2}$/.test(day)));
+
+/** An empty date removes it. */
+export function setDate(dates: Groups, symbol: string, day: string): Groups {
+  const rest = Object.fromEntries(Object.entries(dates).filter(([key]) => key !== symbol));
+  return cleanDates({ ...rest, [symbol]: day });
+}
+
+export function localDay(date = new Date()): string {
+  const two = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
+}
+
+/** A day that passed while the page was closed stays due until it is changed. */
+export const isDue = (day: string | undefined, today: string) => day !== undefined && day <= today;
+
+// The same research questions for each stock, watched or not. Browser only.
+export const RESEARCH_KEY = "stock-vision:research:v1";
+export const RESEARCH_QUESTIONS = [
+  ["business", "What does the company do, and how does it make money?"],
+  ["why", "Why are you looking at it now?"],
+  ["risk", "What could go wrong?"],
+  ["change", "What would change your mind?"],
+] as const;
+export const ANSWER_LIMIT = 300;
+export const RESEARCH_LIMIT = 800;
+/** Answers keyed "TICKER|question". */
+export type Research = Record<string, string>;
+
+/** Keeps only non-blank answers to known questions, up to the limit. Text is not trimmed: it is saved while typing. */
+export function cleanResearch(value: unknown): Research {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  return Object.fromEntries(Object.entries(value).flatMap(([key, answer]) => {
+    const [symbol, question, extra] = key.split("|");
+    const known = SYMBOL.test(symbol) && extra === undefined && RESEARCH_QUESTIONS.some(([id]) => id === question);
+    return known && typeof answer === "string" && answer.trim() ? [[key, answer.slice(0, ANSWER_LIMIT)]] : [];
+  }).slice(0, RESEARCH_LIMIT));
 }

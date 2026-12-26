@@ -181,7 +181,7 @@ def test_brief_goes_out_before_the_open_only(monkeypatch, started, expected):
     monkeypatch.setitem(namespace, "sleep", sleep)
     monkeypatch.setitem(namespace, "build_opener", lambda _handler: SimpleNamespace(open=open_url))
     day = date(2026, 12, 24)
-    publisher = SimpleNamespace(morning_brief=lambda _day: MOVES)
+    publisher = Publisher(morning_brief=lambda _day: MOVES)
     session["send_morning_brief"](publisher, day, session["market_session"](day, EASTERN), EASTERN)
     assert sent == ([(expected, "stock-vision-brief-2026-12-24")] if expected else [])
 
@@ -189,6 +189,9 @@ def test_brief_goes_out_before_the_open_only(monkeypatch, started, expected):
 class Publisher(SimpleNamespace):
     def sweep_counts(self, _first, _last):
         return {}
+
+    def record_email(self, *_args):
+        return None
 
 
 def run_send(monkeypatch, day, started, open_url):
@@ -250,6 +253,25 @@ def test_a_stalled_send_does_not_hold_the_collector(monkeypatch, capsys):
     assert '"reason": "timeout"' in capsys.readouterr().out
 
 
+@pytest.mark.parametrize(
+    ("answer", "reason", "expected"),
+    [("already_sent", None, True), ("failed", "rejected", False)],
+)
+def test_each_email_result_is_recorded(capsys, answer, reason, expected):
+    recorded = []
+
+    def record_email(*args):
+        recorded.append(args)
+        return reason
+
+    day = date(2026, 12, 18)
+    session["email_emit"](SimpleNamespace(record_email=record_email), day)(
+        {"weekly_report": answer},
+    )
+    assert recorded == [("weekly_report", day, expected)]
+    assert ('"email_record": "failed"' in capsys.readouterr().out) == bool(reason)
+
+
 RECAP_MOVES = {
     "session_date": "2026-12-18",
     "prior_date": "2026-12-11",
@@ -286,7 +308,7 @@ def test_recap_goes_out_after_the_weeks_last_close(monkeypatch, capsys, day, exp
 
     monkeypatch.setitem(namespace, "now", lambda: closed)
     monkeypatch.setitem(namespace, "build_opener", lambda _handler: SimpleNamespace(open=open_url))
-    publisher = SimpleNamespace(weekend_recap=lambda _first, _last: RECAP_MOVES)
+    publisher = Publisher(weekend_recap=lambda _first, _last: RECAP_MOVES)
     session["send_weekend_recap"](
         publisher,
         closed.date(),
@@ -353,7 +375,7 @@ def test_month_recap_goes_out_after_the_months_last_close(monkeypatch, capsys, d
     monkeypatch.setitem(namespace, "now", lambda: closed)
     monkeypatch.setitem(namespace, "build_opener", lambda _handler: SimpleNamespace(open=open_url))
     session["send_monthly_recap"](
-        SimpleNamespace(monthly_recap=monthly_recap),
+        Publisher(monthly_recap=monthly_recap),
         closed.date(),
         closed,
         closed + timedelta(minutes=1),

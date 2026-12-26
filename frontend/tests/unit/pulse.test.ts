@@ -23,6 +23,21 @@ test("counts up, down, unchanged and not compared", () => {
   assert.equal(pulse.day, null);
 });
 
+test("sorts moves into bands that add up to the headline counts", () => {
+  // Each pair sits on or just inside a band edge, against a last close of 100.
+  const prices = [103, 102.99, 102, 101, 100.99, 100, 99.01, 99, 98, 97, 60];
+  const symbols = prices.map((_, at) => `S${at}`);
+  const closes = readBaselines([{
+    screen: "close", session_date: "2026-12-10", cutoff: CLOSE,
+    rows: symbols.map((symbol) => ({ symbol, close: 100, bar_end: CLOSE })),
+  }]);
+  const pulse = marketPulse(symbols.map((symbol, at) => row(symbol, prices[at])), closes, snapshot, undefined)!;
+  assert.deepEqual(pulse.sizes.map(({ count }) => count), [1, 2, 1, 1, 1, 1, 1, 1, 2]);
+  assert.equal(pulse.sizes[0].label, "Up 3% or more");
+  assert.equal(pulse.sizes.at(-1)!.label, "Down 3% or more");
+  assert.deepEqual([pulse.up, pulse.flat, pulse.down], [5, 1, 5]);
+});
+
 test("draws the day from stocks priced at every collection only", () => {
   const history = lines({ UP: [99, 101], DOWN: [101, 99], FLAT: [101, 100], OLD: [50] });
   const pulse = marketPulse(rows.slice(0, 5), baselines, snapshot, history)!;

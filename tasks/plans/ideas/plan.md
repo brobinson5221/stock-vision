@@ -41,33 +41,33 @@ already stored or kept in the browser.
 
 ### 1. Quick wins
 
-- [ ] 1 Dividend yield: a column and filter for the yearly payout (S)
-- [ ] 4 Earnings per share: a column for profit per share over the past year (S)
-- [ ] 2 Distance from the 52-week high (S)
-- [ ] 3 52-week range bar in each row (S)
-- [ ] 5 P/E next to its sector's (S)
-- [ ] 6 Size bands: one tap for giant, large or smaller companies (S)
-- [ ] 7 Income list: payers ranked by yield, with a caution on unsustainably high ones (M)
-- [ ] 80 Explain this number: press a column name for what it is and its source (S)
-- [ ] 43 Compact rows (S)
-- [ ] 77 Market clock: open, closed or early close, time left, in your time zone (S)
-- [ ] 42 Big board mode: full screen, updates by itself (S)
+- [x] 1 Dividend yield: a column and filter for the yearly payout (S)
+- [x] 4 Earnings per share: a column for profit per share over the past year (S)
+- [x] 2 Distance from the 52-week high (S)
+- [x] 3 52-week range bar in each row (S)
+- [x] 5 P/E next to its sector's (S)
+- [x] 6 Size bands: one tap for giant, large or smaller companies (S)
+- [x] 7 Income list: payers ranked by yield, with a caution on unsustainably high ones (M)
+- [x] 80 Explain this number: press a column name for what it is and its source (S)
+- [x] 43 Compact rows (S)
+- [x] 77 Market clock: open, closed or early close, time left, in your time zone (S)
+- [x] 42 Big board mode: full screen, updates by itself (S)
 
 1 to 7 all read the stored fundamentals and add table columns or filters.
 
 ### 2. Today's moves
 
-- [ ] 16 Biggest recoveries: how far each stock has climbed from today's low (S)
-- [ ] 10 Turnarounds: down this morning and up now, or the reverse (S)
-- [ ] 11 Last-hour movers (S)
-- [ ] 12 Strong and weak finishes: ending near the day's high or low (S)
-- [ ] 15 Steady climbers: rose bit by bit, not in one jump (M)
-- [ ] 14 First half-hour breakouts (M)
-- [ ] 13 Gaps that closed: back to yesterday's price (S)
-- [ ] 17 Day-after list: yesterday's biggest moves and what they do today (S)
-- [ ] 9 Going against the sector (S)
-- [ ] 39 How the whole market moved: counts down 3%, 2%, 1% and so on (S; check the market up/down chart, PR 222)
-- [ ] 18 Near misses: stocks that only just fail your filter (M)
+- [x] 16 Biggest recoveries: how far each stock has climbed from today's low (S)
+- [x] 10 Turnarounds: down this morning and up now, or the reverse (S)
+- [x] 11 Last-hour movers (S; live after the owner applies `20261225030000_private_hour_baseline.sql`)
+- [x] 12 Strong and weak finishes: ending near the day's high or low (S)
+- [x] 15 Steady climbers: rose bit by bit, not in one jump (M)
+- [x] 14 First half-hour breakouts (M; live after the owner applies `20261225100000_private_opening_range.sql`)
+- [x] 13 Gaps that closed: back to yesterday's price (S)
+- [x] 17 Day-after list: yesterday's biggest moves and what they do today (S)
+- [x] 9 Going against the sector (S)
+- [x] 39 How the whole market moved: counts down 3%, 2%, 1% and so on (S; check the market up/down chart, PR 222)
+- [x] 18 Near misses: stocks that only just fail your filter (M)
 - [ ] 8 Several signals at once: on more than one list (M; after the other lists)
 - [ ] 33 Time machine: a slider over today (M)
 
@@ -76,11 +76,11 @@ not the exchange's official figures. Say so on screen.
 
 ### 3. Watchlist, kept in the browser
 
-- [ ] 44 Backup and restore: watchlist, notes, groups and filters in a file (S; do first, so later browser data is included)
-- [ ] 50 Paste a list of tickers (S)
-- [ ] 48 Target prices, and how close each stock is (S)
-- [ ] 51 Look again on a date (S)
-- [ ] 52 Research checklist: the same few questions for each stock (S)
+- [x] 44 Backup and restore: watchlist, notes, groups and filters in a file (S; do first, so later browser data is included)
+- [x] 50 Paste a list of tickers (S)
+- [x] 48 Target prices, and how close each stock is (S)
+- [x] 51 Look again on a date (S)
+- [x] 52 Research checklist: the same few questions for each stock (S)
 - [ ] 49 How my groups are doing, next to the S&P 500 (S; the S&P 500 figure depends on PR 209 or idea 64)
 - [ ] 46 Decision journal: write why, get asked 30 days later (M)
 - [ ] 53 The ones I dropped: how they did after you removed them (M)
@@ -91,11 +91,11 @@ The watchlist stays in the browser (see idea 47 below), so 44 is what protects i
 ### 4. Charts and layout
 
 - [ ] 41 Two lists side by side (M)
-- [ ] 36 Up to five stocks on one chart (M)
+- [x] 36 Up to five stocks on one chart (M)
 - [x] 37 Half-hour candles from the five-minute prices (M)
-- [ ] 34 Plot any two numbers, one dot per stock (M)
-- [ ] 35 Market map: colored blocks, you choose what sets the color (M)
-- [ ] 85 Mystery chart: guess the stock (S)
+- [x] 34 Plot any two numbers, one dot per stock (M)
+- [x] 35 Market map: colored blocks, you choose what sets the color (M)
+- [x] 85 Mystery chart: guess the stock (S)
 - [ ] 86 Stock of the day (S)
 - [ ] 32 Home screen you arrange (L; after the lists it would hold)
 - [ ] Maybe: 31 Tidier menu, grouping the view buttons (S). Ask before building.
@@ -140,7 +140,7 @@ when you start each one**.
 | 54 | Your saved filters, which the server would also have to run |
 | 55 | The watchlist, for the email. Smaller choice: only tickers with an alert |
 
-- [ ] 59 Quiet hours and a daily limit (S; do before adding alert kinds)
+- [x] 59 Quiet hours and a daily limit (S; do before adding alert kinds)
 - [ ] 56 Alert on a percent move (S)
 - [ ] 58 Sector alert (S)
 - [ ] 60 Alert history, and what the stock did next (M)
@@ -151,9 +151,9 @@ when you start each one**.
 
 ### 7. Upkeep
 
-- [ ] 81 Storage gauge: space used and when it would fill (S)
+- [x] 81 Storage gauge: space used and when it would fill (S)
 - [ ] 83 Look-change tests: screenshots that catch a broken view (M)
-- [ ] 78 Status page: last update, what is missing, whether emails went out (M)
+- [x] 78 Status page: last update, what is missing, whether emails went out (M; needs migration `20261225080000`, not applied yet)
 - [x] 79 Weekly private database backup (M; [how to](../../provider-experiments.md#back-up-and-restore-the-history); the Saturday task is created after the merge)
 - [ ] 82 Price doubt badge when the second source disagrees (M; PR 210)
 

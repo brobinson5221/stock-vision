@@ -37,10 +37,29 @@
 .last-move { display: inline-flex; align-items: center; gap: 0.375rem; }
 .flag { border: 1px solid var(--warn-line); color: var(--warn-line); border-radius: 0.375rem; padding: 0 0.375rem; font-size: 0.75rem; font-weight: 700; }
 .spark { display: inline-flex; align-items: center; gap: 0.375rem; font-size: 0.75rem; }
+:root[data-rows="compact"] tbody .spark svg { block-size: 1.125rem; }
 .spark polyline { fill: none; stroke: currentColor; stroke-width: 1.5; }
 .spark circle { fill: currentColor; }
 .spark .day { stroke: var(--border); }
 .spark .first { stroke: var(--muted); stroke-dasharray: 3 3; }
+.range-bar { display: inline-flex; align-items: center; gap: 0.375rem; font-size: 0.75rem; }
+.range-bar rect { fill: var(--border); }
+.range-bar line { stroke: var(--text); stroke-width: 2; }
 .screen-picks { display: flex; flex-wrap: wrap; gap: 0.375rem; }
 .screen-picks button[aria-pressed="true"] { background: var(--fill); border-color: var(--fill); color: var(--on-fill); }
 .screen-table { min-inline-size: 0; font-size: 0.875rem; }
+.stock-blocks { margin-block-end: 0.75rem; }
+.stock-blocks summary { cursor: pointer; padding-block: 0.375rem; }
+.stock-blocks select { max-inline-size: 100%; }
+.stock-blocks h4 { margin: 0.5rem 0 0.25rem; font-size: 0.8125rem; }
+.stock-blocks ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); gap: 2px; margin: 0; padding: 0; list-style: none; }
+.stock-blocks li {
+  display: grid; padding: 0.25rem 0.375rem; font-size: 0.75rem;
+  border: 2px solid transparent; border-radius: 0.25rem; background: var(--raised);
+}
+.stock-blocks li.up { background: var(--tile-up); color: var(--on-tile); }
+.stock-blocks li.down { background: var(--tile-down); color: var(--on-tile); }
+.stock-blocks li.none { background: none; border: 2px dashed var(--border); }
+.stock-blocks li.third-1 { border-color: var(--border); }
+.stock-blocks li.third-2 { border-color: var(--border); background: color-mix(in srgb, var(--focus) 12%, var(--raised)); }
+.stock-blocks li.third-3 { border-color: var(--focus); background: color-mix(in srgb, var(--focus) 24%, var(--raised)); }
