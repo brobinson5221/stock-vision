@@ -10,6 +10,7 @@ import subprocess
 import sys
 import threading
 from datetime import datetime, time, timedelta
+from decimal import Decimal
 from os import getenv
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -224,6 +225,20 @@ def test_day_candles_cover_the_latest_session_and_count_each_bar_once(admin):
     assert rows == [
         ["AAPL", 0, OPEN, 10, 12, 9, 9],
         ["AAPL", 1, OPEN + timedelta(minutes=30), 11, 11, 11, 11],
+    ]
+
+
+def test_opening_range_covers_only_fresh_prices_up_to_ten(admin):
+    connection = writer()
+    # Published in time order. The 20-minute sweep carries an old, far lower bar.
+    old = {"bar_start": (OPEN + timedelta(minutes=5)).isoformat(), "close": 50.0}
+    publish(connection, payload(5, 101.5))
+    publish(connection, payload(20, bars={"AAPL": old, "MSFT": None}))
+    publish(connection, payload(30, 99.0))
+    publish(connection, payload(35, 150.0))
+    connection.close()
+    assert admin.run("SELECT symbol, low, high, prices FROM public.private_opening_range") == [
+        ["AAPL", Decimal("99.0"), Decimal("101.5"), 2],
     ]
 
 
@@ -817,6 +832,7 @@ def test_only_the_owner_with_mfa_reads_private_rows(admin):
     views += ("private_news", "private_day_candles")
     views += ("private_database_size",)
     views += ("private_hour_baseline",)
+    views += ("private_opening_range",)
     views += ("private_sweep_days", "private_emails")
     views += ("private_alert_settings",)
 

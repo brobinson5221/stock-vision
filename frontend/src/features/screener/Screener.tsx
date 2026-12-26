@@ -1,8 +1,9 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { StockRangeError, type StockPage, type StockQuery, type StockSort } from "./api";
-import type { ScreenerRow } from "./browse";
+import type { NearMiss, ScreenerRow } from "./browse";
 import ColumnsPanel, { AboutColumns } from "./ColumnsPanel";
 import { arrange, cleanLayouts, COLUMNS_KEY, fetchAllRows, tableColumns, toCsv, type AddedColumn } from "./csv";
+import NearMisses from "./NearMisses";
 import RangeFilters from "./RangeFilters";
 import SavedFilters from "./SavedFilters";
 import SizeBands from "./SizeBands";
@@ -13,6 +14,7 @@ import { useStored } from "./useStored";
 /** A page of rows; the private page's rows may lack a price. */
 export interface ScreenerPage extends Omit<StockPage, "items"> {
   items: ScreenerRow[];
+  near?: NearMiss[];
 }
 
 export type FetchPage = (signal: AbortSignal, query: StockQuery) => Promise<ScreenerPage>;
@@ -217,6 +219,7 @@ export default function Screener({ fetchPage, sourceNote, onReload, toolbar, boa
       {state.status === "ready" && <>
           <p role="status">
             Showing {resultRange} of {state.page.total} {state.page.total === 1 ? "stock" : "stocks"}.
+            {!!state.page.near?.length && ` ${state.page.near.length} just missed a filter, listed below the pages.`}
           </p>
           {state.page.items.length === 0 && (
             <p>{state.page.total === 0 ? "No stocks found." : "No stocks on this page. Use Previous to return."}</p>
@@ -243,6 +246,7 @@ export default function Screener({ fetchPage, sourceNote, onReload, toolbar, boa
           Next
         </button>
       </nav>
+      <NearMisses near={displayedPage?.near ?? []} onSymbol={onSymbol} />
       </>}
     </section>
   );

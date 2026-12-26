@@ -30,7 +30,7 @@ change views read the optional `private_change_baselines` the same way, and use 
 baseline only when its session fits the shown snapshot (`changes.ts`). The
 watchlist lives only in the browser's `localStorage`
 (`features/screener/useWatchlist.tsx`, `watchlist.ts`). Keep it out of Supabase, as with its
-groups, notes, target prices, look-again dates, and other browser settings (`useStored.ts`). Add new data the owner
+groups, notes, target prices, look-again dates, research answers, and other browser settings (`useStored.ts`). Add new data the owner
 would not want to lose to `SECTIONS` in `backup.ts`; a restore only adds. The one exception is price alerts
 (`features/private/AlertsPanel.tsx`): the ticker and levels of each alert are stored through
 `private_price_alerts`, which only the owner can read or write; store nothing else there. Keep
@@ -67,6 +67,8 @@ The private "Gaps" view (`features/private/GapsPanel.tsx`, rules in `gaps.ts`) u
 from the previous NYSE session's close and today's first sweep.
 The private "Today" view (`TodayPanel.tsx`) holds lists picked inside it. "Morning reversals" (`reversals.ts`)
 compares the day's first sweep and the shown price with the last close, through `openingPrices` in `gaps.ts`.
+"First half-hour breakouts" (`openingRange.ts`) reads `private_opening_range`, the range of the sweeps up to 10:00 ET.
+"Steady climbers" (`steady.ts`) needs an hour of five-minute prices that end at the shown price.
 The "Close diary" view (`features/private/DiaryPanel.tsx`) reads `private_close_diary`, one sentence
 summary per session that a database trigger writes from the last stored sweeps.
 The private "Highs & lows" view (`features/private/HighsPanel.tsx`, rules in `highs.ts`) reads the same price

@@ -170,3 +170,26 @@ export function localDay(date = new Date()): string {
 
 /** A day that passed while the page was closed stays due until it is changed. */
 export const isDue = (day: string | undefined, today: string) => day !== undefined && day <= today;
+
+// The same research questions for each stock, watched or not. Browser only.
+export const RESEARCH_KEY = "stock-vision:research:v1";
+export const RESEARCH_QUESTIONS = [
+  ["business", "What does the company do, and how does it make money?"],
+  ["why", "Why are you looking at it now?"],
+  ["risk", "What could go wrong?"],
+  ["change", "What would change your mind?"],
+] as const;
+export const ANSWER_LIMIT = 300;
+export const RESEARCH_LIMIT = 800;
+/** Answers keyed "TICKER|question". */
+export type Research = Record<string, string>;
+
+/** Keeps only non-blank answers to known questions, up to the limit. Text is not trimmed: it is saved while typing. */
+export function cleanResearch(value: unknown): Research {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  return Object.fromEntries(Object.entries(value).flatMap(([key, answer]) => {
+    const [symbol, question, extra] = key.split("|");
+    const known = SYMBOL.test(symbol) && extra === undefined && RESEARCH_QUESTIONS.some(([id]) => id === question);
+    return known && typeof answer === "string" && answer.trim() ? [[key, answer.slice(0, ANSWER_LIMIT)]] : [];
+  }).slice(0, RESEARCH_LIMIT));
+}

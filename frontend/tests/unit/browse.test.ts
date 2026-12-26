@@ -9,6 +9,7 @@ interface Case {
   query: Record<string, string | number>;
   symbols?: string[];
   total?: number;
+  near?: string[];
   error?: "range";
 }
 const shared = JSON.parse(readFileSync(new URL("../../../tests/fixtures/browse_cases.json", import.meta.url), "utf8")) as {
@@ -40,6 +41,7 @@ for (const item of shared.cases) {
     const page = browseRows(shared.items, query);
     assert.deepEqual(page.items.map((row) => row.symbol), item.symbols);
     assert.equal(page.total, item.total);
+    if (item.near) assert.deepEqual(page.near.map((miss) => miss.symbol), item.near);
     assert.deepEqual(page.sectors, shared.sectors);
   });
 }
@@ -70,7 +72,7 @@ test("browsing leaves the source rows alone and handles no rows", () => {
   const before = [...rows];
   browseRows(rows, toQuery({ sort_by: "price", sort_dir: "desc" }));
   assert.deepEqual(rows, before);
-  assert.deepEqual(browseRows([], toQuery({})), { items: [], total: 0, sectors: [] });
+  assert.deepEqual(browseRows([], toQuery({})), { items: [], near: [], total: 0, sectors: [] });
 });
 
 test("equal values keep symbol order across a page boundary", () => {
