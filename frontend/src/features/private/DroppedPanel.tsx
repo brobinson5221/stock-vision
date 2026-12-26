@@ -13,8 +13,7 @@ const percent = new Intl.NumberFormat("en-US", {
 export default function DroppedPanel({ rows, watched }: { rows: readonly ScreenerRow[]; watched: ReadonlySet<string> }) {
   const [dropped] = useStored(DROPPED_KEY, cleanDropped);
   // A stock watched again is no longer a removed one. Newest removal first.
-  const list = Object.entries(dropped).filter(([symbol]) => !watched.has(symbol)).reverse()
-    .sort(([, a], [, b]) => b.day.localeCompare(a.day));
+  const list = Object.entries(dropped).filter(([symbol]) => !watched.has(symbol)).reverse();
   if (list.length === 0) {
     return <p role="status">Nothing here yet. A stock you remove from your watchlist from now on is listed here.</p>;
   }
@@ -38,7 +37,8 @@ export default function DroppedPanel({ rows, watched }: { rows: readonly Screene
             {list.map(([symbol, { day, price }]) => {
               const row = bySymbol.get(symbol);
               const now = row?.price ?? null;
-              const change = now === null || price === null ? null : (now - price) / price;
+              // Rounded to what is shown, so a change that prints as 0.00% is not coloured as a loss.
+              const change = now === null || price === null ? null : Math.round((now - price) / price * 10000) / 10000;
               return (
                 <tr key={symbol}>
                   <th scope="row">{symbol}</th>

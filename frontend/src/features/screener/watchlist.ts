@@ -176,14 +176,16 @@ export const DROPPED_KEY = "stock-vision:watchlist-dropped:v1";
 /** `price` is null when the page had none. */
 export type Dropped = Record<string, { day: string; price: number | null }>;
 
-/** Keeps only valid entries, the latest removals up to the watchlist limit. */
+/** Keeps only valid entries, oldest first, the latest removals up to the watchlist limit. */
 export function cleanDropped(value: unknown): Dropped {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
   return Object.fromEntries(Object.entries(value).flatMap(([symbol, entry]) => {
     const { day, price } = (entry ?? {}) as Partial<Dropped[string]>;
-    return SYMBOL.test(symbol) && typeof day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(day) && (price === null || isTarget(price))
+    return SYMBOL.test(symbol) && typeof day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(day) &&
+      // A day the calendar lacks would crash the date formatting.
+      !Number.isNaN(Date.parse(day)) && (price === null || isTarget(price))
       ? [[symbol, { day, price }] as const] : [];
-  }).slice(-WATCHLIST_LIMIT));
+  }).sort(([, a], [, b]) => a.day.localeCompare(b.day)).slice(-WATCHLIST_LIMIT));
 }
 
 /** A second removal replaces the first and counts as the latest. */
