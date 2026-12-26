@@ -622,6 +622,28 @@ def week_sessions(day, eastern):
     return found
 
 
+def email_emit(publisher, day):
+    """Log each email result and keep it for the private status page."""
+
+    def record(result):
+        emit(result)
+        report = next(iter(result))
+        sent = result[report] in ("sent", "already_sent")
+        failed = {"email_record": "failed"}
+        outcome = storage_call(
+            lambda: (
+                {"email_record": "failed", "reason": reason}
+                if (reason := publisher.record_email(report, day, sent))
+                else {}
+            ),
+            failed,
+        )
+        if outcome:
+            emit(outcome)
+
+    return record
+
+
 def send_weekly_report(publisher, day, closed, deadline, eastern):
     """After the week's last close, email the stored sweep counts if set up."""
     sessions = week_sessions(day, eastern)
@@ -641,7 +663,7 @@ def send_weekly_report(publisher, day, closed, deadline, eastern):
         lambda subject, text: post_email(settings, week, subject, text, open_url),
         deadline,
         bounded=storage_call,
-        emit=emit,
+        emit=email_emit(publisher, day),
         clock=now,
         wait=sleep,
     )
@@ -673,7 +695,7 @@ def send_morning_brief(publisher, day, session, eastern):
         ),
         opened,
         bounded=storage_call,
-        emit=emit,
+        emit=email_emit(publisher, day),
         clock=now,
         wait=sleep,
         build=build_brief,
@@ -757,7 +779,7 @@ def send_weekend_recap(publisher, day, closed, deadline, eastern):
         ),
         deadline,
         bounded=storage_call,
-        emit=emit,
+        emit=email_emit(publisher, day),
         clock=now,
         wait=sleep,
         build=build_recap,
@@ -804,7 +826,7 @@ def send_monthly_recap(publisher, day, closed, deadline, eastern):
         ),
         deadline,
         bounded=storage_call,
-        emit=emit,
+        emit=email_emit(publisher, day),
         clock=now,
         wait=sleep,
         build=partial(build_month, previous),

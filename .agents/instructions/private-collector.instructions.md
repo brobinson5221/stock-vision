@@ -18,6 +18,8 @@ With the same two settings the collector also sends a weekend recap of the week'
 `private_prices.weekend_recap`, after the week's last close; it logs `weekend_recap` outcomes.
 After the month's last close the same settings send a monthly recap from `private_prices.monthly_recap`;
 it names the days covered and logs `monthly_recap` outcomes.
+Each email result is also stored through `private_prices.record_email` (migration `20261225080000`) for the private
+status page; until it is applied the collector logs `email_record` failed and sends as before.
 `scripts/weekly_report.py` emails stored sweep counts after the week's last close when the private
 `STOCK_VISION_REPORT_RESEND_KEY` and `STOCK_VISION_REPORT_EMAIL` are both set; see
 `tasks/plans/weekly-report/plan.md`. It logs `weekly_report` outcomes and at most an HTTP status.
