@@ -38,3 +38,10 @@ test("runs the clock fast enough to leave the outage", async ({ page }) => {
   await page.goto("/replay.html?at=11:40&speed=300");
   await expect(page.getByText("Live session: snapshots every 5 minutes.")).toBeVisible();
 });
+
+test("shows one stock's headlines and candles only on its own page", async ({ page }) => {
+  await page.goto("/replay.html?at=14:00&speed=1");
+  await page.getByRole("table").getByRole("button", { name: "SYN04", exact: true }).click();
+  await expect(page.getByText("Headlines have not been loaded yet.")).toBeVisible();
+  await expect(page.getByText("No candles to show.")).toBeVisible();
+});

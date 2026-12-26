@@ -80,13 +80,14 @@ function extras() {
     }],
     // The stock page pictures SYN01, so only it has candles and headlines.
     private_day_candles: Array.from({ length: 9 }, (_, slot) => ({
-      session_date: SESSION, slot,
+      symbol: "SYN01", session_date: SESSION, slot,
       starts_at: new Date(easternInstant(SESSION, 9, 30) + slot * 30 * MINUTE).toISOString(),
       open: price(0, SWEEPS + slot * 6), close: price(0, SWEEPS + slot * 6 + 6),
       high: Math.max(price(0, SWEEPS + slot * 6), price(0, SWEEPS + slot * 6 + 6)) + 0.1,
       low: Math.min(price(0, SWEEPS + slot * 6), price(0, SWEEPS + slot * 6 + 6)) - 0.1,
     })),
     private_news: [{
+      symbol: "SYN01",
       fetched_at: at(PREVIOUS, 17, 0),
       items: ["opens a made-up plant", "names a made-up chief", "reports made-up results"].map((story, index) => ({
         headline: `Synthetic Company 1 ${story}`, source: "Made-up Wire",
