@@ -30,6 +30,7 @@ import ScatterPanel, { FIRST_CHOICE } from "./ScatterPanel";
 import { dailySymbol } from "./daily.ts";
 import MysteryPanel from "./MysteryPanel";
 import ScorePanel from "./ScorePanel";
+import TimeMachine from "./TimeMachine";
 import TodayPanel from "./TodayPanel";
 import SectorPage from "./SectorPage";
 import SectorStrip from "./SectorStrip";
@@ -62,6 +63,7 @@ const TABLE_SCREENS = [...CHANGE_SCREENS, VISIT_SCREEN];
 const VIEWS = [
   ...TABLE_SCREENS.map((screen) => ({ ...screen, note: "" })),
   { id: "today", label: "Today", note: "" },
+  { id: "time", label: "Time machine", note: "" },
   { id: "side", label: "Movers and watchlist", note: "" },
   { id: "gaps", label: "Gaps", note: "" },
   { id: "diary", label: "Close diary", note: "" },
@@ -526,6 +528,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       : view === "side" ? <SideBySide rows={data.rows} baseline={baselineFor(baselines, "movers", snapshot)}
         loading={baselines === undefined} watched={watched} onOpen={(symbol, within) => setOpened({ symbol, view, within })} />
       : view === "mystery" ? <MysteryPanel rows={data.rows} />
+      : view === "time" ? <TimeMachine rows={data.rows} baselines={baselines} snapshot={snapshot} history={history} />
       : view === "today" ? <TodayPanel rows={data.rows} history={history} snapshot={snapshot} baselines={baselines} days={data.days} />
       : view === "gaps" ? <GapsPanel rows={data.rows} baselines={baselines} snapshot={snapshot} />
       : view === "sector" ? <SectorPage rows={data.rows} baselines={baselines} snapshot={snapshot} />

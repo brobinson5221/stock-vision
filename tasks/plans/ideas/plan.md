@@ -69,7 +69,7 @@ already stored or kept in the browser.
 - [x] 39 How the whole market moved: counts down 3%, 2%, 1% and so on (S; check the market up/down chart, PR 222)
 - [x] 18 Near misses: stocks that only just fail your filter (M)
 - [ ] 8 Several signals at once: on more than one list (M; after the other lists)
-- [ ] 33 Time machine: a slider over today (M)
+- [x] 33 Time machine: a slider over today (M)
 
 "Today's low" and "high" mean the lowest and highest stored five-minute price,
 not the exchange's official figures. Say so on screen.

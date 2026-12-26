@@ -1150,6 +1150,33 @@ test("draws the compared stocks and one more from the same start", async ({ page
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
+test("the time machine slides back to an earlier half hour and returns to the latest", async ({ page }) => {
+  const baselines = [{ screen: "close", session_date: "2026-12-10", cutoff: "2026-12-10T21:00:00Z",
+    rows: [{ symbol: "AAPL", close: 200, bar_end: "2026-12-10T21:00:00Z" }, { symbol: "MSFT", close: 400, bar_end: "2026-12-10T21:00:00Z" }] }];
+  // Apple was up half an hour in and is down now.
+  const candles = [{ symbol: "AAPL", session_date: "2026-12-11", close: 210 }, { symbol: "MSFT", session_date: "2026-12-11", close: 404 }];
+  await fakeSupabase(page, { data: { snapshot, reference, days: [], baselines, candles } });
+  await open(page);
+  await signIn(page);
+  await enterCode(page);
+  await page.getByRole("button", { name: "Time machine" }).click();
+
+  const slider = page.getByRole("slider", { name: /Time on/ });
+  await expect(slider).toHaveAttribute("aria-valuetext", "11:00 AM ET");
+  const asked = page.waitForRequest((request) => request.url().includes("private_day_candles"));
+  await slider.press("Home");
+  expect(new URL((await asked).url()).searchParams.get("slot")).toBe("eq.0");
+  await expect(slider).toHaveAttribute("aria-valuetext", "10:00 AM ET");
+  await expect(page.getByText("▲ 2 up")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Biggest moves since the last close, at 10:00 AM ET" })).toBeVisible();
+  await expect(page.locator(".board li").first()).toContainText("+5.00%");
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await slider.press("End");
+  await expect(slider).toHaveAttribute("aria-valuetext", "11:00 AM ET");
+  await expect(page.getByText("▼ 1 down")).toBeVisible();
+});
+
 test("opens a stock's page from the table, and returns to the same list", async ({ page }) => {
   const history = [{ symbol: "AAPL", session_date: "2026-12-11", today: [188, 186, 190.25], week: [180, 190.25], week_days: [2, 1] }];
   const fundamentals = [{ symbol: "AAPL", market_cap: 2_900_000_000_000, pe_ratio: 31.5, fetched_at: "2026-12-11T12:00:00Z" }];
