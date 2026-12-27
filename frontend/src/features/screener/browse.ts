@@ -9,6 +9,8 @@ export interface ScreenerRow extends Omit<Stock, "price"> {
   price: number | null;
   bar_end?: string | null;
   older_bar?: boolean;
+  /** Set only by the private page: the second price source differed at this session's latest check. */
+  doubted?: boolean;
   /** Set only by the change screens. */
   baseline_price?: number | null;
   change_pct?: number | null;

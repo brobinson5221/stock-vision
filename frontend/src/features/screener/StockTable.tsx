@@ -16,7 +16,7 @@ const barTime = new Intl.DateTimeFormat("en-US", {
 /** When a private price's bar ended, for places outside the table. */
 export function barNote(stock: ScreenerRow) {
   if (stock.price === null || !stock.bar_end) return "";
-  return ` bar ended ${barTime.format(new Date(stock.bar_end))} ET${stock.older_bar ? " (older bar)" : ""}`;
+  return ` bar ended ${barTime.format(new Date(stock.bar_end))} ET${stock.older_bar ? " (older bar)" : ""}${stock.doubted ? " (second source differs)" : ""}`;
 }
 
 function PriceCell({ stock, className }: { stock: ScreenerRow; className: string }) {
@@ -29,6 +29,7 @@ function PriceCell({ stock, className }: { stock: ScreenerRow; className: string
       <span className="bar-time">
         Bar ended <time dateTime={stock.bar_end}>{ended}</time>
         {stock.older_bar && <span className="older-bar"> (older bar)</span>}
+        {stock.doubted && <span className="older-bar"> (second source differs)</span>}
       </span>
     </td>
   );

@@ -119,6 +119,8 @@ the one `useWatchlist` saved when Remove was pressed. It never shows a change si
 owner declined that.
 The decision journal (`features/screener/journal.ts`, form and "Journal" view in `features/private/Journal.tsx`)
 keeps what the owner wrote in this browser and never drops an entry to make room.
+The "second source differs" mark (`withDoubts` in `data.ts`) reads `private_price_doubts` and shows only a
+mark whose minute is inside the shown session. No mark never means a price was verified.
 The private "Status" view (`features/private/StatusPanel.tsx`, rules in `status.ts`) reads `private_sweep_days` and
 `private_emails`; an email counts as missing only from the first recorded day on.
 The movers tiles are `MoversBoard.tsx`. The owner picked the market board look on

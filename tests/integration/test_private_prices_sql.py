@@ -113,7 +113,8 @@ def admin(database):
     database.run(
         "TRUNCATE private_prices.snapshot, private_prices.collector_day,"
         " private_prices.fundamentals, private_prices.close_diary, private_prices.day_volume,"
-        " private_prices.earnings, private_prices.news, private_prices.email_log",
+        " private_prices.earnings, private_prices.news, private_prices.email_log,"
+        " private_prices.price_doubt",
     )
     return database
 
@@ -548,6 +549,34 @@ def test_volume_keeps_each_sessions_newest_totals(admin):
     assert found == [[OPEN.date(), {"AAPL": 900}]]
 
 
+def test_price_doubts_follow_each_tickers_latest_check(admin):
+    connection = writer()
+    query = "SELECT private_prices.publish_price_check(CAST(:body AS jsonb))"
+
+    def check(minutes, **differs: bool):
+        stamp = (OPEN + timedelta(minutes=minutes)).isoformat()
+        body = [
+            {"symbol": symbol, "bar_start": stamp, "differs": value}
+            for symbol, value in differs.items()
+        ]
+        return connection.run(query, body=json.dumps(body))[0][0]
+
+    def marked():
+        return admin.run("SELECT symbol FROM private_prices.price_doubt ORDER BY 1")
+
+    assert check(10, AAPL=True, MSFT=True) == "stored"
+    check(5, AAPL=False)  # A late, older answer changes nothing.
+    assert marked() == [["AAPL"], ["MSFT"]]
+    check(15, AAPL=False)
+    assert marked() == [["MSFT"]]
+    for bad in (None, {}, [1], [{"symbol": "aapl", "bar_start": "x", "differs": True}], [{}]):
+        with pytest.raises(pg8000.exceptions.DatabaseError, match="invalid price check"):
+            connection.run(query, body=json.dumps(bad))
+    with pytest.raises(pg8000.exceptions.DatabaseError, match="permission denied"):
+        connection.run("SELECT * FROM private_prices.price_doubt")
+    connection.close()
+
+
 def test_writer_publishes_and_replays_but_cannot_touch_tables(admin):
     connection = writer()
     first = payload(5)
@@ -825,6 +854,7 @@ def test_only_the_owner_with_mfa_reads_private_rows(admin):
     admin.run(
         "INSERT INTO private_prices.reference VALUES ('AAPL', 'Apple', 'Technology', '2026-12-07')",
     )
+    admin.run("INSERT INTO private_prices.price_doubt VALUES ('AAPL', now())")
     views = ("latest_private_snapshot", "private_reference", "private_collector_days")
     views += ("private_fundamentals", "private_change_baselines", "private_price_history")
     views += ("private_daily_closes",)
@@ -837,6 +867,7 @@ def test_only_the_owner_with_mfa_reads_private_rows(admin):
     views += ("private_opening_range",)
     views += ("private_sweep_days", "private_emails")
     views += ("private_alert_settings",)
+    views += ("private_price_doubts",)
 
     def visible(role, claims, names=views):
         admin.run("BEGIN")

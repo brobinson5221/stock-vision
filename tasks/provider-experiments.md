@@ -467,8 +467,15 @@ Each check logs counts only, for example
 `{"price_check": "ok", "compared": 20, "differed": 0, "unmatched": 0}`.
 `flagged` means a close for the same minute differs by more than 1%. `empty`
 means nothing matched, `unmatched` counts tickers Alpaca had no bar for at that
-minute, and `failed` means the request did not work. Nothing here changes what
-is stored or whether a sweep passes. Remove either setting to stop it.
+minute, and `failed` means the request did not work. Nothing here changes the
+stored prices or whether a sweep passes. Remove either setting to stop it.
+
+To mark stocks that differ on the private page, apply
+`supabase/migrations/20261227220000_private_price_doubts.sql` outside market
+hours. The collector then keeps one mark per differing ticker, clears it when a
+later check agrees, and the page shows only the current session's marks. A
+`"store"` entry in the check's log, such as `"rejected"`, means the mark was not
+saved, which is expected until the migration is applied.
 
 ## Watch for S&P 500 changes
 

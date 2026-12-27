@@ -13,7 +13,7 @@ import { baselineFor, CHANGE_SCREENS, changeNote, readBaselines, withChange, typ
 import { supabase } from "./client";
 import { cacheGeneration, saveCompanies, savedCompanies, savedFigures, saveFigures } from "./companyCache";
 import {
-  buildPrivateData, checkReference, readFundamentals, withFundamentals, type PrivateData, type ReferenceRow,
+  buildPrivateData, checkReference, readFundamentals, withDoubts, withFundamentals, type PrivateData, type ReferenceRow,
 } from "./data";
 import DiaryPanel from "./DiaryPanel";
 import DroppedPanel from "./DroppedPanel";
@@ -154,7 +154,12 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
   const [prices, setData] = useState<PrivateData>();
   // Loaded on its own so a slow or missing view never holds back prices.
   const [fundamentals, setFundamentals] = useState<unknown>();
-  const data = useMemo(() => prices && withFundamentals(prices, fundamentals === undefined ? [] : fundamentals), [prices, fundamentals]);
+  // Optional too: without it no stock is marked.
+  const [doubts, setDoubts] = useState<unknown>();
+  const data = useMemo(
+    () => prices && withDoubts(withFundamentals(prices, fundamentals === undefined ? [] : fundamentals), doubts),
+    [prices, fundamentals, doubts],
+  );
   // Optional too. Undefined while loading, null when the view could not be read.
   const [baselines, setBaselines] = useState<Baselines | null>();
   // Optional as well. Undefined while loading, null when the view could not be read.
@@ -368,6 +373,14 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
         if (id === latestReload.current) setVolumeRows(null);
       },
     );
+    supabase.from("private_price_doubts").select("symbol, bar_start").then(
+      (result) => {
+        if (id === latestReload.current) setDoubts(result.error ? null : result.data);
+      },
+      () => {
+        if (id === latestReload.current) setDoubts(null);
+      },
+    );
     supabase.from("private_change_baselines").select("screen, session_date, cutoff, rows").then(
       (result) => {
         if (id === latestReload.current) setBaselines(result.error ? null : readBaselines(result.data));
@@ -524,6 +537,10 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
       {!snapshot && data.referenceCount === 0 && (
         <p>No private data is visible to this account yet. The owner account sees data once the stock list and the first snapshot are loaded.</p>
       )}
+      {data.rows.some((row) => row.doubted) && <p>
+        “Second source differs”: at this stock’s latest check today, Public.com’s close was more than 1% away from
+        Alpaca’s for the same minute. Only a few stocks are checked at a time, so an unmarked price is not verified.
+      </p>}
       {history === null && <p>Price lines are unavailable right now.</p>}
       {volumes === null && <p>Volume is unavailable right now.</p>}
       {volumes && volumes.size === 0 && <p>Volume has not been collected for this snapshot.</p>}
