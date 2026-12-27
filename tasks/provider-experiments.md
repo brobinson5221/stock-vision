@@ -354,6 +354,21 @@ the stored dates were kept. Remove the setting to stop it. To undo the
 migration, run `drop view public.private_earnings; drop function
 private_prices.publish_earnings(jsonb); drop table private_prices.earnings;`.
 
+## Turn on the monthly recap
+
+The hosted project does not have `monthly_recap`: the owner has not asked for the
+email. To add it later, with the owner's approval and outside market hours:
+
+1. Apply `20261225040000_monthly_recap.sql` and record it in the hosted ledger.
+2. Right after, restore split handling, which the step above does not have. In
+   one transaction, run `grant stock_vision_publish_owner to current_user; grant
+   create on schema private_prices to stock_vision_publish_owner; set local role
+   stock_vision_publish_owner;`, then the `create or replace function
+   private_prices.monthly_recap` statement from
+   `20261227233000_private_splits.sql`, then `reset role; revoke
+   stock_vision_publish_owner from current_user; revoke create on schema
+   private_prices from stock_vision_publish_owner;`.
+
 ## Turn on stock split warnings
 
 `scripts/publish_splits.py` stores the last 90 days' and the next 14 days'
