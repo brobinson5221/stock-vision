@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import GroupInput, { GROUP_LIST_ID } from "./GroupInput";
+import { menuSections } from "./menu";
 import PasteTickers from "./PasteTickers";
 import type { RowAction } from "./StockTable";
 import TargetInput from "./TargetInput";
@@ -17,6 +18,8 @@ export interface ExtraView {
   id: string;
   label: string;
   note: string;
+  /** How many reminders wait there; the label says so too. */
+  due?: number;
 }
 
 /** Keeps a typed group from looking like a built-in choice, or like another group. */
@@ -78,19 +81,34 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
   const [due, setDue] = useState(() => ({ view, today, symbols: dueNow }));
   if (due.view !== view || due.today !== today) setDue({ view, today, symbols: dueNow });
 
-  const toolbar: ReactNode = (
+  const sections = menuSections([
+    { id: "all", label: "All stocks" },
+    { id: "watchlist", label: `My watchlist (${shown}${dueCount > 0 ? `, ${dueCount} due` : ""})` },
+    { id: "compare", label: "Compare" },
+    ...extraViews,
+  ]);
+  const current = sections.find((section) => section.views.some(({ id }) => id === view));
+  // Said on the section's button too, so a reminder is seen from the other sections.
+  const sectionDue = (ids: readonly { id: string }[]) =>
+    ids.reduce((sum, { id }) => sum + (id === "watchlist" ? dueCount : extraViews.find((extra) => extra.id === id)?.due ?? 0), 0);
+
+  const toolbar: ReactNode = (<>
+    <div className="menu-sections" role="group" aria-label="Sections">
+      {sections.map((section) => {
+        const count = sectionDue(section.views);
+        return (
+          <button key={section.label} type="button" aria-current={section === current ? "true" : undefined}
+            onClick={() => { if (section !== current) setView(section.views[0].id); }}>
+            {section.label}{count > 0 && ` (${count} due)`}
+          </button>
+        );
+      })}
+    </div>
     <div className="watchlist-bar" role="group" aria-label="Stocks to show">
-      <button type="button" aria-pressed={view === "all"} onClick={() => setView("all")}>
-        All stocks
-      </button>
-      <button ref={viewButton} type="button" aria-pressed={view === "watchlist"} onClick={() => setView("watchlist")}>
-        My watchlist ({shown}{dueCount > 0 && `, ${dueCount} due`})
-      </button>
-      <button type="button" aria-pressed={view === "compare"} onClick={() => setView("compare")}>
-        Compare
-      </button>
-      {extraViews.map(({ id, label }) => (
-        <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)}>
+      {/* A section with one view is that view; a second button would only repeat it. */}
+      {current && current.views.length > 1 && current.views.map(({ id, label }) => (
+        <button key={id} ref={id === "watchlist" ? viewButton : undefined} type="button" aria-pressed={view === id}
+          onClick={() => setView(id)}>
           {label}
         </button>
       ))}
@@ -123,7 +141,7 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
         <p role="alert">This browser wouldn't save your watchlist. It will reset when you reload.</p>
       )}
     </div>
-  );
+  </>);
 
   const watchColumn: RowAction = {
     header: "Watchlist",

@@ -105,14 +105,29 @@ checked against that day's stored prices ([record](tasks/deployment-history.md))
 Set `STOCK_VISION_HEARTBEAT_URL` to a private Healthchecks.io ping URL and the collector pings it after each passing sweep (and while the market is closed on a weekday); see the
 [heartbeat alert runbook](tasks/provider-experiments.md#set-up-the-collector-heartbeat-alert).
 With the private `ALPACA_API_KEY_ID` and `ALPACA_API_SECRET_KEY` set, it also
-compares a few closes per sweep with Alpaca; see the
+compares a few closes per sweep with Alpaca, and the private page marks a stock
+that differed; see the
 [price check runbook](tasks/provider-experiments.md#cross-check-prices-against-alpaca).
+
+The private page warns about stock splits from the last 90 days and the next 14,
+so a split does not read as a huge drop, and the recap emails restate prices
+across one. It uses the same Alpaca keys, once the
+[two setup steps](tasks/provider-experiments.md#turn-on-stock-split-warnings) are done.
+
+Each stock's private page also says the last day to buy it to get its next
+dividend. It uses the same Alpaca keys, once the
+[two setup steps](tasks/provider-experiments.md#turn-on-dividend-dates) are done.
 The
 [private screener page](tasks/provider-experiments.md#deploy-the-private-screener-page)
 does, after the owner signs in with a password and a TOTP code. Closing the tab
 signs out, unless "Keep me signed in on this device for 7 days" is ticked with the
 code; then that browser opens without either until the 7 days end or the owner
-signs out. Only the page enforces the 7 days, so tick it on your own computer only. The page keeps a
+signs out. Only the page enforces the 7 days, so tick it on your own computer only.
+
+The menu has two rows: a section (Market, My stocks, Daily, Practice, or Status), then that section's
+views. The data source, update times and column notes are under "Details" below the market line;
+warnings about stale or missing data stay on the page. A section's button shows how many reminders
+wait in it. The page keeps a
 watchlist of up to 200 tickers in the browser only; use Watch on a row, then "My watchlist" (switching views returns to page one). In that view, type a group name on a row and
 use "Group" to show one group; group names stay in the browser too, and removing a stock drops its group.
 In "My watchlist", "Paste tickers" adds many at once, separated by commas, spaces, or new lines (BRK-B and BRK/B count as BRK.B); it names the
@@ -200,6 +215,8 @@ bit by bit: no step over a quarter of the rise, no fall from a high over a third
 the day adding to it. It needs an hour of stored prices.
 "Day after" lists the 20 biggest jumps and drops of the previous session and what each has done since. It reads
 `private_daily_closes`, names both days, and shows no list unless both sessions before the shown one were collected to their close.
+"On more than one list" shows up to 25 stocks that are on two or more of these lists, the new highs and lows,
+the opening gaps or the unusual 5-minute moves at once, most lists first. It names any list it could not count.
 The "Week movers" view lists the 20 biggest gains and falls over the last stored sessions (five
 at most), from the first half-hour price of the oldest one to now, so it does not include the move
 into that session.
@@ -219,8 +236,14 @@ already loaded, and "Back to the list" returns to the same view.
 Above the numbers, "Half-hour candles" draws the latest session from the collected five-minute prices,
 not the exchange's figures: a hollow candle rose and a filled one fell. It needs the
 `private_day_candles` view ([how to add it](tasks/provider-experiments.md#add-half-hour-candles)).
+"About" says what the company does, with its industry and website. The text is shortened from Wikipedia
+under CC BY-SA 4.0 and the rest comes from Finnhub
+([setup](tasks/provider-experiments.md#add-company-details)).
 Under it, "News" links up to five recent headlines from Finnhub, which the collector stores after each
 close once [news headlines are turned on](tasks/provider-experiments.md#turn-on-news-headlines).
+"SEC filings" below it links up to five of the company's newest annual, quarterly and current reports,
+once [SEC filings are turned on](tasks/provider-experiments.md#turn-on-sec-filings), and always links its
+full list on sec.gov.
 A line under the page shows how much of the free 500 MB database is used and where it should level off,
 once the `private_database_size` migration is applied.
 The "Time machine" view has a slider over the latest session in half hours. At each time it shows how
@@ -572,7 +595,7 @@ checks that nothing leaves the machine. Failed runs retain `trace.zip` under
 `frontend/tests/screens.spec.ts` pictures every view over the made-up replay day,
 wide and at 375 pixels, plus each of Today's lists, the stock page, the big
 board, the opened panels, the light theme, and the sign-in form. The Checks job fails when a picture differs from the one saved in
-`frontend/tests/screenshots/`. A new view button is pictured automatically.
+`frontend/tests/screenshots/`. A new view button in any section is pictured automatically.
 
 The saved pictures are made in GitHub Actions on Linux, never on Windows or
 macOS, where `npm --prefix frontend run test:screens` skips them. A failed run

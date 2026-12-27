@@ -35,11 +35,15 @@ formatting, and commit style to CI.
 - Flag a multi-stock chart whose lines are told apart by colour alone, or do not start on the same session.
 - Flag a compact-rows style that shrinks a row's button below 24px or hides a cell's text.
 - Flag a filter that applies while the closed "Filters" button does not count it.
+- Flag a warning about stale, failed or missing data, or a due reminder, that shows only inside a
+  closed panel or another menu section.
 - Flag two "Group" choices that can show the same label.
 - Flag a stock page that shows another session's line under "Today", or loses the table's view or
   keyboard focus on the way back.
+- Flag a company description shown without its Wikipedia link and licence, or under another stock.
 - Flag stored headlines that show under another stock, a link that is not `https`, or a news fetch
-  that can replace the stored table with a partial or empty one.
+  that can replace the stored table with a partial or empty one. The same for stored SEC filings,
+  which link only to `https://www.sec.gov/`; nothing may send the SEC an automated request.
 - Flag a compare view that tells the two picks apart by colour alone, or stays empty when it is
   opened before its stocks load, or words that advise for or against a stock.
 - Flag a private change that compares a price with a sweep from the wrong session.
@@ -92,6 +96,10 @@ formatting, and commit style to CI.
   sweep that did not pass, and exception text that can carry a URL or secret.
 - Flag reference SQL that lets an older file overwrite newer rows.
 - Flag an earnings load that can store part of its window, or a date shown as confirmed.
+- Flag a split load that can replace the stored list after an answer it could not read in full, or a
+  recap that restates a price for a split not between its two days.
+- Flag a dividend load that can replace the stored list after an answer it could not read in full, or a
+  buy-by day on or after the ex-date.
 - Flag a fundamentals load that can replace the stored table with a partial or
   empty fetch, or that prints a key, connection string, or ticker.
 - Flag a data-quality record that carries a ticker or price instead of counts,

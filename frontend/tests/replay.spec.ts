@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { seriousAccessibilityProblems } from "./axe";
+import { openSection } from "./menu";
 
 test("replays a synthetic day without sending anything off this machine", async ({ page }) => {
   const outside: string[] = [];
@@ -18,6 +19,7 @@ test("replays a synthetic day without sending anything off this machine", async 
 test("keeps its watchlist apart from the real one", async ({ page }) => {
   await page.goto("/replay.html?at=10:00&speed=1");
   await page.getByRole("button", { name: "Watch SYN01" }).click();
+  await openSection(page, "My watchlist");
   await expect(page.getByRole("button", { name: "My watchlist (1)" })).toBeVisible();
   const keys = await page.evaluate(() => Object.keys(localStorage));
   expect(keys.sort()).toEqual([
@@ -31,11 +33,13 @@ test("shows a second replay tab's watchlist change without reloading", async ({ 
   const other = await context.newPage();
   await other.goto("/replay.html?at=10:00&speed=1");
   await other.getByRole("button", { name: "Watch SYN01" }).click();
+  await openSection(page, "My watchlist");
   await expect(page.getByRole("button", { name: "My watchlist (1)" })).toBeVisible();
 });
 
 test("runs the clock fast enough to leave the outage", async ({ page }) => {
   await page.goto("/replay.html?at=11:40&speed=300");
+  await page.getByText("Details", { exact: true }).click();
   await expect(page.getByText("Live session: snapshots every 5 minutes.")).toBeVisible();
 });
 

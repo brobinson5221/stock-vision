@@ -354,6 +354,64 @@ the stored dates were kept. Remove the setting to stop it. To undo the
 migration, run `drop view public.private_earnings; drop function
 private_prices.publish_earnings(jsonb); drop table private_prices.earnings;`.
 
+## Turn on the monthly recap
+
+The hosted project does not have `monthly_recap`: the owner has not asked for the
+email. To add it later, with the owner's approval and outside market hours:
+
+1. Apply `20261225040000_monthly_recap.sql` and record it in the hosted ledger.
+2. Right after, restore split handling, which the step above does not have. In
+   one transaction, run `grant stock_vision_publish_owner to current_user; grant
+   create on schema private_prices to stock_vision_publish_owner; set local role
+   stock_vision_publish_owner;`, then the `create or replace function
+   private_prices.monthly_recap` statement from
+   `20261227233000_private_splits.sql`, then `reset role; revoke
+   stock_vision_publish_owner from current_user; revoke create on schema
+   private_prices from stock_vision_publish_owner;`.
+
+## Turn on stock split warnings
+
+`scripts/publish_splits.py` stores the last 90 days' and the next 14 days'
+splits after each close ([plan](plans/split-warnings/plan.md)). It uses the same
+Alpaca keys as the [price check](#cross-check-prices-against-alpaca), takes one
+request on most days, and is off until both steps are done, each with the
+owner's approval:
+
+1. Outside market hours, apply `20261227233000_private_splits.sql` and record it
+   in the hosted ledger. Do this before merging the page change.
+2. After 4 PM ET, on the Hostless worker's private settings, set
+   `STOCK_VISION_SPLITS` to `on`. The change redeploys the worker, which fetches
+   right away if the market has closed.
+
+The worker logs `{"splits": "published", "date": "..."}`; any other word means
+the stored list was kept, and `key_refused` can also mean the free plan does not
+include this data. Remove the setting to stop it. If the owner closes the Alpaca
+account, its terms require deleting the stored list. To undo the migration, run
+the earlier `weekend_recap` and `monthly_recap` definitions again (as
+`create or replace`), then `drop view public.private_splits; drop function
+private_prices.publish_splits(jsonb); drop function
+private_prices.split_factor(text, date, date); drop table private_prices.splits;`.
+
+## Turn on dividend dates
+
+`scripts/publish_dividends.py` stores announced cash dividends after each close
+([plan](plans/dividend-dates/plan.md)). It uses the same Alpaca keys as the
+[price check](#cross-check-prices-against-alpaca), takes a few requests a day,
+and is off until both steps are done, each with the owner's approval:
+
+1. Outside market hours, apply `20261228000000_private_dividends.sql` and record
+   it in the hosted ledger.
+2. After 4 PM ET, on the Hostless worker's private settings, set
+   `STOCK_VISION_DIVIDENDS` to `on`. The change redeploys the worker, which
+   fetches right away if the market has closed.
+
+The worker logs `{"dividends": "published", "date": "..."}`; any other word means
+the stored list was kept, and `key_refused` means Alpaca refused the keys. Remove
+the setting to stop it. If the owner closes the Alpaca account, its terms require
+deleting the stored list. To undo the migration, run `drop view
+public.private_dividends; drop function private_prices.publish_dividends(jsonb);
+drop table private_prices.dividends;`.
+
 ## Turn on news headlines
 
 `scripts/publish_news.py` stores up to five headlines per stock after each close
@@ -371,6 +429,44 @@ The worker logs `{"news": "published", "date": "..."}`; any other word means the
 stored headlines were kept. Remove the setting to stop it. To undo the
 migration, run `drop view public.private_news; drop function
 private_prices.publish_news(jsonb); drop table private_prices.news;`.
+
+## Turn on SEC filings
+
+`scripts/publish_filings.py` stores up to five annual, quarterly and current
+reports per stock after each close ([plan](plans/sec-filings/plan.md)). It uses
+the same Finnhub key and terms as the fundamentals below, asks the SEC for
+nothing, takes about ten more minutes on the worker, and is off until both steps
+are done, each with the owner's approval:
+
+1. Outside market hours, apply `20261227223000_private_filings.sql` and record
+   it in the hosted ledger.
+2. After 4 PM ET, on the Hostless worker's private settings, set
+   `STOCK_VISION_FILINGS` to `on`. The change redeploys the worker, which
+   fetches right away if the market has closed.
+
+The worker logs `{"filings": "published", "date": "..."}`; any other word means
+the stored filings were kept. Remove the setting to stop it. To undo the
+migration, run `drop view public.private_filings; drop function
+private_prices.publish_filings(jsonb); drop table private_prices.filings;`.
+
+## Add company details
+
+`scripts/publish_company_info.py` stores each company's website and industry from
+Finnhub and a three-sentence description from Wikipedia
+([plan and terms](plans/company-info/plan.md)). The collector does not run it:
+these rarely change, so run it by hand on your PC after the list changes, or every
+few months. It takes about fifteen minutes and uses the same saved Finnhub key and
+writer connection string as below.
+
+1. With your approval, outside market hours, apply
+   `20261227230000_private_companies.sql` and record it in the hosted ledger.
+2. From the repository folder, run
+   `uv run --locked python scripts/publish_company_info.py --ca <Supabase certificate>`.
+   It prints counts and `{"publish": "published"}`; anything else means the stored
+   values were kept.
+
+To undo it, run `drop view public.private_companies; drop function
+private_prices.publish_companies(jsonb); drop table private_prices.companies;`.
 
 ## Add half-hour candles
 
@@ -467,8 +563,15 @@ Each check logs counts only, for example
 `{"price_check": "ok", "compared": 20, "differed": 0, "unmatched": 0}`.
 `flagged` means a close for the same minute differs by more than 1%. `empty`
 means nothing matched, `unmatched` counts tickers Alpaca had no bar for at that
-minute, and `failed` means the request did not work. Nothing here changes what
-is stored or whether a sweep passes. Remove either setting to stop it.
+minute, and `failed` means the request did not work. Nothing here changes the
+stored prices or whether a sweep passes. Remove either setting to stop it.
+
+To mark stocks that differ on the private page, apply
+`supabase/migrations/20261227220000_private_price_doubts.sql` outside market
+hours. The collector then keeps one mark per differing ticker, clears it when a
+later check agrees, and the page shows only the current session's marks. A
+`"store"` entry in the check's log, such as `"rejected"`, means the mark was not
+saved, which is expected until the migration is applied.
 
 ## Watch for S&P 500 changes
 

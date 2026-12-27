@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openView } from "./menu";
 
 // Pictures of every view over the made-up replay day, to catch one that breaks by accident.
 // Windows and macOS draw text differently, so the saved pictures are Linux ones from GitHub Actions.
@@ -39,13 +40,20 @@ for (const [screen, width] of [["wide", 1280], ["phone", 375]] as const) {
     await openReplay(page);
 
     // Read from the page, so a new view is pictured without editing this file.
+    const sections = page.getByRole("group", { name: "Sections" }).getByRole("button");
     const views = page.getByRole("group", { name: "Stocks to show" }).getByRole("button");
-    const names = await views.allTextContents();
-    expect(names.length).toBeGreaterThan(10);
-    for (const [index, label] of names.entries()) {
-      await views.nth(index).click();
-      await shoot(page, `${screen}-${label.toLowerCase().replace(/\(\d+\)/, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`);
+    let pictured = 0;
+    for (const [at, section] of (await sections.allTextContents()).entries()) {
+      await sections.nth(at).click();
+      // A section with one view shows no view buttons; it is pictured under its own name.
+      const names = await views.allTextContents();
+      for (const [index, label] of (names.length > 0 ? names : [section]).entries()) {
+        if (names.length > 0) await views.nth(index).click();
+        await shoot(page, `${screen}-${label.toLowerCase().replace(/\(\d+\)/, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`);
+        pictured++;
+      }
     }
+    expect(pictured).toBeGreaterThan(10);
   });
 }
 
@@ -62,7 +70,7 @@ test("the stock page and the light theme look as saved", async ({ page }) => {
 
 test("each of Today's lists looks as saved", async ({ page }) => {
   await openReplay(page);
-  await page.getByRole("button", { name: "Today", exact: true }).click();
+  await openView(page, "Today");
   const picker = page.getByRole("combobox", { name: "List" });
   const lists = await picker.locator("option").evaluateAll((all) => all.map((option) => (option as HTMLOptionElement).value));
   expect(lists.length).toBeGreaterThan(1);

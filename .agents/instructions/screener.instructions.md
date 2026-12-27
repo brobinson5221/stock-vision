@@ -61,7 +61,10 @@ so keep one rule for which stocks can be compared.
 The watchlist's group table (`GroupMoves.tsx`, arithmetic in `groupAverage.ts`) uses the same changes and median.
 The stock page (`features/private/StockPage.tsx`) also replaces the table through `panel`; it opens from the
 symbol button (`onSymbol`), reads only loaded data, and closes when the view is switched.
+`CompanyInfo.tsx` reads the opened ticker's row from the optional `private_companies` view, links only web
+addresses, and shows a description only with its `en.wikipedia.org` article link and licence.
 Under it, `StockNews.tsx` reads the opened ticker's row from the optional `private_news` view and links only `https`.
+`StockFilings.tsx` does the same with `private_filings` and links only `https://www.sec.gov/`.
 `Candles.tsx` reads the opened ticker's half hours from the optional `private_day_candles` view and draws only
 those from the session on screen; rising candles are hollow and falling ones filled.
 The private "Time machine" view (`TimeMachine.tsx`, rules in `rewind.ts`) reads one slot of
@@ -73,6 +76,8 @@ The private "Today" view (`TodayPanel.tsx`) holds lists picked inside it. "Morni
 compares the day's first sweep and the shown price with the last close, through `openingPrices` in `gaps.ts`.
 "First half-hour breakouts" (`openingRange.ts`) reads `private_opening_range`, the range of the sweeps up to 10:00 ET.
 "Steady climbers" (`steady.ts`) needs an hour of five-minute prices that end at the shown price.
+"On more than one list" (`signals.ts`) asks each list's own rules, counts one fact once (a new high is not also
+"near the high"), and names a list it could not work out; add a new list there too.
 The "Close diary" view (`features/private/DiaryPanel.tsx`) reads `private_close_diary`, one sentence
 summary per session that a database trigger writes from the last stored sweeps.
 The private "Highs & lows" view (`features/private/HighsPanel.tsx`, rules in `highs.ts`) reads the same price
@@ -117,6 +122,8 @@ the one `useWatchlist` saved when Remove was pressed. It never shows a change si
 owner declined that.
 The decision journal (`features/screener/journal.ts`, form and "Journal" view in `features/private/Journal.tsx`)
 keeps what the owner wrote in this browser and never drops an entry to make room.
+The "second source differs" mark (`withDoubts` in `data.ts`) reads `private_price_doubts` and shows only a
+mark whose minute is inside the shown session. No mark never means a price was verified.
 The private "Status" view (`features/private/StatusPanel.tsx`, rules in `status.ts`) reads `private_sweep_days` and
 `private_emails`; an email counts as missing only from the first recorded day on.
 The movers tiles are `MoversBoard.tsx`. The owner picked the market board look on
@@ -130,6 +137,10 @@ The owner approved a longer improvements list on December 13; see the
 [improvements plan](../../tasks/plans/improvements/plan.md) and its
 [checklist](../../tasks/todo.md#task-approved-improvements). Claim each item as its
 own task.
+
+The menu's sections are in `menu.ts`; give a new view a place there (one that is missing shows under
+Market). The source details sit in a closed "Details" panel, but a warning about stale, failed or
+missing data stays outside it, and a reminder count shows on its section's button.
 
 The header's "Light theme" button (`ThemeButton.tsx`) sets `data-theme` on the page. Dark is the
 default. Colours are variables in `styles.css`; give each one a value for both themes.

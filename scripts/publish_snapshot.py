@@ -216,6 +216,38 @@ class Publisher:
         )
         return result.get("result") or result.get("reason", "failed")
 
+    def publish_filings(self, rows):
+        """Store the answered symbols' filings; return 'published' or a failure reason."""
+        result = self._call(
+            "SELECT private_prices.publish_filings(CAST(:payload AS jsonb))",
+            payload=json.dumps(rows, allow_nan=False),
+        )
+        return result.get("result") or result.get("reason", "failed")
+
+    def publish_companies(self, rows):
+        """Store the answered symbols' company details; return 'published' or a failure reason."""
+        result = self._call(
+            "SELECT private_prices.publish_companies(CAST(:payload AS jsonb))",
+            payload=json.dumps(rows, allow_nan=False),
+        )
+        return result.get("result") or result.get("reason", "failed")
+
+    def publish_splits(self, rows):
+        """Replace the stored splits; return 'published' or a failure reason."""
+        result = self._call(
+            "SELECT private_prices.publish_splits(CAST(:payload AS jsonb))",
+            payload=json.dumps(rows, allow_nan=False),
+        )
+        return result.get("result") or result.get("reason", "failed")
+
+    def publish_dividends(self, rows):
+        """Replace the stored dividends; return 'published' or a failure reason."""
+        result = self._call(
+            "SELECT private_prices.publish_dividends(CAST(:payload AS jsonb))",
+            payload=json.dumps(rows, allow_nan=False),
+        )
+        return result.get("result") or result.get("reason", "failed")
+
     def publish_earnings(self, payload):
         """Replace the stored earnings window; return 'published' or a failure reason."""
         result = self._call(
@@ -223,6 +255,14 @@ class Publisher:
             payload=json.dumps(payload, allow_nan=False),
         )
         return result.get("result") or result.get("reason", "failed")
+
+    def publish_price_check(self, verdicts):
+        """Store which checked tickers differ; return the failure reason, if any."""
+        result = self._call(
+            "SELECT private_prices.publish_price_check(CAST(:payload AS jsonb))",
+            payload=json.dumps(verdicts),
+        )
+        return result.get("reason")
 
     def _call(self, sql, deadline=None, **params: str):
         import pg8000.exceptions  # noqa: PLC0415 -- Imported with the driver.

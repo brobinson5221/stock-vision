@@ -70,6 +70,11 @@ function extras() {
     private_daily_closes: dailyCloses(),
     private_price_alerts: [{ symbol: "SYN01", above: 25, below: 18 }, { symbol: "SYN04", above: null, below: 120 }],
     private_alert_settings: [{ quiet_start: "22:00:00", quiet_end: "07:00:00", daily_limit: 5, sector_move: 2 }],
+    private_splits: [],
+    private_dividends: [{
+      fetched_at: at(PREVIOUS, 17, 0),
+      rows: [{ symbol: "SYN01", ex_date: "2026-12-21", payable_date: "2027-01-08", rate: 0.25, special: false }],
+    }],
     private_earnings: [{
       from_date: "2026-12-07", to_date: "2026-12-20", fetched_at: at(PREVIOUS, 17, 0),
       rows: [
@@ -87,12 +92,24 @@ function extras() {
         open: first, close: last, high: Math.max(first, last) + 0.1, low: Math.min(first, last) - 0.1,
       };
     })),
+    private_companies: [{
+      symbol: "SYN01", website: "https://example.test", industry: "Made-up machinery",
+      description: "Synthetic Company 1 is a made-up maker of pretend parts.",
+      article: "https://en.wikipedia.org/wiki/Example", fetched_at: at(PREVIOUS, 17, 0),
+    }],
     private_news: [{
       symbol: "SYN01",
       fetched_at: at(PREVIOUS, 17, 0),
       items: ["opens a made-up plant", "names a made-up chief", "reports made-up results"].map((story, index) => ({
         headline: `Synthetic Company 1 ${story}`, source: "Made-up Wire",
         url: `https://example.test/${index}`, published_at: at(PREVIOUS, 9 + index, 0),
+      })),
+    }],
+    private_filings: [{
+      symbol: "SYN01",
+      fetched_at: at(PREVIOUS, 17, 0),
+      items: ["8-K", "10-Q", "10-K"].map((form, index) => ({
+        form, filed: PREVIOUS, url: `https://www.sec.gov/made-up/${index}`,
       })),
     }],
     private_database_size: [{ bytes: 60 * 1024 * 1024, snapshot_bytes: 3 * 1024 * 1024, sessions: 22 }],

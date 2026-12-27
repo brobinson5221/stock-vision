@@ -577,12 +577,20 @@ def load_price_check():
     return PriceCheck(key_id, secret, build_opener(NoRedirects).open)
 
 
-def start_price_check(check, bars):
+def start_price_check(check, bars, publisher=None):
     """Ask from a daemon thread that nobody waits for, so a sweep is never delayed."""
 
     def run(sample):
         try:
             result = check.compare(sample)
+            verdicts = result.pop("_verdicts")
+            # The page marks the tickers that differed; a failed write never touches the sweep.
+            if (
+                publisher is not None
+                and verdicts
+                and (reason := publisher.publish_price_check(verdicts))
+            ):
+                result["store"] = reason
         except Exception:  # noqa: BLE001 -- A check problem must never stop collection.
             result = {"price_check": "failed"}  # Never log the exception: it may carry tickers.
         emit(result)
@@ -600,7 +608,7 @@ def start_price_check(check, bars):
     return worker
 
 
-def add_price_check(extra):
+def add_price_check(extra, publisher=None):
     """Run the cross-check after each passing sweep's publish, when it is set up."""
     if (check := load_price_check()) is None:
         return
@@ -609,7 +617,7 @@ def add_price_check(extra):
     def after(report, bars):
         if publish is not None:
             publish(report, bars)
-        start_price_check(check, bars)
+        start_price_check(check, bars, publisher)
 
     extra["after"] = after
 
@@ -766,6 +774,57 @@ def load_news(publisher, day):
     emit({"news": result, "date": day.isoformat()})
 
 
+def load_filings(publisher, day):
+    """Once after the close, fetch each stock's recent SEC filings if switched on.
+
+    Runs after load_fundamentals, which has already waited for the close.
+    """
+    key = (getenv(FINNHUB_ENV) or "").strip()
+    if publisher is None or not key or getenv("STOCK_VISION_FILINGS") != "on":
+        return
+    try:
+        from publish_filings import run  # noqa: PLC0415 -- Private only.
+
+        result = run(key, publisher, day, monotonic() + FUNDAMENTALS_SECONDS)
+    except Exception:  # noqa: BLE001 -- A fetch problem must never stop collection.
+        result = "error"  # Never log the exception: it may carry the key or DSN.
+    emit({"filings": result, "date": day.isoformat()})
+
+
+def load_splits(publisher, day):
+    """Once after the close, fetch recent and announced stock splits if switched on.
+
+    Runs after load_fundamentals, which has already waited for the close.
+    """
+    key_id, secret = ((getenv(name) or "").strip() for name in ALPACA_ENVS)
+    if publisher is None or not key_id or not secret or getenv("STOCK_VISION_SPLITS") != "on":
+        return
+    try:
+        from publish_splits import run  # noqa: PLC0415 -- Private only.
+
+        result = run(key_id, secret, publisher, day)
+    except Exception:  # noqa: BLE001 -- A fetch problem must never stop collection.
+        result = "error"  # Never log the exception: it may carry a key or DSN.
+    emit({"splits": result, "date": day.isoformat()})
+
+
+def load_dividends(publisher, day):
+    """Once after the close, fetch announced cash dividends if switched on.
+
+    Runs after load_fundamentals, which has already waited for the close.
+    """
+    key_id, secret = ((getenv(name) or "").strip() for name in ALPACA_ENVS)
+    if publisher is None or not key_id or not secret or getenv("STOCK_VISION_DIVIDENDS") != "on":
+        return
+    try:
+        from publish_dividends import run  # noqa: PLC0415 -- Private only.
+
+        result = run(key_id, secret, publisher, day)
+    except Exception:  # noqa: BLE001 -- A fetch problem must never stop collection.
+        result = "error"  # Never log the exception: it may carry a key or DSN.
+    emit({"dividends": result, "date": day.isoformat()})
+
+
 def send_weekend_recap(publisher, day, closed, deadline, eastern):
     """After the week's last close, email the week's biggest movers if set up."""
     sessions = week_sessions(day, eastern)
@@ -899,6 +958,9 @@ def run_market_days(path, manifest, selector="@pilot", publisher=None):
             load_fundamentals(publisher, day, session[1])
             load_earnings(publisher, day)
             load_news(publisher, day)
+            load_filings(publisher, day)
+            load_splits(publisher, day)
+            load_dividends(publisher, day)
             send_weekend_recap(publisher, day, session[1], next_day, eastern)
             send_monthly_recap(publisher, day, session[1], next_day, eastern)
         while (delay := (next_day - now()).total_seconds()) > 0:
@@ -1108,7 +1170,7 @@ def run_pilot(path, manifest, opened, closed, *, single_sweep, publisher=None): 
             after_publish(alerts, result)
 
         extra["after"] = publish
-    add_price_check(extra)
+    add_price_check(extra, publisher)
     return int(
         not run_session(
             opened,

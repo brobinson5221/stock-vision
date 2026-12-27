@@ -143,7 +143,7 @@ export default function Screener({ fetchPage, sourceNote, onReload, toolbar, boa
 
   return (
     <section aria-labelledby="stocks-heading">
-      <h2 id="stocks-heading">Stocks</h2>
+      <h2 id="stocks-heading" className="visually-hidden">Stocks</h2>
       {sourceNote}
       {toolbar}
       {typeof board === "function" ? board(sector, (next) => changeTextFilter("sector", next)) : board}
@@ -151,13 +151,16 @@ export default function Screener({ fetchPage, sourceNote, onReload, toolbar, boa
       <div className="filter-panel">
       <div className="stock-filters">
         <div>
-          <label htmlFor="stock-search">Symbol or company</label>
-          <input id="stock-search" type="search" maxLength={100} value={q}
+          <label htmlFor="stock-search" className="visually-hidden">Symbol or company</label>
+          <input id="stock-search" type="search" maxLength={100} value={q} placeholder="Symbol or company"
             onChange={(event) => changeTextFilter("q", event.target.value)} />
         </div>
       </div>
-      {baselineLabel === undefined && <SizeBands ranges={query.ranges}
-        onChange={(ranges) => changeQuery({ ...query, offset: 0, ranges })} />}
+      {/* aria-disabled while working, so the pressed button keeps keyboard focus. */}
+      <button type="button" aria-disabled={exporting}
+        disabled={state.status !== "ready" || state.page.total === 0} onClick={exportCsv}>
+        Export CSV
+      </button>
       <button type="button" onClick={() => {
         setState({ status: "loading" });
         onReload?.();
@@ -165,14 +168,10 @@ export default function Screener({ fetchPage, sourceNote, onReload, toolbar, boa
       }}>
         Reload stocks
       </button>
-      {" "}
-      {/* aria-disabled while working, so the pressed button keeps keyboard focus. */}
-      <button type="button" aria-disabled={exporting}
-        disabled={state.status !== "ready" || state.page.total === 0} onClick={exportCsv}>
-        Export CSV
-      </button>
       <details className="panel filters-panel">
         <summary>Filters{activeFilters > 0 && ` (${activeFilters})`}</summary>
+        {baselineLabel === undefined && <SizeBands ranges={query.ranges}
+          onChange={(ranges) => changeQuery({ ...query, offset: 0, ranges })} />}
         <div className="stock-filters">
           <div>
             <label htmlFor="stock-sector">Sector</label>
@@ -211,20 +210,18 @@ export default function Screener({ fetchPage, sourceNote, onReload, toolbar, boa
       <SavedFilters query={query} onApply={(saved) => changeQuery(applyFilter(query, saved, {
         columns: available, changeScreen: baselineLabel !== undefined, fallback: defaultSort,
       }))} />
+      {state.status === "ready" && <p role="status" className="result-count">
+        Showing {resultRange} of {state.page.total} {state.page.total === 1 ? "stock" : "stocks"}.
+        {!!state.page.near?.length && ` ${state.page.near.length} just missed a filter, listed below the pages.`}
+      </p>}
       </div>
       {state.status === "loading" && <p role="status">Loading stocks…</p>}
       {state.status === "error" && (
         <p role="alert">Unable to load stocks. Please try reloading.</p>
       )}
-      {state.status === "ready" && <>
-          <p role="status">
-            Showing {resultRange} of {state.page.total} {state.page.total === 1 ? "stock" : "stocks"}.
-            {!!state.page.near?.length && ` ${state.page.near.length} just missed a filter, listed below the pages.`}
-          </p>
-          {state.page.items.length === 0 && (
-            <p>{state.page.total === 0 ? "No stocks found." : "No stocks on this page. Use Previous to return."}</p>
-          )}
-        </>}
+      {state.status === "ready" && state.page.items.length === 0 && (
+        <p>{state.page.total === 0 ? "No stocks found." : "No stocks on this page. Use Previous to return."}</p>
+      )}
       {displayedPage && displayedPage.items.length > 0 && (
         <StockTable stocks={displayedPage.items} sort={query} busy={state.status === "loading"} rowActions={rowActions}
           columns={columns} pinned={pinned} onSymbol={onSymbol}

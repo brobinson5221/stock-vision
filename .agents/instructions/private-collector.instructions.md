@@ -116,7 +116,8 @@ budget; a failure there is logged as `volume` and never fails the sweep.
 `price_check.py` compares 20 closes per passing sweep with Alpaca's delayed
 consolidated bars while the private `ALPACA_API_KEY_ID` and
 `ALPACA_API_SECRET_KEY` are set. It runs on a thread nobody waits for and logs
-counts only; follow the
+counts only. The same thread stores which tickers differed through
+`private_prices.publish_price_check`; follow the
 [price check runbook](../../tasks/provider-experiments.md#cross-check-prices-against-alpaca).
 
 A sweep has five minutes. `public_bars.py` paces requests and never waits for one
@@ -127,9 +128,12 @@ on the worker, after each trading day's close, while the private
 `FINNHUB_API_KEY` is set. It stops asking Finnhub after 30 minutes and logs one
 `fundamentals` record; it must never delay or stop a sweep. Follow the
 [fundamentals runbook](../../tasks/provider-experiments.md#load-market-cap-and-pe-from-finnhub).
+`publish_company_info.py` is run by hand, never by the collector
+([steps](../../tasks/provider-experiments.md#add-company-details)).
 The writer may also run `snapshot_symbols`, `publish_fundamentals`,
-`publish_earnings` and `publish_news`, and still reads no table. `publish_earnings.py` runs after
+`publish_earnings`, `publish_news`, `publish_filings` and `publish_companies`, and still reads no table. `publish_earnings.py` runs after
 the fundamentals fetch only while `STOCK_VISION_EARNINGS` is `on`
 ([steps](../../tasks/provider-experiments.md#turn-on-earnings-dates)). `publish_news.py` does the same while `STOCK_VISION_NEWS` is `on`
-([steps](../../tasks/provider-experiments.md#turn-on-news-headlines)). Finnhub data is personal use only: keep it out of Git, logs, and
+([steps](../../tasks/provider-experiments.md#turn-on-news-headlines)), and `publish_filings.py` while
+`STOCK_VISION_FILINGS` is `on` ([steps](../../tasks/provider-experiments.md#turn-on-sec-filings)). Finnhub data is personal use only: keep it out of Git, logs, and
 any build.

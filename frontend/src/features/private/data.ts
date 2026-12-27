@@ -147,6 +147,21 @@ export function withFundamentals(data: PrivateData, values: unknown): PrivateDat
   return { ...data, rows, fundamentals };
 }
 
+/** Marks the stocks doubted in the shown session; anything unexpected marks none. */
+export function withDoubts(data: PrivateData, values: unknown): PrivateData {
+  const { snapshot } = data;
+  if (!snapshot || !Array.isArray(values)) return data;
+  const open = Date.parse(snapshot.session_open);
+  const cutoff = Date.parse(snapshot.cutoff);
+  const doubted = new Set(values.flatMap((value: unknown) => {
+    if (!isRecord(value) || typeof value.symbol !== "string" || typeof value.bar_start !== "string") return [];
+    const at = Date.parse(value.bar_start);
+    return at >= open && at < cutoff ? [value.symbol] : [];
+  }));
+  if (doubted.size === 0) return data;
+  return { ...data, rows: data.rows.map((row) => (doubted.has(row.symbol) ? { ...row, doubted: true } : row)) };
+}
+
 /** Checks the views' results and joins prices with names, sectors and fundamentals. */
 export function buildPrivateData(
   snapshotValue: unknown, referenceValue: unknown, daysValue: unknown, fundamentalsValue: unknown = [],

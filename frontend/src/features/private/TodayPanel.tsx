@@ -9,8 +9,10 @@ import DayAfterList from "./DayAfterList";
 import type { PrivateSnapshot } from "./data";
 import type { CollectorDay } from "./market";
 import HourMoversList from "./HourMoversList";
+import type { Moves } from "./moves";
 import RecoveriesList from "./RecoveriesList";
 import ReversalsList from "./ReversalsList";
+import SignalsList from "./SignalsList";
 import SteadyList from "./SteadyList";
 import { outdated, type TodayHistory } from "./today";
 
@@ -21,6 +23,8 @@ export interface TodayProps {
   snapshot: PrivateSnapshot | null;
   baselines: Baselines | null | undefined;
   days: readonly CollectorDay[];
+  /** Null when the unusual-move view could not be read. */
+  moves: Moves | null | undefined;
 }
 
 // A new list is one component taking TodayProps and one line here.
@@ -34,6 +38,7 @@ const LISTS: { id: string; label: string; List: ComponentType<TodayProps> }[] = 
   { id: "steady", label: "Steady climbers", List: SteadyList },
   { id: "day-after", label: "Day after", List: DayAfterList },
   { id: "breakouts", label: "First half-hour breakouts", List: BreakoutsList },
+  { id: "signals", label: "On more than one list", List: SignalsList },
 ];
 
 /** Replaces the main table with one of the day's lists, picked here. */
