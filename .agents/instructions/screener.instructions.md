@@ -73,6 +73,8 @@ The private "Today" view (`TodayPanel.tsx`) holds lists picked inside it. "Morni
 compares the day's first sweep and the shown price with the last close, through `openingPrices` in `gaps.ts`.
 "First half-hour breakouts" (`openingRange.ts`) reads `private_opening_range`, the range of the sweeps up to 10:00 ET.
 "Steady climbers" (`steady.ts`) needs an hour of five-minute prices that end at the shown price.
+"On more than one list" (`signals.ts`) asks each list's own rules, counts one fact once (a new high is not also
+"near the high"), and names a list it could not work out; add a new list there too.
 The "Close diary" view (`features/private/DiaryPanel.tsx`) reads `private_close_diary`, one sentence
 summary per session that a database trigger writes from the last stored sweeps.
 The private "Highs & lows" view (`features/private/HighsPanel.tsx`, rules in `highs.ts`) reads the same price

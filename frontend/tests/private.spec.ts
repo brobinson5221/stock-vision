@@ -685,6 +685,26 @@ test("ranks today's recoveries from the lowest stored price", async ({ page }) =
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
+test("lists the stocks on more than one list, and names what it could not count", async ({ page }) => {
+  const history = [
+    { symbol: "AAPL", session_date: "2026-12-11", today: [188, 180, 190.25], week: [188, 190.25], week_days: [1, 1] },
+  ];
+  const moves = [{ symbol: "AAPL", cutoff: snapshot.cutoff, move: 1.3, usual: 0.2, samples: 300 }];
+  await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], history, moves } });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Today", exact: true }).click();
+  await page.getByLabel("List").selectOption("signals");
+  await expect(page.getByRole("table", { name: "On more than one list (1 of 1)" }).getByRole("row", { name: /AAPL/ }))
+    .toContainText("New day high · Big climb from the day’s low · Unusual 5-minute move up");
+  await expect(page.getByText(/^Not counted right now:.*gaps/)).toBeVisible();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
 test("ranks the past hour's moves with the times compared", async ({ page }) => {
   const start = new Date(Date.parse(snapshot.cutoff) - 3_600_000).toISOString();
   const hour = [{ latest_cutoff: snapshot.cutoff, cutoff: start, rows: [{ symbol: "AAPL", close: 200, bar_end: start }] }];
