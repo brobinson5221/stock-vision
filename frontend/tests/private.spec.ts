@@ -1150,6 +1150,142 @@ test("draws the compared stocks and one more from the same start", async ({ page
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
+test("the time machine slides back to an earlier half hour and returns to the latest", async ({ page }) => {
+  const baselines = [{ screen: "close", session_date: "2026-12-10", cutoff: "2026-12-10T21:00:00Z",
+    rows: [{ symbol: "AAPL", close: 200, bar_end: "2026-12-10T21:00:00Z" }, { symbol: "MSFT", close: 400, bar_end: "2026-12-10T21:00:00Z" }] }];
+  // Apple was up half an hour in and is down now.
+  const candles = [{ symbol: "AAPL", session_date: "2026-12-11", close: 210 }, { symbol: "MSFT", session_date: "2026-12-11", close: 404 }];
+  await fakeSupabase(page, { data: { snapshot, reference, days: [], baselines, candles } });
+  await open(page);
+  await signIn(page);
+  await enterCode(page);
+  await page.getByRole("button", { name: "Time machine" }).click();
+
+  const slider = page.getByRole("slider", { name: /Time on/ });
+  await expect(slider).toHaveAttribute("aria-valuetext", "11:00 AM ET");
+  const asked = page.waitForRequest((request) => request.url().includes("private_day_candles"));
+  await slider.press("Home");
+  expect(new URL((await asked).url()).searchParams.get("slot")).toBe("eq.0");
+  await expect(slider).toHaveAttribute("aria-valuetext", "10:00 AM ET");
+  await expect(page.getByText("▲ 2 up")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Biggest moves since the last close, at 10:00 AM ET" })).toBeVisible();
+  await expect(page.locator(".board li").first()).toContainText("+5.00%");
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await slider.press("End");
+  await expect(slider).toHaveAttribute("aria-valuetext", "11:00 AM ET");
+  await expect(page.getByText("▼ 1 down")).toBeVisible();
+});
+
+/** The time machine over a session whose half hours the test answers one at a time. */
+async function openTimeMachine(page: Page, answer: (slot: number, route: Route) => unknown) {
+  const baselines = [{ screen: "close", session_date: "2026-12-10", cutoff: "2026-12-10T21:00:00Z",
+    rows: [{ symbol: "AAPL", close: 200, bar_end: "2026-12-10T21:00:00Z" }, { symbol: "MSFT", close: 400, bar_end: "2026-12-10T21:00:00Z" }] }];
+  const fake = await fakeSupabase(page, { data: { snapshot, reference, days: [], baselines } });
+  const asked: number[] = [];
+  await page.route("**/rest/v1/private_day_candles*", (route) => {
+    if (route.request().method() === "OPTIONS") return route.fallback();
+    const slot = Number(new URL(route.request().url()).searchParams.get("slot")!.replace("eq.", ""));
+    asked.push(slot);
+    return answer(slot, route);
+  });
+  await open(page);
+  await signIn(page);
+  await enterCode(page);
+  await page.getByRole("button", { name: "Time machine" }).click();
+  return { fake, asked, slider: page.getByRole("slider", { name: /Time on/ }) };
+}
+
+const half = (route: Route, apple: number, session_date = "2026-12-11") => route.fulfill({
+  json: [{ symbol: "AAPL", session_date, close: apple }, { symbol: "MSFT", session_date, close: 404 }],
+  headers: { "access-control-allow-origin": "*" },
+});
+
+test("the time machine's right end keeps following new prices", async ({ page }) => {
+  const { fake, slider } = await openTimeMachine(page, (_, route) => half(route, 210));
+  await slider.press("Home");
+  await slider.press("End");
+  fake.data = { ...fake.data, snapshot: { ...snapshot, cutoff: "2026-12-11T16:35:00Z", published_at: "2026-12-11T16:35:40Z" } };
+  await page.clock.fastForward("01:01");
+  await expect(slider).toHaveAttribute("aria-valuetext", "11:35 AM ET");
+  await expect(page.getByText("(latest)")).toBeVisible();
+});
+
+test("a slow half hour never replaces the one picked after it", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  const { slider } = await openTimeMachine(page, async (slot, route) => {
+    if (slot === 0) await held;
+    await half(route, slot === 0 ? 210 : 220);
+  });
+  await slider.press("Home");
+  await expect(page.getByText("Loading that time’s prices…")).toBeVisible();
+  // The latest board stays, under its own time, while the earlier one downloads.
+  await expect(page.getByRole("heading", { name: /Biggest moves .* at 11:00 AM ET/ })).toBeVisible();
+  await slider.press("ArrowRight");
+  await expect(page.locator(".board li").first()).toContainText("+10.00%");
+  release();
+  await page.waitForLoadState("networkidle");
+  await expect(slider).toHaveAttribute("aria-valuetext", "10:30 AM ET");
+  await expect(page.locator(".board li").first()).toContainText("+10.00%");
+});
+
+test("the time machine says when a half hour fails, is empty or is another day's, and asks again", async ({ page }) => {
+  let mode: "fail" | "empty" | "other" | "good" = "fail";
+  const { asked, slider } = await openTimeMachine(page, (_, route) => {
+    const headers = { "access-control-allow-origin": "*" };
+    if (mode === "fail") return route.fulfill({ status: 500, json: { message: "down" }, headers });
+    if (mode === "empty") return route.fulfill({ json: [], headers });
+    return half(route, 210, mode === "other" ? "2026-12-14" : "2026-12-11");
+  });
+  await slider.press("Home");
+  await expect(page.getByText("Prices for this time are unavailable right now.")).toBeVisible();
+  await expect(page.locator(".board")).toHaveCount(0);
+  for (const [next, words] of [["empty", "No prices were collected in that half hour."],
+    ["other", "Prices for this time are unavailable right now."]] as const) {
+    mode = next;
+    await slider.press("End");
+    await slider.press("Home");
+    await expect(page.getByText(words)).toBeVisible();
+  }
+  mode = "good";
+  await slider.press("End");
+  await slider.press("Home");
+  await expect(page.getByRole("heading", { name: /at 10:00 AM ET/ })).toBeVisible();
+  const count = asked.length;
+  await slider.press("End");
+  await slider.press("Home");
+  await expect(page.getByRole("heading", { name: /at 10:00 AM ET/ })).toBeVisible();
+  expect(asked.length).toBe(count);
+});
+
+test("the time machine keeps opened panels while sliding and fits a narrow phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  const { slider } = await openTimeMachine(page, (_, route) => half(route, 210));
+  await page.getByText("Stock blocks").click();
+  await page.getByText("Size of moves").click();
+  await slider.press("Home");
+  await expect(page.getByRole("heading", { name: /at 10:00 AM ET/ })).toBeVisible();
+  await expect(page.locator(".stock-blocks")).toHaveAttribute("open", "");
+  await expect(page.locator(".pulse-sizes")).toHaveAttribute("open", "");
+  await expect(slider).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test("a new session puts the time machine back on the latest prices", async ({ page }) => {
+  const { fake, slider } = await openTimeMachine(page, (_, route) => half(route, 210));
+  await slider.press("Home");
+  await expect(page.getByRole("heading", { name: /at 10:00 AM ET/ })).toBeVisible();
+  fake.data = { ...fake.data, snapshot: { ...snapshot,
+    session_date: "2026-12-14", session_open: "2026-12-14T14:30:00Z", session_close: "2026-12-14T21:00:00Z",
+    cutoff: "2026-12-14T14:35:00Z", published_at: "2026-12-14T14:35:40Z",
+    rows: snapshot.rows.map((row) => row.close === null ? row : { ...row, bar_end: "2026-12-14T14:35:00Z" }) } };
+  await page.clock.fastForward("01:01");
+  await expect(slider).toHaveAttribute("aria-valuetext", "9:35 AM ET");
+  await expect(slider).toBeDisabled();
+  await expect(page.getByText("The first half hour of this session is not over yet.")).toBeVisible();
+});
+
 test("opens a stock's page from the table, and returns to the same list", async ({ page }) => {
   const history = [{ symbol: "AAPL", session_date: "2026-12-11", today: [188, 186, 190.25], week: [180, 190.25], week_days: [2, 1] }];
   const fundamentals = [{ symbol: "AAPL", market_cap: 2_900_000_000_000, pe_ratio: 31.5, fetched_at: "2026-12-11T12:00:00Z" }];
@@ -1224,7 +1360,7 @@ test("draws today and five-day price lines, and keeps prices without them", asyn
 
   fake.data.history = [{ symbol: "AAPL", session_date: "2026-12-11",
     today: [180, 190.25], week: [200, 180, 190.25], week_days: [2, 1, 1] }];
-  await page.getByRole("button", { name: "Reload stocks" }).click();
+  await page.clock.fastForward("01:01");
   const row = page.getByRole("row", { name: /AAPL/ });
   await expect(row.getByRole("img", { name: "AAPL price today" })).toBeVisible();
   await expect(row).toContainText("▲ +5.69%");
@@ -1966,7 +2102,7 @@ test("returns to the previous page when results shrink", async ({ page }) => {
   const before = fake.data.snapshot as typeof snapshot;
   fake.data = { ...fake.data, snapshot: { ...before, symbol_count: 100, fresh: 100, rows: before.rows.slice(0, 100) },
     reference: fake.data.reference.slice(0, 100) };
-  await page.getByRole("button", { name: "Reload stocks" }).click();
+  await page.clock.fastForward("01:01");
   await expect(status).toHaveText("Showing 51–100 of 100 stocks.");
   await expect(page.getByRole("button", { name: "Next" })).toBeDisabled();
 });
@@ -2458,6 +2594,211 @@ test("keeps research answers per stock in the browser", async ({ page }) => {
   await expect(risk).toHaveValue("Made up risk");
 });
 
+test("asks about a journal entry 30 days later", async ({ page }) => {
+  await fakeSupabase(page, { aal: "aal2" });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "MSFT", exact: true }).click();
+  await page.getByRole("radio", { name: "I like it" }).check();
+  await page.getByRole("textbox", { name: "Why?" }).fill("Made up reason");
+  await page.getByRole("button", { name: "Save to journal" }).click();
+  await expect(page.getByText("Saved. You will be asked on")).toBeVisible();
+  await page.getByRole("button", { name: "Journal", exact: true }).click();
+  await expect(page.getByText("Made up reason")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Save answer/ })).toHaveCount(0);
+
+  // Age the entry instead of the clock, which would also expire the sign-in.
+  await page.evaluate(() => {
+    const key = "stock-vision:journal:v1";
+    const [entry] = JSON.parse(localStorage.getItem(key)!) as { day: string }[];
+    localStorage.setItem(key, JSON.stringify([{ ...entry, day: "2026-11-01" }]));
+    window.dispatchEvent(new StorageEvent("storage", { key }));
+  });
+  await expect(page.getByRole("button", { name: "Journal (1 due)" })).toBeVisible();
+  await page.getByRole("textbox", { name: /Do you still think so about MSFT/ }).fill("Made up answer");
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.getByRole("button", { name: "Save answer about MSFT" }).click();
+  await expect(page.getByRole("heading", { name: "Decision journal" })).toBeFocused();
+  await expect(page.getByText(/Your answer on .*: Made up answer/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Journal", exact: true })).toBeVisible();
+});
+
+const JOURNAL_STORE = "stock-vision:journal:v1";
+const oldEntry = { symbol: "MSFT", day: "2026-11-01", liked: true, why: "Made up reason", price: 100 };
+
+async function openJournal(page: Page, stored: string) {
+  await fakeSupabase(page, { aal: "aal2" });
+  await page.addInitScript(([key, text]) => {
+    if (localStorage.getItem(key) === null) localStorage.setItem(key, text);
+  }, [JOURNAL_STORE, stored]);
+  await open(page);
+  await signIn(page);
+}
+
+const journalStored = (page: Page) =>
+  page.evaluate((key) => JSON.parse(localStorage.getItem(key)!) as { why: string; answer?: string }[], JOURNAL_STORE);
+
+test("a journal entry is saved once, only with words, and never carries to another stock", async ({ page }) => {
+  await openJournal(page, "[]");
+  await page.getByRole("button", { name: "MSFT", exact: true }).click();
+  const why = page.getByRole("textbox", { name: "Why?" });
+  const save = page.getByRole("button", { name: "Save to journal" });
+  await why.fill("Words without a choice");
+  await expect(save).toBeDisabled();
+  await page.getByRole("radio", { name: "I don't like it" }).check();
+  await why.fill("  \n ");
+  await expect(save).toBeDisabled();
+
+  // A half-written entry survives the price reload, and stays with its own stock.
+  await why.fill("Half written");
+  await page.clock.runFor(61_000);
+  await expect(why).toHaveValue("Half written");
+  await page.getByRole("button", { name: "Back to the list" }).click();
+  await page.getByRole("button", { name: "AAPL", exact: true }).click();
+  await expect(why).toHaveValue("");
+  await expect(page.getByRole("radio", { name: "I don't like it" })).not.toBeChecked();
+
+  await page.getByRole("radio", { name: "I like it" }).check();
+  await why.fill("<img src=x onerror=alert(1)> first");
+  await save.dblclick();
+  await page.getByRole("radio", { name: "I like it" }).check();
+  await why.fill(`Second ${"unbroken".repeat(70)}`);
+  await save.press("Enter");
+  const stored = await journalStored(page);
+  expect(stored).toHaveLength(1);
+  expect(stored[0].why).toMatch(/^Second unbroken/);
+
+  await page.getByRole("button", { name: "Journal", exact: true }).click();
+  await page.setViewportSize({ width: 320, height: 720 });
+  await expect(page.locator(".journal-text")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+for (const [name, stored] of [
+  ["text that is not JSON", "{oops"],
+  ["a list saved as something else", '{"symbol":"MSFT"}'],
+  ["dates that do not exist", JSON.stringify([{ ...oldEntry, day: "2026-13-45" }, { ...oldEntry, day: "2026-02-30" }])],
+]) {
+  test(`a damaged journal (${name}) leaves the page working`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await openJournal(page, stored);
+    await page.getByRole("button", { name: "Journal", exact: true }).click();
+    await expect(page.getByText("No entries yet.")).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+}
+
+test("asks about a stock that has left the list, and says when the browser won't keep the answer", async ({ page }) => {
+  await openJournal(page, JSON.stringify([{ ...oldEntry, symbol: "GONE" }]));
+  // Signed in first: the sign-in saves to storage too.
+  await page.getByRole("button", { name: "Journal (1 due)" }).click();
+  await page.evaluate(() => {
+    Storage.prototype.setItem = () => { throw new Error("full"); };
+  });
+  await expect(page.getByRole("heading", { name: /^GONE · Liked/ })).toBeVisible();
+  await expect(page.getByText("No price now.")).toBeVisible();
+  await page.getByRole("textbox", { name: /about GONE/ }).fill("Gone now");
+  await page.getByRole("button", { name: "Save answer about GONE" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "wouldn't save your journal" })).toBeVisible();
+  await expect(page.getByText(/Your answer on .*: Gone now/)).toBeVisible();
+});
+
+test("keeps words the browser refused, and returns to the entry a stock was opened from", async ({ page }) => {
+  await openJournal(page, JSON.stringify([oldEntry, { ...oldEntry, day: "2026-12-10" }]));
+  await page.getByRole("button", { name: "Journal (1 due)" }).click();
+  const later = page.locator('[data-entry="MSFT|2026-12-10"]').getByRole("button", { name: "MSFT" });
+  await later.click();
+  await page.getByRole("button", { name: "Back to the list" }).click();
+  await expect(later).toBeFocused();
+
+  await later.click();
+  await page.evaluate(() => {
+    Storage.prototype.setItem = () => { throw new Error("full"); };
+  });
+  await page.getByRole("radio", { name: "I like it" }).check();
+  await page.getByRole("textbox", { name: "Why?" }).fill("Refused words");
+  await page.getByRole("button", { name: "Save to journal" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Copy what you wrote" })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Why?" })).toHaveValue("Refused words");
+});
+
+test("reads, answers and backs up the journal while prices cannot load", async ({ page }) => {
+  await fakeSupabase(page, { aal: "aal2", storeDown: true });
+  await page.addInitScript(([key, text]) => localStorage.setItem(key, text), [JOURNAL_STORE, JSON.stringify([oldEntry])]);
+  await open(page);
+  await signIn(page);
+  await expect(page.getByText("Private data is unavailable")).toBeVisible();
+  await expect(page.getByText("No price now.")).toBeVisible();
+  await page.getByRole("textbox", { name: /about MSFT/ }).fill("Answered offline");
+  await page.getByRole("button", { name: "Save answer about MSFT" }).click();
+  expect((await journalStored(page))[0].answer).toBe("Answered offline");
+  await page.getByText("Backup", { exact: true }).click();
+  await page.getByRole("button", { name: "Save backup file" }).click();
+  await expect(page.getByText(/1 journal entry\./)).toBeVisible();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+});
+
+test("keeps a half-typed answer when another tab answers first", async ({ page }) => {
+  await openJournal(page, JSON.stringify([oldEntry]));
+  await page.getByRole("button", { name: "Journal (1 due)" }).click();
+  await page.getByRole("textbox", { name: /about MSFT/ }).fill("Half typed");
+  await page.evaluate(([key, text]) => {
+    localStorage.setItem(key, text);
+    window.dispatchEvent(new StorageEvent("storage", { key }));
+  }, [JOURNAL_STORE, JSON.stringify([{ ...oldEntry, answer: "First answer", answered: "2026-12-11" }])]);
+  await expect(page.getByText("Not saved, because this was answered first. Your words: Half typed")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Decision journal" })).toBeFocused();
+  // Still there after looking at another view.
+  await page.getByRole("button", { name: "All stocks" }).click();
+  await page.getByRole("button", { name: "Journal", exact: true }).click();
+  await expect(page.getByText("Your words: Half typed")).toBeVisible();
+});
+
+test("never writes over an answer this tab has not seen yet, and keeps focus after saving", async ({ page }) => {
+  await openJournal(page, JSON.stringify([oldEntry]));
+  await page.getByRole("button", { name: "Journal (1 due)" }).click();
+  await page.getByRole("textbox", { name: /about MSFT/ }).fill("Second answer");
+  // Written without the storage event, as when another tab's has not arrived yet.
+  await page.evaluate(([key, text]) => localStorage.setItem(key, text), [JOURNAL_STORE,
+    JSON.stringify([{ ...oldEntry, answer: "First answer", answered: "2026-12-11" }])]);
+  await page.getByRole("button", { name: "Save answer about MSFT" }).click();
+  await expect(page.getByText("Your words: Second answer")).toBeVisible();
+  expect((await journalStored(page))[0].answer).toBe("First answer");
+
+  await page.getByRole("button", { name: "MSFT" }).click();
+  await page.getByRole("radio", { name: "I like it" }).check();
+  await page.getByRole("textbox", { name: "Why?" }).fill("Again");
+  await page.getByRole("button", { name: "Save to journal" }).press("Enter");
+  await expect(page.getByRole("status").filter({ hasText: "Saved. You will be asked on" })).toBeFocused();
+});
+
+test("a second tab's answer and a restored file reach the open journal at once", async ({ page, context }) => {
+  await openJournal(page, JSON.stringify([oldEntry]));
+  await page.getByRole("button", { name: "Journal (1 due)" }).click();
+  await page.getByRole("textbox", { name: /about MSFT/ }).fill("Typed here, not saved");
+  const other = await context.newPage();
+  await other.route("**/*", (route) => route.fulfill({ contentType: "text/html", body: "<p>other tab</p>" }));
+  await other.goto(page.url());
+  await other.evaluate(([key, entry]) => localStorage.setItem(key, entry), [JOURNAL_STORE,
+    JSON.stringify([{ ...oldEntry, answer: "From the other tab", answered: "2026-12-11" }])]);
+  await expect(page.getByText(/From the other tab/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Journal", exact: true })).toBeVisible();
+
+  await page.getByText("Backup", { exact: true }).click();
+  await page.getByLabel("Restore from a file").setInputFiles({
+    name: "backup.json", mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify({ app: "stock-vision-backup", version: 1, data: {
+      journal: [{ ...oldEntry, symbol: "AAPL" }],
+    } })),
+  });
+  await expect(page.getByText("Added 1 journal entry.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Journal (1 due)" })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: /about AAPL/ })).toHaveValue("");
+});
+
 test("guesses the mystery chart and keeps the score in the browser", async ({ page }) => {
   const symbols = ["AAPL", "MSFT", "ZZZZ", "YYYY"];
   const closes = [1, 2, 3].map((day) => ({
@@ -2714,4 +3055,113 @@ test("fits the removed list on a narrow phone in both themes", async ({ page }) 
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
   await page.evaluate(() => { document.documentElement.dataset.theme = "light"; });
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
+});
+
+test("takes an up or down pick and scores it from the stored closes", async ({ page }) => {
+  const closes = [["2026-12-04", 100], ["2026-12-07", 102]].map(([date, price]) => ({
+    session_date: date, cutoff: `${date}T21:00:00Z`, closes: { AAPL: price },
+  }));
+  await page.addInitScript(() => localStorage.setItem("stock-vision:guesses:v1",
+    JSON.stringify({ "AAPL 2026-12-07": { up: true } })));
+  await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], closes } });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Up or down" }).click();
+  await expect(page.getByText("Right 1 of 1 (100%).")).toBeVisible();
+  await expect(page.getByRole("table", { name: /Results/ })).toContainText("+2.00%");
+
+  const ticker = page.getByRole("combobox", { name: "Ticker" });
+  await ticker.fill("nope");
+  await page.getByRole("button", { name: "Down", exact: true }).press("Enter");
+  await expect(page.getByText("Type a ticker from the list first.")).toBeVisible();
+  await ticker.fill("msft");
+  await page.getByRole("button", { name: "Down", exact: true }).press("Enter");
+  await expect(page.getByRole("table", { name: /Waiting/ })).toContainText("MSFT");
+  await expect(ticker).toBeFocused();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.getByRole("button", { name: /Remove MSFT/ }).press("Enter");
+  await expect(page.getByRole("table", { name: /Waiting/ })).toHaveCount(0);
+  await expect(ticker).toBeFocused();
+});
+
+const GUESS_STORE = "stock-vision:guesses:v1";
+const storedGuesses = (page: Page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "{}"), GUESS_STORE);
+
+async function openGuesses(page: Page, data = { snapshot, reference, days: [], closes: [] as unknown[] }, time?: string) {
+  const fake = await fakeSupabase(page, { aal: "aal2", data });
+  await open(page, time);
+  await signIn(page);
+  await page.getByRole("button", { name: "Up or down" }).click();
+  await expect(page.getByRole("heading", { name: "Up or down?" })).toBeVisible();
+  return fake;
+}
+
+test("locks an up or down pick when the market opens under an old page", async ({ page }) => {
+  // Friday, one minute before the open.
+  await openGuesses(page, undefined, "2026-12-11T14:29:00Z");
+  const ticker = page.getByRole("combobox", { name: "Ticker" });
+  await ticker.fill("AAPL");
+  await ticker.press("Enter");
+  await expect(ticker).toHaveValue("AAPL");
+  await page.getByRole("button", { name: "Up", exact: true }).click();
+  // The clock passes the open without the page redrawing first.
+  await page.clock.setSystemTime("2026-12-11T14:30:01Z");
+  await page.getByRole("button", { name: /Remove AAPL/ }).click();
+  await expect(page.getByText("The market has opened, so the AAPL pick is locked.")).toBeVisible();
+  await ticker.fill("AAPL");
+  await page.getByRole("button", { name: "Down", exact: true }).click();
+  expect(await storedGuesses(page)).toEqual({ "AAPL 2026-12-11": { up: true }, "AAPL 2026-12-14": { up: false } });
+  // The page redraws every 30 seconds, and the button goes.
+  await page.clock.fastForward("00:31");
+  await expect(page.getByRole("button", { name: /Remove AAPL Fri/ })).toHaveCount(0);
+});
+
+test("keeps picks through damaged storage, a blocked save and another tab", async ({ page }) => {
+  await page.addInitScript((key) => {
+    if (!sessionStorage.getItem("seeded")) localStorage.setItem(key, "{not json");
+    sessionStorage.setItem("seeded", "1");
+  }, GUESS_STORE);
+  await openGuesses(page);
+  await expect(page.getByText("No picks scored yet.")).toBeVisible();
+  const ticker = page.getByRole("combobox", { name: "Ticker" });
+  await ticker.fill("  aapl ");
+  await page.getByRole("button", { name: "Up", exact: true }).click();
+  expect(await storedGuesses(page)).toEqual({ "AAPL 2026-12-14": { up: true } });
+  // Another tab adds a pick and an impossible date: the good one shows, the bad one never breaks the page.
+  await page.evaluate((key) => {
+    localStorage.setItem(key, JSON.stringify({ "MSFT 2026-12-14": { up: false }, "MSFT 2026-02-31": { up: true } }));
+    window.dispatchEvent(new StorageEvent("storage", { key }));
+  }, GUESS_STORE);
+  await expect(page.getByRole("table", { name: /Waiting/ }).getByRole("row")).toHaveCount(2);
+  await page.evaluate(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException("full", "QuotaExceededError");
+    };
+  });
+  await ticker.fill("AAPL");
+  await page.getByRole("button", { name: "Down", exact: true }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "wouldn't save your picks" })).toBeVisible();
+  await expect(page.getByRole("table", { name: /Waiting/ })).toContainText("AAPL");
+});
+
+test("offers to remove a finished pick only after the closes were read without it", async ({ page }) => {
+  await page.addInitScript((key) => localStorage.setItem(key, JSON.stringify({ "AAPL 2026-12-10": { up: true } })), GUESS_STORE);
+  const fake = await fakeSupabase(page, { aal: "aal2" });
+  let broken = true;
+  await page.route("**/rest/v1/private_daily_closes*", (route) =>
+    broken ? route.fulfill({ status: 500, json: {} }) : route.fulfill({ json: [] }));
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Up or down" }).click();
+  await expect(page.getByText("Closing prices are unavailable right now.")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Remove AAPL/ })).toHaveCount(0);
+  broken = false;
+  await page.getByRole("button", { name: "All stocks" }).click();
+  await page.getByRole("button", { name: "Up or down" }).click();
+  await expect(page.getByText("No closing price stored")).toBeVisible();
+  await page.getByRole("button", { name: /Remove AAPL/ }).click();
+  expect(await storedGuesses(page)).toEqual({});
+  expect(fake.calls.length).toBeGreaterThan(0);
 });

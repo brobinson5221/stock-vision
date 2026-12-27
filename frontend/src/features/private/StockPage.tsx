@@ -5,6 +5,8 @@ import type { ScreenerRow } from "../screener/browse";
 import { percentBelow, rank, usablePe } from "../screener/compareMath";
 import { barNote, compactUsd } from "../screener/StockTable";
 import Candles from "./Candles";
+import { JournalForm, type JournalStore } from "./Journal";
+import { Moved } from "./Moved";
 import { baselineFor, changeNote, withChange, type Baselines, type ChangeScreen } from "./changes";
 import type { PrivateSnapshot } from "./data";
 import { peText, sectorPes } from "./peSector";
@@ -13,20 +15,8 @@ import ResearchQuestions from "./ResearchQuestions";
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const ratio = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
-const signed = new Intl.NumberFormat("en-US", {
-  minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero",
-});
 const WIDTH = 600;
 const HEIGHT = 160;
-
-/** An arrow and a sign, so a gain or loss never shows by colour alone. */
-function Moved({ percent }: { percent: number }) {
-  return (
-    <span className={percent > 0 ? "gain" : percent < 0 ? "loss" : ""}>
-      {percent > 0 ? "▲" : percent < 0 ? "▼" : ""} {signed.format(percent)}%
-    </span>
-  );
-}
 
 function Chart({ title, label, values, days = [] }: {
   title: string; label: string; values: readonly number[]; days?: readonly number[];
@@ -52,13 +42,14 @@ function Chart({ title, label, values, days = [] }: {
   );
 }
 
-export default function StockPage({ symbol, rows, snapshot, baselines, history, onBack }: {
+export default function StockPage({ symbol, rows, snapshot, baselines, history, journal, onBack }: {
   symbol: string;
   rows: readonly ScreenerRow[];
   snapshot: PrivateSnapshot | null;
   /** Undefined while loading, null when unreadable; `history` is the same. */
   baselines: Baselines | null | undefined;
   history: { today: number[]; week: History | undefined } | null | undefined;
+  journal: JournalStore;
   /** Absent when the page is a view of its own, with no list to go back to. */
   onBack?: () => void;
 }) {
@@ -138,6 +129,7 @@ export default function StockPage({ symbol, rows, snapshot, baselines, history, 
       </dl>
       {notes.map((note) => <p key={note} className="stock-note">{note}</p>)}
       <ResearchQuestions symbol={symbol} />
+      <JournalForm key={symbol} symbol={symbol} price={stock.price} journal={journal} />
     </div>
   );
 }

@@ -69,7 +69,7 @@ already stored or kept in the browser.
 - [x] 39 How the whole market moved: counts down 3%, 2%, 1% and so on (S; check the market up/down chart, PR 222)
 - [x] 18 Near misses: stocks that only just fail your filter (M)
 - [ ] 8 Several signals at once: on more than one list (M; after the other lists)
-- [ ] 33 Time machine: a slider over today (M)
+- [x] 33 Time machine: a slider over today (M)
 
 "Today's low" and "high" mean the lowest and highest stored five-minute price,
 not the exchange's official figures. Say so on screen.
@@ -82,9 +82,9 @@ not the exchange's official figures. Say so on screen.
 - [x] 51 Look again on a date (S)
 - [x] 52 Research checklist: the same few questions for each stock (S)
 - [x] 49 How my groups are doing, next to the S&P 500 (S; the S&P 500 figure depends on PR 209 or idea 64)
-- [ ] 46 Decision journal: write why, get asked 30 days later (M)
+- [x] 46 Decision journal: write why, get asked 30 days later (M)
 - [x] 53 The ones I dropped: how they did after you removed them (M)
-- [ ] 84 Guess tomorrow: pick up or down and track your score (M)
+- [x] 84 Guess tomorrow: pick up or down and track your score (M)
 
 The watchlist stays in the browser (see idea 47 below), so 44 is what protects it.
 

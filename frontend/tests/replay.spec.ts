@@ -43,5 +43,5 @@ test("shows one stock's headlines and candles only on its own page", async ({ pa
   await page.goto("/replay.html?at=14:00&speed=1");
   await page.getByRole("table").getByRole("button", { name: "SYN04", exact: true }).click();
   await expect(page.getByText("Headlines have not been loaded yet.")).toBeVisible();
-  await expect(page.getByText("No candles to show.")).toBeVisible();
+  await expect(page.getByRole("img", { name: /^SYN04 half-hour candles/ })).toBeVisible();
 });

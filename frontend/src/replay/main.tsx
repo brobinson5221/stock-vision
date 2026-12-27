@@ -40,10 +40,11 @@ window.fetch = async (input, init) => {
   const views: Record<string, unknown> = replayViews(Date.now());
   const view = views[pathname.slice("/rest/v1/".length)];
   if (!view) return Response.json({ message: "Unknown view." }, { status: 404 });
-  // A stock page asks for one stock's rows; another stock's must not show under it.
+  // A stock page asks for one stock's rows, and the time machine for one half hour's.
   const symbol = searchParams.get("symbol");
-  return Response.json(symbol && Array.isArray(view)
-    ? view.filter((row: { symbol?: string }) => `eq.${row.symbol}` === symbol) : view);
+  const slot = searchParams.get("slot");
+  return Response.json(Array.isArray(view) ? view.filter((row: { symbol?: string; slot?: number }) =>
+    (!symbol || `eq.${row.symbol}` === symbol) && (!slot || `eq.${row.slot}` === slot)) : view);
 };
 
 function SimulatedClock() {

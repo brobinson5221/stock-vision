@@ -48,7 +48,7 @@ formatting, and commit style to CI.
 - Flag a watchlist target price that is sent anywhere: targets stay in the browser, unlike price
   alert levels.
 - Flag a saved browser setting written from a tab's own copy instead of through `useStored`,
-  or one kept for a ticker another tab has removed, and an edit that drops keyboard focus with its row or table, whether Enter, Tab, or Shift+Tab saved it.
+  or one kept for a ticker another tab has removed (the decision journal and research answers outlive the watchlist), and an edit that drops keyboard focus with its row or table, whether Enter, Tab, or Shift+Tab saved it.
 - Flag a pasted ticker, including a BRK-B or BRK/B class spelling, that is dropped without being added or named.
 - Flag a browser-kept copy of names, sectors, market cap, or P/E that stays after sign-out or hides a newer
   publish.

@@ -64,6 +64,9 @@ symbol button (`onSymbol`), reads only loaded data, and closes when the view is 
 Under it, `StockNews.tsx` reads the opened ticker's row from the optional `private_news` view and links only `https`.
 `Candles.tsx` reads the opened ticker's half hours from the optional `private_day_candles` view and draws only
 those from the session on screen; rising candles are hollow and falling ones filled.
+The private "Time machine" view (`TimeMachine.tsx`, rules in `rewind.ts`) reads one slot of
+`private_day_candles` at a time and feeds the shown rows to the pulse, heat strip and stock blocks. Earlier
+times never borrow the latest price or line, or another session's.
 The private "Gaps" view (`features/private/GapsPanel.tsx`, rules in `gaps.ts`) uses the change baselines, but only
 from the previous NYSE session's close and today's first sweep.
 The private "Today" view (`TodayPanel.tsx`) holds lists picked inside it. "Morning reversals" (`reversals.ts`)
@@ -86,6 +89,8 @@ The private "My score" view (`features/private/ScorePanel.tsx`, rules in `score.
 non-positive value: the stock is listed as not ranked. Its words call it the owner's ranking, not advice.
 The private "Stock blocks" (`StockBlocks.tsx`, values in `blockValues.ts`) sits under the heat strip and follows its
 pressed sector. Its changes come from the same rules as the views that show them, and every block shows its number.
+The private "Up or down" view (`GuessPanel.tsx`, rules in `guesses.ts`) takes picks only for a session that has
+not opened, scores only sessions whose closing sweep is stored, and keeps the picks in the browser.
 The private "Sector" view (`features/private/SectorPage.tsx`, ranking in `sectorRanking.ts`) takes its changes and
 median from `sectorMoves`, the heat strip's rule.
 The private "Scatter plot" view (`ScatterPanel.tsx`, scales in `scatter.ts`) reads only loaded data. A stock
@@ -110,6 +115,8 @@ company pays nothing, and its words never call a payout safe.
 The private "Removed" view (`features/private/DroppedPanel.tsx`) compares each removed stock's price now with
 the one `useWatchlist` saved when Remove was pressed. It never shows a change since a stock was added: the
 owner declined that.
+The decision journal (`features/screener/journal.ts`, form and "Journal" view in `features/private/Journal.tsx`)
+keeps what the owner wrote in this browser and never drops an entry to make room.
 The private "Status" view (`features/private/StatusPanel.tsx`, rules in `status.ts`) reads `private_sweep_days` and
 `private_emails`; an email counts as missing only from the first recorded day on.
 The movers tiles are `MoversBoard.tsx`. The owner picked the market board look on

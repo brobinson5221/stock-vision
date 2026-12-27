@@ -122,9 +122,12 @@ it goes into the CSV export, and removing the stock deletes it.
 The private "Removed" view lists the stocks taken off the watchlist with the price on screen when Remove was
 pressed, the price now, and the change since. It keeps the latest 200 in the browser, starting with removals
 made after it shipped, and watching a stock again takes it off the list.
-Open "Backup" to save the watchlist, groups, notes, target prices, look-again dates, research answers, saved filters, and removed stocks to a
+Open "Backup" to save the watchlist, groups, notes, target prices, look-again dates, research answers, saved filters, removed stocks, up or down picks, and decision journal to a
 file, or restore them from one.
 A stock's page asks the same four research questions; the answers stay in the browser, watched or not.
+It also has a decision journal: say whether you like the stock and why, and 30 days later the "Journal" view asks
+whether you still think so, showing the price then and now. If prices cannot load, the journal and backup still work. Entries stay in this browser, up to 300, and are part of
+the backup file. Nothing notifies you; the view's button shows how many are due.
 Restoring only adds what is missing: it never changes or removes what the browser already holds. The file
 is read in the browser and sent nowhere. Column layouts, score choices, and the theme are not in it.
 The "Alerts" view sets an "at or above" or "at or below" price on a watched ticker. Those levels alone are stored in
@@ -216,6 +219,10 @@ Under it, "News" links up to five recent headlines from Finnhub, which the colle
 close once [news headlines are turned on](tasks/provider-experiments.md#turn-on-news-headlines).
 A line under the page shows how much of the free 500 MB database is used and where it should level off,
 once the `private_database_size` migration is applied.
+The "Time machine" view has a slider over the latest session in half hours. At each time it shows how
+many stocks were up or down since the last close, the sectors, the stock blocks, and the biggest moves,
+from each stock's last collected price in the half hour before. It needs the `private_day_candles` view,
+and downloads one half hour at a time, only when you slide to it.
 The "Gaps" view lists the stocks that opened 2% or more above or below the previous session's
 last close, using the first and last collected prices. It needs `private_change_baselines` too, and shows no
 table when the previous session stopped early, today's first sweep is missing, or a day was skipped. A stock
@@ -266,6 +273,11 @@ dot opens that stock; from the keyboard, pick it in "Open a stock".
 The "Mystery chart" view draws one stock's last collected price of each stored session, as changes only, and asks
 which of four stocks it is. A button shows its sector. It reads `private_daily_closes`, and the score stays in
 this browser (it is not part of the backup file).
+The "Up or down" view keeps your guesses: type a ticker and press Up or Down for the next NYSE session that has
+not opened. A pick can be changed or removed until that session opens. It is scored from the last collected
+price of that session against the one before (`private_daily_closes`), the next time you open the view, and a
+stock that ended unchanged counts neither way. A pick whose closing price was never stored is not counted, and a
+stock split shows as a false move. The picks stay in this browser and are part of the backup file.
 The "Stock of the day" view shows one company's stock page, chosen by the Eastern date, so it is the same all day on
 every device and every company gets a turn before any repeats. Adding or removing a company reshuffles the order.
 The "20-day average" view lists the stocks whose latest price is on the other side of their 20-day average
