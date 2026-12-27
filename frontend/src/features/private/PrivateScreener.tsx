@@ -589,7 +589,8 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
       : view === "mystery" ? <MysteryPanel rows={data.rows} />
       : view === "time" ? <TimeMachine rows={data.rows} baselines={baselines} snapshot={snapshot} history={history} />
       : view === "guess" ? <GuessPanel rows={data.rows} now={now} cutoff={snapshot?.cutoff} />
-      : view === "today" ? <TodayPanel rows={data.rows} history={history} snapshot={snapshot} baselines={baselines} days={data.days} />
+      : view === "today" ? <TodayPanel rows={data.rows} history={history} snapshot={snapshot} baselines={baselines} days={data.days}
+        moves={moves} />
       : view === "gaps" ? <GapsPanel rows={data.rows} baselines={baselines} snapshot={snapshot} />
       : view === "sector" ? <SectorPage rows={data.rows} baselines={baselines} snapshot={snapshot} />
       : view === "crosses" ? <CrossesPanel rows={data.rows} snapshot={snapshot} />

@@ -201,6 +201,8 @@ bit by bit: no step over a quarter of the rise, no fall from a high over a third
 the day adding to it. It needs an hour of stored prices.
 "Day after" lists the 20 biggest jumps and drops of the previous session and what each has done since. It reads
 `private_daily_closes`, names both days, and shows no list unless both sessions before the shown one were collected to their close.
+"On more than one list" shows up to 25 stocks that are on two or more of these lists, the new highs and lows,
+the opening gaps or the unusual 5-minute moves at once, most lists first. It names any list it could not count.
 The "Week movers" view lists the 20 biggest gains and falls over the last stored sessions (five
 at most), from the first half-hour price of the oldest one to now, so it does not include the move
 into that session.
