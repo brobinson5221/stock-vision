@@ -40,6 +40,7 @@ formatting, and commit style to CI.
 - Flag two "Group" choices that can show the same label.
 - Flag a stock page that shows another session's line under "Today", or loses the table's view or
   keyboard focus on the way back.
+- Flag a company description shown without its Wikipedia link and licence, or under another stock.
 - Flag stored headlines that show under another stock, a link that is not `https`, or a news fetch
   that can replace the stored table with a partial or empty one. The same for stored SEC filings,
   which link only to `https://www.sec.gov/`; nothing may send the SEC an automated request.

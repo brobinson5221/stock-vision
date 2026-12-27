@@ -28,6 +28,7 @@ import { readMoves, type Moves } from "./moves";
 import RangeBar, { rangeText } from "./RangeBar";
 import LastMove, { moveText } from "./LastMove";
 import StockBlocks from "./StockBlocks";
+import CompanyInfo from "./CompanyInfo";
 import EarningsPanel from "./EarningsPanel";
 import MarketPulse from "./MarketPulse";
 import ScatterPanel, { FIRST_CHOICE } from "./ScatterPanel";
@@ -598,7 +599,7 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
         Stock of the day, {formatDay(easternDate(now))}: one company to learn about. It changes at midnight
         Eastern time, and every company gets a turn before any repeats unless the list changes. It is not a recommendation.
       </p>}
-      {stockPage}<StockNews symbol={shown} now={now} />
+      {stockPage}<CompanyInfo symbol={shown} /><StockNews symbol={shown} now={now} />
       <StockFilings symbol={shown} now={now} />
     </>) || (view === "compare" ? <Compare rows={data.rows} picks={picks} onPick={setPicks}
       chart={(first) => <OverlayChart rows={data.rows} first={first} extras={extraPicks} onExtras={setExtraPicks}

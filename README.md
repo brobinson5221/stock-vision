@@ -223,6 +223,9 @@ already loaded, and "Back to the list" returns to the same view.
 Above the numbers, "Half-hour candles" draws the latest session from the collected five-minute prices,
 not the exchange's figures: a hollow candle rose and a filled one fell. It needs the
 `private_day_candles` view ([how to add it](tasks/provider-experiments.md#add-half-hour-candles)).
+"About" says what the company does, with its industry and website. The text is shortened from Wikipedia
+under CC BY-SA 4.0 and the rest comes from Finnhub
+([setup](tasks/provider-experiments.md#add-company-details)).
 Under it, "News" links up to five recent headlines from Finnhub, which the collector stores after each
 close once [news headlines are turned on](tasks/provider-experiments.md#turn-on-news-headlines).
 "SEC filings" below it links up to five of the company's newest annual, quarterly and current reports,

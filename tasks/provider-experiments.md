@@ -391,6 +391,25 @@ the stored filings were kept. Remove the setting to stop it. To undo the
 migration, run `drop view public.private_filings; drop function
 private_prices.publish_filings(jsonb); drop table private_prices.filings;`.
 
+## Add company details
+
+`scripts/publish_company_info.py` stores each company's website and industry from
+Finnhub and a three-sentence description from Wikipedia
+([plan and terms](plans/company-info/plan.md)). The collector does not run it:
+these rarely change, so run it by hand on your PC after the list changes, or every
+few months. It takes about fifteen minutes and uses the same saved Finnhub key and
+writer connection string as below.
+
+1. With your approval, outside market hours, apply
+   `20261227230000_private_companies.sql` and record it in the hosted ledger.
+2. From the repository folder, run
+   `uv run --locked python scripts/publish_company_info.py --ca <Supabase certificate>`.
+   It prints counts and `{"publish": "published"}`; anything else means the stored
+   values were kept.
+
+To undo it, run `drop view public.private_companies; drop function
+private_prices.publish_companies(jsonb); drop table private_prices.companies;`.
+
 ## Add half-hour candles
 
 With the owner's approval, outside market hours, apply

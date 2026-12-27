@@ -48,7 +48,7 @@ const reference = [
 interface Fake {
   aal: "aal1" | "aal2";
   factors: object[];
-  data: { snapshot: object | null; reference: object[]; days: object[]; diary?: object[]; fundamentals?: object[]; history?: object[]; news?: { symbol: string }[]; moves?: object[]; closes?: object[]; volume?: object[]; earnings?: object[]; candles?: object[]; range?: object[]; sweepDays?: object[]; emails?: object[]; doubts?: object[] filings?: { symbol: string }[]; };
+  data: { snapshot: object | null; reference: object[]; days: object[]; diary?: object[]; fundamentals?: object[]; history?: object[]; news?: { symbol: string }[]; moves?: object[]; closes?: object[]; volume?: object[]; earnings?: object[]; candles?: object[]; range?: object[]; sweepDays?: object[]; emails?: object[]; doubts?: object[]; filings?: { symbol: string }[]; companies?: { symbol: string }[] };
   storeDown: boolean;
   /** When set, snapshot requests wait for this before answering. */
   hold?: Promise<void>;
@@ -134,6 +134,10 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
       if (view === "private_filings" && fake.data.filings) {
         const wanted = url.searchParams.get("symbol");
         return json(route, fake.data.filings.filter((row) => `eq.${row.symbol}` === wanted));
+      }
+      if (view === "private_companies" && fake.data.companies) {
+        const wanted = url.searchParams.get("symbol");
+        return json(route, fake.data.companies.filter((row) => `eq.${row.symbol}` === wanted));
       }
       if (view === "private_news" && fake.data.news) {
         const wanted = url.searchParams.get("symbol");
@@ -1352,6 +1356,47 @@ test("opens a stock's page from the table, and returns to the same list", async 
   await expect(page.getByText("No price line to show.").first()).toBeVisible();
   await openSection(page, "My watchlist");
   await expect(page.getByRole("button", { name: "Back to the list" })).toHaveCount(0);
+});
+
+test("says what a company does, with its source, and links only web addresses", async ({ page }) => {
+  const company = { symbol: "AAPL", website: "https://example.test/home", industry: "Made-up devices",
+    description: "Makes made-up devices.", article: "https://en.wikipedia.org/wiki/Example",
+    fetched_at: "2026-12-10T21:30:00Z" };
+  // A script link is never offered, and text without its Wikipedia link is not shown.
+  const unsafe = { ...company, symbol: "MSFT", website: "javascript:alert(1)",
+    article: "https://en.wikipedia.org.example.test/wiki/Example" };
+  const fake = await fakeSupabase(page, { data: { snapshot, reference, days: [], companies: [company, unsafe] } });
+  await open(page);
+  await signIn(page);
+  await enterCode(page);
+
+  const table = page.getByRole("table");
+  const section = page.getByRole("region", { name: "About" });
+  await table.getByRole("button", { name: "AAPL", exact: true }).click();
+  await expect(section).toContainText("Makes made-up devices.");
+  await expect(section).toContainText("Made-up devices");
+  await expect(section.getByRole("link", { name: "example.test" })).toHaveAttribute("href", "https://example.test/home");
+  await expect(section.getByRole("link", { name: "Wikipedia" })).toHaveAttribute("href", company.article);
+  await expect(section.getByRole("link", { name: "CC BY-SA 4.0" })).toBeVisible();
+  await expect(section).toContainText("Fetched Thu, Dec 10, 2026.");
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  await page.getByRole("button", { name: "Back to the list" }).click();
+  await table.getByRole("button", { name: "MSFT", exact: true }).click();
+  await expect(section).toContainText("No description is stored for this company.");
+  await expect(section.getByRole("link")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Back to the list" }).click();
+  await table.getByRole("button", { name: "ZZZZ", exact: true }).click();
+  await expect(section).toContainText("Company details have not been loaded yet.");
+
+  // Without the migration the view is missing, and the rest of the page still works.
+  delete fake.data.companies;
+  await page.getByRole("button", { name: "Back to the list" }).click();
+  await table.getByRole("button", { name: "AAPL", exact: true }).click();
+  await expect(section).toContainText("Company details are unavailable right now.");
 });
 
 test("lists a stock's stored headlines, and says when there are none", async ({ page }) => {
