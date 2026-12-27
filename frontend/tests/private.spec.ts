@@ -1177,6 +1177,115 @@ test("the time machine slides back to an earlier half hour and returns to the la
   await expect(page.getByText("▼ 1 down")).toBeVisible();
 });
 
+/** The time machine over a session whose half hours the test answers one at a time. */
+async function openTimeMachine(page: Page, answer: (slot: number, route: Route) => unknown) {
+  const baselines = [{ screen: "close", session_date: "2026-12-10", cutoff: "2026-12-10T21:00:00Z",
+    rows: [{ symbol: "AAPL", close: 200, bar_end: "2026-12-10T21:00:00Z" }, { symbol: "MSFT", close: 400, bar_end: "2026-12-10T21:00:00Z" }] }];
+  const fake = await fakeSupabase(page, { data: { snapshot, reference, days: [], baselines } });
+  const asked: number[] = [];
+  await page.route("**/rest/v1/private_day_candles*", (route) => {
+    if (route.request().method() === "OPTIONS") return route.fallback();
+    const slot = Number(new URL(route.request().url()).searchParams.get("slot")!.replace("eq.", ""));
+    asked.push(slot);
+    return answer(slot, route);
+  });
+  await open(page);
+  await signIn(page);
+  await enterCode(page);
+  await page.getByRole("button", { name: "Time machine" }).click();
+  return { fake, asked, slider: page.getByRole("slider", { name: /Time on/ }) };
+}
+
+const half = (route: Route, apple: number, session_date = "2026-12-11") => route.fulfill({
+  json: [{ symbol: "AAPL", session_date, close: apple }, { symbol: "MSFT", session_date, close: 404 }],
+  headers: { "access-control-allow-origin": "*" },
+});
+
+test("the time machine's right end keeps following new prices", async ({ page }) => {
+  const { fake, slider } = await openTimeMachine(page, (_, route) => half(route, 210));
+  await slider.press("Home");
+  await slider.press("End");
+  fake.data = { ...fake.data, snapshot: { ...snapshot, cutoff: "2026-12-11T16:35:00Z", published_at: "2026-12-11T16:35:40Z" } };
+  await page.clock.fastForward("01:01");
+  await expect(slider).toHaveAttribute("aria-valuetext", "11:35 AM ET");
+  await expect(page.getByText("(latest)")).toBeVisible();
+});
+
+test("a slow half hour never replaces the one picked after it", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  const { slider } = await openTimeMachine(page, async (slot, route) => {
+    if (slot === 0) await held;
+    await half(route, slot === 0 ? 210 : 220);
+  });
+  await slider.press("Home");
+  await expect(page.getByText("Loading that time’s prices…")).toBeVisible();
+  // The latest board stays, under its own time, while the earlier one downloads.
+  await expect(page.getByRole("heading", { name: /Biggest moves .* at 11:00 AM ET/ })).toBeVisible();
+  await slider.press("ArrowRight");
+  await expect(page.locator(".board li").first()).toContainText("+10.00%");
+  release();
+  await page.waitForLoadState("networkidle");
+  await expect(slider).toHaveAttribute("aria-valuetext", "10:30 AM ET");
+  await expect(page.locator(".board li").first()).toContainText("+10.00%");
+});
+
+test("the time machine says when a half hour fails, is empty or is another day's, and asks again", async ({ page }) => {
+  let mode: "fail" | "empty" | "other" | "good" = "fail";
+  const { asked, slider } = await openTimeMachine(page, (_, route) => {
+    const headers = { "access-control-allow-origin": "*" };
+    if (mode === "fail") return route.fulfill({ status: 500, json: { message: "down" }, headers });
+    if (mode === "empty") return route.fulfill({ json: [], headers });
+    return half(route, 210, mode === "other" ? "2026-12-14" : "2026-12-11");
+  });
+  await slider.press("Home");
+  await expect(page.getByText("Prices for this time are unavailable right now.")).toBeVisible();
+  await expect(page.locator(".board")).toHaveCount(0);
+  for (const [next, words] of [["empty", "No prices were collected in that half hour."],
+    ["other", "Prices for this time are unavailable right now."]] as const) {
+    mode = next;
+    await slider.press("End");
+    await slider.press("Home");
+    await expect(page.getByText(words)).toBeVisible();
+  }
+  mode = "good";
+  await slider.press("End");
+  await slider.press("Home");
+  await expect(page.getByRole("heading", { name: /at 10:00 AM ET/ })).toBeVisible();
+  const count = asked.length;
+  await slider.press("End");
+  await slider.press("Home");
+  await expect(page.getByRole("heading", { name: /at 10:00 AM ET/ })).toBeVisible();
+  expect(asked.length).toBe(count);
+});
+
+test("the time machine keeps opened panels while sliding and fits a narrow phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  const { slider } = await openTimeMachine(page, (_, route) => half(route, 210));
+  await page.getByText("Stock blocks").click();
+  await page.getByText("Size of moves").click();
+  await slider.press("Home");
+  await expect(page.getByRole("heading", { name: /at 10:00 AM ET/ })).toBeVisible();
+  await expect(page.locator(".stock-blocks")).toHaveAttribute("open", "");
+  await expect(page.locator(".pulse-sizes")).toHaveAttribute("open", "");
+  await expect(slider).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test("a new session puts the time machine back on the latest prices", async ({ page }) => {
+  const { fake, slider } = await openTimeMachine(page, (_, route) => half(route, 210));
+  await slider.press("Home");
+  await expect(page.getByRole("heading", { name: /at 10:00 AM ET/ })).toBeVisible();
+  fake.data = { ...fake.data, snapshot: { ...snapshot,
+    session_date: "2026-12-14", session_open: "2026-12-14T14:30:00Z", session_close: "2026-12-14T21:00:00Z",
+    cutoff: "2026-12-14T14:35:00Z", published_at: "2026-12-14T14:35:40Z",
+    rows: snapshot.rows.map((row) => row.close === null ? row : { ...row, bar_end: "2026-12-14T14:35:00Z" }) } };
+  await page.clock.fastForward("01:01");
+  await expect(slider).toHaveAttribute("aria-valuetext", "9:35 AM ET");
+  await expect(slider).toBeDisabled();
+  await expect(page.getByText("The first half hour of this session is not over yet.")).toBeVisible();
+});
+
 test("opens a stock's page from the table, and returns to the same list", async ({ page }) => {
   const history = [{ symbol: "AAPL", session_date: "2026-12-11", today: [188, 186, 190.25], week: [180, 190.25], week_days: [2, 1] }];
   const fundamentals = [{ symbol: "AAPL", market_cap: 2_900_000_000_000, pe_ratio: 31.5, fetched_at: "2026-12-11T12:00:00Z" }];
@@ -1251,7 +1360,7 @@ test("draws today and five-day price lines, and keeps prices without them", asyn
 
   fake.data.history = [{ symbol: "AAPL", session_date: "2026-12-11",
     today: [180, 190.25], week: [200, 180, 190.25], week_days: [2, 1, 1] }];
-  await page.getByRole("button", { name: "Reload stocks" }).click();
+  await page.clock.fastForward("01:01");
   const row = page.getByRole("row", { name: /AAPL/ });
   await expect(row.getByRole("img", { name: "AAPL price today" })).toBeVisible();
   await expect(row).toContainText("▲ +5.69%");
@@ -1993,7 +2102,7 @@ test("returns to the previous page when results shrink", async ({ page }) => {
   const before = fake.data.snapshot as typeof snapshot;
   fake.data = { ...fake.data, snapshot: { ...before, symbol_count: 100, fresh: 100, rows: before.rows.slice(0, 100) },
     reference: fake.data.reference.slice(0, 100) };
-  await page.getByRole("button", { name: "Reload stocks" }).click();
+  await page.clock.fastForward("01:01");
   await expect(status).toHaveText("Showing 51–100 of 100 stocks.");
   await expect(page.getByRole("button", { name: "Next" })).toBeDisabled();
 });

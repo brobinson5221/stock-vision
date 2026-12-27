@@ -11,7 +11,7 @@ export function halfHours({ session_open, cutoff }: PrivateSnapshot): string[] {
   return Array.from({ length: count }, (_, slot) => new Date(open + (slot + 1) * HALF_HOUR).toISOString());
 }
 
-/** Null on anything unexpected, or prices from another session than the shown ones. */
+/** Null on anything unexpected, or another session's prices. Empty when the half hour has none. */
 export function readPrices(value: unknown, session: string): Map<string, number> | null {
   if (!Array.isArray(value)) return null;
   const prices = new Map<string, number>();
@@ -20,7 +20,7 @@ export function readPrices(value: unknown, session: string): Map<string, number>
       typeof row.close !== "number" || !(row.close > 0)) return null;
     prices.set(row.symbol, row.close);
   }
-  return prices.size > 0 ? prices : null;
+  return prices;
 }
 
 /** The rows with that time's prices; a stock with no price in the half hour has none. */
