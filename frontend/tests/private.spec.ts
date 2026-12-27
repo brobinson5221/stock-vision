@@ -2851,3 +2851,112 @@ test("fits the removed list on a narrow phone in both themes", async ({ page }) 
   await page.evaluate(() => { document.documentElement.dataset.theme = "light"; });
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
 });
+
+test("takes an up or down pick and scores it from the stored closes", async ({ page }) => {
+  const closes = [["2026-12-04", 100], ["2026-12-07", 102]].map(([date, price]) => ({
+    session_date: date, cutoff: `${date}T21:00:00Z`, closes: { AAPL: price },
+  }));
+  await page.addInitScript(() => localStorage.setItem("stock-vision:guesses:v1",
+    JSON.stringify({ "AAPL 2026-12-07": { up: true } })));
+  await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], closes } });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Up or down" }).click();
+  await expect(page.getByText("Right 1 of 1 (100%).")).toBeVisible();
+  await expect(page.getByRole("table", { name: /Results/ })).toContainText("+2.00%");
+
+  const ticker = page.getByRole("combobox", { name: "Ticker" });
+  await ticker.fill("nope");
+  await page.getByRole("button", { name: "Down", exact: true }).press("Enter");
+  await expect(page.getByText("Type a ticker from the list first.")).toBeVisible();
+  await ticker.fill("msft");
+  await page.getByRole("button", { name: "Down", exact: true }).press("Enter");
+  await expect(page.getByRole("table", { name: /Waiting/ })).toContainText("MSFT");
+  await expect(ticker).toBeFocused();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.getByRole("button", { name: /Remove MSFT/ }).press("Enter");
+  await expect(page.getByRole("table", { name: /Waiting/ })).toHaveCount(0);
+  await expect(ticker).toBeFocused();
+});
+
+const GUESS_STORE = "stock-vision:guesses:v1";
+const storedGuesses = (page: Page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "{}"), GUESS_STORE);
+
+async function openGuesses(page: Page, data = { snapshot, reference, days: [], closes: [] as unknown[] }, time?: string) {
+  const fake = await fakeSupabase(page, { aal: "aal2", data });
+  await open(page, time);
+  await signIn(page);
+  await page.getByRole("button", { name: "Up or down" }).click();
+  await expect(page.getByRole("heading", { name: "Up or down?" })).toBeVisible();
+  return fake;
+}
+
+test("locks an up or down pick when the market opens under an old page", async ({ page }) => {
+  // Friday, one minute before the open.
+  await openGuesses(page, undefined, "2026-12-11T14:29:00Z");
+  const ticker = page.getByRole("combobox", { name: "Ticker" });
+  await ticker.fill("AAPL");
+  await ticker.press("Enter");
+  await expect(ticker).toHaveValue("AAPL");
+  await page.getByRole("button", { name: "Up", exact: true }).click();
+  // The clock passes the open without the page redrawing first.
+  await page.clock.setSystemTime("2026-12-11T14:30:01Z");
+  await page.getByRole("button", { name: /Remove AAPL/ }).click();
+  await expect(page.getByText("The market has opened, so the AAPL pick is locked.")).toBeVisible();
+  await ticker.fill("AAPL");
+  await page.getByRole("button", { name: "Down", exact: true }).click();
+  expect(await storedGuesses(page)).toEqual({ "AAPL 2026-12-11": { up: true }, "AAPL 2026-12-14": { up: false } });
+  // The page redraws every 30 seconds, and the button goes.
+  await page.clock.fastForward("00:31");
+  await expect(page.getByRole("button", { name: /Remove AAPL Fri/ })).toHaveCount(0);
+});
+
+test("keeps picks through damaged storage, a blocked save and another tab", async ({ page }) => {
+  await page.addInitScript((key) => {
+    if (!sessionStorage.getItem("seeded")) localStorage.setItem(key, "{not json");
+    sessionStorage.setItem("seeded", "1");
+  }, GUESS_STORE);
+  await openGuesses(page);
+  await expect(page.getByText("No picks scored yet.")).toBeVisible();
+  const ticker = page.getByRole("combobox", { name: "Ticker" });
+  await ticker.fill("  aapl ");
+  await page.getByRole("button", { name: "Up", exact: true }).click();
+  expect(await storedGuesses(page)).toEqual({ "AAPL 2026-12-14": { up: true } });
+  // Another tab adds a pick and an impossible date: the good one shows, the bad one never breaks the page.
+  await page.evaluate((key) => {
+    localStorage.setItem(key, JSON.stringify({ "MSFT 2026-12-14": { up: false }, "MSFT 2026-02-31": { up: true } }));
+    window.dispatchEvent(new StorageEvent("storage", { key }));
+  }, GUESS_STORE);
+  await expect(page.getByRole("table", { name: /Waiting/ }).getByRole("row")).toHaveCount(2);
+  await page.evaluate(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException("full", "QuotaExceededError");
+    };
+  });
+  await ticker.fill("AAPL");
+  await page.getByRole("button", { name: "Down", exact: true }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "wouldn't save your picks" })).toBeVisible();
+  await expect(page.getByRole("table", { name: /Waiting/ })).toContainText("AAPL");
+});
+
+test("offers to remove a finished pick only after the closes were read without it", async ({ page }) => {
+  await page.addInitScript((key) => localStorage.setItem(key, JSON.stringify({ "AAPL 2026-12-10": { up: true } })), GUESS_STORE);
+  const fake = await fakeSupabase(page, { aal: "aal2" });
+  let broken = true;
+  await page.route("**/rest/v1/private_daily_closes*", (route) =>
+    broken ? route.fulfill({ status: 500, json: {} }) : route.fulfill({ json: [] }));
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Up or down" }).click();
+  await expect(page.getByText("Closing prices are unavailable right now.")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Remove AAPL/ })).toHaveCount(0);
+  broken = false;
+  await page.getByRole("button", { name: "All stocks" }).click();
+  await page.getByRole("button", { name: "Up or down" }).click();
+  await expect(page.getByText("No closing price stored")).toBeVisible();
+  await page.getByRole("button", { name: /Remove AAPL/ }).click();
+  expect(await storedGuesses(page)).toEqual({});
+  expect(fake.calls.length).toBeGreaterThan(0);
+});

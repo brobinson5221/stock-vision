@@ -122,7 +122,7 @@ it goes into the CSV export, and removing the stock deletes it.
 The private "Removed" view lists the stocks taken off the watchlist with the price on screen when Remove was
 pressed, the price now, and the change since. It keeps the latest 200 in the browser, starting with removals
 made after it shipped, and watching a stock again takes it off the list.
-Open "Backup" to save the watchlist, groups, notes, target prices, look-again dates, research answers, saved filters, and removed stocks to a
+Open "Backup" to save the watchlist, groups, notes, target prices, look-again dates, research answers, saved filters, removed stocks, and up or down picks to a
 file, or restore them from one.
 A stock's page asks the same four research questions; the answers stay in the browser, watched or not.
 Restoring only adds what is missing: it never changes or removes what the browser already holds. The file
@@ -270,6 +270,11 @@ dot opens that stock; from the keyboard, pick it in "Open a stock".
 The "Mystery chart" view draws one stock's last collected price of each stored session, as changes only, and asks
 which of four stocks it is. A button shows its sector. It reads `private_daily_closes`, and the score stays in
 this browser (it is not part of the backup file).
+The "Up or down" view keeps your guesses: type a ticker and press Up or Down for the next NYSE session that has
+not opened. A pick can be changed or removed until that session opens. It is scored from the last collected
+price of that session against the one before (`private_daily_closes`), the next time you open the view, and a
+stock that ended unchanged counts neither way. A pick whose closing price was never stored is not counted, and a
+stock split shows as a false move. The picks stay in this browser and are part of the backup file.
 The "Stock of the day" view shows one company's stock page, chosen by the Eastern date, so it is the same all day on
 every device and every company gets a turn before any repeats. Adding or removing a company reshuffles the order.
 The "20-day average" view lists the stocks whose latest price is on the other side of their 20-day average

@@ -89,6 +89,8 @@ The private "My score" view (`features/private/ScorePanel.tsx`, rules in `score.
 non-positive value: the stock is listed as not ranked. Its words call it the owner's ranking, not advice.
 The private "Stock blocks" (`StockBlocks.tsx`, values in `blockValues.ts`) sits under the heat strip and follows its
 pressed sector. Its changes come from the same rules as the views that show them, and every block shows its number.
+The private "Up or down" view (`GuessPanel.tsx`, rules in `guesses.ts`) takes picks only for a session that has
+not opened, scores only sessions whose closing sweep is stored, and keeps the picks in the browser.
 The private "Sector" view (`features/private/SectorPage.tsx`, ranking in `sectorRanking.ts`) takes its changes and
 median from `sectorMoves`, the heat strip's rule.
 The private "Scatter plot" view (`ScatterPanel.tsx`, scales in `scatter.ts`) reads only loaded data. A stock
