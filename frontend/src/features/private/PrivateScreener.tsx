@@ -165,7 +165,11 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
   // Held once here, so the button's count follows an entry saved on a stock's page.
   const [entries, updateJournal, journalSaveFailed] = useStored(JOURNAL_KEY, cleanJournal);
   const journalDay = localDay(new Date(now));
-  const journal = { entries, update: updateJournal, saveFailed: journalSaveFailed, today: journalDay };
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const journal = {
+    entries, update: updateJournal, saveFailed: journalSaveFailed, today: journalDay, drafts,
+    setDraft: (id: string, text: string) => setDrafts((current) => ({ ...current, [id]: text })),
+  };
   const asking = entries.filter((entry) => isAsking(entry, journalDay)).length;
   const views = asking === 0 ? VIEWS
     : VIEWS.map((item) => (item.id === "journal" ? { ...item, label: `Journal (${asking} due)` } : item));
@@ -421,6 +425,11 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
         {unavailable || <p role="status">Loading private prices…</p>}
         {failedAt !== undefined && <button type="button" onClick={reload}>Try again</button>}
         {signOut}
+        {/* What this browser keeps needs no prices to be read, answered or backed up. */}
+        {failedAt !== undefined && <>
+          <BackupPanel />
+          <JournalPanel rows={[]} journal={journal} onOpen={() => {}} />
+        </>}
       </section>
     );
   }

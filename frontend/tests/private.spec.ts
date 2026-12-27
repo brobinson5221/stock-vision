@@ -2589,6 +2589,38 @@ test("keeps words the browser refused, and returns to the entry a stock was open
   await expect(page.getByRole("textbox", { name: "Why?" })).toHaveValue("Refused words");
 });
 
+test("reads, answers and backs up the journal while prices cannot load", async ({ page }) => {
+  await fakeSupabase(page, { aal: "aal2", storeDown: true });
+  await page.addInitScript(([key, text]) => localStorage.setItem(key, text), [JOURNAL_STORE, JSON.stringify([oldEntry])]);
+  await open(page);
+  await signIn(page);
+  await expect(page.getByText("Private data is unavailable")).toBeVisible();
+  await expect(page.getByText("No price now.")).toBeVisible();
+  await page.getByRole("textbox", { name: /about MSFT/ }).fill("Answered offline");
+  await page.getByRole("button", { name: "Save answer about MSFT" }).click();
+  expect((await journalStored(page))[0].answer).toBe("Answered offline");
+  await page.getByText("Backup", { exact: true }).click();
+  await page.getByRole("button", { name: "Save backup file" }).click();
+  await expect(page.getByText(/1 journal entry\./)).toBeVisible();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+});
+
+test("keeps a half-typed answer when another tab answers first", async ({ page }) => {
+  await openJournal(page, JSON.stringify([oldEntry]));
+  await page.getByRole("button", { name: "Journal (1 due)" }).click();
+  await page.getByRole("textbox", { name: /about MSFT/ }).fill("Half typed");
+  await page.evaluate(([key, text]) => {
+    localStorage.setItem(key, text);
+    window.dispatchEvent(new StorageEvent("storage", { key }));
+  }, [JOURNAL_STORE, JSON.stringify([{ ...oldEntry, answer: "First answer", answered: "2026-12-11" }])]);
+  await expect(page.getByText("Not saved, because this was answered first. Your words: Half typed")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Decision journal" })).toBeFocused();
+  // Still there after looking at another view.
+  await page.getByRole("button", { name: "All stocks" }).click();
+  await page.getByRole("button", { name: "Journal", exact: true }).click();
+  await expect(page.getByText("Your words: Half typed")).toBeVisible();
+});
+
 test("never writes over an answer this tab has not seen yet, and keeps focus after saving", async ({ page }) => {
   await openJournal(page, JSON.stringify([oldEntry]));
   await page.getByRole("button", { name: "Journal (1 due)" }).click();
@@ -2597,7 +2629,7 @@ test("never writes over an answer this tab has not seen yet, and keeps focus aft
   await page.evaluate(([key, text]) => localStorage.setItem(key, text), [JOURNAL_STORE,
     JSON.stringify([{ ...oldEntry, answer: "First answer", answered: "2026-12-11" }])]);
   await page.getByRole("button", { name: "Save answer about MSFT" }).click();
-  await expect(page.getByText("so this was not saved: Second answer")).toBeVisible();
+  await expect(page.getByText("Your words: Second answer")).toBeVisible();
   expect((await journalStored(page))[0].answer).toBe("First answer");
 
   await page.getByRole("button", { name: "MSFT" }).click();

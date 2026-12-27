@@ -1,6 +1,6 @@
 // The decision journal's form on a stock's page, and the view that asks about old entries.
 import "./journal.css";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ScreenerRow } from "../screener/browse";
 import { barNote } from "../screener/StockTable";
 import {
@@ -16,6 +16,9 @@ export interface JournalStore {
   /** Returns whether the browser kept it. */
   update: (change: (current: JournalEntry[]) => JournalEntry[]) => boolean;
   saveFailed: boolean;
+  /** Answers typed and not saved, by entry. Held above the journal's view so nothing that replaces it loses them. */
+  drafts: Record<string, string>;
+  setDraft: (id: string, text: string) => void;
   /** The viewer's own day, YYYY-MM-DD. */
   today: string;
 }
@@ -95,8 +98,12 @@ function Entry({ entry, stock, onOpen }: { entry: JournalEntry; stock: ScreenerR
   );
 }
 
-function Question({ entry, onAnswer }: { entry: JournalEntry; onAnswer: (answer: string) => void }) {
-  const [answer, setAnswer] = useState("");
+function Question({ entry, answer, onChange, onAnswer }: {
+  entry: JournalEntry;
+  answer: string;
+  onChange: (answer: string) => void;
+  onAnswer: (answer: string) => void;
+}) {
   return (
     <form onSubmit={(event) => {
       event.preventDefault();
@@ -104,7 +111,7 @@ function Question({ entry, onAnswer }: { entry: JournalEntry; onAnswer: (answer:
     }}>
       <label>
         Do you still think so about {entry.symbol}? What happened?
-        <textarea rows={3} maxLength={JOURNAL_TEXT_LIMIT} value={answer} onChange={(event) => setAnswer(event.target.value)} />
+        <textarea rows={3} maxLength={JOURNAL_TEXT_LIMIT} value={answer} onChange={(event) => onChange(event.target.value)} />
       </label>
       <button type="submit" disabled={!answer.trim()}>Save answer about {entry.symbol}</button>
     </form>
@@ -123,6 +130,12 @@ export function JournalPanel({ rows, journal, onOpen }: {
   const newest = [...journal.entries].sort((a, b) => b.day.localeCompare(a.day) || a.symbol.localeCompare(b.symbol));
   const asking = newest.filter((entry) => isAsking(entry, today)).reverse();
   const others = newest.filter((entry) => !isAsking(entry, today));
+  // Another tab can answer or remove the question being typed in, which would take focus with it.
+  const count = useRef(asking.length);
+  useEffect(() => {
+    if (asking.length < count.current && document.activeElement === document.body) heading.current?.focus();
+    count.current = asking.length;
+  }, [asking.length]);
   return (
     <div className="journal">
       <h3 ref={heading} tabIndex={-1}>Decision journal</h3>
@@ -139,17 +152,20 @@ export function JournalPanel({ rows, journal, onOpen }: {
           {asking.map((entry) => (
             <li key={entryId(entry)} data-entry={entryId(entry)}>
               <Entry entry={entry} stock={stocks.get(entry.symbol)} onOpen={onOpen} />
-              <Question entry={entry} onAnswer={(answer) => {
-                let taken = false;
-                const kept = journal.update((current) => {
-                  taken = current.some((other) => entryId(other) === entryId(entry) && other.answered !== undefined);
-                  return answerEntry(current, entryId(entry), answer, today);
-                });
-                setNote(taken ? `${entry.symbol} was already answered in another tab, so this was not saved: ${answer}`
-                  : kept ? `Answer about ${entry.symbol} saved.` : "");
-                // The question leaves the list and would take focus with it.
-                heading.current?.focus();
-              }} />
+              <Question entry={entry} answer={journal.drafts[entryId(entry)] ?? ""}
+                onChange={(text) => journal.setDraft(entryId(entry), text)}
+                onAnswer={(answer) => {
+                  let taken = false;
+                  const kept = journal.update((current) => {
+                    taken = current.some((other) => entryId(other) === entryId(entry) && other.answered !== undefined);
+                    return answerEntry(current, entryId(entry), answer, today);
+                  });
+                  if (!taken) journal.setDraft(entryId(entry), "");
+                  setNote(taken ? `${entry.symbol} was already answered in another tab. Your words are kept below.`
+                    : kept ? `Answer about ${entry.symbol} saved.` : "");
+                  // The question leaves the list and would take focus with it.
+                  heading.current?.focus();
+                }} />
             </li>
           ))}
         </ul>
@@ -163,6 +179,11 @@ export function JournalPanel({ rows, journal, onOpen }: {
               {entry.answered
                 ? <p className="journal-text">Your answer on {formatDay(entry.answered)}: {entry.answer}</p>
                 : <p>You will be asked on {formatDay(askDay(entry.day))}.</p>}
+              {entry.answered && journal.drafts[entryId(entry)]?.trim() && (
+                <p className="journal-text">
+                  Not saved, because this was answered first. Your words: {journal.drafts[entryId(entry)]}
+                </p>
+              )}
             </li>
           ))}
         </ul>
