@@ -175,7 +175,8 @@ pre-market prices add to its work.
 - [ ] 63 Sales growth, profit margin and debt (M)
 - [ ] 67 What the company does: description, website, industry (S)
 - [ ] 66 SEC filings linked on the stock page (M)
-- [ ] 69 Dividend dates (M)
+- [x] 69 Dividend dates (M; [plan](../dividend-dates/plan.md); live after the
+  [two setup steps](../../provider-experiments.md#turn-on-dividend-dates))
 - [ ] 70 Stock split warnings (M)
 - [ ] 68 Big economic days: Fed, inflation and jobs reports (M)
 - [ ] 73 Past earnings surprises (M)

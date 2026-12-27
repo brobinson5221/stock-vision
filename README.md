@@ -107,6 +107,10 @@ Set `STOCK_VISION_HEARTBEAT_URL` to a private Healthchecks.io ping URL and the c
 With the private `ALPACA_API_KEY_ID` and `ALPACA_API_SECRET_KEY` set, it also
 compares a few closes per sweep with Alpaca; see the
 [price check runbook](tasks/provider-experiments.md#cross-check-prices-against-alpaca).
+
+Each stock's private page also says the last day to buy it to get its next
+dividend. It uses the same Alpaca keys, once the
+[two setup steps](tasks/provider-experiments.md#turn-on-dividend-dates) are done.
 The
 [private screener page](tasks/provider-experiments.md#deploy-the-private-screener-page)
 does, after the owner signs in with a password and a TOTP code. Closing the tab

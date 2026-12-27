@@ -1,6 +1,6 @@
 // One stock's price lines and key numbers, shown in place of the table.
 import "./stockPage.css";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ScreenerRow } from "../screener/browse";
 import { percentBelow, rank, usablePe } from "../screener/compareMath";
 import { barNote, compactUsd } from "../screener/StockTable";
@@ -8,9 +8,12 @@ import Candles from "./Candles";
 import { JournalForm, type JournalStore } from "./Journal";
 import { Moved } from "./Moved";
 import { baselineFor, changeNote, withChange, type Baselines, type ChangeScreen } from "./changes";
+import { supabase } from "./client";
 import type { PrivateSnapshot } from "./data";
+import { dividendText, readDividends, type Dividends } from "./dividends.ts";
 import { peText, sectorPes } from "./peSector";
 import { change, line, type History } from "./history.ts";
+import { easternDate, formatDay } from "./market.ts";
 import ResearchQuestions from "./ResearchQuestions";
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
@@ -42,7 +45,27 @@ function Chart({ title, label, values, days = [] }: {
   );
 }
 
-export default function StockPage({ symbol, rows, snapshot, baselines, history, journal, onBack }: {
+/** The stored dividends: undefined while loading, false if unreadable, null if none are stored. */
+function useDividends(reloaded: object | undefined): Dividends | false | null | undefined {
+  const [dividends, setDividends] = useState<Dividends | false | null>();
+  useEffect(() => {
+    let current = true;
+    const done = (value: Dividends | null | undefined) => {
+      // A failed reload keeps the list already shown.
+      if (current) setDividends((shown) => (value === undefined ? shown || false : value));
+    };
+    supabase.from("private_dividends").select("rows, fetched_at").maybeSingle().then(
+      (result) => done(result.error ? undefined : readDividends(result.data)),
+      () => done(undefined),
+    );
+    return () => {
+      current = false;
+    };
+  }, [reloaded]);
+  return dividends;
+}
+
+export default function StockPage({ symbol, rows, snapshot, baselines, history, journal, now, reloaded, onBack }: {
   symbol: string;
   rows: readonly ScreenerRow[];
   snapshot: PrivateSnapshot | null;
@@ -50,10 +73,14 @@ export default function StockPage({ symbol, rows, snapshot, baselines, history, 
   baselines: Baselines | null | undefined;
   history: { today: number[]; week: History | undefined } | null | undefined;
   journal: JournalStore;
+  now: number;
+  /** A new object after every page reload, which fetches the dividends again. */
+  reloaded: object | undefined;
   /** Absent when the page is a view of its own, with no list to go back to. */
   onBack?: () => void;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
+  const dividends = useDividends(reloaded);
   // Only a stock opened from a list takes focus; a view button keeps its own.
   const fromList = onBack !== undefined;
   useEffect(() => {
@@ -104,6 +131,8 @@ export default function StockPage({ symbol, rows, snapshot, baselines, history, 
     ["P/E vs peers", peText(stock.pe_ratio, sectorPe)],
     ["P/E higher than, all stocks", above(rows)],
     ["P/E higher than, its sector", above(peers)],
+    ["Next dividend", dividends === undefined ? "Loading…" : dividends === false ? "Unavailable"
+      : dividends === null ? "Not loaded yet" : dividendText(dividends, symbol, now)],
   ] as const;
   const notes = (["movers", "close"] as const).flatMap((screen) => {
     const baseline = baselineFor(baselines, screen, snapshot);
@@ -128,6 +157,10 @@ export default function StockPage({ symbol, rows, snapshot, baselines, history, 
         ))}
       </dl>
       {notes.map((note) => <p key={note} className="stock-note">{note}</p>)}
+      {dividends && <p className="stock-note">
+        Dividends from Alpaca, fetched {formatDay(easternDate(Date.parse(dividends.fetched_at)))}. Companies can change
+        these dates, and a newly announced one can take time to appear.
+      </p>}
       <ResearchQuestions symbol={symbol} />
       <JournalForm key={symbol} symbol={symbol} price={stock.price} journal={journal} />
     </div>

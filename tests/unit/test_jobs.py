@@ -16,6 +16,7 @@ import pytest
 SCRIPTS = Path(__file__).resolve().parents[2] / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 import backup_history  # noqa: E402
+import publish_dividends  # noqa: E402
 import publish_earnings  # noqa: E402
 import publish_fundamentals  # noqa: E402
 import publish_news  # noqa: E402
@@ -61,7 +62,10 @@ def test_every_database_read_decodes_its_reply_or_says_nothing(method, args):
     assert getattr(Recorded(None).publisher, method)(*args) is None
 
 
-@pytest.mark.parametrize("method", ["publish_fundamentals", "publish_news", "publish_earnings"])
+@pytest.mark.parametrize(
+    "method",
+    ["publish_fundamentals", "publish_news", "publish_earnings", "publish_dividends"],
+)
 def test_every_database_write_reports_a_result_word(method):
     assert getattr(Recorded("published").publisher, method)([]) == "published"
     assert getattr(Recorded(None).publisher, method)([]) == "failed"
@@ -153,6 +157,7 @@ def test_a_refused_or_broken_provider_writes_nothing(monkeypatch, module, extra,
         ("load_fundamentals", publish_fundamentals, (DAY, datetime(2000, 1, 1, tzinfo=EASTERN))),
         ("load_earnings", publish_earnings, (DAY,)),
         ("load_news", publish_news, (DAY,)),
+        ("load_dividends", publish_dividends, (DAY,)),
     ],
 )
 def test_an_after_close_fetch_that_crashes_is_reported_without_its_message(
@@ -162,7 +167,14 @@ def test_an_after_close_fetch_that_crashes_is_reported_without_its_message(
     module,
     args,
 ):
-    for name in ("FINNHUB_API_KEY", "STOCK_VISION_EARNINGS", "STOCK_VISION_NEWS"):
+    for name in (
+        "FINNHUB_API_KEY",
+        "STOCK_VISION_EARNINGS",
+        "STOCK_VISION_NEWS",
+        "ALPACA_API_KEY_ID",
+        "ALPACA_API_SECRET_KEY",
+        "STOCK_VISION_DIVIDENDS",
+    ):
         monkeypatch.setenv(name, "on")
 
     def run(*_args, **_kwargs: object):

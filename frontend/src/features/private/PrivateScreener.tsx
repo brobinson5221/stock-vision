@@ -519,6 +519,8 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       week: history.bySymbol.get(shown),
     }}
     journal={journal}
+    now={now}
+    reloaded={prices}
     onBack={stock ? () => {
       // Within the list it was opened from, when a view shows the stock twice.
       returnTo.current = `${opened?.within ?? ""} [data-symbol="${stock}"]`;
