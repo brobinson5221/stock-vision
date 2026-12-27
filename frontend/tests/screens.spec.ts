@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openView } from "./menu";
 
 // Pictures of every view over the made-up replay day, to catch one that breaks by accident.
 // Windows and macOS draw text differently, so the saved pictures are Linux ones from GitHub Actions.
@@ -69,7 +70,7 @@ test("the stock page and the light theme look as saved", async ({ page }) => {
 
 test("each of Today's lists looks as saved", async ({ page }) => {
   await openReplay(page);
-  await page.getByRole("button", { name: "Today", exact: true }).click();
+  await openView(page, "Today");
   const picker = page.getByRole("combobox", { name: "List" });
   const lists = await picker.locator("option").evaluateAll((all) => all.map((option) => (option as HTMLOptionElement).value));
   expect(lists.length).toBeGreaterThan(1);
