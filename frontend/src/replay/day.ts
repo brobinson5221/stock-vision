@@ -95,6 +95,13 @@ function extras() {
         url: `https://example.test/${index}`, published_at: at(PREVIOUS, 9 + index, 0),
       })),
     }],
+    private_filings: [{
+      symbol: "SYN01",
+      fetched_at: at(PREVIOUS, 17, 0),
+      items: ["8-K", "10-Q", "10-K"].map((form, index) => ({
+        form, filed: PREVIOUS, url: `https://www.sec.gov/made-up/${index}`,
+      })),
+    }],
     private_database_size: [{ bytes: 60 * 1024 * 1024, snapshot_bytes: 3 * 1024 * 1024, sessions: 22 }],
     private_emails: [
       { report: "morning_brief", session_date: SESSION, sent: true, recorded_at: at(SESSION, 8, 30) },

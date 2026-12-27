@@ -48,6 +48,7 @@ import { readHistory, type Histories } from "./history";
 import { describeFreshness, describeMarket, easternDate, formatDay, formatTime } from "./market";
 import OverlayChart from "./OverlayChart";
 import Sparkline, { changeText } from "./Sparkline";
+import StockFilings from "./StockFilings";
 import StockNews from "./StockNews";
 import RowsButton from "../../RowsButton";
 import ThemeButton from "../../ThemeButton";
@@ -598,6 +599,7 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
         Eastern time, and every company gets a turn before any repeats unless the list changes. It is not a recommendation.
       </p>}
       {stockPage}<StockNews symbol={shown} now={now} />
+      <StockFilings symbol={shown} now={now} />
     </>) || (view === "compare" ? <Compare rows={data.rows} picks={picks} onPick={setPicks}
       chart={(first) => <OverlayChart rows={data.rows} first={first} extras={extraPicks} onExtras={setExtraPicks}
         cutoff={snapshot?.cutoff} />} />

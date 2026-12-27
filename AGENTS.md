@@ -41,7 +41,8 @@ formatting, and commit style to CI.
 - Flag a stock page that shows another session's line under "Today", or loses the table's view or
   keyboard focus on the way back.
 - Flag stored headlines that show under another stock, a link that is not `https`, or a news fetch
-  that can replace the stored table with a partial or empty one.
+  that can replace the stored table with a partial or empty one. The same for stored SEC filings,
+  which link only to `https://www.sec.gov/`; nothing may send the SEC an automated request.
 - Flag a compare view that tells the two picks apart by colour alone, or stays empty when it is
   opened before its stocks load, or words that advise for or against a stock.
 - Flag a private change that compares a price with a sweep from the wrong session.

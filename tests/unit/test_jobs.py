@@ -17,6 +17,7 @@ SCRIPTS = Path(__file__).resolve().parents[2] / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 import backup_history  # noqa: E402
 import publish_earnings  # noqa: E402
+import publish_filings  # noqa: E402
 import publish_fundamentals  # noqa: E402
 import publish_news  # noqa: E402
 import publish_snapshot  # noqa: E402
@@ -61,7 +62,15 @@ def test_every_database_read_decodes_its_reply_or_says_nothing(method, args):
     assert getattr(Recorded(None).publisher, method)(*args) is None
 
 
-@pytest.mark.parametrize("method", ["publish_fundamentals", "publish_news", "publish_earnings"])
+@pytest.mark.parametrize(
+    "method",
+    [
+        "publish_fundamentals",
+        "publish_news",
+        "publish_filings",
+        "publish_earnings",
+    ],
+)
 def test_every_database_write_reports_a_result_word(method):
     assert getattr(Recorded("published").publisher, method)([]) == "published"
     assert getattr(Recorded(None).publisher, method)([]) == "failed"
@@ -78,7 +87,7 @@ def test_alert_and_email_records_reach_the_database():
 def prepare(monkeypatch, module, result):
     """Give a job's command made-up secrets and a fixed result from its run."""
     monkeypatch.setattr(publish_fundamentals, "getenv", lambda _name: SECRET)
-    if module is publish_news:
+    if module in (publish_news, publish_filings):
         monkeypatch.setattr(module, "secret", lambda *_: SECRET)
     monkeypatch.setattr(module, "connector", lambda *_: None)
 
@@ -91,7 +100,7 @@ def prepare(monkeypatch, module, result):
     monkeypatch.setattr("sys.argv", ["job"])
 
 
-@pytest.mark.parametrize("module", [publish_fundamentals, publish_news])
+@pytest.mark.parametrize("module", [publish_fundamentals, publish_news, publish_filings])
 @pytest.mark.parametrize(
     ("result", "status"),
     [
@@ -111,7 +120,7 @@ def test_a_job_exits_nonzero_unless_it_published(monkeypatch, capsys, module, re
     assert SECRET not in "".join(capsys.readouterr())
 
 
-@pytest.mark.parametrize("module", [publish_fundamentals, publish_news])
+@pytest.mark.parametrize("module", [publish_fundamentals, publish_news, publish_filings])
 def test_a_job_without_its_secrets_stops_before_connecting(monkeypatch, module):
     prepare(monkeypatch, module, AssertionError("ran"))
     monkeypatch.setattr(module, "secret", lambda *_: None)
@@ -121,7 +130,12 @@ def test_a_job_without_its_secrets_stops_before_connecting(monkeypatch, module):
 
 @pytest.mark.parametrize(
     ("module", "extra"),
-    [(publish_fundamentals, ()), (publish_news, (DAY,)), (publish_earnings, (DAY,))],
+    [
+        (publish_fundamentals, ()),
+        (publish_news, (DAY,)),
+        (publish_filings, (DAY,)),
+        (publish_earnings, (DAY,)),
+    ],
 )
 @pytest.mark.parametrize(
     ("status", "word"),
@@ -153,6 +167,7 @@ def test_a_refused_or_broken_provider_writes_nothing(monkeypatch, module, extra,
         ("load_fundamentals", publish_fundamentals, (DAY, datetime(2000, 1, 1, tzinfo=EASTERN))),
         ("load_earnings", publish_earnings, (DAY,)),
         ("load_news", publish_news, (DAY,)),
+        ("load_filings", publish_filings, (DAY,)),
     ],
 )
 def test_an_after_close_fetch_that_crashes_is_reported_without_its_message(
@@ -162,7 +177,12 @@ def test_an_after_close_fetch_that_crashes_is_reported_without_its_message(
     module,
     args,
 ):
-    for name in ("FINNHUB_API_KEY", "STOCK_VISION_EARNINGS", "STOCK_VISION_NEWS"):
+    for name in (
+        "FINNHUB_API_KEY",
+        "STOCK_VISION_EARNINGS",
+        "STOCK_VISION_NEWS",
+        "STOCK_VISION_FILINGS",
+    ):
         monkeypatch.setenv(name, "on")
 
     def run(*_args, **_kwargs: object):

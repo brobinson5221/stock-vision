@@ -372,6 +372,25 @@ stored headlines were kept. Remove the setting to stop it. To undo the
 migration, run `drop view public.private_news; drop function
 private_prices.publish_news(jsonb); drop table private_prices.news;`.
 
+## Turn on SEC filings
+
+`scripts/publish_filings.py` stores up to five annual, quarterly and current
+reports per stock after each close ([plan](plans/sec-filings/plan.md)). It uses
+the same Finnhub key and terms as the fundamentals below, asks the SEC for
+nothing, takes about ten more minutes on the worker, and is off until both steps
+are done, each with the owner's approval:
+
+1. Outside market hours, apply `20261227223000_private_filings.sql` and record
+   it in the hosted ledger.
+2. After 4 PM ET, on the Hostless worker's private settings, set
+   `STOCK_VISION_FILINGS` to `on`. The change redeploys the worker, which
+   fetches right away if the market has closed.
+
+The worker logs `{"filings": "published", "date": "..."}`; any other word means
+the stored filings were kept. Remove the setting to stop it. To undo the
+migration, run `drop view public.private_filings; drop function
+private_prices.publish_filings(jsonb); drop table private_prices.filings;`.
+
 ## Add half-hour candles
 
 With the owner's approval, outside market hours, apply

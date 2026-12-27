@@ -48,7 +48,7 @@ const reference = [
 interface Fake {
   aal: "aal1" | "aal2";
   factors: object[];
-  data: { snapshot: object | null; reference: object[]; days: object[]; diary?: object[]; fundamentals?: object[]; history?: object[]; news?: { symbol: string }[]; moves?: object[]; closes?: object[]; volume?: object[]; earnings?: object[]; candles?: object[]; range?: object[]; sweepDays?: object[]; emails?: object[]; doubts?: object[] };
+  data: { snapshot: object | null; reference: object[]; days: object[]; diary?: object[]; fundamentals?: object[]; history?: object[]; news?: { symbol: string }[]; moves?: object[]; closes?: object[]; volume?: object[]; earnings?: object[]; candles?: object[]; range?: object[]; sweepDays?: object[]; emails?: object[]; doubts?: object[] filings?: { symbol: string }[]; };
   storeDown: boolean;
   /** When set, snapshot requests wait for this before answering. */
   hold?: Promise<void>;
@@ -130,6 +130,10 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
         return fake.data.baselines
           ? json(route, fake.data.baselines)
           : json(route, { message: "relation does not exist" }, 404);
+      }
+      if (view === "private_filings" && fake.data.filings) {
+        const wanted = url.searchParams.get("symbol");
+        return json(route, fake.data.filings.filter((row) => `eq.${row.symbol}` === wanted));
       }
       if (view === "private_news" && fake.data.news) {
         const wanted = url.searchParams.get("symbol");
@@ -1376,6 +1380,48 @@ test("lists a stock's stored headlines, and says when there are none", async ({ 
   await page.getByRole("button", { name: "Back to the list" }).click();
   await table.getByRole("button", { name: "MSFT", exact: true }).click();
   await expect(section).toContainText("Headlines have not been loaded yet.");
+});
+
+test("lists a stock's SEC filings and always links to the full list", async ({ page }) => {
+  const report = { form: "10-Q/A", filed: "2026-12-09", url: "https://www.sec.gov/Archives/made-up" };
+  const filings = [{ symbol: "AAPL", fetched_at: "2026-12-01T21:30:00Z",
+    items: [report, { ...report, url: "https://www.sec.gov.example.test/a" }, { ...report, form: "4" }] },
+  { symbol: "MSFT", fetched_at: "2026-12-11T12:00:00Z", items: [] }];
+  await fakeSupabase(page, { data: { snapshot, reference, days: [], filings } });
+  await open(page);
+  await signIn(page);
+  await enterCode(page);
+
+  const table = page.getByRole("table");
+  await table.getByRole("button", { name: "AAPL", exact: true }).click();
+  const section = page.getByRole("region", { name: "SEC filings" });
+  const link = section.getByRole("link", { name: "Quarterly report, amended (10-Q/A)" });
+  await expect(link).toHaveAttribute("href", report.url);
+  await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  await expect(section).toContainText("Filed Wed, Dec 9, 2026");
+  await expect(section).toContainText("This is old; the daily fetch may have stopped.");
+  await expect(section.getByRole("link")).toHaveCount(2);
+  await expect(section.getByRole("link", { name: "All filings by this company on sec.gov" }))
+    .toHaveAttribute("href", "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=AAPL");
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  await page.getByRole("button", { name: "Back to the list" }).click();
+  await table.getByRole("button", { name: "MSFT", exact: true }).click();
+  await expect(section).toContainText("No annual, quarterly or current reports were found at the last fetch.");
+  await expect(section.getByRole("link")).toHaveCount(1);
+});
+
+test("says when SEC filings cannot be read and keeps the link to them", async ({ page }) => {
+  await fakeSupabase(page, { data: { snapshot, reference, days: [] } });
+  await open(page);
+  await signIn(page);
+  await enterCode(page);
+  await page.getByRole("table").getByRole("button", { name: "AAPL", exact: true }).click();
+  const section = page.getByRole("region", { name: "SEC filings" });
+  await expect(section).toContainText("Filings are unavailable right now.");
+  await expect(section.getByRole("link")).toHaveCount(1);
 });
 
 test("draws today and five-day price lines, and keeps prices without them", async ({ page }) => {
