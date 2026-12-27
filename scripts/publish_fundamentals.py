@@ -6,7 +6,6 @@ import json
 import sys
 import time
 from http import HTTPStatus
-from math import isfinite
 from os import getenv
 
 import httpx
@@ -25,6 +24,7 @@ FIELDS = {
     "week52_low": ("52WeekLow", 1),
 }
 POSITIVE = ("market_cap", "week52_high", "week52_low")
+LARGEST = 1e15  # Far past any real figure; a bigger one cannot be stored.
 MESSAGES = {
     "no_tickers": "No snapshot tickers are available.",
     "key_refused": "Finnhub refused the API key.",
@@ -38,7 +38,7 @@ def to_row(symbol, metric):
         value = metric.get(name)
         usable = (
             type(value) in (int, float)
-            and isfinite(value)
+            and -LARGEST < value < LARGEST  # Also refuses NaN and infinity.
             and (value > 0 or column not in POSITIVE)
         )
         row[column] = value * scale if usable else None

@@ -31,7 +31,7 @@ export function readEarnings(value: unknown): Earnings | null | undefined {
     !Number.isFinite(Date.parse(fetched_at)) || !Array.isArray(rows)) return undefined;
   const valid = rows.every((item: unknown) => {
     const row = record(item);
-    return typeof row.symbol === "string" && date(row.date) && typeof row.hour === "string" && row.hour in WHEN;
+    return typeof row.symbol === "string" && date(row.date) && typeof row.hour === "string" && Object.hasOwn(WHEN, row.hour);
   });
   return valid ? { from: from_date, to: to_date, fetched_at, rows: rows as Earnings["rows"] } : undefined;
 }
