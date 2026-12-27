@@ -71,6 +71,10 @@ function extras() {
     private_price_alerts: [{ symbol: "SYN01", above: 25, below: 18 }, { symbol: "SYN04", above: null, below: 120 }],
     private_alert_settings: [{ quiet_start: "22:00:00", quiet_end: "07:00:00", daily_limit: 5 }],
     private_splits: [],
+    private_dividends: [{
+      fetched_at: at(PREVIOUS, 17, 0),
+      rows: [{ symbol: "SYN01", ex_date: "2026-12-21", payable_date: "2027-01-08", rate: 0.25, special: false }],
+    }],
     private_earnings: [{
       from_date: "2026-12-07", to_date: "2026-12-20", fetched_at: at(PREVIOUS, 17, 0),
       rows: [

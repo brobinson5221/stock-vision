@@ -48,7 +48,7 @@ const reference = [
 interface Fake {
   aal: "aal1" | "aal2";
   factors: object[];
-  data: { snapshot: object | null; reference: object[]; days: object[]; diary?: object[]; fundamentals?: object[]; history?: object[]; news?: { symbol: string }[]; moves?: object[]; closes?: object[]; volume?: object[]; earnings?: object[]; splits?: object[]; candles?: object[]; range?: object[]; sweepDays?: object[]; emails?: object[]; doubts?: object[]; filings?: { symbol: string }[]; companies?: { symbol: string }[] };
+  data: { snapshot: object | null; reference: object[]; days: object[]; diary?: object[]; fundamentals?: object[]; history?: object[]; news?: { symbol: string }[]; moves?: object[]; closes?: object[]; volume?: object[]; earnings?: object[]; splits?: object[]; candles?: object[]; dividends?: object; range?: object[]; sweepDays?: object[]; emails?: object[]; doubts?: object[]; filings?: { symbol: string }[]; companies?: { symbol: string }[] };
   storeDown: boolean;
   /** When set, snapshot requests wait for this before answering. */
   hold?: Promise<void>;
@@ -145,6 +145,10 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
       }
       if (view === "private_earnings" && fake.data.earnings) return json(route, fake.data.earnings);
       if (view === "private_splits" && fake.data.splits) return json(route, fake.data.splits);
+      if (view === "private_dividends") {
+        // Left unset, the view answers like a project without the migration.
+        return fake.data.dividends ? json(route, fake.data.dividends) : json(route, { message: "relation does not exist" }, 404);
+      }
       if (view === "private_price_alerts" && fake.alerts) {
         if (request.method() === "GET") return json(route, fake.alerts);
         const gone = request.method() === "POST"
@@ -1417,6 +1421,30 @@ test("says what a company does, with its source, and links only web addresses", 
   await page.getByRole("button", { name: "Back to the list" }).click();
   await table.getByRole("button", { name: "AAPL", exact: true }).click();
   await expect(section).toContainText("Company details are unavailable right now.");
+});
+
+test("says on a stock's page when to own it for the next dividend", async ({ page }) => {
+  const dividends = { fetched_at: "2026-12-10T22:00:00Z",
+    rows: [{ symbol: "AAPL", ex_date: "2026-12-21", payable_date: "2027-01-08", rate: 0.27, special: false }] };
+  const fake = await fakeSupabase(page, { data: { snapshot, reference, days: [], dividends } });
+  await open(page);
+  await signIn(page);
+  await enterCode(page);
+  const table = page.getByRole("table");
+  const numbers = page.locator(".stock-page dl");
+
+  await table.getByRole("button", { name: "AAPL", exact: true }).click();
+  await expect(numbers).toContainText("Next dividendBuy by Fri, Dec 18, 2026 to get $0.27 a share, paid Fri, Jan 8, 2027.");
+  await expect(page.getByText("Dividends from Alpaca, fetched Thu, Dec 10, 2026.")).toBeVisible();
+  await page.getByRole("button", { name: "Back to the list" }).click();
+  await table.getByRole("button", { name: "MSFT", exact: true }).click();
+  await expect(numbers).toContainText("Next dividendNone announced.");
+
+  // An unreadable view says so, and never shows a date it cannot vouch for.
+  delete fake.data.dividends;
+  await page.getByRole("button", { name: "Back to the list" }).click();
+  await table.getByRole("button", { name: "AAPL", exact: true }).click();
+  await expect(numbers).toContainText("Next dividendUnavailable");
 });
 
 test("lists a stock's stored headlines, and says when there are none", async ({ page }) => {

@@ -377,6 +377,26 @@ the earlier `weekend_recap` and `monthly_recap` definitions again (as
 private_prices.publish_splits(jsonb); drop function
 private_prices.split_factor(text, date, date); drop table private_prices.splits;`.
 
+## Turn on dividend dates
+
+`scripts/publish_dividends.py` stores announced cash dividends after each close
+([plan](plans/dividend-dates/plan.md)). It uses the same Alpaca keys as the
+[price check](#cross-check-prices-against-alpaca), takes a few requests a day,
+and is off until both steps are done, each with the owner's approval:
+
+1. Outside market hours, apply `20261228000000_private_dividends.sql` and record
+   it in the hosted ledger.
+2. After 4 PM ET, on the Hostless worker's private settings, set
+   `STOCK_VISION_DIVIDENDS` to `on`. The change redeploys the worker, which
+   fetches right away if the market has closed.
+
+The worker logs `{"dividends": "published", "date": "..."}`; any other word means
+the stored list was kept, and `key_refused` means Alpaca refused the keys. Remove
+the setting to stop it. If the owner closes the Alpaca account, its terms require
+deleting the stored list. To undo the migration, run `drop view
+public.private_dividends; drop function private_prices.publish_dividends(jsonb);
+drop table private_prices.dividends;`.
+
 ## Turn on news headlines
 
 `scripts/publish_news.py` stores up to five headlines per stock after each close

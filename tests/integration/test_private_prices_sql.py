@@ -116,7 +116,8 @@ def admin(database):
         " private_prices.earnings, private_prices.news, private_prices.email_log,"
         " private_prices.price_doubt,"
         " private_prices.filings, private_prices.companies,"
-        " private_prices.splits",
+        " private_prices.splits,"
+        " private_prices.dividends",
     )
     return database
 
@@ -517,6 +518,39 @@ def test_writer_replaces_the_earnings_window(admin):
         connection.run("SELECT * FROM private_prices.earnings")
     connection.close()
     assert admin.run("SELECT rows FROM private_prices.earnings") == [[[]]]
+
+
+def test_writer_replaces_the_dividends(admin):
+    connection = writer()
+    query = "SELECT private_prices.publish_dividends(CAST(:body AS jsonb))"
+    row = {
+        "symbol": "AAPL",
+        "ex_date": "2027-01-06",
+        "payable_date": None,
+        "rate": 0.27,
+        "special": False,
+    }
+    assert connection.run(query, body=json.dumps([row, row]))[0][0] == "published"
+    assert connection.run(query, body=json.dumps([row]))[0][0] == "published"
+    for bad in (
+        None,
+        [],
+        {},
+        [row | {"rate": 0}],
+        [row | {"rate": "0.27"}],
+        [row | {"ex_date": "soon"}],
+        [row | {"payable_date": 5}],
+        [row | {"special": None}],
+        [row | {"extra": 1}],
+        [row, "AAPL"],
+    ):
+        with pytest.raises(pg8000.exceptions.DatabaseError, match="invalid") as error:
+            connection.run(query, body=json.dumps(bad))
+        assert "AAPL" not in str(error.value)
+    with pytest.raises(pg8000.exceptions.DatabaseError, match="permission denied"):
+        connection.run("SELECT * FROM private_prices.dividends")
+    connection.close()
+    assert admin.run("SELECT rows FROM private_prices.dividends") == [[[row]]]
 
 
 def test_volume_keeps_each_sessions_newest_totals(admin):
@@ -922,6 +956,10 @@ def test_only_the_owner_with_mfa_reads_private_rows(admin):
         ("publish_earnings", {"from": DAY, "to": DAY, "rows": []}),
         ("publish_filings", [filing_row("AAPL")]),
         ("publish_companies", [company_row("AAPL")]),
+        (
+            "publish_dividends",
+            [{"symbol": "AAPL", "ex_date": DAY, "payable_date": None, "rate": 1, "special": False}],
+        ),
     ):
         connection.run(
             f"SELECT private_prices.{name}(CAST(:body AS jsonb))",
@@ -942,7 +980,7 @@ def test_only_the_owner_with_mfa_reads_private_rows(admin):
     views += ("private_daily_closes",)
     views += ("private_move_baselines",)
     views += ("private_day_volume",)
-    views += ("private_earnings",)
+    views += ("private_earnings", "private_dividends")
     views += ("private_news", "private_day_candles")
     views += ("private_filings",)
     views += ("private_database_size",)
@@ -1202,6 +1240,19 @@ def damage(rng, value, depth=0):
                 "to": "2026-12-27",
                 "rows": [{"symbol": "AAPL", "date": "2026-12-15", "hour": "amc"}],
             },
+        ),
+        (
+            "publish_dividends",
+            "dividends",
+            [
+                {
+                    "symbol": "AAPL",
+                    "ex_date": "2027-01-06",
+                    "payable_date": "2027-01-31",
+                    "rate": 0.27,
+                    "special": False,
+                },
+            ],
         ),
     ],
 )

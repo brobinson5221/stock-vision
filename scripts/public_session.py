@@ -795,6 +795,23 @@ def load_splits(publisher, day):
     emit({"splits": result, "date": day.isoformat()})
 
 
+def load_dividends(publisher, day):
+    """Once after the close, fetch announced cash dividends if switched on.
+
+    Runs after load_fundamentals, which has already waited for the close.
+    """
+    key_id, secret = ((getenv(name) or "").strip() for name in ALPACA_ENVS)
+    if publisher is None or not key_id or not secret or getenv("STOCK_VISION_DIVIDENDS") != "on":
+        return
+    try:
+        from publish_dividends import run  # noqa: PLC0415 -- Private only.
+
+        result = run(key_id, secret, publisher, day)
+    except Exception:  # noqa: BLE001 -- A fetch problem must never stop collection.
+        result = "error"  # Never log the exception: it may carry a key or DSN.
+    emit({"dividends": result, "date": day.isoformat()})
+
+
 def send_weekend_recap(publisher, day, closed, deadline, eastern):
     """After the week's last close, email the week's biggest movers if set up."""
     sessions = week_sessions(day, eastern)
@@ -930,6 +947,7 @@ def run_market_days(path, manifest, selector="@pilot", publisher=None):
             load_news(publisher, day)
             load_filings(publisher, day)
             load_splits(publisher, day)
+            load_dividends(publisher, day)
             send_weekend_recap(publisher, day, session[1], next_day, eastern)
             send_monthly_recap(publisher, day, session[1], next_day, eastern)
         while (delay := (next_day - now()).total_seconds()) > 0:
