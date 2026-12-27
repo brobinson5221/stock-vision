@@ -141,6 +141,14 @@ Claimed-by: Claude, `claude/feat/stock-page`; [plan](plans/improvements/plan.md#
 - [x] A stock's symbol opens its price lines and key numbers, with a browser test.
 - [ ] Owner: approve the look from the PR screenshots.
 
+## Task: Two-row menu and tighter page
+
+[Plan](plans/two-row-menu/plan.md).
+
+- [x] Sections menu, one-line header with "Details", compact tiles, with browser tests.
+- [ ] Refresh the saved pictures from the CI run.
+- [ ] Owner: approve the look from the PR screenshots.
+
 ## Task: News headlines
 
 Claimed-by: Claude, `claude/feat/stock-news`; [plan](plans/news-headlines/plan.md).

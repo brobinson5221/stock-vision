@@ -3,6 +3,8 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { expireRemembered, forget, remember, REMEMBER_DAYS, supabase } from "./client";
 import { clearCompanyCache } from "./companyCache";
 import PrivateScreener from "./PrivateScreener";
+import RowsButton from "../../RowsButton";
+import ThemeButton from "../../ThemeButton";
 import StorageNote from "./StorageNote";
 
 type Auth =
@@ -131,6 +133,13 @@ export default function PrivateApp() {
     <button type="button" disabled={busy} onClick={signOut}>Sign out</button>
   );
 
+  // The signed-in screen has its own header, with the prices' status in it.
+  if (auth.step === "ready") {
+    return <><PrivateScreener title={<h1>Stock Vision (private)</h1>} signOut={signOutButton} /><StorageNote /></>;
+  }
+
+  function step() {
+  if (auth.step === "ready") return null;
   switch (auth.step) {
     case "checking":
       return <p role="status">Checking sign-in…</p>;
@@ -193,7 +202,18 @@ export default function PrivateApp() {
           {signOutButton}
         </section>
       );
-    case "ready":
-      return <><PrivateScreener signOut={signOutButton} /><StorageNote /></>;
   }
+  }
+
+  return <>
+    <header className="masthead">
+      <div>
+        <h1>Stock Vision (private)</h1>
+        <p>Search, filter, and sort stocks.</p>
+        <ThemeButton />
+        <RowsButton />
+      </div>
+    </header>
+    {step()}
+  </>;
 }

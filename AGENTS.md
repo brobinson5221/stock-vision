@@ -35,6 +35,8 @@ formatting, and commit style to CI.
 - Flag a multi-stock chart whose lines are told apart by colour alone, or do not start on the same session.
 - Flag a compact-rows style that shrinks a row's button below 24px or hides a cell's text.
 - Flag a filter that applies while the closed "Filters" button does not count it.
+- Flag a warning about stale, failed or missing data, or a due reminder, that shows only inside a
+  closed panel or another menu section.
 - Flag two "Group" choices that can show the same label.
 - Flag a stock page that shows another session's line under "Today", or loses the table's view or
   keyboard focus on the way back.

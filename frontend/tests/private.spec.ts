@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { seriousAccessibilityProblems } from "./axe";
+import { openSection, openView } from "./menu";
 
 // The private build talks to this fake project; every request is answered here, never sent.
 const SUPABASE = "https://test-ref.supabase.co";
@@ -189,13 +190,13 @@ async function signIn(page: Page, password = "correct horse") {
   await page.getByRole("button", { name: "Sign in" }).click();
 }
 
-// The sector and range filters sit in a closed panel; these tests work with it open.
-// The panel itself is covered by "keeps the filters behind a button that counts them".
+// The filters and the source details sit in closed panels; these tests work with them open.
+// The filters panel itself is covered by "keeps the filters behind a button that counts them".
 test.beforeEach(({ page }) => page.addInitScript(() => {
   const opened = new WeakSet<Element>();
   new MutationObserver(() => {
-    const panel = document.querySelector<HTMLDetailsElement>(".filters-panel");
-    if (panel && !opened.has(panel)) {
+    for (const panel of document.querySelectorAll<HTMLDetailsElement>(".filters-panel, .source-details")) {
+      if (opened.has(panel)) continue;
       opened.add(panel);
       panel.open = true;
     }
@@ -222,7 +223,7 @@ test("signs in with a password and code, shows bar times, and signs out", async 
   const table = page.getByRole("table");
   await expect(page.getByText("Database: 61 MB of the free 500 MB used.", { exact: false })).toBeVisible();
   await expect(page.getByText("Data source: Public.com 1-minute bars (private).")).toBeVisible();
-  await expect(page.getByText(/^Market open\. Closes in 4 h \d+ min \(Sat, /)).toBeVisible();
+  await expect(page.getByText(/Market open\. Closes in 4 h \d+ min \(Sat, /)).toBeVisible();
   await expect(page.getByText("Live session: snapshots every 5 minutes.")).toBeVisible();
   await expect(page.getByText("2 of 3 prices.", { exact: false })).toBeVisible();
   await expect(table.getByRole("row", { name: /AAPL/ })).toContainText("$190.25Bar ended Dec 11, 11:00 AM ET");
@@ -323,25 +324,27 @@ test("watches stocks, filters to them, and remembers them after a reload", async
 
   const table = page.getByRole("table");
   await expect(table.getByRole("rowheader")).toHaveText(["AAPL", "MSFT", "ZZZZ"]);
-  await expect(page.getByRole("button", { name: "My watchlist (0)" })).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByRole("button", { name: "My stocks" })).not.toHaveAttribute("aria-current");
 
-  await page.getByRole("button", { name: "My watchlist (0)" }).click();
+  await openView(page, "My watchlist (0)");
   await expect(page.getByText("Your watchlist is empty.")).toBeVisible();
   await expect(table).toHaveCount(0);
 
-  await page.getByRole("button", { name: "All stocks" }).click();
+  await openView(page, "All stocks");
   await page.getByRole("button", { name: "Watch MSFT" }).click();
   await expect(page.getByRole("button", { name: "Remove MSFT from watchlist" })).toBeVisible();
+  await openSection(page, "My watchlist");
   await expect(page.getByRole("button", { name: "My watchlist (1)" })).toBeVisible();
 
-  await page.getByRole("button", { name: "My watchlist (1)" }).click();
+  await openView(page, "My watchlist (1)");
   await expect(table.getByRole("rowheader")).toHaveText(["MSFT"]);
   expect(await page.evaluate(() => localStorage.getItem("stock-vision:watchlist:v1"))).toBe('["MSFT"]');
 
   // The session survives a reload in this tab, so the page opens straight to the table.
   await page.reload();
+  await openSection(page, "My watchlist");
   await expect(page.getByRole("button", { name: "My watchlist (1)" })).toBeVisible();
-  await page.getByRole("button", { name: "My watchlist (1)" }).click();
+  await openView(page, "My watchlist (1)");
   await expect(table.getByRole("rowheader")).toHaveText(["MSFT"]);
 
   await page.getByRole("button", { name: "Remove MSFT from watchlist" }).click();
@@ -354,7 +357,7 @@ test("adds pasted tickers to the watchlist and names the ones it cannot find", a
   await open(page);
   await signIn(page);
 
-  await page.getByRole("button", { name: "My watchlist (0)" }).click();
+  await openView(page, "My watchlist (0)");
   await page.getByText("Paste tickers").click();
   const box = page.getByRole("textbox", { name: "Tickers to add" });
   await box.fill("msft, AAPL\nnope");
@@ -387,7 +390,7 @@ test("switching to the watchlist from a later page shows the watched stock", asy
   await page.getByRole("button", { name: "Next" }).click();
   await expect(page.getByText("Showing 51–60 of 60 stocks.")).toBeVisible();
 
-  await page.getByRole("button", { name: "My watchlist (1)" }).click();
+  await openView(page, "My watchlist (1)");
   await expect(page.getByText("Showing 1–1 of 1 stock.")).toBeVisible();
   await expect(table.getByRole("rowheader")).toHaveText(["S00"]);
 });
@@ -405,9 +408,12 @@ test("ignores damaged watchlist data and warns when the browser won't save", asy
   await open(page);
   await signIn(page);
 
+  await openSection(page, "My watchlist");
   await expect(page.getByRole("button", { name: "My watchlist (1)" })).toBeVisible();
+  await openSection(page, "All stocks");
   await page.getByRole("button", { name: "Watch MSFT" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "wouldn't save your watchlist" })).toBeVisible();
+  await openSection(page, "My watchlist");
   await expect(page.getByRole("button", { name: "My watchlist (2)" })).toBeVisible();
 });
 
@@ -492,10 +498,10 @@ test("shows the change views against stored sweeps, and says when it cannot", as
   await expect(page.getByRole("heading", { name: /first collected price/ })).toBeVisible();
 
   const row = page.getByRole("table").getByRole("row", { name: /AAPL/ });
-  await page.getByRole("button", { name: "Today’s movers" }).click();
+  await openView(page, "Today’s movers");
   await expect(row).toContainText("$200.00");
   await expect(row).toContainText("-4.87");
-  await page.getByRole("button", { name: "Since last close" }).click();
+  await openView(page, "Since last close");
   await expect(row).toContainText("+25.00");
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
 
@@ -514,7 +520,7 @@ test("lists opening gaps, and withholds them after an early stop", async ({ page
   const fake = await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], baselines } });
   await open(page);
   await signIn(page);
-  await page.getByRole("button", { name: "Gaps" }).click();
+  await openView(page, "Gaps");
   await expect(page.getByRole("table", { name: "Gap up (1)" }).getByRole("row", { name: /AAPL/ }))
     .toContainText("$190.00$200.00+5.26%$190.25-4.88%");
   await expect(page.getByText("No stocks opened 2% or more below the last close.")).toBeVisible();
@@ -526,7 +532,7 @@ test("lists opening gaps, and withholds them after an early stop", async ({ page
 
   fake.data = { ...fake.data, baselines: [opening, stored("close", "2026-12-10T17:15:00Z", 190)] };
   await page.reload();
-  await page.getByRole("button", { name: "Gaps" }).click();
+  await openView(page, "Gaps");
   await expect(page.getByText("Collection stopped early in the previous session", { exact: false })).toBeVisible();
   await expect(page.getByRole("table")).toHaveCount(0);
 });
@@ -539,14 +545,14 @@ test("lists the close diary newest first, and says when it cannot", async ({ pag
   const fake = await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], diary } });
   await open(page);
   await signIn(page);
-  await page.getByRole("button", { name: "Close diary" }).click();
+  await openView(page, "Close diary");
   await expect(page.getByRole("heading", { level: 3 })).toHaveText(["Thu, Dec 10, 2026", "Wed, Dec 9, 2026"]);
   await expect(page.getByText("2 of 3 stocks were up.")).toBeVisible();
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
 
   fake.data = { ...fake.data, diary: undefined };
-  await page.getByRole("button", { name: "All stocks" }).click();
-  await page.getByRole("button", { name: "Close diary" }).click();
+  await openView(page, "All stocks");
+  await openView(page, "Close diary");
   await expect(page.getByText("The close diary is unavailable right now.")).toBeVisible();
   });
 
@@ -571,7 +577,7 @@ test("shows what updated, what is missing, and which emails went out", async ({ 
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
 
   fake.data = { ...fake.data, sweepDays: undefined, emails: undefined };
-  await page.getByRole("button", { name: "All stocks" }).click();
+  await openView(page, "All stocks");
   await page.getByRole("button", { name: "Status" }).click();
   await expect(page.getByText("Sweep counts are unavailable right now.")).toBeVisible();
   await expect(page.getByText("Email records are unavailable right now.")).toBeVisible();
@@ -585,7 +591,7 @@ test("lists new highs and lows of the collected prices", async ({ page }) => {
   await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], history } });
   await open(page);
   await signIn(page);
-  await page.getByRole("button", { name: "Highs & lows" }).click();
+  await openView(page, "Highs & lows");
   await expect(page.getByRole("table", { name: "New day high (1)" }).getByRole("row", { name: /AAPL/ }))
     .toContainText("$190.25$188.00+1.20%");
   await expect(page.getByRole("table", { name: "New day low (1)" }).getByRole("row", { name: /MSFT/ })).toBeVisible();
@@ -609,7 +615,7 @@ test("lists stocks that swung across the last close since this morning", async (
   await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], baselines } });
   await open(page);
   await signIn(page);
-  await page.getByRole("button", { name: "Today", exact: true }).click();
+  await openView(page, "Today");
   await page.getByLabel("List").selectOption("reversals");
   await expect(page.getByRole("table", { name: "Down this morning, up now (1 of 1)" }).getByRole("row", { name: /MSFT/ }))
     .toContainText("-2.50%$410.50");
@@ -631,7 +637,7 @@ test("lists breakouts from the first half hour's range", async ({ page }) => {
   await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], range } });
   await open(page);
   await signIn(page);
-  await page.getByRole("button", { name: "Today", exact: true }).click();
+  await openView(page, "Today");
   await page.getByLabel("List").selectOption("breakouts");
   await expect(page.getByRole("table", { name: "Above the first half hour (1 of 1)" }).getByRole("row", { name: /AAPL/ }))
     .toContainText("$188.00$190.25+1.20%");
@@ -654,7 +660,7 @@ test("lists the gaps that have closed today", async ({ page }) => {
   await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], baselines, history } });
   await open(page);
   await signIn(page);
-  await page.getByRole("button", { name: "Today", exact: true }).click();
+  await openView(page, "Today");
   await page.getByLabel("List").selectOption("closed-gaps");
   await expect(page.getByRole("table", { name: "Gaps closed (1 of 1)" }).getByRole("row", { name: /AAPL/ }))
     .toContainText("$190.00$200.00+5.26%$190.25");
@@ -673,7 +679,7 @@ test("ranks today's recoveries from the lowest stored price", async ({ page }) =
   await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], history } });
   await open(page);
   await signIn(page);
-  await page.getByRole("button", { name: "Today", exact: true }).click();
+  await openView(page, "Today");
   await expect(page.getByLabel("List")).toHaveValue("recoveries");
   await expect(page.getByRole("table", { name: "Biggest recoveries (1 of 1)" }).getByRole("row", { name: /AAPL/ }))
     .toContainText("$180.00$190.25+5.69%");
@@ -691,7 +697,7 @@ test("ranks the past hour's moves with the times compared", async ({ page }) => 
   await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], hour } });
   await open(page);
   await signIn(page);
-  await page.getByRole("button", { name: "Today", exact: true }).click();
+  await openView(page, "Today");
   await page.getByLabel("List").selectOption("hour");
   await expect(page.getByRole("table", { name: "Biggest moves (1 of 1)" }).getByRole("row", { name: /AAPL/ }))
     .toContainText("$200.00$190.25-4.88%");
@@ -711,7 +717,7 @@ test("lists stocks ending near their high or low", async ({ page }) => {
   await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], history } });
   await open(page);
   await signIn(page);
-  await page.getByRole("button", { name: "Today", exact: true }).click();
+  await openView(page, "Today");
   await page.getByLabel("List").selectOption("finishes");
   await expect(page.getByRole("table", { name: "Near the high (1 of 1)" }).getByRole("row", { name: /AAPL/ }))
     .toContainText("$180.00$190.25$190.25100%");
@@ -735,7 +741,7 @@ test("lists stocks that climbed bit by bit", async ({ page }) => {
   await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], history } });
   await open(page);
   await signIn(page);
-  await page.getByRole("button", { name: "Today", exact: true }).click();
+  await openView(page, "Today");
   await page.getByLabel("List").selectOption("steady");
   await expect(page.getByRole("table", { name: "Steady climbers (1 of 1)" }).getByRole("row", { name: /AAPL/ }))
     .toContainText("$179.25$190.25+6.14%9% of the rise");
@@ -753,7 +759,7 @@ test("follows the previous session's biggest moves, and names both days", async 
   const fake = await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [] } });
   await open(page);
   await signIn(page);
-  await page.getByRole("button", { name: "Today", exact: true }).click();
+  await openView(page, "Today");
   await page.getByLabel("List").selectOption("day-after");
   await expect(page.getByText("Stored daily prices are unavailable right now.")).toBeVisible();
   fake.data.closes = closes;
@@ -777,7 +783,7 @@ test("lists stocks up several sessions in a row, and says when it cannot", async
   const fake = await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days, history } });
   await open(page);
   await signIn(page);
-  await page.getByRole("button", { name: "Streaks" }).click();
+  await openView(page, "Streaks");
   await expect(page.getByRole("table", { name: "Up in a row (1)" }).getByRole("row", { name: /AAPL/ }))
     .toContainText("4++26.83%$190.25");
   await expect(page.getByText("No stock is down 3 sessions in a row.")).toBeVisible();
@@ -789,7 +795,7 @@ test("lists stocks up several sessions in a row, and says when it cannot", async
 
   fake.data = { ...fake.data, days: days.slice(0, 2) };
   await page.reload();
-  await page.getByRole("button", { name: "Streaks" }).click();
+  await openView(page, "Streaks");
   await expect(page.getByText("Stored now: 2.", { exact: false })).toBeVisible();
   await expect(page.getByRole("table")).toHaveCount(0);
 });
@@ -804,7 +810,7 @@ test("ranks the jumpiest and calmest stocks", async ({ page }) => {
   });
   await open(page);
   await signIn(page);
-  await page.getByRole("button", { name: "Calm or jumpy" }).click();
+  await openView(page, "Calm or jumpy");
   await expect(page.getByRole("table", { name: "Jumpiest" }).getByRole("row", { name: /MSFT/ }))
     .toContainText("8.00%$410.50");
   await expect(page.getByRole("table", { name: "Calmest" }).getByRole("row", { name: /AAPL/ }))
@@ -829,12 +835,12 @@ test("lists this week's earnings as estimates, and says when the view is missing
   const fake = await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [] } });
   await open(page);
   await signIn(page);
-  await page.getByRole("button", { name: "Earnings" }).click();
+  await openView(page, "Earnings");
   await expect(page.getByText("Earnings dates are unavailable right now.")).toBeVisible();
 
   fake.data.earnings = [stored];
-  await page.getByRole("button", { name: "All stocks" }).click();
-  await page.getByRole("button", { name: "Earnings" }).click();
+  await openView(page, "All stocks");
+  await openView(page, "Earnings");
   const table = page.getByRole("table", { name: /^Reporting / });
   // Next week's report is left out.
   await expect(table.getByRole("row")).toHaveText([/Expected date/, /^AAPL.*Time not given/, /^MSFT.*\(today\).*After the close/]);
@@ -852,7 +858,7 @@ test("ranks stocks by the owner's own score, and keeps the choices", async ({ pa
   await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], baselines, fundamentals } });
   await open(page);
   await signIn(page);
-  await page.getByRole("button", { name: "My score" }).click();
+  await openView(page, "My score");
   const table = page.getByRole("table", { name: /Stocks by your score/ });
   await expect(table.getByRole("rowheader")).toHaveText(["AAPL"]);
   await page.getByText("Not ranked (2)").click();
@@ -869,7 +875,7 @@ test("ranks stocks by the owner's own score, and keeps the choices", async ({ pa
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 
   await page.reload();
-  await page.getByRole("button", { name: "My score" }).click();
+  await openView(page, "My score");
   await expect(pe.getByLabel("How much it matters")).toHaveValue("0");
 });
 
@@ -976,7 +982,7 @@ test("ranks one sector's stocks against its typical move", async ({ page }) => {
   await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], baselines } });
   await open(page);
   await signIn(page);
-  await page.getByRole("group", { name: "Stocks to show" }).getByRole("button", { name: "Sector" }).click();
+  await openView(page, "Sector");
   await page.getByRole("combobox", { name: "Sector" }).selectOption("Information Technology");
   const table = page.getByRole("table", { name: /^Information Technology/ });
   await expect(table.getByRole("row", { name: /AAPL/ })).toContainText("+25.00%0.00 pts$190.25");
@@ -1115,7 +1121,7 @@ test("compares two stocks from the loaded snapshot", async ({ page }) => {
   ] } });
   await open(page);
   await signIn(page);
-  await page.getByRole("button", { name: "Compare" }).click();
+  await openView(page, "Compare");
   await page.getByRole("combobox", { name: "First stock" }).selectOption("MSFT");
   await page.getByRole("combobox", { name: "Second stock" }).selectOption("ZZZZ");
   await expect(page.getByRole("heading", { name: "MSFT against Information Technology (2 stocks)" })).toBeVisible();
@@ -1136,7 +1142,7 @@ test("draws the compared stocks and one more from the same start", async ({ page
   await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], closes } });
   await open(page);
   await signIn(page);
-  await page.getByRole("button", { name: "Compare" }).click();
+  await openView(page, "Compare");
   await page.getByRole("combobox", { name: "First stock" }).selectOption("AAPL");
   await page.getByRole("combobox", { name: "Second stock" }).selectOption("MSFT");
   await page.getByRole("combobox", { name: "Third stock" }).selectOption("ZZZZ");
@@ -1159,7 +1165,7 @@ test("the time machine slides back to an earlier half hour and returns to the la
   await open(page);
   await signIn(page);
   await enterCode(page);
-  await page.getByRole("button", { name: "Time machine" }).click();
+  await openView(page, "Time machine");
 
   const slider = page.getByRole("slider", { name: /Time on/ });
   await expect(slider).toHaveAttribute("aria-valuetext", "11:00 AM ET");
@@ -1192,7 +1198,7 @@ async function openTimeMachine(page: Page, answer: (slot: number, route: Route) 
   await open(page);
   await signIn(page);
   await enterCode(page);
-  await page.getByRole("button", { name: "Time machine" }).click();
+  await openView(page, "Time machine");
   return { fake, asked, slider: page.getByRole("slider", { name: /Time on/ }) };
 }
 
@@ -1319,7 +1325,7 @@ test("opens a stock's page from the table, and returns to the same list", async 
   // A stock with no lines or numbers still opens, and switching views closes it.
   await table.getByRole("button", { name: "ZZZZ", exact: true }).click();
   await expect(page.getByText("No price line to show.").first()).toBeVisible();
-  await page.getByRole("button", { name: /^My watchlist/ }).click();
+  await openSection(page, "My watchlist");
   await expect(page.getByRole("button", { name: "Back to the list" })).toHaveCount(0);
 });
 
@@ -1582,7 +1588,7 @@ test("groups watched stocks, filters by group from page two, and keeps them afte
   await page.evaluate((symbols) => localStorage.setItem("stock-vision:watchlist:v1", JSON.stringify(symbols)),
     sampleStocks(45).map(([symbol]) => symbol as string));
   await page.reload();
-  await page.getByRole("button", { name: "My watchlist (51)" }).click();
+  await openView(page, "My watchlist (51)");
 
   const first = page.getByRole("combobox", { name: "Group for DEMOA" });
   await first.fill("Core");
@@ -1608,7 +1614,7 @@ test("groups watched stocks, filters by group from page two, and keeps them afte
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
 
   await page.reload();
-  await page.getByRole("button", { name: "My watchlist (51)" }).click();
+  await openView(page, "My watchlist (51)");
   await expect(page.getByRole("combobox", { name: "Group for DEMOA" })).toHaveValue("Core");
   const [download] = await Promise.all([
     page.waitForEvent("download"), page.getByRole("button", { name: "Export CSV" }).click(),
@@ -1670,7 +1676,7 @@ test("groups watched stocks, filters by group from page two, and keeps them afte
 test("keeps a note per watched stock, exports it, and drops it with the stock", async ({ page }) => {
   await openSample(page, 0);
   await page.getByRole("button", { name: "Watch DEMOA" }).click();
-  await page.getByRole("button", { name: "My watchlist (1)" }).click();
+  await openView(page, "My watchlist (1)");
   const note = page.getByRole("textbox", { name: "Note for DEMOA" });
   await note.fill("=waiting on earnings, then decide");
   await note.press("Enter");
@@ -1681,7 +1687,7 @@ test("keeps a note per watched stock, exports it, and drops it with the stock", 
   await page.setViewportSize({ width: 1280, height: 720 });
 
   await page.reload();
-  await page.getByRole("button", { name: "My watchlist (1)" }).click();
+  await openView(page, "My watchlist (1)");
   await expect(note).toHaveValue("=waiting on earnings, then decide");
   const [download] = await Promise.all([
     page.waitForEvent("download"), page.getByRole("button", { name: "Export CSV" }).click(),
@@ -1695,7 +1701,7 @@ test("keeps a note per watched stock, exports it, and drops it with the stock", 
 test("keeps a target price per watched stock and drops it with the stock", async ({ page }) => {
   await openSample(page, 0);
   await page.getByRole("button", { name: "Watch DEMOA" }).click();
-  await page.getByRole("button", { name: "My watchlist (1)" }).click();
+  await openView(page, "My watchlist (1)");
   const target = page.getByRole("textbox", { name: "Target price for DEMOA" });
   await target.fill("nope");
   await target.press("Enter");
@@ -1710,7 +1716,7 @@ test("keeps a target price per watched stock and drops it with the stock", async
   await page.setViewportSize({ width: 1280, height: 720 });
 
   await page.reload();
-  await page.getByRole("button", { name: "My watchlist (1)" }).click();
+  await openView(page, "My watchlist (1)");
   await expect(target).toHaveValue("1");
   await page.getByRole("button", { name: "Remove DEMOA from watchlist" }).click();
   expect(await page.evaluate(() => localStorage.getItem("stock-vision:watchlist-targets:v1"))).toBe("{}");
@@ -1720,7 +1726,7 @@ test("lists a watched stock first once its look-again date has arrived", async (
   await openSample(page, 0);
   await page.getByRole("button", { name: "Watch DEMOA" }).click();
   await page.getByRole("button", { name: "Watch DEMOB" }).click();
-  await page.getByRole("button", { name: "My watchlist (2)" }).click();
+  await openView(page, "My watchlist (2)");
   const date = page.getByLabel("Look again date for DEMOB");
   await date.fill("2000-01-02");
   await date.press("Enter");
@@ -1730,7 +1736,7 @@ test("lists a watched stock first once its look-again date has arrived", async (
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
 
   await page.reload();
-  await page.getByRole("button", { name: "My watchlist (2, 1 due)" }).click();
+  await openView(page, "My watchlist (2, 1 due)");
   await expect(first).toHaveText("DEMOB");
   await expect(page.getByRole("row").nth(1)).toContainText("Due");
   await page.setViewportSize({ width: 320, height: 720 });
@@ -1777,7 +1783,7 @@ test("switches to a readable light theme and remembers it", async ({ page }) => 
   expect(await background()).toBe("rgb(247, 249, 252)");
   await page.getByRole("button", { name: "Watch DEMOA" }).click();
   for (const view of ["My watchlist (1)", "Today’s movers"]) {
-    await page.getByRole("button", { name: view }).click();
+    await openView(page, view);
     await expect(page.getByRole("table")).toBeVisible();
     await page.getByRole("row").nth(1).hover();
     expect(await seriousAccessibilityProblems(page)).toEqual([]);
@@ -1843,11 +1849,11 @@ test("moves and pins columns by keyboard, per screen, and keeps them after reloa
 
   await page.reload();
   await expect(headers).toHaveText(["Symbol", "P/E ratio", "Price (USD)", "Today", "5 days", "Company", "Sector", "Market cap (USD)", "Dividend yield (%)", "Past-year profit per share (USD)", "From 52-week high (%)", "P/E vs peers", "Watchlist"]);
-  await page.getByRole("button", { name: "Today’s movers" }).click();
+  await openView(page, "Today’s movers");
   await expect(headers.nth(1)).toHaveText("Change (%)");
 
   await page.setViewportSize({ width: 320, height: 720 });
-  await page.getByRole("button", { name: "All stocks" }).click();
+  await openView(page, "All stocks");
   await expect(headers.nth(1)).toHaveCSS("position", "static");
   await expect(page.locator("thead th[data-edge]")).toHaveText("Symbol"); // the phone unsticks the pins
   await page.getByText("Columns", { exact: true }).click();
@@ -1886,7 +1892,7 @@ test("saves, applies, and deletes filters across screens and keeps them after re
   await expect(page.getByRole("button", { name: "Apply: Large" })).toBeVisible();
 
   // A change screen has no market cap, so its range and a sort it cannot show are dropped.
-  await page.getByRole("button", { name: "Today’s movers" }).click();
+  await openView(page, "Today’s movers");
   await search.fill("");
   await page.getByRole("button", { name: "Apply: Large" }).click();
   await expect(search).toHaveValue("Demo");
@@ -2002,7 +2008,7 @@ test("shows the biggest moves as tiles on All stocks only", async ({ page }) => 
       else expect(new Set(boxes.map((box) => box.width)).size).toBe(1);
     }
   }
-  await page.getByRole("button", { name: "Today’s movers" }).click();
+  await openView(page, "Today’s movers");
   await expect(board).toHaveCount(0);
 
 });
@@ -2010,7 +2016,7 @@ test("shows the biggest moves as tiles on All stocks only", async ({ page }) => 
 test("shows movers beside the watchlist, side by side when there is room", async ({ page }) => {
   await openSample(page);
   await page.getByRole("button", { name: /^Watch / }).first().click();
-  await page.getByRole("button", { name: "Movers and watchlist" }).click();
+  await openView(page, "Movers and watchlist");
   const movers = page.getByRole("table", { name: "Biggest movers (10)" });
   const mine = page.getByRole("table", { name: "My watchlist (1)" });
   const moves = (await movers.locator("tbody td:last-child").allTextContents()).map((text) => Math.abs(parseFloat(text)));
@@ -2036,7 +2042,7 @@ test("tells a typed group apart from the built-in choices", async ({ page }) => 
   await openSample(page);
   await page.getByRole("button", { name: "Watch DEMOA" }).click();
   await page.getByRole("button", { name: "Watch DEMOB" }).click();
-  await page.getByRole("button", { name: "My watchlist (2)" }).click();
+  await openView(page, "My watchlist (2)");
   await page.getByRole("combobox", { name: "Group for DEMOA" }).fill("All groups");
   await page.getByRole("combobox", { name: "Group for DEMOA" }).press("Enter");
   await expect(page.getByRole("combobox", { name: "Group", exact: true }).locator("option").nth(1))
@@ -2061,7 +2067,7 @@ test("drops a market-cap range on a change view that hides it", async ({ page })
   const change = page.getByRole("columnheader", { name: "Change (%)" });
   await minimumCap.fill("1");
   await expect(page.getByRole("status")).toHaveText("Showing 1–50 of 50 stocks.");
-  await page.getByRole("button", { name: "Today’s movers" }).click();
+  await openView(page, "Today’s movers");
   await expect(change).toHaveAttribute("aria-sort", "descending");
   const changeCells = page.locator("tbody td").filter({ hasText: /^[+-]?\d+\.\d\d%$/ });
   const changes = async () => (await changeCells.allTextContents()).map(parseFloat);
@@ -2086,7 +2092,7 @@ test("drops a market-cap range on a change view that hides it", async ({ page })
   await page.setViewportSize({ width: 320, height: 720 });
   const box = await change.boundingBox();
   expect(box!.x + box!.width).toBeLessThanOrEqual(320);
-  await page.getByRole("button", { name: "All stocks" }).click();
+  await openView(page, "All stocks");
   await expect(page.getByRole("columnheader", { name: "Symbol" })).toHaveAttribute("aria-sort", "ascending");
   await expect(minimumCap).toHaveValue("");
   await expect(excluded).toBeVisible();
@@ -2131,8 +2137,8 @@ test("goes back to page one when a filter or view changes, even if later pages s
   await fromPageTwo(() => price.getByLabel("Minimum").fill("30"), 110);
   await fromPageTwo(() => price.getByLabel("Maximum").fill("200"), 110);
   await fromPageTwo(() => page.getByRole("button", { name: "Clear filters" }).click(), 116);
-  await fromPageTwo(() => page.getByRole("button", { name: "Today’s movers" }).click(), 116);
-  await fromPageTwo(() => page.getByRole("button", { name: "My watchlist (116)" }).click(), 116);
+  await fromPageTwo(() => openView(page, "Today’s movers"), 116);
+  await fromPageTwo(() => openView(page, "My watchlist (116)"), 116);
   await fromPageTwo(() => page.getByRole("combobox", { name: "Group", exact: true }).selectOption("g:Core"), 60);
   await page.getByRole("combobox", { name: "Group", exact: true }).selectOption("");
   await page.getByText("Saved filters", { exact: true }).click();
@@ -2143,7 +2149,7 @@ test("goes back to page one when a filter or view changes, even if later pages s
 
 test("compares two stocks with fundamentals, with unequal bars on a phone", async ({ page }) => {
   await openSample(page);
-  await page.getByRole("button", { name: "Compare" }).click();
+  await openView(page, "Compare");
 
   const first = page.getByRole("combobox", { name: "First stock" });
   await expect(first).toBeVisible();
@@ -2164,7 +2170,7 @@ test("compares two stocks with fundamentals, with unequal bars on a phone", asyn
     .evaluateAll((bars) => bars.map((bar) => bar.getBoundingClientRect().width));
   expect(widths[1]).toBeLessThan(widths[0]);
 
-  await page.getByRole("button", { name: "All stocks" }).click();
+  await openView(page, "All stocks");
   await expect(page.getByRole("button", { name: "Export CSV" })).toBeVisible();
 });
 
@@ -2180,7 +2186,7 @@ test("pages back with Previous and filters the watchlist by sector", async ({ pa
   await expect(status).toHaveText("Showing 51–100 of 101 stocks.");
   await page.getByRole("button", { name: "Previous" }).click();
   await expect(symbols.first()).toHaveText("DEMOA");
-  await page.getByRole("button", { name: "My watchlist (2)" }).click();
+  await openView(page, "My watchlist (2)");
   await expect(symbols).toHaveText(["DEMOA", "TEST95"]);
   await page.getByRole("combobox", { name: "Sector" }).selectOption("Utilities");
   await expect(symbols).toHaveText(["TEST95"]);
@@ -2200,7 +2206,7 @@ test("never shows the old view's rows under a change view's headings", async ({ 
       }
     }).observe(document.body, { childList: true, subtree: true, characterData: true });
   });
-  await page.getByRole("button", { name: "Today’s movers" }).click();
+  await openView(page, "Today’s movers");
   await expect(page.getByRole("columnheader", { name: "Change (%)" })).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: "Showing" })).toBeVisible();
   await expect(page.locator("body")).not.toHaveAttribute("data-stale");
@@ -2209,7 +2215,7 @@ test("never shows the old view's rows under a change view's headings", async ({ 
 test("never shows one change view's rows under the other's headings", async ({ page }) => {
   await openSample(page);
   await expect(page.getByRole("region", { name: /^Change from/ })).toBeVisible(); // Comparison prices are in.
-  await page.getByRole("button", { name: "Since last close" }).click();
+  await openView(page, "Since last close");
   await expect(page.getByRole("status").filter({ hasText: "Showing" })).toBeVisible();
   // The two views compare against different prices, so a last-close price under the movers heading is stale.
   await page.evaluate(() => {
@@ -2226,7 +2232,7 @@ test("never shows one change view's rows under the other's headings", async ({ p
     }).observe(document.body, { childList: true, subtree: true, characterData: true });
   });
   await expect(page.locator("body")).toHaveAttribute("data-before", "50");
-  await page.getByRole("button", { name: "Today’s movers" }).click();
+  await openView(page, "Today’s movers");
   await expect(page.getByRole("columnheader", { name: "First price today (USD)" })).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: "Showing" })).toBeVisible();
   await expect(page.locator("body")).not.toHaveAttribute("data-stale");
@@ -2241,7 +2247,7 @@ test("tests a screen against stored sessions and says how few they are", async (
   await page.getByLabel("6-digit code from your authenticator app").fill("123456");
   await page.getByRole("button", { name: "Verify" }).click();
 
-  await page.getByRole("button", { name: "Backtest" }).click();
+  await openView(page, "Backtest");
   await expect(page.getByText("Stored daily prices are unavailable right now.")).toBeVisible();
   fake.data.closes = [day("2026-12-09", 180, 400), day("2026-12-10", 189, 396), day("2026-12-11", 190.25, 410.5)];
   await page.getByRole("button", { name: "Try again" }).click();
@@ -2257,7 +2263,7 @@ test("tests a screen against stored sessions and says how few they are", async (
 
 test("measures movers from the last visit saved in this browser", async ({ page }) => {
   await openSample(page);
-  await page.getByRole("button", { name: "Since last visit" }).click();
+  await openView(page, "Since last visit");
   await expect(page.getByText("no earlier visit to compare with yet")).toBeVisible();
   // Make the saved visit old and its prices different, as after a day away.
   await page.evaluate(() => {
@@ -2269,7 +2275,7 @@ test("measures movers from the last visit saved in this browser", async ({ page 
     localStorage.setItem("stock-vision:last-visit:v1", JSON.stringify(visit));
   });
   await page.reload();
-  await page.getByRole("button", { name: "Since last visit" }).click();
+  await openView(page, "Since last visit");
   await expect(page.getByRole("region", { name: "Biggest moves since your last visit" })).toContainText("DEMOB");
   await expect(page.getByRole("row").nth(1)).toContainText("DEMOB");
   await expect(page.getByRole("columnheader", { name: "Price at last visit (USD)" })).toBeVisible();
@@ -2309,7 +2315,7 @@ test("sets and removes a price alert on a ticker", async ({ page }) => {
   await open(page);
   await signIn(page);
   await page.getByRole("button", { name: "Watch AAPL" }).click();
-  await page.getByRole("button", { name: "Alerts", exact: true }).click();
+  await openView(page, "Alerts");
 
   const panel = page.getByRole("region", { name: "Price alerts" });
   await expect(panel.getByRole("listitem")).toHaveText(["MSFT at or below $400.00Remove"]);
@@ -2335,7 +2341,7 @@ test("sets quiet hours and a daily alert limit", async ({ page }) => {
   });
   await open(page);
   await signIn(page);
-  await page.getByRole("button", { name: "Alerts", exact: true }).click();
+  await openView(page, "Alerts");
 
   const note = page.getByRole("status").filter({ hasText: /quiet|limit|number/i });
   await page.getByLabel("Quiet from (Eastern)").fill("12:00");
@@ -2357,7 +2363,7 @@ test("ranks the moves over the stored sessions", async ({ page }) => {
   await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], history } });
   await open(page);
   await signIn(page);
-  await page.getByRole("button", { name: "Week movers" }).click();
+  await openView(page, "Week movers");
   await expect(page.getByText("over the last 5 stored sessions", { exact: false })).toBeVisible();
   await expect(page.getByRole("table", { name: "Biggest gains" }).getByRole("row", { name: /AAPL/ }))
     .toContainText("$152.20$190.25+25.00%");
@@ -2390,7 +2396,7 @@ test("lists each starter screen's matches under its rule", async ({ page }) => {
   } });
   await open(page);
   await signIn(page);
-  await page.getByRole("button", { name: "Starter screens" }).click();
+  await openView(page, "Starter screens");
   const symbols = page.getByRole("rowheader");
   await expect(symbols).toHaveText(["DEMOE", "DEMOA", "DEMOC"]);
   await expect(page.getByText("P/E from 0.01 to 15, and up today.", { exact: false })).toBeVisible();
@@ -2446,7 +2452,7 @@ test("lists stocks moving against their sector", async ({ page }) => {
   await fakeSupabase(page, { aal: "aal2", data });
   await open(page);
   await signIn(page);
-  await page.getByRole("button", { name: "Today", exact: true }).click();
+  await openView(page, "Today");
   await page.getByLabel("List").selectOption("against-sector");
   await expect(page.getByRole("table", { name: "Up while the sector is down (1)" }).getByRole("row", { name: /AAA/ }))
     .toContainText("+3.00%-1.50%$103.00");
@@ -2498,7 +2504,7 @@ test("plots one dot per stock, opens it, and comes back", async ({ page }) => {
   await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], fundamentals } });
   await open(page);
   await signIn(page);
-  await page.getByRole("group", { name: "Stocks to show" }).getByRole("button", { name: "Scatter plot" }).click();
+  await openView(page, "Scatter plot");
   // No close to compare with, so the change axis says so instead of leaving every stock out.
   await expect(page.getByText("Change since last close is unavailable right now.")).toBeVisible();
 
@@ -2549,7 +2555,7 @@ test("narrows to a company size in one press, and clears on a second", async ({ 
   await expect(page.getByText("Filters (1)")).toBeVisible();
   await bands.getByRole("button", { name: "Large ($50B–$200B)" }).click();
   await expect(giant).toHaveAttribute("aria-pressed", "false");
-  await page.getByText("Filters (2)").click();
+  await expect(page.getByText("Filters (2)")).toBeVisible();
   await expect(page.locator("#stock-min_market_cap")).toHaveValue("50B");
   await expect(page.locator("#stock-max_market_cap")).toHaveValue("200B");
   await bands.getByRole("button", { name: "Large ($50B–$200B)" }).click();
@@ -2570,7 +2576,7 @@ test("explains every data column of the screen without taking sorting away", asy
 
   await page.setViewportSize({ width: 320, height: 720 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
-  await page.getByRole("button", { name: "Today\u2019s movers" }).click();
+  await openView(page, "Today\u2019s movers");
   await expect(terms.filter({ hasText: "Change (%)" })).toHaveCount(1);
 });
 
@@ -2603,7 +2609,7 @@ test("asks about a journal entry 30 days later", async ({ page }) => {
   await page.getByRole("textbox", { name: "Why?" }).fill("Made up reason");
   await page.getByRole("button", { name: "Save to journal" }).click();
   await expect(page.getByText("Saved. You will be asked on")).toBeVisible();
-  await page.getByRole("button", { name: "Journal", exact: true }).click();
+  await openView(page, "Journal");
   await expect(page.getByText("Made up reason")).toBeVisible();
   await expect(page.getByRole("button", { name: /Save answer/ })).toHaveCount(0);
 
@@ -2670,7 +2676,7 @@ test("a journal entry is saved once, only with words, and never carries to anoth
   expect(stored).toHaveLength(1);
   expect(stored[0].why).toMatch(/^Second unbroken/);
 
-  await page.getByRole("button", { name: "Journal", exact: true }).click();
+  await openView(page, "Journal");
   await page.setViewportSize({ width: 320, height: 720 });
   await expect(page.locator(".journal-text")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
@@ -2685,7 +2691,7 @@ for (const [name, stored] of [
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await openJournal(page, stored);
-    await page.getByRole("button", { name: "Journal", exact: true }).click();
+    await openView(page, "Journal");
     await expect(page.getByText("No entries yet.")).toBeVisible();
     expect(errors).toEqual([]);
   });
@@ -2694,7 +2700,7 @@ for (const [name, stored] of [
 test("asks about a stock that has left the list, and says when the browser won't keep the answer", async ({ page }) => {
   await openJournal(page, JSON.stringify([{ ...oldEntry, symbol: "GONE" }]));
   // Signed in first: the sign-in saves to storage too.
-  await page.getByRole("button", { name: "Journal (1 due)" }).click();
+  await openView(page, "Journal (1 due)");
   await page.evaluate(() => {
     Storage.prototype.setItem = () => { throw new Error("full"); };
   });
@@ -2708,7 +2714,7 @@ test("asks about a stock that has left the list, and says when the browser won't
 
 test("keeps words the browser refused, and returns to the entry a stock was opened from", async ({ page }) => {
   await openJournal(page, JSON.stringify([oldEntry, { ...oldEntry, day: "2026-12-10" }]));
-  await page.getByRole("button", { name: "Journal (1 due)" }).click();
+  await openView(page, "Journal (1 due)");
   const later = page.locator('[data-entry="MSFT|2026-12-10"]').getByRole("button", { name: "MSFT" });
   await later.click();
   await page.getByRole("button", { name: "Back to the list" }).click();
@@ -2743,7 +2749,7 @@ test("reads, answers and backs up the journal while prices cannot load", async (
 
 test("keeps a half-typed answer when another tab answers first", async ({ page }) => {
   await openJournal(page, JSON.stringify([oldEntry]));
-  await page.getByRole("button", { name: "Journal (1 due)" }).click();
+  await openView(page, "Journal (1 due)");
   await page.getByRole("textbox", { name: /about MSFT/ }).fill("Half typed");
   await page.evaluate(([key, text]) => {
     localStorage.setItem(key, text);
@@ -2752,14 +2758,14 @@ test("keeps a half-typed answer when another tab answers first", async ({ page }
   await expect(page.getByText("Not saved, because this was answered first. Your words: Half typed")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Decision journal" })).toBeFocused();
   // Still there after looking at another view.
-  await page.getByRole("button", { name: "All stocks" }).click();
-  await page.getByRole("button", { name: "Journal", exact: true }).click();
+  await openView(page, "All stocks");
+  await openView(page, "Journal");
   await expect(page.getByText("Your words: Half typed")).toBeVisible();
 });
 
 test("never writes over an answer this tab has not seen yet, and keeps focus after saving", async ({ page }) => {
   await openJournal(page, JSON.stringify([oldEntry]));
-  await page.getByRole("button", { name: "Journal (1 due)" }).click();
+  await openView(page, "Journal (1 due)");
   await page.getByRole("textbox", { name: /about MSFT/ }).fill("Second answer");
   // Written without the storage event, as when another tab's has not arrived yet.
   await page.evaluate(([key, text]) => localStorage.setItem(key, text), [JOURNAL_STORE,
@@ -2777,7 +2783,7 @@ test("never writes over an answer this tab has not seen yet, and keeps focus aft
 
 test("a second tab's answer and a restored file reach the open journal at once", async ({ page, context }) => {
   await openJournal(page, JSON.stringify([oldEntry]));
-  await page.getByRole("button", { name: "Journal (1 due)" }).click();
+  await openView(page, "Journal (1 due)");
   await page.getByRole("textbox", { name: /about MSFT/ }).fill("Typed here, not saved");
   const other = await context.newPage();
   await other.route("**/*", (route) => route.fulfill({ contentType: "text/html", body: "<p>other tab</p>" }));
@@ -2813,7 +2819,7 @@ test("guesses the mystery chart and keeps the score in the browser", async ({ pa
   });
   await open(page);
   await signIn(page);
-  await page.getByRole("button", { name: "Mystery chart" }).click();
+  await openView(page, "Mystery chart");
   await expect(page.getByRole("heading", { name: "Which stock is this?" })).toBeVisible();
   await page.getByRole("button", { name: "Show its sector" }).click();
   await expect(page.getByText("Sector: Energy")).toBeVisible();
@@ -2830,8 +2836,8 @@ test("guesses the mystery chart and keeps the score in the browser", async ({ pa
 
   await page.getByRole("button", { name: "Next chart" }).click();
   await expect(page.getByRole("heading", { name: "Which stock is this?" })).toBeFocused();
-  await page.getByRole("button", { name: "Calm or jumpy" }).click();
-  await page.getByRole("button", { name: "Mystery chart" }).click();
+  await openView(page, "Calm or jumpy");
+  await openView(page, "Mystery chart");
   await expect(page.getByText(/of 1 right/)).toBeVisible();
 });
 
@@ -2839,6 +2845,7 @@ test("shows the stock of the day as its own view", async ({ page }) => {
   await fakeSupabase(page, { aal: "aal2" });
   await open(page);
   await signIn(page);
+  await openSection(page, "Stock of the day");
   const view = page.getByRole("button", { name: "Stock of the day" });
   await view.press("Enter");
   await expect(page.getByText("It is not a recommendation.")).toBeVisible();
@@ -2868,6 +2875,7 @@ test("saves a backup file and restores it without removing what is saved", async
   const input = page.getByLabel("Restore from a file");
   await input.setInputFiles({ name: "backup.json", mimeType: "application/json", buffer: saved });
   await expect(page.getByText("Added 1 stock.")).toBeVisible();
+  await openSection(page, "My watchlist");
   await expect(page.getByRole("button", { name: "My watchlist (2)" })).toBeVisible();
 
   await input.setInputFiles({ name: "other.json", mimeType: "application/json", buffer: Buffer.from("{}") });
@@ -2888,7 +2896,7 @@ test("shows how each watchlist group is doing next to the S&P 500", async ({ pag
       '{"DEMOA":"Core","DEMOD":"Core","DEMOE":"Dividend payers"}');
   });
   await page.reload();
-  await page.getByRole("button", { name: "My watchlist (4)" }).click();
+  await openView(page, "My watchlist (4)");
   const table = page.getByRole("table", { name: /^How your groups are doing/ });
   await expect(table.getByRole("row")).toHaveText([
     "GroupMoveStocks compared", "Core+2.38%2 of 2", "Dividend payers-0.20%1 of 1", "No group-1.19%1 of 1", "S&P 500+1.32%6",
@@ -2913,21 +2921,21 @@ test("lists a removed stock with its change since removal until it is watched ag
   await signIn(page);
   await page.getByRole("button", { name: "Watch MSFT" }).click();
   await page.getByRole("button", { name: "Remove MSFT from watchlist" }).click();
-  await page.getByRole("button", { name: "Removed", exact: true }).click();
+  await openView(page, "Removed");
   const row = page.getByRole("table", { name: "Removed stocks" }).getByRole("row", { name: /MSFT/ });
   await expect(row).toContainText("0.00%");
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
 
-  await page.getByRole("button", { name: "All stocks" }).click();
+  await openView(page, "All stocks");
   await page.getByRole("button", { name: "Watch MSFT" }).click();
-  await page.getByRole("button", { name: "Removed", exact: true }).click();
+  await openView(page, "Removed");
   await expect(page.getByText("Nothing here yet.")).toBeVisible();
 });
 
 const DROPPED = "stock-vision:watchlist-dropped:v1";
 const removedTable = (page: Page) => page.getByRole("table", { name: "Removed stocks" });
 const removedRow = (page: Page, symbol: string) => removedTable(page).getByRole("row", { name: new RegExp(symbol) });
-const showRemoved = (page: Page) => page.getByRole("button", { name: "Removed", exact: true }).click();
+const showRemoved = (page: Page) => openView(page, "Removed");
 const saveRemoved = (page: Page, value: string) =>
   page.addInitScript(([key, text]) => localStorage.setItem(key, text), [DROPPED, value]);
 
@@ -3026,7 +3034,7 @@ test("keeps the removed list in step with another tab, a paste and a restore", a
   // Newest removal first.
   await expect(removedTable(page).locator("tbody th")).toHaveText(["AAPL", "MSFT"]);
 
-  await other.getByRole("button", { name: /^My watchlist/ }).click();
+  await openSection(other, "My watchlist");
   await other.getByText("Paste tickers").click();
   await other.getByRole("textbox", { name: /tickers/i }).fill("msft");
   await other.getByRole("button", { name: /^Add/ }).click();
@@ -3066,7 +3074,7 @@ test("takes an up or down pick and scores it from the stored closes", async ({ p
   await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], closes } });
   await open(page);
   await signIn(page);
-  await page.getByRole("button", { name: "Up or down" }).click();
+  await openView(page, "Up or down");
   await expect(page.getByText("Right 1 of 1 (100%).")).toBeVisible();
   await expect(page.getByRole("table", { name: /Results/ })).toContainText("+2.00%");
 
@@ -3093,7 +3101,7 @@ async function openGuesses(page: Page, data = { snapshot, reference, days: [], c
   const fake = await fakeSupabase(page, { aal: "aal2", data });
   await open(page, time);
   await signIn(page);
-  await page.getByRole("button", { name: "Up or down" }).click();
+  await openView(page, "Up or down");
   await expect(page.getByRole("heading", { name: "Up or down?" })).toBeVisible();
   return fake;
 }
@@ -3154,14 +3162,48 @@ test("offers to remove a finished pick only after the closes were read without i
     broken ? route.fulfill({ status: 500, json: {} }) : route.fulfill({ json: [] }));
   await open(page);
   await signIn(page);
-  await page.getByRole("button", { name: "Up or down" }).click();
+  await openView(page, "Up or down");
   await expect(page.getByText("Closing prices are unavailable right now.")).toBeVisible();
   await expect(page.getByRole("button", { name: /Remove AAPL/ })).toHaveCount(0);
   broken = false;
-  await page.getByRole("button", { name: "All stocks" }).click();
-  await page.getByRole("button", { name: "Up or down" }).click();
+  await openView(page, "All stocks");
+  await openView(page, "Up or down");
   await expect(page.getByText("No closing price stored")).toBeVisible();
   await page.getByRole("button", { name: /Remove AAPL/ }).click();
   expect(await storedGuesses(page)).toEqual({});
   expect(fake.calls.length).toBeGreaterThan(0);
+});
+
+test("keeps warnings and reminders in sight with Details closed, down to a narrow phone", async ({ page }) => {
+  const fake = await fakeSupabase(page, { aal: "aal2" });
+  await page.addInitScript(([key, text]) => localStorage.setItem(key, text), [JOURNAL_STORE, JSON.stringify([oldEntry])]);
+  await open(page, "2026-12-11T16:40:00Z");
+  await signIn(page);
+
+  const details = page.locator(".source-details");
+  await page.getByText("Details", { exact: true }).click();
+  await expect(details).not.toHaveAttribute("open");
+  await expect(page.getByRole("alert")).toContainText("Data is stale.");
+  // Reminders wait in another section, so its button says so.
+  await expect(page.getByRole("button", { name: "My stocks (1 due)" })).toBeVisible();
+
+  fake.storeDown = true;
+  await page.getByRole("button", { name: "Reload stocks" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Private data is unavailable right now" })).toBeVisible();
+  await expect(details).not.toHaveAttribute("open");
+
+  // The keyboard moves through both menu rows and keeps its place.
+  const section = page.getByRole("button", { name: "My stocks (1 due)" });
+  await section.press("Enter");
+  await expect(section).toBeFocused();
+  await expect(section).toHaveAttribute("aria-current", "true");
+  await page.getByRole("button", { name: "Journal (1 due)" }).press("Enter");
+  await expect(page.getByRole("button", { name: "Journal (1 due)" })).toHaveAttribute("aria-pressed", "true");
+
+  await page.getByText("Details", { exact: true }).press("Enter");
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  }
 });

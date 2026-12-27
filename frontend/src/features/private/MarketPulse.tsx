@@ -32,7 +32,7 @@ export default function MarketPulse({ rows, baselines, snapshot, history }: {
         <span>{flat} unchanged</span>{missing > 0 && <span> {missing} not compared</span>}
       </p>
       <details className="panel pulse-sizes">
-        <summary>Size of moves</summary>
+        <summary>{day ? "Today’s chart and size of moves" : "Size of moves"}</summary>
         <ul>
           {sizes.map(({ label, side, count }) => <li key={label}>
             <span>{label}</span>
@@ -40,19 +40,19 @@ export default function MarketPulse({ rows, baselines, snapshot, history }: {
             <span>{count}</span>
           </li>)}
         </ul>
+        {day && <>
+          <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" role="img"
+            aria-label={`Through the day, stocks up went from ${day.up[0]} to ${day.up.at(-1)} and stocks down from ${day.down[0]} to ${day.down.at(-1)}`}>
+            <line x1="0" x2={WIDTH} y1={HEIGHT / 2} y2={HEIGHT / 2} />
+            <polyline className="gain" points={points(day.up)} />
+            <polyline className="loss" points={points(day.down)} />
+          </svg>
+          <p className="chart-note">
+            Today so far: solid line is stocks up, dashed line is stocks down, middle rule is half. Counts the{" "}
+            {day.stocks} stocks priced at every collection.
+          </p>
+        </>}
       </details>
-      {day && <>
-        <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" role="img"
-          aria-label={`Through the day, stocks up went from ${day.up[0]} to ${day.up.at(-1)} and stocks down from ${day.down[0]} to ${day.down.at(-1)}`}>
-          <line x1="0" x2={WIDTH} y1={HEIGHT / 2} y2={HEIGHT / 2} />
-          <polyline className="gain" points={points(day.up)} />
-          <polyline className="loss" points={points(day.down)} />
-        </svg>
-        <p className="chart-note">
-          Today so far: solid line is stocks up, dashed line is stocks down, middle rule is half. Counts the{" "}
-          {day.stocks} stocks priced at every collection.
-        </p>
-      </>}
     </section>
   );
 }
