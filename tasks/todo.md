@@ -146,7 +146,7 @@ Claimed-by: Claude, `claude/feat/stock-page`; [plan](plans/improvements/plan.md#
 [Plan](plans/two-row-menu/plan.md).
 
 - [x] Sections menu, one-line header with "Details", compact tiles, with browser tests.
-- [ ] Refresh the saved pictures from the CI run.
+- [x] Refresh the saved pictures from the CI run.
 - [ ] Owner: approve the look from the PR screenshots.
 
 ## Task: News headlines
