@@ -93,6 +93,12 @@ def test_completed_bar_takes_the_newest_good_close_in_any_order():
             assert not (bar or {}).keys() - {"bad_close"}
 
 
+def test_completed_bar_keeps_the_later_of_two_bars_for_the_same_minute():
+    minute = (CUTOFF - MINUTE).isoformat()
+    rows = [SimpleNamespace(timestamp=minute, close=close, volume=1) for close in ("10", "11")]
+    assert bars_module["completed_bar"](rows, CUTOFF)["close"] == 11.0
+
+
 def test_payload_keeps_only_bars_inside_the_session():
     rng = random.Random(2)
     session = snapshot_module["Session"](OPEN, CLOSE, "0" * 64)

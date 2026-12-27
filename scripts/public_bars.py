@@ -78,7 +78,7 @@ def completed_bar(rows, cutoff):
             volume = add_volume(volume, row)
             if not (isfinite(close) and close > 0):
                 bad_close = True
-            elif latest_stamp is None or stamp > latest_stamp:
+            elif latest_stamp is None or stamp >= latest_stamp:
                 latest_stamp = stamp
                 latest = {"bar_start": stamp.isoformat(), "close": close}
     if latest and volume is not None:
