@@ -2557,10 +2557,11 @@ for (const [name, stored] of [
 
 test("asks about a stock that has left the list, and says when the browser won't keep the answer", async ({ page }) => {
   await openJournal(page, JSON.stringify([{ ...oldEntry, symbol: "GONE" }]));
+  // Signed in first: the sign-in saves to storage too.
+  await page.getByRole("button", { name: "Journal (1 due)" }).click();
   await page.evaluate(() => {
     Storage.prototype.setItem = () => { throw new Error("full"); };
   });
-  await page.getByRole("button", { name: "Journal (1 due)" }).click();
   await expect(page.getByRole("heading", { name: /^GONE · Liked/ })).toBeVisible();
   await expect(page.getByText("No price now.")).toBeVisible();
   await page.getByRole("textbox", { name: /about GONE/ }).fill("Gone now");
