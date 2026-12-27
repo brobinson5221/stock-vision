@@ -7,6 +7,8 @@ interface Level {
   symbol: string;
   above: number | null;
   below: number | null;
+  /** A move in a day, in percent. Absent until its migration is applied. */
+  move?: number | null;
 }
 
 interface Limits {
@@ -21,13 +23,15 @@ const TOP = 1_000_000_000;
 function readLevels(value: unknown): Level[] | null {
   if (!Array.isArray(value)) return null;
   const level = (entry: unknown) => entry === null || (typeof entry === "number" && Number.isFinite(entry));
-  const good = value.every((row: Level) => row && typeof row.symbol === "string" && level(row.above) && level(row.below));
+  const good = value.every((row: Level) => row && typeof row.symbol === "string" && level(row.above) && level(row.below) &&
+    (row.move === undefined || level(row.move)));
   return good ? [...value as Level[]].sort((a, b) => a.symbol.localeCompare(b.symbol)) : null;
 }
 
-const describe = ({ above, below }: Level) => [
+const describe = ({ above, below, move }: Level) => [
   above !== null && `at or above ${usd.format(above)}`,
   below !== null && `at or below ${usd.format(below)}`,
+  typeof move === "number" && `a move of ${move}% in a day`,
 ].filter(Boolean).join(" or ");
 
 function readLimits(value: unknown): Limits | null {
@@ -44,6 +48,12 @@ function parse(text: string): number | null | undefined {
   return value > 0 && value < TOP ? value : undefined;
 }
 
+/** An empty box is no percent; anything else must be above 0 and below 1000. */
+function parsePercent(text: string): number | null | undefined {
+  const value = parse(text);
+  return typeof value === "number" && value >= 1000 ? undefined : value;
+}
+
 /** Sets a level on a watched ticker and lists every level that is set. */
 export default function AlertsPanel({ watched }: { watched: readonly string[] }) {
   // Undefined while loading, null when the view could not be read.
@@ -51,6 +61,9 @@ export default function AlertsPanel({ watched }: { watched: readonly string[] })
   const [symbol, setSymbol] = useState("");
   const [above, setAbove] = useState("");
   const [below, setBelow] = useState("");
+  const [move, setMove] = useState("");
+  // False until the database has the percent column.
+  const [moves, setMoves] = useState(false);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   // Undefined while loading, null when the view could not be read.
@@ -65,13 +78,22 @@ export default function AlertsPanel({ watched }: { watched: readonly string[] })
   const load = useCallback(async () => {
     const id = ++latest.current;
     let next: Level[] | null = null;
+    let percents = true;
     try {
-      const result = await supabase.from("private_price_alerts").select("symbol, above, below");
+      const view = () => supabase.from("private_price_alerts");
+      let result = await view().select("symbol, above, below, move");
+      // 42703: no such column, so the percent migration is not applied yet.
+      if (result.error?.code === "42703") {
+        percents = false;
+        result = await view().select("symbol, above, below");
+      }
       if (!result.error) next = readLevels(result.data);
     } catch {
       // Shown as unavailable.
     }
-    if (id === latest.current) setLevels(next);
+    if (id !== latest.current) return;
+    setLevels(next);
+    setMoves(percents);
   }, []);
   useEffect(() => {
     void load();
@@ -125,6 +147,7 @@ export default function AlertsPanel({ watched }: { watched: readonly string[] })
     setSymbol(next);
     setAbove(saved?.above?.toString() ?? "");
     setBelow(saved?.below?.toString() ?? "");
+    setMove(saved?.move?.toString() ?? "");
     setNote("");
   }
 
@@ -147,13 +170,17 @@ export default function AlertsPanel({ watched }: { watched: readonly string[] })
     event.preventDefault();
     const high = parse(above);
     const low = parse(below);
+    const percent = moves ? parsePercent(move) : null;
     if (busy) return;
     if (!symbol) return setNote("Choose a ticker.");
-    if (high === undefined || low === undefined || (high === null && low === null)) {
-      return setNote("Enter a price above 0 in one or both boxes.");
+    if (percent === undefined) return setNote("Enter a percent above 0 and below 1000, or leave it empty.");
+    if (high === undefined || low === undefined || (high === null && low === null && percent === null)) {
+      return setNote(moves ? "Enter a price or a percent above 0." : "Enter a price above 0 in one or both boxes.");
     }
     void write(
-      () => supabase.from("private_price_alerts").upsert({ symbol, above: high, below: low }, { onConflict: "symbol" }),
+      () => supabase.from("private_price_alerts").upsert(
+        { symbol, above: high, below: low, ...(moves && { move: percent }) }, { onConflict: "symbol" },
+      ),
       `Alert saved for ${symbol}.`, `The alert for ${symbol} wasn't saved. Try again.`,
     );
   }
@@ -168,6 +195,7 @@ export default function AlertsPanel({ watched }: { watched: readonly string[] })
     if (target === symbol) {
       setAbove("");
       setBelow("");
+      setMove("");
     }
     // The pressed button leaves with its row.
     picker.current?.focus();
@@ -177,8 +205,9 @@ export default function AlertsPanel({ watched }: { watched: readonly string[] })
     <section className="panel" aria-labelledby="alerts-heading">
       <h3 id="alerts-heading">Price alerts</h3>
       <p>
-        Your phone is notified when a collected price reaches a level, at most once a day for each level. Levels are
-        saved in your private storage; the rest of your watchlist stays in this browser.
+        Your phone is notified when a collected price reaches a level{moves && ", or has moved your percent up or down from the previous close"},
+        at most once a day for each. Alerts are saved in your private storage; the rest of your watchlist stays in this
+        browser.
       </p>
       {levels === undefined && <p role="status">Loading alerts…</p>}
       {levels === null && <p role="alert">Price alerts are unavailable right now.</p>}
@@ -194,6 +223,12 @@ export default function AlertsPanel({ watched }: { watched: readonly string[] })
           <input id="alert-above" inputMode="decimal" value={above} onChange={(event) => setAbove(event.target.value)} />
           <label htmlFor="alert-below">At or below (USD)</label>
           <input id="alert-below" inputMode="decimal" value={below} onChange={(event) => setBelow(event.target.value)} />
+          {moves && (
+            <>
+              <label htmlFor="alert-move">Or a move in a day (%)</label>
+              <input id="alert-move" inputMode="decimal" value={move} onChange={(event) => setMove(event.target.value)} />
+            </>
+          )}
           <button type="submit" aria-disabled={busy}>Save alert</button>
         </form>
       )}
@@ -226,7 +261,7 @@ export default function AlertsPanel({ watched }: { watched: readonly string[] })
         </form>
       )}
       <p className="note" role="status">{limitNote}</p>
-      <p>A held alert is sent later only if the price is still past its level. Leave a box empty for no limit.</p>
+      <p>A held alert is sent later only if the price is still past its level or percent, and a move only the same day. Leave a box empty for no limit.</p>
     </section>
   );
 }

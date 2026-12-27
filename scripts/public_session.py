@@ -500,6 +500,18 @@ def send_notification(topic, message):
         pass
 
 
+def alert_message(alert):
+    """Word one reached level or percent move."""
+    price = f"{alert['symbol']} is at ${alert['close']:,.2f}"
+    if alert["side"] == "move":
+        way = "down" if alert["change"] < 0 else "up"
+        return (
+            f"{price}, {way} {abs(alert['change']):.2f}% from the previous close "
+            f"(your alert: {alert['level']:g}%)."
+        )
+    return f"{price}, at or {alert['side']} your ${alert['level']:,.2f}."
+
+
 def send_price_alerts(publisher, topic, sender=send_notification):
     """Send each reached level once, and record only the ones that went out."""
     due = publisher.due_price_alerts()
@@ -507,13 +519,8 @@ def send_price_alerts(publisher, topic, sender=send_notification):
         return {"price_alerts": "none" if due == [] else "unavailable"}
     delivered = []
     for alert in due:
-        word = "above" if alert["side"] == "above" else "below"
-        message = (
-            f"{alert['symbol']} is at ${alert['close']:,.2f}, "
-            f"at or {word} your ${alert['level']:,.2f}."
-        )
         try:
-            sender(topic, message)
+            sender(topic, alert_message(alert))
         except Exception:  # noqa: BLE001 -- Never logged: it may carry the topic. Retried next sweep.
             break
         delivered.append(alert)

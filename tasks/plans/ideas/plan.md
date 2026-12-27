@@ -141,7 +141,7 @@ when you start each one**.
 | 55 | The watchlist, for the email. Smaller choice: only tickers with an alert |
 
 - [x] 59 Quiet hours and a daily limit (S; do before adding alert kinds)
-- [ ] 56 Alert on a percent move (S)
+- [x] 56 Alert on a percent move (S; [plan](../percent-alerts/plan.md), migration `20261228010000` not applied yet)
 - [ ] 58 Sector alert (S)
 - [ ] 60 Alert history, and what the stock did next (M)
 - [ ] 57 Unusual-move alert for watchlist stocks (M; reuse the flag from PR 202)

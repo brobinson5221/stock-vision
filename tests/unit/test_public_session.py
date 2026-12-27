@@ -1281,6 +1281,20 @@ def test_price_alerts_mark_only_what_was_delivered_and_log_counts():
     assert result == {"price_alerts": "sent", "sent": 1, "failed": 1}
 
 
+@pytest.mark.parametrize(("change", "way"), [(4.2, "up 4.20%"), (-12.0, "down 12.00%")])
+def test_a_move_alert_names_its_direction_and_percent(change, way):
+    due = {**alert("AAA", "move"), "level": 4, "close": 104.2, "change": change}
+    sent = []
+
+    module["send_price_alerts"](
+        AlertPublisher([due]),
+        NTFY_TOPIC,
+        lambda _topic, text: sent.append(text),
+    )
+
+    assert sent == [f"AAA is at $104.20, {way} from the previous close (your alert: 4%)."]
+
+
 @pytest.mark.parametrize(("due", "outcome"), [([], "none"), (None, "unavailable")])
 def test_price_alerts_with_nothing_due_send_nothing(due, outcome):
     result = module["send_price_alerts"](AlertPublisher(due), NTFY_TOPIC, pytest.fail)

@@ -52,7 +52,8 @@ interface Fake {
   /** When set, snapshot requests wait for this before answering. */
   hold?: Promise<void>;
   holdFundamentals?: Promise<void>;
-  alerts?: { symbol: string; above: number | null; below: number | null }[];
+  alerts?: { symbol: string; above: number | null; below: number | null; move?: number | null }[];
+  noMoveColumn?: boolean;
   limits?: { quiet_start: string | null; quiet_end: string | null; daily_limit: number | null };
   calls: string[];
 }
@@ -135,7 +136,15 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
       }
       if (view === "private_earnings" && fake.data.earnings) return json(route, fake.data.earnings);
       if (view === "private_price_alerts" && fake.alerts) {
-        if (request.method() === "GET") return json(route, fake.alerts);
+        if (request.method() === "GET") {
+          if (fake.noMoveColumn && url.searchParams.get("select")?.includes("move")) {
+            return route.fulfill({
+              status: 400, contentType: "application/json", headers: { "access-control-allow-origin": "*" },
+              body: JSON.stringify({ code: "42703", message: "column does not exist" }),
+            });
+          }
+          return json(route, fake.alerts);
+        }
         const gone = request.method() === "POST"
           ? (request.postDataJSON() as { symbol: string }).symbol
           : url.searchParams.get("symbol")?.replace("eq.", "");
@@ -2315,11 +2324,24 @@ test("sets and removes a price alert on a ticker", async ({ page }) => {
   await expect(panel.getByRole("listitem")).toHaveText(["MSFT at or below $400.00Remove"]);
   await panel.getByLabel("Ticker").selectOption("AAPL");
   await panel.getByRole("button", { name: "Save alert" }).click();
-  await expect(panel.getByText("Enter a price above 0 in one or both boxes.")).toBeVisible();
+  await expect(panel.getByText("Enter a price or a percent above 0.")).toBeVisible();
   await panel.getByLabel("At or above (USD)").fill("200");
   await panel.getByRole("button", { name: "Save alert" }).click();
   await expect(panel.getByText("Alert saved for AAPL.")).toBeVisible();
-  expect(fake.alerts).toContainEqual({ symbol: "AAPL", above: 200, below: null });
+  expect(fake.alerts).toContainEqual({ symbol: "AAPL", above: 200, below: null, move: null });
+  for (const bad of ["0", "-4", "1000", "four"]) {
+    await panel.getByLabel("Or a move in a day (%)").fill(bad);
+    await panel.getByRole("button", { name: "Save alert" }).click();
+    await expect(panel.getByText("Enter a percent above 0 and below 1000, or leave it empty.")).toBeVisible();
+  }
+  await panel.getByLabel("At or above (USD)").fill("");
+  await panel.getByLabel("Or a move in a day (%)").fill("4.5");
+  await panel.getByRole("button", { name: "Save alert" }).click();
+  await expect(panel.getByText("Alert saved for AAPL.")).toBeVisible();
+  expect(fake.alerts).toContainEqual({ symbol: "AAPL", above: null, below: null, move: 4.5 });
+  await panel.getByLabel("At or above (USD)").fill("200");
+  await panel.getByLabel("Or a move in a day (%)").fill("");
+  await panel.getByRole("button", { name: "Save alert" }).click();
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
   await page.setViewportSize({ width: 320, height: 720 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
@@ -2327,6 +2349,22 @@ test("sets and removes a price alert on a ticker", async ({ page }) => {
   await panel.getByRole("button", { name: "Remove alert for MSFT" }).click();
   await expect(panel.getByRole("listitem")).toHaveText(["AAPL at or above $200.00Remove"]);
   await expect(panel.getByLabel("Ticker")).toBeFocused();
+});
+
+test("keeps price levels working before the percent column exists", async ({ page }) => {
+  const fake = await fakeSupabase(page, { aal: "aal2", noMoveColumn: true, alerts: [{ symbol: "MSFT", above: null, below: 400 }] });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Alerts", exact: true }).click();
+
+  const panel = page.getByRole("region", { name: "Price alerts" });
+  await expect(panel.getByRole("listitem")).toHaveText(["MSFT at or below $400.00Remove"]);
+  await panel.getByLabel("Ticker").selectOption("MSFT");
+  await expect(panel.getByLabel("Or a move in a day (%)")).toHaveCount(0);
+  await panel.getByLabel("At or above (USD)").fill("500");
+  await panel.getByRole("button", { name: "Save alert" }).click();
+  await expect(panel.getByText("Alert saved for MSFT.")).toBeVisible();
+  expect(fake.alerts).toEqual([{ symbol: "MSFT", above: 500, below: 400 }]);
 });
 
 test("sets quiet hours and a daily alert limit", async ({ page }) => {

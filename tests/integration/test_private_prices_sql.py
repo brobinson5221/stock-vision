@@ -252,7 +252,7 @@ def test_close_diary_is_written_near_the_close_and_read_only_by_the_owner(admin)
         cutoff = session.opened + timedelta(minutes=minutes)
         start = (cutoff - timedelta(minutes=1)).isoformat()
         bars = {symbol: {"bar_start": start, "close": close} for symbol, close in closes.items()}
-        return publish_snapshot.build_payload(bars, cutoff, len(bars), session)
+        return publish_snapshot.build_payload(bars, cutoff, sum(map(bool, bars.values())), session)
 
     def diary():
         return admin.run("SELECT session_date::text, summary FROM public.private_close_diary")
@@ -1109,3 +1109,111 @@ def test_a_damaged_payload_is_refused_whole(admin, function, table, good):
     if table == "snapshot":
         for (rows,) in admin.run("SELECT rows FROM private_prices.snapshot"):
             assert all(row["close"] is None or row["close"] > 0 for row in rows)
+
+
+def test_percent_moves_alert_once_a_session_against_the_previous_close(admin):  # noqa: PLR0915 -- One ordered story.
+    admin.run("TRUNCATE private_prices.price_alert")
+    admin.run(
+        "UPDATE private_prices.alert_settings SET sent_day = NULL, sent_count = 0,"
+        " quiet_start = NULL, quiet_end = NULL, daily_limit = NULL",
+    )
+    connection = writer()
+
+    def sweep(day, minutes, closes, *, send=True):
+        opened = OPEN + timedelta(days=day)
+        cutoff = opened + timedelta(minutes=minutes)
+        start = (cutoff - timedelta(minutes=1)).isoformat()
+        bars = {
+            name: None if close is None else {"bar_start": start, "close": close}
+            for name, close in closes.items()
+        }
+        session = publish_snapshot.Session(opened, opened.replace(hour=16), "b" * 64)
+        body = publish_snapshot.build_payload(bars, cutoff, sum(map(bool, bars.values())), session)
+        assert publish(connection, body) == "published"
+        text = connection.run("SELECT private_prices.due_price_alerts()::text")[0][0]
+        if send:
+            connection.run(
+                "SELECT private_prices.mark_price_alerts(CAST(:sent AS jsonb))::text",
+                sent=text,
+            )
+        return [(item["symbol"], item["side"], item.get("change")) for item in json.loads(text)]
+
+    # The statement PostgREST runs for the page's upsert.
+    def upsert(symbol, move, above="NULL"):
+        claims = json.dumps({"sub": OWNER, "aal": "aal2", "role": "authenticated"})
+        admin.run("BEGIN")
+        try:
+            admin.run("SET LOCAL ROLE authenticated")
+            admin.run("SELECT set_config('request.jwt.claims', :claims, true)", claims=claims)
+            admin.run(
+                "INSERT INTO public.private_price_alerts (symbol, above, below, move)"  # noqa: S608 -- Test values.
+                f" VALUES ('{symbol}', {above}, NULL, {move}) ON CONFLICT (symbol) DO UPDATE SET"
+                " above = excluded.above, below = excluded.below, move = excluded.move",
+            )
+            admin.run("COMMIT")
+        except pg8000.exceptions.DatabaseError:
+            admin.run("ROLLBACK")
+            raise
+
+    for bad in ("0", "-4", "1000", "'NaN'", "'Infinity'", "NULL"):
+        with pytest.raises(pg8000.exceptions.DatabaseError, match="check constraint"):
+            upsert("AAPL", bad)
+    for name in ("AAPL", "MSFT", "NVDA"):
+        upsert(name, 4)
+
+    # No session before the first one, so there is nothing to measure a move from.
+    assert sweep(0, 5, {"AAPL": 100, "MSFT": 200, "NVDA": None}) == []
+    # NVDA had no price at yesterday's last sweep.
+    assert sweep(1, 5, {"AAPL": 103.99, "MSFT": 200, "NVDA": 500}) == []
+    # Exactly 4% counts, in either direction, and stays due until it is delivered.
+    moved = {"AAPL": 104, "MSFT": 192, "NVDA": 500}
+    due = [("AAPL", "move", 4), ("MSFT", "move", -4)]
+    assert sweep(1, 10, moved, send=False) == due
+    assert sweep(1, 15, moved) == due
+    assert sweep(1, 20, {"AAPL": 130, "MSFT": 100, "NVDA": 500}) == []  # Once a session.
+    upsert("AAPL", 5)  # A changed percent starts over.
+    assert sweep(1, 25, {"AAPL": 130, "MSFT": 100, "NVDA": 500}) == [("AAPL", "move", 30)]
+    # The next session measures from that last stored price, not from the older close.
+    assert sweep(2, 5, {"AAPL": 131, "MSFT": 100, "NVDA": 500}) == []
+    # A page from before this column saves levels only, and keeps the percent.
+    admin.run(
+        "INSERT INTO private_prices.price_alert (symbol, above) VALUES ('MSFT', 500)"
+        " ON CONFLICT (symbol) DO UPDATE SET above = excluded.above",
+    )
+    assert admin.run("SELECT move FROM private_prices.price_alert WHERE symbol = 'MSFT'") == [[4]]
+
+    # Quiet hours hold a move, and it shares the daily limit with the price levels.
+    upsert("MSFT", 4, above=150)
+    quiet = "UPDATE private_prices.alert_settings SET quiet_start = '00:00', quiet_end = '23:59'"
+    admin.run(quiet)
+    jumped = {"AAPL": 150, "MSFT": 160, "NVDA": 500}
+    assert sweep(2, 10, jumped) == []
+    admin.run(
+        "UPDATE private_prices.alert_settings SET quiet_start = NULL, quiet_end = NULL,"
+        " daily_limit = 2",
+    )
+    assert sweep(2, 15, jumped) == [("AAPL", "move", 15.38), ("MSFT", "above", None)]
+    assert sweep(2, 20, jumped) == []
+    admin.run("UPDATE private_prices.alert_settings SET daily_limit = NULL")
+    assert sweep(2, 25, jumped) == [("MSFT", "move", 60)]
+
+    # After over 4 days without a stored session, the change is not one day's.
+    assert sweep(7, 5, {"AAPL": 300, "MSFT": 300, "NVDA": 900}) == []
+
+    # A 4-for-1 split: yesterday's 300 is 75 now, whether or not split warnings are applied.
+    assert sweep(8, 5, {"AAPL": 75, "MSFT": 300, "NVDA": 900}, send=False) == [
+        ("AAPL", "move", -75),
+    ]
+    root = connect(urlsplit(ADMIN_URL).username, DATABASE)
+    try:
+        root.run("BEGIN")
+        root.run(
+            "CREATE OR REPLACE FUNCTION private_prices.split_factor("
+            "ticker text, after_day date, through_day date) RETURNS numeric LANGUAGE sql"
+            " AS $$ SELECT CASE WHEN ticker = 'AAPL' THEN 0.25 ELSE 1 END $$",
+        )
+        assert root.run("SELECT private_prices.due_price_alerts()::text") == [["[]"]]
+        root.run("ROLLBACK")
+    finally:
+        root.close()
+    connection.close()

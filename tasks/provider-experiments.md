@@ -715,6 +715,18 @@ roll back the database, run `drop view public.private_price_alerts; drop functio
 drop function private_prices.mark_price_alerts(jsonb); drop table private_prices.price_alert;
 drop function private_prices.rearm_price_alert();`.
 
+### Percent moves
+
+`20261228010000_percent_alerts.sql` adds "moves N% in a day". Apply it, with the owner's approval and outside market
+hours, **after** the collector runs the code that words a move; an older collector would word one as a price level.
+Until then the "Alerts" view has no percent box. A move is measured from the last stored sweep of the previous
+session, and not at all when that session is over 4 days back. It alerts once a session for each ticker.
+
+A stock split shows as a large move until the split warnings migration is applied; this file works with it in
+either order. To roll back, run in one transaction: delete the alerts that have only a percent, then restore
+`due_price_alerts`, `mark_price_alerts` and `rearm_price_alert` from `20261225090000_alert_limits.sql` and
+`20261224221500_price_alerts.sql`, then drop the column `move` and `move_sent`.
+
 Quiet hours and the daily limit need `20261225090000_alert_limits.sql`, applied after the file above with the
 owner's approval, outside market hours, and recorded in the hosted ledger. Before that, alerts send as before and
 the view says the limits are unavailable. Quiet hours are Eastern time, so only the part inside the session has
