@@ -113,7 +113,8 @@ def admin(database):
     database.run(
         "TRUNCATE private_prices.snapshot, private_prices.collector_day,"
         " private_prices.fundamentals, private_prices.close_diary, private_prices.day_volume,"
-        " private_prices.earnings, private_prices.news, private_prices.email_log",
+        " private_prices.earnings, private_prices.news, private_prices.email_log,"
+        " private_prices.filings",
     )
     return database
 
@@ -796,6 +797,43 @@ def test_writer_replaces_news_and_cannot_read_it(admin):
     assert stored == [["AAPL", 1], ["MSFT", 0]]
 
 
+def filing_row(symbol, **changes: object):
+    filing = {"form": "8-K", "filed": "2026-12-11", "url": "https://www.sec.gov/a"}
+    return {"symbol": symbol, "items": [filing | changes]}
+
+
+def test_writer_replaces_filings_and_cannot_read_them(admin):
+    connection = writer()
+    publish(connection, payload(5))
+    query = "SELECT private_prices.publish_filings(CAST(:body AS jsonb))"
+    first = [filing_row("AAPL"), filing_row("MSFT")]
+    assert connection.run(query, body=json.dumps(first))[0][0] == "published"
+    # Left out means unanswered: the row stays. Off the snapshot means dropped.
+    later = [{"symbol": "MSFT", "items": []}, filing_row("ZZZ")]
+    assert connection.run(query, body=json.dumps(later))[0][0] == "published"
+    assert connection.run(query, body=json.dumps([later[0]]))[0][0] == "published"
+    for bad in (
+        [],
+        first[::-1],
+        [filing_row("AAPL", url="javascript:alert(1)")],
+        [filing_row("AAPL", url="https://example.test/a")],
+        [filing_row("AAPL", form="4")],
+        [filing_row("AAPL", filed="soon")],
+        [filing_row("AAPL", extra=1)],
+        [{"symbol": "AAPL", "items": filing_row("AAPL")["items"] * 6}],
+    ):
+        with pytest.raises(pg8000.exceptions.DatabaseError) as error:
+            connection.run(query, body=json.dumps(bad))
+        assert "AAPL" not in str(error.value)
+    with pytest.raises(pg8000.exceptions.DatabaseError, match="permission denied"):
+        connection.run("SELECT * FROM private_prices.filings")
+    connection.close()
+    stored = admin.run(
+        "SELECT symbol, jsonb_array_length(items) FROM private_prices.filings ORDER BY 1",
+    )
+    assert stored == [["AAPL", 1], ["MSFT", 0]]
+
+
 def test_only_the_owner_with_mfa_reads_private_rows(admin):
     connection = writer()
     publish(connection, payload(5))
@@ -816,6 +854,10 @@ def test_only_the_owner_with_mfa_reads_private_rows(admin):
         "SELECT private_prices.publish_earnings(CAST(:body AS jsonb))",
         body=json.dumps({"from": DAY, "to": DAY, "rows": []}),
     )
+    connection.run(
+        "SELECT private_prices.publish_filings(CAST(:body AS jsonb))",
+        body=json.dumps([filing_row("AAPL")]),
+    )
     connection.close()
     admin.run(
         "INSERT INTO private_prices.day_volume VALUES (CAST(:day AS date), now(), '{}')",
@@ -832,6 +874,7 @@ def test_only_the_owner_with_mfa_reads_private_rows(admin):
     views += ("private_day_volume",)
     views += ("private_earnings",)
     views += ("private_news", "private_day_candles")
+    views += ("private_filings",)
     views += ("private_database_size",)
     views += ("private_hour_baseline",)
     views += ("private_opening_range",)
@@ -1077,6 +1120,7 @@ def damage(rng, value, depth=0):
             [fundamentals_row("AAPL", market_cap=10), fundamentals_row("MSFT")],
         ),
         ("publish_news", "news", [news_row("AAPL"), news_row("MSFT")]),
+        ("publish_filings", "filings", [filing_row("AAPL"), filing_row("MSFT")]),
         (
             "publish_earnings",
             "earnings",

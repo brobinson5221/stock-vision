@@ -217,6 +217,9 @@ not the exchange's figures: a hollow candle rose and a filled one fell. It needs
 `private_day_candles` view ([how to add it](tasks/provider-experiments.md#add-half-hour-candles)).
 Under it, "News" links up to five recent headlines from Finnhub, which the collector stores after each
 close once [news headlines are turned on](tasks/provider-experiments.md#turn-on-news-headlines).
+"SEC filings" below it links up to five of the company's newest annual, quarterly and current reports,
+once [SEC filings are turned on](tasks/provider-experiments.md#turn-on-sec-filings), and always links its
+full list on sec.gov.
 A line under the page shows how much of the free 500 MB database is used and where it should level off,
 once the `private_database_size` migration is applied.
 The "Time machine" view has a slider over the latest session in half hours. At each time it shows how

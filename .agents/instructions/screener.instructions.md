@@ -62,6 +62,7 @@ The watchlist's group table (`GroupMoves.tsx`, arithmetic in `groupAverage.ts`) 
 The stock page (`features/private/StockPage.tsx`) also replaces the table through `panel`; it opens from the
 symbol button (`onSymbol`), reads only loaded data, and closes when the view is switched.
 Under it, `StockNews.tsx` reads the opened ticker's row from the optional `private_news` view and links only `https`.
+`StockFilings.tsx` does the same with `private_filings` and links only `https://www.sec.gov/`.
 `Candles.tsx` reads the opened ticker's half hours from the optional `private_day_candles` view and draws only
 those from the session on screen; rising candles are hollow and falling ones filled.
 The private "Time machine" view (`TimeMachine.tsx`, rules in `rewind.ts`) reads one slot of
