@@ -1,4 +1,5 @@
 # ruff: noqa: INP001, S101, S105, S603 -- Disposable Postgres fixtures for the private schema.
+# ruff: noqa: S311 -- Seeded random data, so a failure repeats.
 """Check the private price schema against a real PostgreSQL server.
 
 Set STOCK_VISION_TEST_DATABASE_URL to an administrator URL for a disposable
@@ -6,6 +7,7 @@ server. CI provides one; the module is skipped where none is configured.
 """
 
 import json
+import random
 import subprocess
 import sys
 import threading
@@ -1040,3 +1042,70 @@ def test_history_backup_restores_deleted_rows_without_changing_others(admin, tmp
     # The restore neither overwrites a row nor lets the diary trigger rewrite it.
     assert all(row == ["kept as it is"] for row in admin.run(diary))
     assert backup_history.restore(run, run, path)["snapshot"] == 0
+
+
+ODD_JSON = (None, True, 0, -1, 1.5, 10**30, "", "abc", "1", "infinity", "2026-13-45", [], {}, [1])
+
+
+def damage(rng, value, depth=0):
+    """Return a copy of a good payload with a few things missing, repeated or wrong."""
+    if rng.random() < (0.02 if depth == 0 else 0.08):
+        return rng.choice(ODD_JSON)
+    if isinstance(value, list):
+        items = [damage(rng, item, depth + 1) for item in value]
+        if items and rng.random() < 0.1:  # noqa: PLR2004
+            items.append(rng.choice(items))
+        if rng.random() < 0.1:  # noqa: PLR2004
+            items.reverse()
+        return items
+    if isinstance(value, dict):
+        return {
+            key: damage(rng, item, depth + 1)
+            for key, item in value.items()
+            if rng.random() > 0.04  # noqa: PLR2004
+        }
+    return value
+
+
+@pytest.mark.parametrize(
+    ("function", "table", "good"),
+    [
+        ("publish_snapshot", "snapshot", payload(10)),
+        (
+            "publish_fundamentals",
+            "fundamentals",
+            [fundamentals_row("AAPL", market_cap=10), fundamentals_row("MSFT")],
+        ),
+        ("publish_news", "news", [news_row("AAPL"), news_row("MSFT")]),
+        (
+            "publish_earnings",
+            "earnings",
+            {
+                "from": "2026-12-14",
+                "to": "2026-12-27",
+                "rows": [{"symbol": "AAPL", "date": "2026-12-15", "hour": "amc"}],
+            },
+        ),
+    ],
+)
+def test_a_damaged_payload_is_refused_whole(admin, function, table, good):
+    """Whatever is wrong, a refused write leaves what was stored exactly as it was."""
+    rng = random.Random(1)
+    connection = writer()
+    publish(connection, payload(5))
+    query = f"SELECT private_prices.{function}(CAST(:body AS jsonb))"
+    stored = f"SELECT CAST(t AS text) FROM private_prices.{table} t ORDER BY 1"  # noqa: S608
+    refused = 0
+    for run in range(300):
+        body = json.dumps(damage(rng, good))
+        before = admin.run(stored)
+        try:
+            connection.run(query, body=body)
+        except pg8000.exceptions.DatabaseError:
+            refused += 1
+            assert admin.run(stored) == before, (run, body)
+    connection.close()
+    assert refused
+    if table == "snapshot":
+        for (rows,) in admin.run("SELECT rows FROM private_prices.snapshot"):
+            assert all(row["close"] is None or row["close"] > 0 for row in rows)
