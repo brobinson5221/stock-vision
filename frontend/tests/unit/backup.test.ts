@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { makeBackup, restoreBackup } from "../../src/features/screener/backup.ts";
+import { BACKUP_SIZE_LIMIT, makeBackup, restoreBackup } from "../../src/features/screener/backup.ts";
 
 const WATCH = "stock-vision:watchlist:v1";
 const GROUPS = "stock-vision:watchlist-groups:v1";
@@ -88,4 +88,42 @@ test("leaves out invalid, unwatched, and over-limit entries and says so", () => 
 test("says when the browser won't keep the restored data", () => {
   const here = { getItem: () => null, setItem: () => { throw new Error("full"); } };
   assert.equal(restoreBackup(here, makeBackup(memory(full)).text).ok, false);
+});
+
+test("restoring brings back a journal answer this browser lacks, and never replaces one it has", () => {
+  const open = { symbol: "AAA", day: "2026-12-11", liked: true, why: "Cheap", price: 10 };
+  const answered = { ...open, answer: "Still do", answered: "2027-01-10" };
+  const here = memory({ [JOURNAL]: [open] });
+  assert.match(restoreBackup(here, file({ journal: [answered] })).message, /Added 1 journal answer\./);
+  assert.deepEqual(here.read(JOURNAL), [answered]);
+  for (const other of [open, { ...answered, answer: "No" }]) {
+    restoreBackup(here, file({ journal: [other] }));
+    assert.deepEqual(here.read(JOURNAL), [answered]);
+  }
+  // An answer to different words is not this entry's answer.
+  const rewritten = memory({ [JOURNAL]: [{ ...open, why: "Changed my mind" }] });
+  restoreBackup(rewritten, file({ journal: [answered] }));
+  assert.deepEqual(rewritten.read(JOURNAL), [{ ...open, why: "Changed my mind" }]);
+});
+
+test("the biggest backup this page can make is still small enough to restore", () => {
+  const symbols = Array.from({ length: 800 }, (_, index) => `ABCDE.${index}`);
+  const wide = (length: number) => "€".repeat(length); // Three bytes a character.
+  const each = <T>(count: number, value: T) => Object.fromEntries(symbols.slice(0, count).map((s) => [s, value]));
+  const everything = memory({
+    [WATCH]: symbols.slice(0, 200),
+    [GROUPS]: each(200, wide(30)),
+    [NOTES]: each(200, wide(100)),
+    [TARGETS]: each(200, 123456.789),
+    [DATES]: each(200, "2027-01-05"),
+    [RESEARCH]: Object.fromEntries(symbols.slice(0, 200).flatMap((symbol) =>
+      ["business", "why", "risk", "change"].map((id) => [`${symbol}|${id}`, wide(300)]))),
+    [JOURNAL]: symbols.slice(0, 300).map((symbol) => ({
+      symbol, day: "2026-12-11", liked: false, why: wide(500), price: 123456.789, answer: wide(500), answered: "2027-01-10",
+    })),
+  });
+  const { text } = makeBackup(everything);
+  assert.ok(Buffer.byteLength(text) < BACKUP_SIZE_LIMIT, `${Buffer.byteLength(text)} bytes`);
+  const next = memory();
+  assert.match(restoreBackup(next, text).message, /800 research answers, 300 journal entries\./);
 });

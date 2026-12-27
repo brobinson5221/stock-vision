@@ -21,8 +21,16 @@ export interface JournalEntry {
 
 export const entryId = ({ symbol, day }: JournalEntry) => `${symbol}|${day}`;
 
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
-const text = (value: unknown) => (typeof value === "string" ? value.trim().slice(0, JOURNAL_TEXT_LIMIT) : "");
+/** A day on the calendar: showing one that is not, such as month 13, would crash the page. */
+function isDay(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T12:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
+}
+
+// Trimmed again after the cut, so cleaning twice gives the same text and a restore sees no difference.
+const text = (value: unknown) =>
+  (typeof value === "string" ? value.trim().slice(0, JOURNAL_TEXT_LIMIT).trimEnd() : "");
 
 /** Keeps only whole entries, one per stock and day, up to the limit. */
 export function cleanJournal(value: unknown): JournalEntry[] {
@@ -32,11 +40,11 @@ export function cleanJournal(value: unknown): JournalEntry[] {
     if (entries.size === JOURNAL_LIMIT) break;
     const { symbol, day, liked, why, price, answer, answered } = (item ?? {}) as Record<string, unknown>;
     if (typeof symbol !== "string" || !/^[A-Z][A-Z0-9.-]*$/.test(symbol)) continue;
-    if (typeof day !== "string" || !DAY.test(day) || typeof liked !== "boolean" || !text(why)) continue;
+    if (!isDay(day) || typeof liked !== "boolean" || !text(why)) continue;
     const entry: JournalEntry = {
       symbol, day, liked, why: text(why),
       price: typeof price === "number" && price > 0 && Number.isFinite(price) ? price : null,
-      ...(text(answer) && typeof answered === "string" && DAY.test(answered) ? { answer: text(answer), answered } : {}),
+      ...(text(answer) && isDay(answered) ? { answer: text(answer), answered } : {}),
     };
     if (!entries.has(entryId(entry))) entries.set(entryId(entry), entry);
   }
@@ -47,6 +55,12 @@ export function cleanJournal(value: unknown): JournalEntry[] {
 export function askDay(day: string): string {
   const [year, month, date] = day.split("-").map(Number);
   return localDay(new Date(year, month - 1, date + ASK_AFTER_DAYS));
+}
+
+/** A restored answer belongs to a saved entry that has none and is otherwise the same. */
+export function withAnswer(mine: JournalEntry, theirs: JournalEntry): JournalEntry | undefined {
+  const same = mine.liked === theirs.liked && mine.why === theirs.why && mine.price === theirs.price;
+  return !mine.answered && theirs.answered && same ? theirs : undefined;
 }
 
 export const isAsking = (entry: JournalEntry, today: string) => !entry.answered && askDay(entry.day) <= today;

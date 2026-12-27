@@ -1,6 +1,6 @@
 // A backup file of what this browser saves. Restoring only adds: nothing saved here is changed or removed.
 import { cleanFilters, FILTER_LIMIT, FILTERS_KEY } from "./filters.ts";
-import { cleanJournal, entryId, JOURNAL_KEY, JOURNAL_LIMIT } from "./journal.ts";
+import { cleanJournal, entryId, JOURNAL_KEY, JOURNAL_LIMIT, withAnswer, type JournalEntry } from "./journal.ts";
 import {
   cleanDates, cleanGroups, cleanNotes, cleanResearch, cleanTargets, cleanWatchlist, DATES_KEY, GROUPS_KEY, NOTES_KEY,
   RESEARCH_KEY, RESEARCH_LIMIT, TARGETS_KEY, WATCHLIST_KEY, WATCHLIST_LIMIT,
@@ -16,6 +16,8 @@ interface Section {
   /** The stored value as cleaned [id, value] pairs. */
   entries: (value: unknown) => [string, unknown][];
   stored: (entries: [string, unknown][]) => unknown;
+  /** The one change a restore may make to a saved entry: adding what it lacks, or nothing (undefined). */
+  fill?: { noun: Section["noun"]; merge: (mine: unknown, theirs: unknown) => unknown };
   /** Kept only for tickers that end up in the watchlist. */
   watched?: boolean;
 }
@@ -55,11 +57,15 @@ const SECTIONS: readonly Section[] = [
   {
     name: "journal", noun: ["journal entry", "journal entries"], key: JOURNAL_KEY, limit: JOURNAL_LIMIT, list: true,
     entries: (value) => cleanJournal(value).map((entry) => [entryId(entry), entry]), stored: values,
+    fill: {
+      noun: ["journal answer", "journal answers"],
+      merge: (mine, theirs) => withAnswer(mine as JournalEntry, theirs as JournalEntry),
+    },
   },
 ];
 
 const APP = "stock-vision-backup";
-export const BACKUP_SIZE_LIMIT = 1_000_000;
+export const BACKUP_SIZE_LIMIT = 5_000_000;
 
 type Store = Pick<Storage, "getItem" | "setItem">;
 
@@ -115,11 +121,16 @@ export function restoreBackup(storage: Store, text: string): { ok: boolean; mess
     const current = saved(storage, section);
     const merged = new Map(current);
     const raw = data[section.name];
+    let filled = 0;
     const incoming = section.entries(raw);
     left += (Array.isArray(raw) ? raw.length : record(raw) ? Object.keys(raw).length : 0) - incoming.length;
     for (const [id, value] of incoming) {
       if (merged.has(id)) {
-        if (JSON.stringify(merged.get(id)) !== JSON.stringify(value)) kept += 1;
+        const more = section.fill?.merge(merged.get(id), value);
+        if (more !== undefined) {
+          merged.set(id, more);
+          filled += 1;
+        } else if (JSON.stringify(merged.get(id)) !== JSON.stringify(value)) kept += 1;
       } else if (merged.size >= section.limit || section.watched && !watched.has(id)) {
         left += 1;
       } else {
@@ -127,8 +138,9 @@ export function restoreBackup(storage: Store, text: string): { ok: boolean; mess
       }
     }
     if (section.name === "watchlist") watched = new Set(merged.keys());
-    if (merged.size > current.length) {
-      added.push(counted(merged.size - current.length, section.noun));
+    if (merged.size > current.length) added.push(counted(merged.size - current.length, section.noun));
+    if (section.fill && filled > 0) added.push(counted(filled, section.fill.noun));
+    if (merged.size > current.length || filled > 0) {
       writes.push([section.key, JSON.stringify(section.stored([...merged]))]);
     }
   }

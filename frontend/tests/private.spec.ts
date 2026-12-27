@@ -2489,6 +2489,110 @@ test("asks about a journal entry 30 days later", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Journal", exact: true })).toBeVisible();
 });
 
+const JOURNAL_STORE = "stock-vision:journal:v1";
+const oldEntry = { symbol: "MSFT", day: "2026-11-01", liked: true, why: "Made up reason", price: 100 };
+
+async function openJournal(page: Page, stored: string) {
+  await fakeSupabase(page, { aal: "aal2" });
+  await page.addInitScript(([key, text]) => {
+    if (localStorage.getItem(key) === null) localStorage.setItem(key, text);
+  }, [JOURNAL_STORE, stored]);
+  await open(page);
+  await signIn(page);
+}
+
+const journalStored = (page: Page) =>
+  page.evaluate((key) => JSON.parse(localStorage.getItem(key)!) as { why: string; answer?: string }[], JOURNAL_STORE);
+
+test("a journal entry is saved once, only with words, and never carries to another stock", async ({ page }) => {
+  await openJournal(page, "[]");
+  await page.getByRole("button", { name: "MSFT", exact: true }).click();
+  const why = page.getByRole("textbox", { name: "Why?" });
+  const save = page.getByRole("button", { name: "Save to journal" });
+  await why.fill("Words without a choice");
+  await expect(save).toBeDisabled();
+  await page.getByRole("radio", { name: "I don't like it" }).check();
+  await why.fill("  \n ");
+  await expect(save).toBeDisabled();
+
+  // A half-written entry survives the price reload, and stays with its own stock.
+  await why.fill("Half written");
+  await page.clock.runFor(61_000);
+  await expect(why).toHaveValue("Half written");
+  await page.getByRole("button", { name: "Back to the list" }).click();
+  await page.getByRole("button", { name: "AAPL", exact: true }).click();
+  await expect(why).toHaveValue("");
+  await expect(page.getByRole("radio", { name: "I don't like it" })).not.toBeChecked();
+
+  await page.getByRole("radio", { name: "I like it" }).check();
+  await why.fill("<img src=x onerror=alert(1)> first");
+  await save.dblclick();
+  await page.getByRole("radio", { name: "I like it" }).check();
+  await why.fill(`Second ${"unbroken".repeat(70)}`);
+  await save.press("Enter");
+  const stored = await journalStored(page);
+  expect(stored).toHaveLength(1);
+  expect(stored[0].why).toMatch(/^Second unbroken/);
+
+  await page.getByRole("button", { name: "Journal", exact: true }).click();
+  await page.setViewportSize({ width: 320, height: 720 });
+  await expect(page.locator(".journal-text")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+for (const [name, stored] of [
+  ["text that is not JSON", "{oops"],
+  ["a list saved as something else", '{"symbol":"MSFT"}'],
+  ["dates that do not exist", JSON.stringify([{ ...oldEntry, day: "2026-13-45" }, { ...oldEntry, day: "2026-02-30" }])],
+]) {
+  test(`a damaged journal (${name}) leaves the page working`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await openJournal(page, stored);
+    await page.getByRole("button", { name: "Journal", exact: true }).click();
+    await expect(page.getByText("No entries yet.")).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+}
+
+test("asks about a stock that has left the list, and says when the browser won't keep the answer", async ({ page }) => {
+  await openJournal(page, JSON.stringify([{ ...oldEntry, symbol: "GONE" }]));
+  await page.evaluate(() => {
+    Storage.prototype.setItem = () => { throw new Error("full"); };
+  });
+  await page.getByRole("button", { name: "Journal (1 due)" }).click();
+  await expect(page.getByRole("heading", { name: /^GONE · Liked/ })).toBeVisible();
+  await expect(page.getByText("No price now.")).toBeVisible();
+  await page.getByRole("textbox", { name: /about GONE/ }).fill("Gone now");
+  await page.getByRole("button", { name: "Save answer about GONE" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "wouldn't save your journal" })).toBeVisible();
+  await expect(page.getByText(/Your answer on .*: Gone now/)).toBeVisible();
+});
+
+test("a second tab's answer and a restored file reach the open journal at once", async ({ page, context }) => {
+  await openJournal(page, JSON.stringify([oldEntry]));
+  await page.getByRole("button", { name: "Journal (1 due)" }).click();
+  await page.getByRole("textbox", { name: /about MSFT/ }).fill("Typed here, not saved");
+  const other = await context.newPage();
+  await other.route("**/*", (route) => route.fulfill({ contentType: "text/html", body: "<p>other tab</p>" }));
+  await other.goto(page.url());
+  await other.evaluate(([key, entry]) => localStorage.setItem(key, entry), [JOURNAL_STORE,
+    JSON.stringify([{ ...oldEntry, answer: "From the other tab", answered: "2026-12-11" }])]);
+  await expect(page.getByText(/From the other tab/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Journal", exact: true })).toBeVisible();
+
+  await page.getByText("Backup", { exact: true }).click();
+  await page.getByLabel("Restore from a file").setInputFiles({
+    name: "backup.json", mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify({ app: "stock-vision-backup", version: 1, data: {
+      journal: [{ ...oldEntry, symbol: "AAPL" }],
+    } })),
+  });
+  await expect(page.getByText("Added 1 journal entry.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Journal (1 due)" })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: /about AAPL/ })).toHaveValue("");
+});
+
 test("guesses the mystery chart and keeps the score in the browser", async ({ page }) => {
   const symbols = ["AAPL", "MSFT", "ZZZZ", "YYYY"];
   const closes = [1, 2, 3].map((day) => ({
