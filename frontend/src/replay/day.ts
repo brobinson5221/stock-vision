@@ -87,6 +87,11 @@ function extras() {
         open: first, close: last, high: Math.max(first, last) + 0.1, low: Math.min(first, last) - 0.1,
       };
     })),
+    private_companies: [{
+      symbol: "SYN01", website: "https://example.test", industry: "Made-up machinery",
+      description: "Synthetic Company 1 is a made-up maker of pretend parts.",
+      article: "https://en.wikipedia.org/wiki/Example", fetched_at: at(PREVIOUS, 17, 0),
+    }],
     private_news: [{
       symbol: "SYN01",
       fetched_at: at(PREVIOUS, 17, 0),

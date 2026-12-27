@@ -38,6 +38,7 @@ formatting, and commit style to CI.
 - Flag two "Group" choices that can show the same label.
 - Flag a stock page that shows another session's line under "Today", or loses the table's view or
   keyboard focus on the way back.
+- Flag a company description shown without its Wikipedia link and licence, or under another stock.
 - Flag stored headlines that show under another stock, a link that is not `https`, or a news fetch
   that can replace the stored table with a partial or empty one.
 - Flag a compare view that tells the two picks apart by colour alone, or stays empty when it is

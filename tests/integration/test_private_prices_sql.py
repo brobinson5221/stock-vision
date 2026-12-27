@@ -113,7 +113,8 @@ def admin(database):
     database.run(
         "TRUNCATE private_prices.snapshot, private_prices.collector_day,"
         " private_prices.fundamentals, private_prices.close_diary, private_prices.day_volume,"
-        " private_prices.earnings, private_prices.news, private_prices.email_log",
+        " private_prices.earnings, private_prices.news, private_prices.email_log,"
+        " private_prices.companies",
     )
     return database
 
@@ -766,6 +767,50 @@ def news_row(symbol, **changes: object):
     return {"symbol": symbol, "items": [story | changes]}
 
 
+def company_row(symbol, **values: object):
+    row = {
+        "symbol": symbol,
+        "website": "https://example.test",
+        "industry": "Technology",
+        "description": "Makes made-up things.",
+        "article": "https://en.wikipedia.org/wiki/Example",
+    }
+    return row | values
+
+
+def test_writer_keeps_company_details_and_cannot_read_them(admin):
+    connection = writer()
+    publish(connection, payload(5))
+    query = "SELECT private_prices.publish_companies(CAST(:body AS jsonb))"
+    first = [company_row("AAPL"), company_row("MSFT")]
+    assert connection.run(query, body=json.dumps(first))[0][0] == "published"
+    # A null keeps the stored value, and the next publish drops a symbol off the snapshot.
+    empty = dict.fromkeys(("website", "industry", "description", "article"))
+    later = [company_row("MSFT", **empty), company_row("ZZZ")]
+    assert connection.run(query, body=json.dumps(later))[0][0] == "published"
+    assert connection.run(query, body=json.dumps([later[0]]))[0][0] == "published"
+    for bad in (
+        [],
+        first[::-1],
+        [company_row("AAPL", website="javascript:alert(1)")],
+        [company_row("AAPL", article="https://example.test/wiki/Apple")],
+        [company_row("AAPL", article=None)],
+        [company_row("AAPL", description="")],
+        [company_row("AAPL", description="x" * 1501)],
+        [company_row("AAPL", industry=7)],
+        [company_row("AAPL", extra=1)],
+        [{key: value for key, value in company_row("AAPL").items() if key != "industry"}],
+    ):
+        with pytest.raises(pg8000.exceptions.DatabaseError) as error:
+            connection.run(query, body=json.dumps(bad))
+        assert "AAPL" not in str(error.value)
+    with pytest.raises(pg8000.exceptions.DatabaseError, match="permission denied"):
+        connection.run("SELECT * FROM private_prices.companies")
+    connection.close()
+    stored = admin.run("SELECT symbol, industry FROM private_prices.companies ORDER BY 1")
+    assert stored == [["AAPL", "Technology"], ["MSFT", "Technology"]]
+
+
 def test_writer_replaces_news_and_cannot_read_it(admin):
     connection = writer()
     publish(connection, payload(5))
@@ -816,6 +861,10 @@ def test_only_the_owner_with_mfa_reads_private_rows(admin):
         "SELECT private_prices.publish_earnings(CAST(:body AS jsonb))",
         body=json.dumps({"from": DAY, "to": DAY, "rows": []}),
     )
+    connection.run(
+        "SELECT private_prices.publish_companies(CAST(:body AS jsonb))",
+        body=json.dumps([company_row("AAPL")]),
+    )
     connection.close()
     admin.run(
         "INSERT INTO private_prices.day_volume VALUES (CAST(:day AS date), now(), '{}')",
@@ -837,6 +886,7 @@ def test_only_the_owner_with_mfa_reads_private_rows(admin):
     views += ("private_opening_range",)
     views += ("private_sweep_days", "private_emails")
     views += ("private_alert_settings",)
+    views += ("private_companies",)
 
     def visible(role, claims, names=views):
         admin.run("BEGIN")
@@ -1077,6 +1127,7 @@ def damage(rng, value, depth=0):
             [fundamentals_row("AAPL", market_cap=10), fundamentals_row("MSFT")],
         ),
         ("publish_news", "news", [news_row("AAPL"), news_row("MSFT")]),
+        ("publish_companies", "companies", [company_row("AAPL"), company_row("MSFT")]),
         (
             "publish_earnings",
             "earnings",

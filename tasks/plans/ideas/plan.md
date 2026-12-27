@@ -173,7 +173,10 @@ pre-market prices add to its work.
 - [ ] 64 Index strip: S&P 500, Nasdaq and Dow funds across the top (S)
 - [ ] 65 A short list of extra stocks outside the S&P 500 (M; keep the list out of Git)
 - [ ] 63 Sales growth, profit margin and debt (M)
-- [ ] 67 What the company does: description, website, industry (S)
+- [x] 67 What the company does: description, website, industry (S). Website and
+  industry from Finnhub, description from Wikipedia; sources and terms are in the
+  [company details plan](../company-info/plan.md). Shows once its migration is
+  applied and the script has run.
 - [ ] 66 SEC filings linked on the stock page (M)
 - [ ] 69 Dividend dates (M)
 - [ ] 70 Stock split warnings (M)
