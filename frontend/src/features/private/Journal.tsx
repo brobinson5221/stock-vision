@@ -26,6 +26,7 @@ export function JournalForm({ symbol, price, journal }: { symbol: string; price:
   const [liked, setLiked] = useState<boolean>();
   const [why, setWhy] = useState("");
   const [note, setNote] = useState("");
+  const status = useRef<HTMLParagraphElement>(null);
   const { today } = journal;
   const full = !hasRoom(journal.entries, symbol, today);
   return (
@@ -38,13 +39,20 @@ export function JournalForm({ symbol, price, journal }: { symbol: string; price:
       <form onSubmit={(event) => {
         event.preventDefault();
         if (liked === undefined || !why.trim() || full) return;
-        const kept = journal.update((current) => addEntry(current, { symbol, day: today, liked, why, price }));
-        // Text the browser refused stays in the box, to copy or save again.
-        if (kept) {
+        // Another tab may have filled the journal since this one last read it.
+        let fits = true;
+        const kept = journal.update((current) => {
+          fits = hasRoom(current, symbol, today);
+          return addEntry(current, { symbol, day: today, liked, why, price });
+        });
+        // Text that was not saved stays in the box, to copy or save again.
+        if (kept && fits) {
           setWhy("");
           setLiked(undefined);
+          // The button is disabled now and would drop focus.
+          status.current?.focus();
         }
-        setNote(kept ? `Saved. You will be asked on ${formatDay(askDay(today))}.` : "");
+        setNote(kept && fits ? `Saved. You will be asked on ${formatDay(askDay(today))}.` : "");
       }}>
         <fieldset>
           <legend>Do you like it?</legend>
@@ -62,7 +70,7 @@ export function JournalForm({ symbol, price, journal }: { symbol: string; price:
         <p>A second entry for this stock today replaces the first.</p>
         <button type="submit" disabled={liked === undefined || !why.trim() || full}>Save to journal</button>
       </form>
-      <p role="status">{full ? "The journal is full, so nothing more can be added." : note}</p>
+      <p ref={status} tabIndex={-1} role="status">{full ? "The journal is full, so nothing more can be added." : note}</p>
       {journal.saveFailed && <p role="alert">{NOT_SAVED}</p>}
     </section>
   );
@@ -132,8 +140,13 @@ export function JournalPanel({ rows, journal, onOpen }: {
             <li key={entryId(entry)} data-entry={entryId(entry)}>
               <Entry entry={entry} stock={stocks.get(entry.symbol)} onOpen={onOpen} />
               <Question entry={entry} onAnswer={(answer) => {
-                const kept = journal.update((current) => answerEntry(current, entryId(entry), answer, today));
-                setNote(kept ? `Answer about ${entry.symbol} saved.` : "");
+                let taken = false;
+                const kept = journal.update((current) => {
+                  taken = current.some((other) => entryId(other) === entryId(entry) && other.answered !== undefined);
+                  return answerEntry(current, entryId(entry), answer, today);
+                });
+                setNote(taken ? `${entry.symbol} was already answered in another tab, so this was not saved: ${answer}`
+                  : kept ? `Answer about ${entry.symbol} saved.` : "");
                 // The question leaves the list and would take focus with it.
                 heading.current?.focus();
               }} />

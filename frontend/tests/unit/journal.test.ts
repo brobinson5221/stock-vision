@@ -63,6 +63,7 @@ test("answering touches only the entry asked about", () => {
   const next = answerEntry(two, entryId(two[1]), "Yes", "2027-02-01");
   assert.deepEqual([next[0], next[2]], [two[0], two[2]]);
   assert.equal(next[1].answer, "Yes");
+  assert.equal(answerEntry(next, entryId(two[1]), "Later", "2027-03-01")[1].answer, "Yes");
   assert.deepEqual(answerEntry(two, "ZZZ|2026-12-11", "Yes", "2027-02-01"), two);
   assert.deepEqual(answerEntry(two, entryId(two[0]), "   ", "2027-02-01"), two);
 });

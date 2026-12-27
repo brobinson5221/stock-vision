@@ -2589,6 +2589,24 @@ test("keeps words the browser refused, and returns to the entry a stock was open
   await expect(page.getByRole("textbox", { name: "Why?" })).toHaveValue("Refused words");
 });
 
+test("never writes over an answer this tab has not seen yet, and keeps focus after saving", async ({ page }) => {
+  await openJournal(page, JSON.stringify([oldEntry]));
+  await page.getByRole("button", { name: "Journal (1 due)" }).click();
+  await page.getByRole("textbox", { name: /about MSFT/ }).fill("Second answer");
+  // Written without the storage event, as when another tab's has not arrived yet.
+  await page.evaluate(([key, text]) => localStorage.setItem(key, text), [JOURNAL_STORE,
+    JSON.stringify([{ ...oldEntry, answer: "First answer", answered: "2026-12-11" }])]);
+  await page.getByRole("button", { name: "Save answer about MSFT" }).click();
+  await expect(page.getByText("so this was not saved: Second answer")).toBeVisible();
+  expect((await journalStored(page))[0].answer).toBe("First answer");
+
+  await page.getByRole("button", { name: "MSFT" }).click();
+  await page.getByRole("radio", { name: "I like it" }).check();
+  await page.getByRole("textbox", { name: "Why?" }).fill("Again");
+  await page.getByRole("button", { name: "Save to journal" }).press("Enter");
+  await expect(page.getByRole("status").filter({ hasText: "Saved. You will be asked on" })).toBeFocused();
+});
+
 test("a second tab's answer and a restored file reach the open journal at once", async ({ page, context }) => {
   await openJournal(page, JSON.stringify([oldEntry]));
   await page.getByRole("button", { name: "Journal (1 due)" }).click();

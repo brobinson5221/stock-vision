@@ -75,5 +75,5 @@ export function addEntry(entries: readonly JournalEntry[], entry: JournalEntry):
 }
 
 export function answerEntry(entries: readonly JournalEntry[], id: string, answer: string, today: string) {
-  return cleanJournal(entries.map((entry) => (entryId(entry) === id ? { ...entry, answer, answered: today } : entry)));
+  return cleanJournal(entries.map((entry) => (entryId(entry) === id && !entry.answered ? { ...entry, answer, answered: today } : entry)));
 }
