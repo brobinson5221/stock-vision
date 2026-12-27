@@ -1,0 +1,11 @@
+/* The decision journal, on a stock's page and in its own view. */
+.journal ul { list-style: none; padding: 0; }
+.journal li { margin-block: 0.75rem; padding: 0.5rem 0.75rem; background: var(--surface); }
+.journal h4 { margin-block: 0.75rem 0.25rem; }
+.journal li h4 { margin-block-start: 0; }
+.journal p { font-size: 0.8125rem; color: var(--muted); }
+.journal .journal-text { font-size: inherit; color: inherit; overflow-wrap: anywhere; white-space: pre-wrap; }
+.journal fieldset { border: 0; margin: 0; padding: 0; }
+.journal fieldset label { display: inline-block; margin-inline-end: 1rem; min-block-size: 1.5rem; }
+.journal form > label { display: block; margin-block: 0.5rem; max-inline-size: 40rem; }
+.journal textarea { display: block; inline-size: 100%; box-sizing: border-box; font: inherit; resize: vertical; }

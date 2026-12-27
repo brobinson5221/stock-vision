@@ -115,6 +115,8 @@ company pays nothing, and its words never call a payout safe.
 The private "Removed" view (`features/private/DroppedPanel.tsx`) compares each removed stock's price now with
 the one `useWatchlist` saved when Remove was pressed. It never shows a change since a stock was added: the
 owner declined that.
+The decision journal (`features/screener/journal.ts`, form and "Journal" view in `features/private/Journal.tsx`)
+keeps what the owner wrote in this browser and never drops an entry to make room.
 The private "Status" view (`features/private/StatusPanel.tsx`, rules in `status.ts`) reads `private_sweep_days` and
 `private_emails`; an email counts as missing only from the first recorded day on.
 The movers tiles are `MoversBoard.tsx`. The owner picked the market board look on
