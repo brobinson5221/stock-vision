@@ -713,7 +713,7 @@ test("lists the stocks on more than one list, and names what it could not count"
   await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], history, moves } });
   await open(page);
   await signIn(page);
-  await page.getByRole("button", { name: "Today", exact: true }).click();
+  await openView(page, "Today");
   await page.getByLabel("List").selectOption("signals");
   await expect(page.getByRole("table", { name: "On more than one list (1 of 1)" }).getByRole("row", { name: /AAPL/ }))
     .toContainText("New day high · Big climb from the day’s low · Unusual 5-minute move up");
@@ -893,7 +893,7 @@ test("warns about a split above every view and under its symbol, and says when t
   const warning = page.getByText("Stock splits: AAPL 4-for-1 split Dec 10.");
   await expect(warning).toBeVisible();
   await expect(page.getByRole("rowheader", { name: /^AAPL/ })).toContainText("4-for-1 split Dec 10");
-  await page.getByRole("button", { name: "Earnings" }).click();
+  await openView(page, "Earnings");
   await expect(warning).toBeVisible();
   await page.setViewportSize({ width: 320, height: 720 });
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
