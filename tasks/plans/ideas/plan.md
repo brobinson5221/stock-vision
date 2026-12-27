@@ -181,7 +181,8 @@ pre-market prices add to its work.
   **Claimed by:** claude on claude/feat/sec-filings. Source checked December 27:
   see the [SEC filings plan](../sec-filings/plan.md).
 - [ ] 69 Dividend dates (M)
-- [ ] 70 Stock split warnings (M)
+- [x] 70 Stock split warnings (M; [plan](../split-warnings/plan.md); live after the
+  [two setup steps](../../provider-experiments.md#turn-on-stock-split-warnings))
 - [ ] 68 Big economic days: Fed, inflation and jobs reports (M)
 - [ ] 73 Past earnings surprises (M)
 - [ ] 72 Analyst ratings (M)

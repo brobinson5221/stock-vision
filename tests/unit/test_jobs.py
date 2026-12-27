@@ -21,6 +21,7 @@ import publish_filings  # noqa: E402
 import publish_fundamentals  # noqa: E402
 import publish_news  # noqa: E402
 import publish_snapshot  # noqa: E402
+import publish_splits  # noqa: E402
 
 session_module = run_path(str(SCRIPTS / "public_session.py"))
 EASTERN = ZoneInfo("America/New_York")
@@ -169,6 +170,7 @@ def test_a_refused_or_broken_provider_writes_nothing(monkeypatch, module, extra,
         ("load_earnings", publish_earnings, (DAY,)),
         ("load_news", publish_news, (DAY,)),
         ("load_filings", publish_filings, (DAY,)),
+        ("load_splits", publish_splits, (DAY,)),
     ],
 )
 def test_an_after_close_fetch_that_crashes_is_reported_without_its_message(
@@ -183,6 +185,9 @@ def test_an_after_close_fetch_that_crashes_is_reported_without_its_message(
         "STOCK_VISION_EARNINGS",
         "STOCK_VISION_NEWS",
         "STOCK_VISION_FILINGS",
+        "ALPACA_API_KEY_ID",
+        "ALPACA_API_SECRET_KEY",
+        "STOCK_VISION_SPLITS",
     ):
         monkeypatch.setenv(name, "on")
 

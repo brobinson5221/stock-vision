@@ -96,6 +96,8 @@ formatting, and commit style to CI.
   sweep that did not pass, and exception text that can carry a URL or secret.
 - Flag reference SQL that lets an older file overwrite newer rows.
 - Flag an earnings load that can store part of its window, or a date shown as confirmed.
+- Flag a split load that can replace the stored list after an answer it could not read in full, or a
+  recap that restates a price for a split not between its two days.
 - Flag a fundamentals load that can replace the stored table with a partial or
   empty fetch, or that prints a key, connection string, or ticker.
 - Flag a data-quality record that carries a ticker or price instead of counts,

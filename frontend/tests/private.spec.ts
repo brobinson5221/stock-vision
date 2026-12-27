@@ -48,7 +48,7 @@ const reference = [
 interface Fake {
   aal: "aal1" | "aal2";
   factors: object[];
-  data: { snapshot: object | null; reference: object[]; days: object[]; diary?: object[]; fundamentals?: object[]; history?: object[]; news?: { symbol: string }[]; moves?: object[]; closes?: object[]; volume?: object[]; earnings?: object[]; candles?: object[]; range?: object[]; sweepDays?: object[]; emails?: object[]; doubts?: object[]; filings?: { symbol: string }[]; companies?: { symbol: string }[] };
+  data: { snapshot: object | null; reference: object[]; days: object[]; diary?: object[]; fundamentals?: object[]; history?: object[]; news?: { symbol: string }[]; moves?: object[]; closes?: object[]; volume?: object[]; earnings?: object[]; splits?: object[]; candles?: object[]; range?: object[]; sweepDays?: object[]; emails?: object[]; doubts?: object[]; filings?: { symbol: string }[]; companies?: { symbol: string }[] };
   storeDown: boolean;
   /** When set, snapshot requests wait for this before answering. */
   hold?: Promise<void>;
@@ -144,6 +144,7 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
         return json(route, fake.data.news.filter((row) => `eq.${row.symbol}` === wanted));
       }
       if (view === "private_earnings" && fake.data.earnings) return json(route, fake.data.earnings);
+      if (view === "private_splits" && fake.data.splits) return json(route, fake.data.splits);
       if (view === "private_price_alerts" && fake.alerts) {
         if (request.method() === "GET") return json(route, fake.alerts);
         const gone = request.method() === "POST"
@@ -874,6 +875,25 @@ test("lists this week's earnings as estimates, and says when the view is missing
   // Next week's report is left out.
   await expect(table.getByRole("row")).toHaveText([/Expected date/, /^AAPL.*Time not given/, /^MSFT.*\(today\).*After the close/]);
   await expect(page.getByText("treat each one as an estimate")).toBeVisible();
+});
+
+test("warns about a split above every view and under its symbol, and says when the view is missing", async ({ page }) => {
+  const fake = await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [] } });
+  await open(page);
+  await signIn(page);
+  await expect(page.getByText("Stock split warnings are unavailable right now.")).toBeVisible();
+
+  fake.data.splits = [{ fetched_at: "2026-12-10T22:00:00Z",
+    rows: [{ symbol: "AAPL", ex_date: "2026-12-10", old_rate: 1, new_rate: 4 }] }];
+  await page.reload();
+  const warning = page.getByText("Stock splits: AAPL 4-for-1 split Dec 10.");
+  await expect(warning).toBeVisible();
+  await expect(page.getByRole("rowheader", { name: /^AAPL/ })).toContainText("4-for-1 split Dec 10");
+  await page.getByRole("button", { name: "Earnings" }).click();
+  await expect(warning).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
 test("ranks stocks by the owner's own score, and keeps the choices", async ({ page }) => {

@@ -172,6 +172,7 @@ export default function StockTable({ stocks, sort, busy, onSort, rowActions = []
                   <button type="button" className="symbol-link" data-symbol={stock.symbol}
                     onClick={() => onSymbol(stock.symbol)}>{stock.symbol}</button>
                 ) : stock.symbol}
+                {stock.split_note && <span className="split-note">{stock.split_note}</span>}
               </th>
               {movable.map(({ key }, index) => (
                 <Fragment key={key}>

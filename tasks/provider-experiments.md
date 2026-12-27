@@ -354,6 +354,29 @@ the stored dates were kept. Remove the setting to stop it. To undo the
 migration, run `drop view public.private_earnings; drop function
 private_prices.publish_earnings(jsonb); drop table private_prices.earnings;`.
 
+## Turn on stock split warnings
+
+`scripts/publish_splits.py` stores the last 90 days' and the next 14 days'
+splits after each close ([plan](plans/split-warnings/plan.md)). It uses the same
+Alpaca keys as the [price check](#cross-check-prices-against-alpaca), takes one
+request on most days, and is off until both steps are done, each with the
+owner's approval:
+
+1. Outside market hours, apply `20261227233000_private_splits.sql` and record it
+   in the hosted ledger. Do this before merging the page change.
+2. After 4 PM ET, on the Hostless worker's private settings, set
+   `STOCK_VISION_SPLITS` to `on`. The change redeploys the worker, which fetches
+   right away if the market has closed.
+
+The worker logs `{"splits": "published", "date": "..."}`; any other word means
+the stored list was kept, and `key_refused` can also mean the free plan does not
+include this data. Remove the setting to stop it. If the owner closes the Alpaca
+account, its terms require deleting the stored list. To undo the migration, run
+the earlier `weekend_recap` and `monthly_recap` definitions again (as
+`create or replace`), then `drop view public.private_splits; drop function
+private_prices.publish_splits(jsonb); drop function
+private_prices.split_factor(text, date, date); drop table private_prices.splits;`.
+
 ## Turn on news headlines
 
 `scripts/publish_news.py` stores up to five headlines per stock after each close

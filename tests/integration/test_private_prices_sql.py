@@ -115,7 +115,8 @@ def admin(database):
         " private_prices.fundamentals, private_prices.close_diary, private_prices.day_volume,"
         " private_prices.earnings, private_prices.news, private_prices.email_log,"
         " private_prices.price_doubt,"
-        " private_prices.filings, private_prices.companies",
+        " private_prices.filings, private_prices.companies,"
+        " private_prices.splits",
     )
     return database
 
