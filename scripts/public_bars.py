@@ -55,10 +55,10 @@ def completed_bar(rows, cutoff):
 
     ``volume`` totals the day's completed bars, and is left out if any bar's is unreadable.
     """
-    latest = None
+    latest = latest_stamp = None
     bad_close = False
     volume = 0
-    for row in reversed(rows):
+    for row in rows:
         try:
             stamp = datetime.fromisoformat(row.timestamp)
         except (TypeError, ValueError):
@@ -78,7 +78,8 @@ def completed_bar(rows, cutoff):
             volume = add_volume(volume, row)
             if not (isfinite(close) and close > 0):
                 bad_close = True
-            elif latest is None:
+            elif latest_stamp is None or stamp >= latest_stamp:
+                latest_stamp = stamp
                 latest = {"bar_start": stamp.isoformat(), "close": close}
     if latest and volume is not None:
         latest["volume"] = volume
