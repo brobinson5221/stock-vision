@@ -9,6 +9,7 @@ import {
   cleanNotes, NOTES_KEY, saveWatchlist, setGroup, setNote, tidyGroupName, WATCHLIST_KEY, WATCHLIST_LIMIT,
   cleanTargets, setTarget, TARGETS_KEY,
   cleanDates, DATES_KEY, isDue, localDay, setDate,
+  addDropped, cleanDropped, DROPPED_KEY,
 } from "./watchlist";
 
 /** An extra view button with a line explaining it, such as a sample change screen. */
@@ -39,6 +40,7 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
   const [notes, updateNotes, noteSaveFailed] = useStored(NOTES_KEY, cleanNotes);
   const [targets, updateTargets, targetSaveFailed] = useStored(TARGETS_KEY, cleanTargets);
   const [dates, updateDates, dateSaveFailed] = useStored(DATES_KEY, cleanDates);
+  const [, updateDropped, droppedSaveFailed] = useStored(DROPPED_KEY, cleanDropped);
   const [picked, setPicked] = useState(""); // "", "none", or "g:<name>"
   const viewButton = useRef<HTMLButtonElement>(null);
 
@@ -116,7 +118,8 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
           <p>A stock whose "Look again" date has arrived is listed first, marked Due.</p>
         </>
       )}
-      {(saveFailed || groupSaveFailed || noteSaveFailed || targetSaveFailed || dateSaveFailed) && (
+      {(saveFailed || groupSaveFailed || noteSaveFailed || targetSaveFailed || dateSaveFailed ||
+        droppedSaveFailed) && (
         <p role="alert">This browser wouldn't save your watchlist. It will reset when you reload.</p>
       )}
     </div>
@@ -124,10 +127,11 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
 
   const watchColumn: RowAction = {
     header: "Watchlist",
-    render: ({ symbol }) => watched.has(symbol) ? (
+    render: ({ symbol, price }) => watched.has(symbol) ? (
       <button type="button" aria-label={`Remove ${symbol} from watchlist`}
         onClick={() => {
           change(removeFromWatchlist(watchlist, symbol));
+          updateDropped((current) => addDropped(current, symbol, localDay(), price));
           updateGroups((current) => setGroup(current, symbol, ""));
           updateNotes((current) => setNote(current, symbol, ""));
           updateTargets((current) => setTarget(current, symbol, undefined));

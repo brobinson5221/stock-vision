@@ -119,7 +119,10 @@ In "My watchlist", "Paste tickers" adds many at once, separated by commas, space
 ones the page has no price for and leaves them in the box.
 The "Note" field on the same row keeps one line of up to 100 characters per stock, also only in the browser;
 it goes into the CSV export, and removing the stock deletes it.
-Open "Backup" to save the watchlist, groups, notes, target prices, look-again dates, research answers, and saved filters to a
+The private "Removed" view lists the stocks taken off the watchlist with the price on screen when Remove was
+pressed, the price now, and the change since. It keeps the latest 200 in the browser, starting with removals
+made after it shipped, and watching a stock again takes it off the list.
+Open "Backup" to save the watchlist, groups, notes, target prices, look-again dates, research answers, saved filters, and removed stocks to a
 file, or restore them from one.
 A stock's page asks the same four research questions; the answers stay in the browser, watched or not.
 Restoring only adds what is missing: it never changes or removes what the browser already holds. The file

@@ -2565,3 +2565,153 @@ test("shows how each watchlist group is doing next to the S&P 500", async ({ pag
   await page.setViewportSize({ width: 320, height: 720 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
+
+test("lists a removed stock with its change since removal until it is watched again", async ({ page }) => {
+  await fakeSupabase(page, { aal: "aal2" });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Watch MSFT" }).click();
+  await page.getByRole("button", { name: "Remove MSFT from watchlist" }).click();
+  await page.getByRole("button", { name: "Removed", exact: true }).click();
+  const row = page.getByRole("table", { name: "Removed stocks" }).getByRole("row", { name: /MSFT/ });
+  await expect(row).toContainText("0.00%");
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.getByRole("button", { name: "All stocks" }).click();
+  await page.getByRole("button", { name: "Watch MSFT" }).click();
+  await page.getByRole("button", { name: "Removed", exact: true }).click();
+  await expect(page.getByText("Nothing here yet.")).toBeVisible();
+});
+
+const DROPPED = "stock-vision:watchlist-dropped:v1";
+const removedTable = (page: Page) => page.getByRole("table", { name: "Removed stocks" });
+const removedRow = (page: Page, symbol: string) => removedTable(page).getByRole("row", { name: new RegExp(symbol) });
+const showRemoved = (page: Page) => page.getByRole("button", { name: "Removed", exact: true }).click();
+const saveRemoved = (page: Page, value: string) =>
+  page.addInitScript(([key, text]) => localStorage.setItem(key, text), [DROPPED, value]);
+
+async function watchAndRemove(page: Page, symbol: string) {
+  await page.getByRole("button", { name: `Watch ${symbol}` }).click();
+  await page.getByRole("button", { name: `Remove ${symbol} from watchlist` }).click();
+}
+
+test("follows a removed stock's price through a rise, a lost price and a dropped listing", async ({ page }) => {
+  const fake = await fakeSupabase(page, { aal: "aal2" });
+  await open(page);
+  await signIn(page);
+  await watchAndRemove(page, "MSFT");
+  await watchAndRemove(page, "ZZZZ");
+  await showRemoved(page);
+  await expect(removedRow(page, "ZZZZ").getByRole("cell")).toContainText(["2026", "—", "—", "—"]);
+
+  const priced = (close: number | null, minute: string) => ({ ...snapshot, cutoff: `2026-12-11T16:${minute}:00Z`,
+    published_at: `2026-12-11T16:${minute}:40Z`,
+    rows: snapshot.rows.map((row) => row.symbol === "MSFT" ? { ...row, close, bar_end: close && row.bar_end }
+      : row.symbol === "ZZZZ" ? { ...row, close: 3, bar_end: `2026-12-11T16:${minute}:00Z` } : row) });
+  fake.data.snapshot = priced(451.55, "05");
+  await page.clock.fastForward(61_000);
+  await expect(removedRow(page, "MSFT")).toContainText("+10.00%");
+  // No price at removal stays unknown, even once there is one.
+  await expect(removedRow(page, "ZZZZ").getByRole("cell")).toContainText(["2026", "—", "$3.00", "—"]);
+
+  // A hair under the old price prints as no change, not as a red loss.
+  fake.data.snapshot = priced(410.4999, "10");
+  await page.clock.fastForward(61_000);
+  await expect(removedRow(page, "MSFT")).toContainText("0.00%");
+  await expect(removedRow(page, "MSFT").locator(".loss, .gain")).toHaveCount(0);
+
+  fake.data.snapshot = priced(null, "15");
+  await page.clock.fastForward(61_000);
+  await expect(removedRow(page, "MSFT").getByRole("cell")).toContainText(["2026", "$410.50", "—", "—"]);
+
+  fake.data.snapshot = { ...snapshot, cutoff: "2026-12-11T16:20:00Z", published_at: "2026-12-11T16:20:40Z",
+    rows: snapshot.rows.filter((row) => row.symbol !== "MSFT") };
+  await page.clock.fastForward(61_000);
+  await expect(removedRow(page, "MSFT").getByRole("cell")).toContainText(["2026", "$410.50", "—", "—"]);
+});
+
+test("shows the page and the list when the saved removals are damaged", async ({ page }) => {
+  await fakeSupabase(page, { aal: "aal2" });
+  await saveRemoved(page, "{not json");
+  const errors: Error[] = [];
+  page.on("pageerror", (error) => errors.push(error));
+  await open(page);
+  await signIn(page);
+  await showRemoved(page);
+  await expect(page.getByText("Nothing here yet.")).toBeVisible();
+
+  // Valid JSON with entries that must not reach the date or number formatting.
+  await page.evaluate((key) => {
+    localStorage.setItem(key, JSON.stringify({
+      AAPL: { day: "2026-99-99", price: 1 }, MSFT: { day: "2026-12-01", price: 400 }, BAD: null,
+    }));
+    window.dispatchEvent(new StorageEvent("storage", { key }));
+  }, DROPPED);
+  await expect(removedRow(page, "MSFT")).toContainText("+2.63%");
+  await expect(removedTable(page).getByRole("row")).toHaveCount(2);
+  expect(errors).toEqual([]);
+});
+
+test("still removes the stock and says so when the browser will not save", async ({ page }) => {
+  await fakeSupabase(page, { aal: "aal2" });
+  await page.addInitScript((key) => {
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (name: string, value: string) {
+      if (name === key) throw new DOMException("full", "QuotaExceededError");
+      write.call(this, name, value);
+    };
+  }, DROPPED);
+  await open(page);
+  await signIn(page);
+  await watchAndRemove(page, "MSFT");
+  await expect(page.getByRole("button", { name: "Watch MSFT" })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "wouldn't save your watchlist" })).toBeVisible();
+});
+
+test("keeps the removed list in step with another tab, a paste and a restore", async ({ page, context }) => {
+  await fakeSupabase(page, { aal: "aal2" });
+  await open(page);
+  await signIn(page);
+  await showRemoved(page);
+  await expect(page.getByText("Nothing here yet.")).toBeVisible();
+
+  const other = await context.newPage();
+  await fakeSupabase(other, { aal: "aal2" });
+  await other.goto("/");
+  await signIn(other);
+  await watchAndRemove(other, "MSFT");
+  await watchAndRemove(other, "AAPL");
+  await expect(removedRow(page, "MSFT")).toBeVisible();
+  // Newest removal first.
+  await expect(removedTable(page).locator("tbody th")).toHaveText(["AAPL", "MSFT"]);
+
+  await other.getByRole("button", { name: /^My watchlist/ }).click();
+  await other.getByText("Paste tickers").click();
+  await other.getByRole("textbox", { name: /tickers/i }).fill("msft");
+  await other.getByRole("button", { name: /^Add/ }).click();
+  await expect(removedRow(page, "MSFT")).toHaveCount(0);
+
+  await page.getByText("Backup", { exact: true }).click();
+  await page.getByLabel("Restore from a file").setInputFiles({
+    name: "backup.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({
+      app: "stock-vision-backup", version: 1, data: { dropped: { ZZZZ: { day: "2026-01-02", price: 2 } } },
+    })),
+  });
+  await expect(removedTable(page).locator("tbody th")).toHaveText(["AAPL", "ZZZZ"]);
+});
+
+test("fits the removed list on a narrow phone in both themes", async ({ page }) => {
+  await fakeSupabase(page, { aal: "aal2" });
+  await saveRemoved(page, JSON.stringify({
+    AAPL: { day: "2026-09-30", price: 1 }, MSFT: { day: "2026-09-30", price: 900000 },
+  }));
+  await page.setViewportSize({ width: 320, height: 720 });
+  await open(page);
+  await signIn(page);
+  await showRemoved(page);
+  await expect(removedRow(page, "AAPL")).toContainText("+18,925.00%");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await page.evaluate(() => { document.documentElement.dataset.theme = "light"; });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+});

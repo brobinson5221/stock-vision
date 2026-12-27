@@ -16,6 +16,7 @@ import {
   buildPrivateData, checkReference, readFundamentals, withFundamentals, type PrivateData, type ReferenceRow,
 } from "./data";
 import DiaryPanel from "./DiaryPanel";
+import DroppedPanel from "./DroppedPanel";
 import GapsPanel from "./GapsPanel";
 import GroupMoves from "./GroupMoves";
 import { peText, sectorPes } from "./peSector";
@@ -62,6 +63,7 @@ const TABLE_SCREENS = [...CHANGE_SCREENS, VISIT_SCREEN];
 const VIEWS = [
   ...TABLE_SCREENS.map((screen) => ({ ...screen, note: "" })),
   { id: "today", label: "Today", note: "" },
+  { id: "dropped", label: "Removed", note: "" },
   { id: "side", label: "Movers and watchlist", note: "" },
   { id: "gaps", label: "Gaps", note: "" },
   { id: "diary", label: "Close diary", note: "" },
@@ -531,6 +533,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       : view === "sector" ? <SectorPage rows={data.rows} baselines={baselines} snapshot={snapshot} />
       : view === "crosses" ? <CrossesPanel rows={data.rows} snapshot={snapshot} />
       : view === "diary" ? <DiaryPanel />
+      : view === "dropped" ? <DroppedPanel rows={data.rows} watched={watched} />
       : view === "status" ? <StatusPanel data={data} now={now} reloaded={prices} volumes={volumes}
         lines={history === undefined ? undefined : history !== null} />
       : view === "highs" ? <HighsPanel rows={data.rows} history={history} snapshot={snapshot} />
