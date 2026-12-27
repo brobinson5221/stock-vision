@@ -39,6 +39,8 @@ offline log reconciliation.
 With `STOCK_VISION_NTFY_TOPIC` set, each published sweep checks the owner's price levels from a thread nobody
 waits for, through `due_price_alerts`, and records only delivered ones through `mark_price_alerts`. The topic is a
 secret; never log it, a ticker, a price, or an exception text.
+The same thread then sends sector alerts through `due_sector_alerts` and `mark_sector_alerts`, which share the quiet
+hours and daily limit.
 Prepare the private S&P 500 trial file with `scripts/prepare_sp500.py`.
 Use the pinned date and checksum in the provider runbook. Verify malformed
 equity rows and output write failures leave the destination untouched.

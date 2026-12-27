@@ -434,6 +434,17 @@ def market_session(day, eastern):
     )
 
 
+def previous_close(day, eastern):
+    """Return the last regular close before ``day``, or None outside the listed calendar."""
+    for offset in range(1, 11):
+        current = day - timedelta(days=offset)
+        if current.year not in NYSE_HOLIDAYS:
+            return None
+        if session := market_session(current, eastern):
+            return session[1]
+    return None
+
+
 def storage_call(call, failed):
     """Run one storage write beside collection so a hang or crash never delays a sweep."""
     results = []
@@ -488,12 +499,12 @@ def load_heartbeat():
     return lambda: start_ping(url)
 
 
-def send_notification(topic, message):
+def send_notification(topic, message, title="Stock Vision price alert"):
     """Post to the private ntfy.sh topic; the topic is a secret, so nothing may echo it."""
     request = Request(
         f"https://ntfy.sh/{topic}",
         data=message.encode(),
-        headers={"Title": "Stock Vision price alert"},
+        headers={"Title": title},
         method="POST",
     )
     with build_opener(NoRedirects).open(request, timeout=NTFY_TIMEOUT_SECONDS):
@@ -522,7 +533,28 @@ def send_price_alerts(publisher, topic, sender=send_notification):
     return {"price_alerts": "sent", "sent": len(delivered), "failed": len(due) - len(delivered)}
 
 
-def start_price_alerts(publisher, topic):
+def send_sector_alerts(publisher, topic, prior_close, sender=send_notification):
+    """Send each sector past the owner's percent, and record only the ones that went out."""
+    due = publisher.due_sector_alerts(prior_close)
+    if not due:
+        return {"sector_alerts": "none" if due == [] else "unavailable"}
+    delivered = []
+    for alert in due:
+        message = (
+            f"{alert['sector']} is {alert['side']} {abs(alert['change']):.2f}% since the last "
+            f"close (its middle stock), past your {alert['level']:g}%."
+        )
+        try:
+            sender(topic, message, "Stock Vision sector alert")
+        except Exception:  # noqa: BLE001 -- Never logged: it may carry the topic. Retried next sweep.
+            break
+        delivered.append(alert)
+    if delivered:
+        publisher.mark_sector_alerts(delivered)
+    return {"sector_alerts": "sent", "sent": len(delivered), "failed": len(due) - len(delivered)}
+
+
+def start_price_alerts(publisher, topic, prior_close):
     """Check alerts on a daemon thread that nobody waits for, so a sweep is never delayed."""
 
     def run():
@@ -531,13 +563,21 @@ def start_price_alerts(publisher, topic):
         except Exception:  # noqa: BLE001 -- An alert problem must never stop collection.
             result = {"price_alerts": "failed"}
         emit(result)
+        # After the price alerts, which get the daily limit's room first.
+        if prior_close is None:
+            return
+        try:
+            result = send_sector_alerts(publisher, topic, prior_close)
+        except Exception:  # noqa: BLE001 -- As above.
+            result = {"sector_alerts": "failed"}
+        emit(result)
 
     worker = Thread(target=run, daemon=True)
     worker.start()
     return worker
 
 
-def load_price_alerts(publisher):
+def load_price_alerts(publisher, prior_close):
     """Alert only when the private setting holds a long random ntfy.sh topic."""
     topic = (getenv(NTFY_ENV) or "").strip()
     if not topic:
@@ -545,7 +585,7 @@ def load_price_alerts(publisher):
     if not NTFY_TOPIC.fullmatch(topic):
         emit({"price_alerts": "disabled", "reason": "weak_topic"})
         return None
-    return lambda: start_price_alerts(publisher, topic)
+    return lambda: start_price_alerts(publisher, topic, prior_close)
 
 
 def after_publish(alerts, result):
@@ -1079,7 +1119,11 @@ def run_pilot(path, manifest, opened, closed, *, single_sweep, publisher=None): 
         extra["ping"] = heartbeat
     if publisher is not None:
         session = publisher.session(opened, closed, universe_sha256)
-        alerts = load_price_alerts(publisher)
+        eastern = ZoneInfo("America/New_York")
+        alerts = load_price_alerts(
+            publisher,
+            previous_close(opened.astimezone(eastern).date(), eastern),
+        )
 
         def publish(report, bars):
             result = storage_call(

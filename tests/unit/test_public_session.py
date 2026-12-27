@@ -1288,11 +1288,99 @@ def test_price_alerts_with_nothing_due_send_nothing(due, outcome):
     assert result == {"price_alerts": outcome}
 
 
+class SectorPublisher(AlertPublisher):
+    def __init__(self, sectors, prices=()):
+        super().__init__(list(prices))
+        self.sectors, self.asked, self.sector_marked = sectors, [], []
+
+    def due_sector_alerts(self, prior_close):
+        self.asked.append(prior_close)
+        return self.sectors
+
+    def mark_sector_alerts(self, delivered):
+        self.sector_marked.extend(delivered)
+
+
+def sector(name, side="up", change=2.5):
+    return {"sector": name, "side": side, "change": change, "level": 2, "day": "2026-12-28"}
+
+
+def test_sector_alerts_mark_only_what_was_delivered():
+    publisher = SectorPublisher([sector("Energy"), sector("Utilities", "down", -3)])
+    sent = []
+
+    def sender(topic, message, title):
+        if sent:
+            raise OSError(topic)
+        sent.append((message, title))
+
+    result = module["send_sector_alerts"](publisher, NTFY_TOPIC, OPEN, sender)
+
+    message = "Energy is up 2.50% since the last close (its middle stock), past your 2%."
+    assert sent == [(message, "Stock Vision sector alert")]
+    assert publisher.sector_marked == [sector("Energy")]
+    assert publisher.asked == [OPEN]
+    assert result == {"sector_alerts": "sent", "sent": 1, "failed": 1}
+
+
+@pytest.mark.parametrize(("due", "outcome"), [([], "none"), (None, "unavailable")])
+def test_sector_alerts_with_nothing_due_send_nothing(due, outcome):
+    result = module["send_sector_alerts"](SectorPublisher(due), NTFY_TOPIC, OPEN, pytest.fail)
+
+    assert result == {"sector_alerts": outcome}
+
+
+@pytest.mark.parametrize("failing", ["due_price_alerts", "due_sector_alerts", None])
+def test_one_kind_of_alert_failing_does_not_stop_the_other(capsys, failing):
+    publisher = SectorPublisher([])
+    if failing:
+
+        def broken(*_args):
+            raise OSError(NTFY_TOPIC)
+
+        setattr(publisher, failing, broken)
+
+    module["start_price_alerts"](publisher, NTFY_TOPIC, OPEN).join(5)
+
+    out = capsys.readouterr().out
+    assert [json.loads(line) for line in out.splitlines()] == [
+        {"price_alerts": "failed" if failing == "due_price_alerts" else "none"},
+        {"sector_alerts": "failed" if failing == "due_sector_alerts" else "none"},
+    ]
+    assert NTFY_TOPIC not in out
+
+
+def test_no_sector_alerts_without_a_previous_close():
+    publisher = SectorPublisher([sector("Energy")])
+
+    module["start_price_alerts"](publisher, NTFY_TOPIC, None).join(5)
+
+    assert publisher.asked == []
+
+
+@pytest.mark.parametrize(
+    ("day", "expected"),
+    [
+        ("2026-12-28", "2026-12-24T13:00"),  # A weekend, a holiday and an early close.
+        ("2026-12-15", "2026-12-14T16:00"),
+        ("2027-01-04", "2026-12-31T16:00"),  # Across the year.
+        ("2026-01-02", None),  # The year before is not listed.
+        ("2030-03-05", None),
+    ],
+)
+def test_the_previous_close_follows_the_exchange_calendar(day, expected):
+    eastern = ZoneInfo("America/New_York")
+
+    found = module["previous_close"](date.fromisoformat(day), eastern)
+
+    assert (found and found.strftime("%Y-%m-%dT%H:%M")) == expected
+
+
 @pytest.mark.parametrize("topic", ["", "  ", "short", "has space " * 4, "a/b" * 10])
 def test_price_alerts_stay_off_without_a_long_topic(monkeypatch, capsys, topic):
     monkeypatch.setenv("STOCK_VISION_NTFY_TOPIC", topic)
 
-    assert module["load_price_alerts"](AlertPublisher([])) is None
+    assert module["load_price_alerts"](AlertPublisher([]), None) is None
     out = capsys.readouterr().out
     assert not topic.strip() or topic.strip() not in out
 
@@ -1317,7 +1405,7 @@ def test_pilot_checks_alerts_only_after_stored_prices(monkeypatch, tmp_path, pub
         return True
 
     monkeypatch.setitem(namespace, "run_session", run_session)
-    monkeypatch.setitem(namespace, "load_price_alerts", lambda _p: lambda: checked.append(1))
+    monkeypatch.setitem(namespace, "load_price_alerts", lambda _p, _c: lambda: checked.append(1))
 
     module["run_pilot"](
         path,

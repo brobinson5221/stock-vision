@@ -4,7 +4,7 @@
 import json
 import subprocess
 import sys
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from runpy import run_path
 from types import SimpleNamespace
@@ -52,6 +52,7 @@ class Recorded:
         ("monthly_recap", (DAY, DAY)),
         ("snapshot_symbols", ()),
         ("due_price_alerts", ()),
+        ("due_sector_alerts", (datetime(2026, 12, 24, 13, tzinfo=UTC),)),
     ],
 )
 def test_every_database_read_decodes_its_reply_or_says_nothing(method, args):
@@ -73,6 +74,8 @@ def test_alert_and_email_records_reach_the_database():
     assert stored.publisher.record_email("weekly_report", DAY, sent=True) is None
     assert "mark_price_alerts" in stored.sql[0]
     assert "record_email" in stored.sql[1]
+    stored.publisher.mark_sector_alerts([{"sector": "Energy"}])
+    assert "mark_sector_alerts" in stored.sql[2]
 
 
 def prepare(monkeypatch, module, result):
