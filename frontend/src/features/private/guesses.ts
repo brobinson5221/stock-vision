@@ -18,13 +18,19 @@ export interface Guess {
 export type Guesses = Record<string, Guess>;
 
 export const guessId = (symbol: string, date: string) => `${symbol} ${date}`;
-const ID = /^[A-Z][A-Z0-9.-]{0,9} \d{4}-\d{2}-\d{2}$/;
+const ID = /^[A-Z][A-Z0-9.-]{0,9} (\d{4}-\d{2}-\d{2})$/;
+
+/** A date like 2026-02-31 from an edited file would break the page that formats it. */
+function realDate(id: string) {
+  const date = ID.exec(id)?.[1];
+  return date !== undefined && !Number.isNaN(Date.parse(`${date}T12:00:00Z`)) && addDays(date, 0) === date;
+}
 
 export function cleanGuesses(value: unknown): Guesses {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return {};
   return Object.fromEntries(Object.entries(value).flatMap(([id, guess]) => {
     const { up, change } = (guess ?? {}) as Record<string, unknown>;
-    if (!ID.test(id) || typeof up !== "boolean") return [];
+    if (!realDate(id) || typeof up !== "boolean") return [];
     const settled = typeof change === "number" && Number.isFinite(change);
     return [[id, settled ? { up, change } : { up }]];
   }));
@@ -43,6 +49,8 @@ export function nextSession(now: number): Session | undefined {
 
 /** Adds or changes a pick, dropping the oldest ones over the limit. */
 export function addGuess(guesses: Guesses, symbol: string, date: string, up: boolean): Guesses {
+  // A scored pick is history, even if this device's clock was set back.
+  if (guesses[guessId(symbol, date)]?.change !== undefined) return guesses;
   const next = { ...guesses, [guessId(symbol, date)]: { up } };
   const ids = Object.keys(next);
   if (ids.length > GUESS_LIMIT) {

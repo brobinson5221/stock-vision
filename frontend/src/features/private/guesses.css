@@ -1,6 +1,7 @@
 .guesses form { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-block: 0.5rem; }
 .guesses input { font: inherit; min-block-size: 2.75rem; inline-size: 8rem; color: inherit; background: var(--surface); border: 1px solid var(--border); }
 .guesses form button { min-block-size: 2.75rem; min-inline-size: 5rem; }
+.guess-buttons { display: flex; gap: 0.5rem; }
 .guesses table { min-inline-size: 0; }
 /* Keeps the hidden button text inside the scroll box, so it never widens the page. */
 .guesses .table-scroll { position: relative; }

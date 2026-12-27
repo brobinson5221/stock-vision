@@ -56,7 +56,9 @@ export default function GuessPanel({ rows, now, cutoff }: {
   const before = target && previousSession(target.date);
 
   function pick(up: boolean) {
-    const ticker = symbol.trim().toUpperCase();
+    let ticker = symbol.trim().toUpperCase();
+    // Other sites write share classes as BRK-B or BRK/B.
+    if (!rows.some((row) => row.symbol === ticker)) ticker = ticker.replace(/[-/]/, ".");
     // The session is read at the press, in case the market opened since the page last drew.
     const session = nextSession(Date.now());
     if (!rows.some((row) => row.symbol === ticker)) setMessage("Type a ticker from the list first.");
@@ -90,8 +92,10 @@ export default function GuessPanel({ rows, now, cutoff }: {
           <datalist id="guess-symbols">
             {rows.map((row) => <option key={row.symbol} value={row.symbol}>{row.name}</option>)}
           </datalist>
-          <button type="button" onClick={() => pick(true)}>Up</button>
-          <button type="button" onClick={() => pick(false)}>Down</button>
+          <span className="guess-buttons">
+            <button type="button" onClick={() => pick(true)}>Up</button>
+            <button type="button" onClick={() => pick(false)}>Down</button>
+          </span>
         </form>
       </> : <p>The market calendar doesn’t cover the next session, so no new pick can be made.</p>}
       <p role="status">{message}</p>
@@ -128,6 +132,12 @@ export default function GuessPanel({ rows, now, cutoff }: {
                       {unscored ? "No closing price stored " : locked ? "Waiting for the close" : "Open "}
                       {/* A pick whose price never arrives can still be cleared away: it never counts. */}
                       {(!locked || unscored) && <button type="button" onClick={() => {
+                        // The market may have opened since the page last drew.
+                        if (!unscored && known && Date.now() >= session.open) {
+                          setMessage(`The market has opened, so the ${guess.symbol} pick is locked.`);
+                          input.current?.focus();
+                          return;
+                        }
                         update((saved) => {
                           const next = { ...saved };
                           delete next[guessId(guess.symbol, guess.date)];
