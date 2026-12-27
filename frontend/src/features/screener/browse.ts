@@ -9,11 +9,15 @@ export interface ScreenerRow extends Omit<Stock, "price"> {
   price: number | null;
   bar_end?: string | null;
   older_bar?: boolean;
+  /** Set only by the private page: the second price source differed at this session's latest check. */
+  doubted?: boolean;
   /** Set only by the change screens. */
   baseline_price?: number | null;
   change_pct?: number | null;
   /** Set only by the private page: percent below the 52-week high, zero or negative. */
   from_high_pct?: number | null;
+  /** Set only by the private page, for a recent or announced stock split. */
+  split_note?: string;
 }
 
 /** A stock that fails exactly one number filter, and only just. */

@@ -48,7 +48,7 @@ const reference = [
 interface Fake {
   aal: "aal1" | "aal2";
   factors: object[];
-  data: { snapshot: object | null; reference: object[]; days: object[]; diary?: object[]; fundamentals?: object[]; history?: object[]; news?: { symbol: string }[]; moves?: object[]; closes?: object[]; volume?: object[]; earnings?: object[]; candles?: object[]; range?: object[]; sweepDays?: object[]; emails?: object[] };
+  data: { snapshot: object | null; reference: object[]; days: object[]; diary?: object[]; fundamentals?: object[]; history?: object[]; news?: { symbol: string }[]; moves?: object[]; closes?: object[]; volume?: object[]; earnings?: object[]; splits?: object[]; candles?: object[]; dividends?: object; range?: object[]; sweepDays?: object[]; emails?: object[]; doubts?: object[]; filings?: { symbol: string }[]; companies?: { symbol: string }[] };
   storeDown: boolean;
   /** When set, snapshot requests wait for this before answering. */
   hold?: Promise<void>;
@@ -115,6 +115,7 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
       if (view === "private_daily_closes" && fake.data.closes) return json(route, fake.data.closes);
       if (view === "private_hour_baseline" && fake.data.hour) return json(route, fake.data.hour);
       if (view === "private_opening_range" && fake.data.range) return json(route, fake.data.range);
+      if (view === "private_price_doubts" && fake.data.doubts) return json(route, fake.data.doubts);
       if (view === "private_day_volume") {
         return fake.data.volume ? json(route, fake.data.volume) : json(route, { message: "relation does not exist" }, 404);
       }
@@ -130,11 +131,24 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
           ? json(route, fake.data.baselines)
           : json(route, { message: "relation does not exist" }, 404);
       }
+      if (view === "private_filings" && fake.data.filings) {
+        const wanted = url.searchParams.get("symbol");
+        return json(route, fake.data.filings.filter((row) => `eq.${row.symbol}` === wanted));
+      }
+      if (view === "private_companies" && fake.data.companies) {
+        const wanted = url.searchParams.get("symbol");
+        return json(route, fake.data.companies.filter((row) => `eq.${row.symbol}` === wanted));
+      }
       if (view === "private_news" && fake.data.news) {
         const wanted = url.searchParams.get("symbol");
         return json(route, fake.data.news.filter((row) => `eq.${row.symbol}` === wanted));
       }
       if (view === "private_earnings" && fake.data.earnings) return json(route, fake.data.earnings);
+      if (view === "private_splits" && fake.data.splits) return json(route, fake.data.splits);
+      if (view === "private_dividends") {
+        // Left unset, the view answers like a project without the migration.
+        return fake.data.dividends ? json(route, fake.data.dividends) : json(route, { message: "relation does not exist" }, 404);
+      }
       if (view === "private_price_alerts" && fake.alerts) {
         if (request.method() === "GET") return json(route, fake.alerts);
         const gone = request.method() === "POST"
@@ -691,6 +705,26 @@ test("ranks today's recoveries from the lowest stored price", async ({ page }) =
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
+test("lists the stocks on more than one list, and names what it could not count", async ({ page }) => {
+  const history = [
+    { symbol: "AAPL", session_date: "2026-12-11", today: [188, 180, 190.25], week: [188, 190.25], week_days: [1, 1] },
+  ];
+  const moves = [{ symbol: "AAPL", cutoff: snapshot.cutoff, move: 1.3, usual: 0.2, samples: 300 }];
+  await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], history, moves } });
+  await open(page);
+  await signIn(page);
+  await openView(page, "Today");
+  await page.getByLabel("List").selectOption("signals");
+  await expect(page.getByRole("table", { name: "On more than one list (1 of 1)" }).getByRole("row", { name: /AAPL/ }))
+    .toContainText("New day high · Big climb from the day’s low · Unusual 5-minute move up");
+  await expect(page.getByText(/^Not counted right now:.*gaps/)).toBeVisible();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
 test("ranks the past hour's moves with the times compared", async ({ page }) => {
   const start = new Date(Date.parse(snapshot.cutoff) - 3_600_000).toISOString();
   const hour = [{ latest_cutoff: snapshot.cutoff, cutoff: start, rows: [{ symbol: "AAPL", close: 200, bar_end: start }] }];
@@ -845,6 +879,25 @@ test("lists this week's earnings as estimates, and says when the view is missing
   // Next week's report is left out.
   await expect(table.getByRole("row")).toHaveText([/Expected date/, /^AAPL.*Time not given/, /^MSFT.*\(today\).*After the close/]);
   await expect(page.getByText("treat each one as an estimate")).toBeVisible();
+});
+
+test("warns about a split above every view and under its symbol, and says when the view is missing", async ({ page }) => {
+  const fake = await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [] } });
+  await open(page);
+  await signIn(page);
+  await expect(page.getByText("Stock split warnings are unavailable right now.")).toBeVisible();
+
+  fake.data.splits = [{ fetched_at: "2026-12-10T22:00:00Z",
+    rows: [{ symbol: "AAPL", ex_date: "2026-12-10", old_rate: 1, new_rate: 4 }] }];
+  await page.reload();
+  const warning = page.getByText("Stock splits: AAPL 4-for-1 split Dec 10.");
+  await expect(warning).toBeVisible();
+  await expect(page.getByRole("rowheader", { name: /^AAPL/ })).toContainText("4-for-1 split Dec 10");
+  await openView(page, "Earnings");
+  await expect(warning).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
 test("ranks stocks by the owner's own score, and keeps the choices", async ({ page }) => {
@@ -1329,6 +1382,71 @@ test("opens a stock's page from the table, and returns to the same list", async 
   await expect(page.getByRole("button", { name: "Back to the list" })).toHaveCount(0);
 });
 
+test("says what a company does, with its source, and links only web addresses", async ({ page }) => {
+  const company = { symbol: "AAPL", website: "https://example.test/home", industry: "Made-up devices",
+    description: "Makes made-up devices.", article: "https://en.wikipedia.org/wiki/Example",
+    fetched_at: "2026-12-10T21:30:00Z" };
+  // A script link is never offered, and text without its Wikipedia link is not shown.
+  const unsafe = { ...company, symbol: "MSFT", website: "javascript:alert(1)",
+    article: "https://en.wikipedia.org.example.test/wiki/Example" };
+  const fake = await fakeSupabase(page, { data: { snapshot, reference, days: [], companies: [company, unsafe] } });
+  await open(page);
+  await signIn(page);
+  await enterCode(page);
+
+  const table = page.getByRole("table");
+  const section = page.getByRole("region", { name: "About" });
+  await table.getByRole("button", { name: "AAPL", exact: true }).click();
+  await expect(section).toContainText("Makes made-up devices.");
+  await expect(section).toContainText("Made-up devices");
+  await expect(section.getByRole("link", { name: "example.test" })).toHaveAttribute("href", "https://example.test/home");
+  await expect(section.getByRole("link", { name: "Wikipedia" })).toHaveAttribute("href", company.article);
+  await expect(section.getByRole("link", { name: "CC BY-SA 4.0" })).toBeVisible();
+  await expect(section).toContainText("Fetched Thu, Dec 10, 2026.");
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  await page.getByRole("button", { name: "Back to the list" }).click();
+  await table.getByRole("button", { name: "MSFT", exact: true }).click();
+  await expect(section).toContainText("No description is stored for this company.");
+  await expect(section.getByRole("link")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Back to the list" }).click();
+  await table.getByRole("button", { name: "ZZZZ", exact: true }).click();
+  await expect(section).toContainText("Company details have not been loaded yet.");
+
+  // Without the migration the view is missing, and the rest of the page still works.
+  delete fake.data.companies;
+  await page.getByRole("button", { name: "Back to the list" }).click();
+  await table.getByRole("button", { name: "AAPL", exact: true }).click();
+  await expect(section).toContainText("Company details are unavailable right now.");
+});
+
+test("says on a stock's page when to own it for the next dividend", async ({ page }) => {
+  const dividends = { fetched_at: "2026-12-10T22:00:00Z",
+    rows: [{ symbol: "AAPL", ex_date: "2026-12-21", payable_date: "2027-01-08", rate: 0.27, special: false }] };
+  const fake = await fakeSupabase(page, { data: { snapshot, reference, days: [], dividends } });
+  await open(page);
+  await signIn(page);
+  await enterCode(page);
+  const table = page.getByRole("table");
+  const numbers = page.locator(".stock-page dl");
+
+  await table.getByRole("button", { name: "AAPL", exact: true }).click();
+  await expect(numbers).toContainText("Next dividendBuy by Fri, Dec 18, 2026 to get $0.27 a share, paid Fri, Jan 8, 2027.");
+  await expect(page.getByText("Dividends from Alpaca, fetched Thu, Dec 10, 2026.")).toBeVisible();
+  await page.getByRole("button", { name: "Back to the list" }).click();
+  await table.getByRole("button", { name: "MSFT", exact: true }).click();
+  await expect(numbers).toContainText("Next dividendNone announced.");
+
+  // An unreadable view says so, and never shows a date it cannot vouch for.
+  delete fake.data.dividends;
+  await page.getByRole("button", { name: "Back to the list" }).click();
+  await table.getByRole("button", { name: "AAPL", exact: true }).click();
+  await expect(numbers).toContainText("Next dividendUnavailable");
+});
+
 test("lists a stock's stored headlines, and says when there are none", async ({ page }) => {
   const story = { headline: "Made-up story about Apple", source: "Example Wire",
     url: "https://example.test/apple", published_at: "2026-12-10T15:00:00Z" };
@@ -1355,6 +1473,48 @@ test("lists a stock's stored headlines, and says when there are none", async ({ 
   await page.getByRole("button", { name: "Back to the list" }).click();
   await table.getByRole("button", { name: "MSFT", exact: true }).click();
   await expect(section).toContainText("Headlines have not been loaded yet.");
+});
+
+test("lists a stock's SEC filings and always links to the full list", async ({ page }) => {
+  const report = { form: "10-Q/A", filed: "2026-12-09", url: "https://www.sec.gov/Archives/made-up" };
+  const filings = [{ symbol: "AAPL", fetched_at: "2026-12-01T21:30:00Z",
+    items: [report, { ...report, url: "https://www.sec.gov.example.test/a" }, { ...report, form: "4" }] },
+  { symbol: "MSFT", fetched_at: "2026-12-11T12:00:00Z", items: [] }];
+  await fakeSupabase(page, { data: { snapshot, reference, days: [], filings } });
+  await open(page);
+  await signIn(page);
+  await enterCode(page);
+
+  const table = page.getByRole("table");
+  await table.getByRole("button", { name: "AAPL", exact: true }).click();
+  const section = page.getByRole("region", { name: "SEC filings" });
+  const link = section.getByRole("link", { name: "Quarterly report, amended (10-Q/A)" });
+  await expect(link).toHaveAttribute("href", report.url);
+  await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  await expect(section).toContainText("Filed Wed, Dec 9, 2026");
+  await expect(section).toContainText("This is old; the daily fetch may have stopped.");
+  await expect(section.getByRole("link")).toHaveCount(2);
+  await expect(section.getByRole("link", { name: "All filings by this company on sec.gov" }))
+    .toHaveAttribute("href", "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=AAPL");
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  await page.getByRole("button", { name: "Back to the list" }).click();
+  await table.getByRole("button", { name: "MSFT", exact: true }).click();
+  await expect(section).toContainText("No annual, quarterly or current reports were found at the last fetch.");
+  await expect(section.getByRole("link")).toHaveCount(1);
+});
+
+test("says when SEC filings cannot be read and keeps the link to them", async ({ page }) => {
+  await fakeSupabase(page, { data: { snapshot, reference, days: [] } });
+  await open(page);
+  await signIn(page);
+  await enterCode(page);
+  await page.getByRole("table").getByRole("button", { name: "AAPL", exact: true }).click();
+  const section = page.getByRole("region", { name: "SEC filings" });
+  await expect(section).toContainText("Filings are unavailable right now.");
+  await expect(section.getByRole("link")).toHaveCount(1);
 });
 
 test("draws today and five-day price lines, and keeps prices without them", async ({ page }) => {
@@ -3206,4 +3366,19 @@ test("keeps warnings and reminders in sight with Details closed, down to a narro
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     expect(await seriousAccessibilityProblems(page)).toEqual([]);
   }
+});
+
+test("marks a stock when the second price source disagreed today", async ({ page }) => {
+  const doubts = [
+    { symbol: "AAPL", bar_start: "2026-12-11T15:30:00Z" },
+    { symbol: "MSFT", bar_start: "2026-12-10T15:30:00Z" }, // Yesterday's answer says nothing about today.
+  ];
+  await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], doubts } });
+  await open(page);
+  await signIn(page);
+
+  const table = page.getByRole("table");
+  await expect(table.getByRole("row", { name: /AAPL/ })).toContainText("(second source differs)");
+  await expect(table.getByRole("row", { name: /MSFT/ })).not.toContainText("second source differs");
+  await expect(page.getByText(/only a few stocks are checked at a time/i)).toBeVisible();
 });

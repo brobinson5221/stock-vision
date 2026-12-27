@@ -19,8 +19,9 @@ export function historyProblem(history: TodayHistory, snapshot: TodaySnapshot): 
 }
 
 /** Whether the held inputs are out of date. Comparison prices load on their own, often after the lines. */
-export function outdated<T extends { history: unknown; rows: unknown; baselines: unknown }>(held: T | undefined, next: T): boolean {
-  return held === undefined || held.history !== next.history || held.rows !== next.rows || held.baselines !== next.baselines;
+export function outdated<T extends { history: unknown; rows: unknown; baselines: unknown; moves?: unknown }>(held: T | undefined, next: T): boolean {
+  return held === undefined || held.history !== next.history || held.rows !== next.rows || held.baselines !== next.baselines ||
+    held.moves !== next.moves;
 }
 
 export interface Recovery {

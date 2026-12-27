@@ -1,5 +1,5 @@
 # ruff: noqa: INP001 -- Standalone private check, run by the collector.
-"""Compare a few collected closes with Alpaca's free consolidated bars. Reports counts only."""
+"""Compare a few collected closes with Alpaca's free consolidated bars. Logs counts only."""
 
 import json
 from datetime import datetime, timedelta
@@ -61,17 +61,26 @@ class PriceCheck:
         request = Request(f"{URL}?{query}", headers=self._headers)  # noqa: S310 -- Fixed https URL.
         with self._open(request, timeout=TIMEOUT_SECONDS) as response:
             found = json.load(response)["bars"]
-        compared = differed = 0
+        verdicts = []
         for symbol, (stamp, close) in sample.items():
             for bar in found.get(symbol.replace("-", "."), []):
                 if datetime.fromisoformat(bar["t"]) == stamp:
-                    compared += 1
-                    differed += abs(close / bar["c"] - 1) > TOLERANCE
+                    verdicts.append(
+                        {
+                            "symbol": symbol,
+                            "bar_start": stamp.isoformat(),
+                            "differs": abs(close / bar["c"] - 1) > TOLERANCE,
+                        },
+                    )
                     break
+        compared = len(verdicts)
+        differed = sum(verdict["differs"] for verdict in verdicts)
         return {
             # Nothing to compare says nothing about our prices, so it is not "ok".
             "price_check": "flagged" if differed else "ok" if compared else "empty",
             "compared": compared,
             "differed": differed,
             "unmatched": len(sample) - compared,
+            # Names tickers: the caller takes it out before logging.
+            "_verdicts": verdicts,
         }

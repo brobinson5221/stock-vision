@@ -13,7 +13,7 @@ import { baselineFor, CHANGE_SCREENS, changeNote, readBaselines, withChange, typ
 import { supabase } from "./client";
 import { cacheGeneration, saveCompanies, savedCompanies, savedFigures, saveFigures } from "./companyCache";
 import {
-  buildPrivateData, checkReference, readFundamentals, withFundamentals, type PrivateData, type ReferenceRow,
+  buildPrivateData, checkReference, readFundamentals, withDoubts, withFundamentals, type PrivateData, type ReferenceRow,
 } from "./data";
 import DiaryPanel from "./DiaryPanel";
 import DroppedPanel from "./DroppedPanel";
@@ -28,7 +28,9 @@ import { readMoves, type Moves } from "./moves";
 import RangeBar, { rangeText } from "./RangeBar";
 import LastMove, { moveText } from "./LastMove";
 import StockBlocks from "./StockBlocks";
+import CompanyInfo from "./CompanyInfo";
 import EarningsPanel from "./EarningsPanel";
+import { readSplits, splitNotes, splitsAreOld, type Splits } from "./splits";
 import MarketPulse from "./MarketPulse";
 import ScatterPanel, { FIRST_CHOICE } from "./ScatterPanel";
 import { dailySymbol } from "./daily.ts";
@@ -48,6 +50,7 @@ import { readHistory, type Histories } from "./history";
 import { describeFreshness, describeMarket, easternDate, formatDay, formatTime } from "./market";
 import OverlayChart from "./OverlayChart";
 import Sparkline, { changeText } from "./Sparkline";
+import StockFilings from "./StockFilings";
 import StockNews from "./StockNews";
 import RowsButton from "../../RowsButton";
 import ThemeButton from "../../ThemeButton";
@@ -154,13 +157,24 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
   const [prices, setData] = useState<PrivateData>();
   // Loaded on its own so a slow or missing view never holds back prices.
   const [fundamentals, setFundamentals] = useState<unknown>();
-  const data = useMemo(() => prices && withFundamentals(prices, fundamentals === undefined ? [] : fundamentals), [prices, fundamentals]);
+  // Optional too: without it no stock is marked.
+  const [doubts, setDoubts] = useState<unknown>();
+  // Optional too. Undefined while loading or when none are stored, null when the view could not be read.
+  const [splits, setSplits] = useState<Splits | null>();
+  const [now, setNow] = useState(() => Date.now());
+  const today = easternDate(now);
+  const splitText = useMemo(() => (splits ? splitNotes(splits, today) : undefined), [splits, today]);
+  const data = useMemo(() => {
+    const merged = prices && withDoubts(withFundamentals(prices, fundamentals === undefined ? [] : fundamentals), doubts);
+    return merged && splitText?.size
+      ? { ...merged, rows: merged.rows.map((row) => ({ ...row, split_note: splitText.get(row.symbol) })) }
+      : merged;
+  }, [prices, fundamentals, doubts, splitText]);
   // Optional too. Undefined while loading, null when the view could not be read.
   const [baselines, setBaselines] = useState<Baselines | null>();
   // Optional as well. Undefined while loading, null when the view could not be read.
   const [volumeRows, setVolumeRows] = useState<unknown>();
   const [failedAt, setFailedAt] = useState<number>();
-  const [now, setNow] = useState(() => Date.now());
 
   const latestReload = useRef(0);
   const [picks, setPicks] = useState<Picks>(["", ""]);
@@ -368,6 +382,24 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
         if (id === latestReload.current) setVolumeRows(null);
       },
     );
+    supabase.from("private_price_doubts").select("symbol, bar_start").then(
+      (result) => {
+        if (id === latestReload.current) setDoubts(result.error ? null : result.data);
+      },
+      () => {
+        if (id === latestReload.current) setDoubts(null);
+      },
+    );
+    supabase.from("private_splits").select("rows, fetched_at").maybeSingle().then(
+      (result) => {
+        if (id !== latestReload.current) return;
+        const next = result.error ? undefined : readSplits(result.data);
+        setSplits(next === undefined ? null : next ?? undefined);
+      },
+      () => {
+        if (id === latestReload.current) setSplits(null);
+      },
+    );
     supabase.from("private_change_baselines").select("screen, session_date, cutoff, rows").then(
       (result) => {
         if (id === latestReload.current) setBaselines(result.error ? null : readBaselines(result.data));
@@ -524,6 +556,19 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
       {!snapshot && data.referenceCount === 0 && (
         <p>No private data is visible to this account yet. The owner account sees data once the stock list and the first snapshot are loaded.</p>
       )}
+      {data.rows.some((row) => row.doubted) && <p>
+        “Second source differs”: at this stock’s latest check today, Public.com’s close was more than 1% away from
+        Alpaca’s for the same minute. Only a few stocks are checked at a time, so an unmarked price is not verified.
+      </p>}
+      {/* Above every view, because any of them can compare prices across a split. */}
+      {splitText && splitText.size > 0 && data.rows.some((row) => row.split_note) && <p className="freshness warning">
+        Stock splits: {data.rows.filter((row) => row.split_note).map((row) => `${row.symbol} ${row.split_note}`).join("; ")}.
+        Price changes across a split are not adjusted, so it can look like a huge drop or jump. From Alpaca.
+      </p>}
+      {splits && splitsAreOld(splits, now) && <p className="freshness warning">
+        The stock split list is old; a newer split may be missing.
+      </p>}
+      {splits === null && <p>Stock split warnings are unavailable right now.</p>}
       {history === null && <p>Price lines are unavailable right now.</p>}
       {volumes === null && <p>Volume is unavailable right now.</p>}
       {volumes && volumes.size === 0 && <p>Volume has not been collected for this snapshot.</p>}
@@ -553,6 +598,8 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
       week: history.bySymbol.get(shown),
     }}
     journal={journal}
+    now={now}
+    reloaded={prices}
     onBack={stock ? () => {
       // Within the list it was opened from, when a view shows the stock twice.
       returnTo.current = `${opened?.within ?? ""} [data-symbol="${stock}"]`;
@@ -580,7 +627,8 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
         Stock of the day, {formatDay(easternDate(now))}: one company to learn about. It changes at midnight
         Eastern time, and every company gets a turn before any repeats unless the list changes. It is not a recommendation.
       </p>}
-      {stockPage}<StockNews symbol={shown} now={now} />
+      {stockPage}<CompanyInfo symbol={shown} /><StockNews symbol={shown} now={now} />
+      <StockFilings symbol={shown} now={now} />
     </>) || (view === "compare" ? <Compare rows={data.rows} picks={picks} onPick={setPicks}
       chart={(first) => <OverlayChart rows={data.rows} first={first} extras={extraPicks} onExtras={setExtraPicks}
         cutoff={snapshot?.cutoff} />} />
@@ -589,7 +637,8 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
       : view === "mystery" ? <MysteryPanel rows={data.rows} />
       : view === "time" ? <TimeMachine rows={data.rows} baselines={baselines} snapshot={snapshot} history={history} />
       : view === "guess" ? <GuessPanel rows={data.rows} now={now} cutoff={snapshot?.cutoff} />
-      : view === "today" ? <TodayPanel rows={data.rows} history={history} snapshot={snapshot} baselines={baselines} days={data.days} />
+      : view === "today" ? <TodayPanel rows={data.rows} history={history} snapshot={snapshot} baselines={baselines} days={data.days}
+        moves={moves} />
       : view === "gaps" ? <GapsPanel rows={data.rows} baselines={baselines} snapshot={snapshot} />
       : view === "sector" ? <SectorPage rows={data.rows} baselines={baselines} snapshot={snapshot} />
       : view === "crosses" ? <CrossesPanel rows={data.rows} snapshot={snapshot} />

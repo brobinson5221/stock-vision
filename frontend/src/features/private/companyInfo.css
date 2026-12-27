@@ -1,0 +1,7 @@
+.company-info h4 { margin-block: 0.75rem 0.25rem; }
+.company-info p { margin-block: 0.25rem; max-width: 70ch; overflow-wrap: anywhere; }
+.company-info dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.25rem 0.75rem; margin-block: 0.5rem; }
+.company-info dt, .company-info .source { color: var(--muted); }
+.company-info dd { margin: 0; overflow-wrap: anywhere; }
+.company-info a { color: inherit; }
+.company-info .source { font-size: 0.8125rem; }

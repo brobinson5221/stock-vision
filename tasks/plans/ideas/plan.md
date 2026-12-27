@@ -68,7 +68,7 @@ already stored or kept in the browser.
 - [x] 9 Going against the sector (S)
 - [x] 39 How the whole market moved: counts down 3%, 2%, 1% and so on (S; check the market up/down chart, PR 222)
 - [x] 18 Near misses: stocks that only just fail your filter (M)
-- [ ] 8 Several signals at once: on more than one list (M; after the other lists)
+- [x] 8 Several signals at once: on more than one list (M; after the other lists)
 - [x] 33 Time machine: a slider over today (M)
 
 "Today's low" and "high" mean the lowest and highest stored five-minute price,
@@ -155,7 +155,7 @@ when you start each one**.
 - [x] 83 Look-change tests: screenshots that catch a broken view (M; [how to](../../../README.md#screenshot-checks))
 - [x] 78 Status page: last update, what is missing, whether emails went out (M; migration `20261225080000`, applied December 25)
 - [x] 79 Weekly private database backup (M; [how to](../../provider-experiments.md#back-up-and-restore-the-history); the Saturday task is created after the merge)
-- [ ] 82 Price doubt badge when the second source disagrees (M; PR 210)
+- [x] 82 Price doubt badge when the second source disagrees (M; PR 210; migration `20261227220000`, not yet applied)
 
 ### 8. Outside information
 
@@ -173,10 +173,17 @@ pre-market prices add to its work.
 - [ ] 64 Index strip: S&P 500, Nasdaq and Dow funds across the top (S)
 - [ ] 65 A short list of extra stocks outside the S&P 500 (M; keep the list out of Git)
 - [ ] 63 Sales growth, profit margin and debt (M)
-- [ ] 67 What the company does: description, website, industry (S)
+- [x] 67 What the company does: description, website, industry (S). Website and
+  industry from Finnhub, description from Wikipedia; sources and terms are in the
+  [company details plan](../company-info/plan.md). Shows once its migration is
+  applied and the script has run.
 - [ ] 66 SEC filings linked on the stock page (M)
-- [ ] 69 Dividend dates (M)
-- [ ] 70 Stock split warnings (M)
+  **Claimed by:** claude on claude/feat/sec-filings. Source checked December 27:
+  see the [SEC filings plan](../sec-filings/plan.md).
+- [x] 69 Dividend dates (M; [plan](../dividend-dates/plan.md); live after the
+  [two setup steps](../../provider-experiments.md#turn-on-dividend-dates))
+- [x] 70 Stock split warnings (M; [plan](../split-warnings/plan.md); live after the
+  [two setup steps](../../provider-experiments.md#turn-on-stock-split-warnings))
 - [ ] 68 Big economic days: Fed, inflation and jobs reports (M)
 - [ ] 73 Past earnings surprises (M)
 - [ ] 72 Analyst ratings (M)
