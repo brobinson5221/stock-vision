@@ -215,7 +215,7 @@ tbody td button { min-block-size: 1.5rem; padding-block: 0; font-size: 0.75rem; 
 /* Wider tiles moved further, only where all seven share one row: wrapped rows would distort it. */
 @media (min-width: 64rem) {
   .board ul { display: flex; }
-  .board li { flex-basis: 0; min-inline-size: min-content; }
+  .board li { flex-basis: 0; min-inline-size: 8rem; }
 }
 /* The views read as one control: quiet pills, the current one filled. */
 .watchlist-bar > button:not([aria-pressed="true"]) { background: var(--raised); border-color: var(--raised); }
