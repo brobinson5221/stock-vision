@@ -2,6 +2,7 @@
 import "./journal.css";
 import { useRef, useState } from "react";
 import type { ScreenerRow } from "../screener/browse";
+import { barNote } from "../screener/StockTable";
 import {
   addEntry, answerEntry, ASK_AFTER_DAYS, askDay, entryId, hasRoom, isAsking, JOURNAL_TEXT_LIMIT, type JournalEntry,
 } from "../screener/journal";
@@ -19,7 +20,7 @@ export interface JournalStore {
   today: string;
 }
 
-const NOT_SAVED = "This browser wouldn't save your journal. It will be lost when you reload.";
+const NOT_SAVED = "This browser wouldn't save your journal. Copy what you wrote: it will be lost when you reload.";
 
 export function JournalForm({ symbol, price, journal }: { symbol: string; price: number | null; journal: JournalStore }) {
   const [liked, setLiked] = useState<boolean>();
@@ -38,8 +39,11 @@ export function JournalForm({ symbol, price, journal }: { symbol: string; price:
         event.preventDefault();
         if (liked === undefined || !why.trim() || full) return;
         const kept = journal.update((current) => addEntry(current, { symbol, day: today, liked, why, price }));
-        setWhy("");
-        setLiked(undefined);
+        // Text the browser refused stays in the box, to copy or save again.
+        if (kept) {
+          setWhy("");
+          setLiked(undefined);
+        }
         setNote(kept ? `Saved. You will be asked on ${formatDay(askDay(today))}.` : "");
       }}>
         <fieldset>
@@ -64,19 +68,19 @@ export function JournalForm({ symbol, price, journal }: { symbol: string; price:
   );
 }
 
-function Entry({ entry, stock, onOpen }: { entry: JournalEntry; stock: ScreenerRow | undefined; onOpen: (symbol: string) => void }) {
+function Entry({ entry, stock, onOpen }: { entry: JournalEntry; stock: ScreenerRow | undefined; onOpen: (symbol: string, within: string) => void }) {
   const now = stock?.price ?? null;
   return (
     <>
       <h4>
-        {stock ? <button type="button" data-symbol={entry.symbol} onClick={() => onOpen(entry.symbol)}>{entry.symbol}</button>
+        {stock ? <button type="button" data-symbol={entry.symbol} onClick={() => onOpen(entry.symbol, `[data-entry="${entryId(entry)}"]`)}>{entry.symbol}</button>
           : entry.symbol}{" "}
         · {entry.liked ? "Liked" : "Disliked"} on {formatDay(entry.day)}
       </h4>
       <p className="journal-text">{entry.why}</p>
       <p>
         {entry.price === null ? "No price then." : `Price then ${usd.format(entry.price)}.`}{" "}
-        {now === null ? "No price now." : <>Price now {usd.format(now)}.</>}
+        {now === null ? "No price now." : <>Price now {usd.format(now)}{barNote(stock!)}.</>}
         {now !== null && entry.price !== null && <> <Moved percent={(now - entry.price) / entry.price * 100} /></>}
       </p>
     </>
@@ -102,7 +106,7 @@ function Question({ entry, onAnswer }: { entry: JournalEntry; onAnswer: (answer:
 export function JournalPanel({ rows, journal, onOpen }: {
   rows: readonly ScreenerRow[];
   journal: JournalStore;
-  onOpen: (symbol: string) => void;
+  onOpen: (symbol: string, within: string) => void;
 }) {
   const { today } = journal;
   const heading = useRef<HTMLHeadingElement>(null);
@@ -125,7 +129,7 @@ export function JournalPanel({ rows, journal, onOpen }: {
         <h3>To answer ({asking.length})</h3>
         <ul>
           {asking.map((entry) => (
-            <li key={entryId(entry)}>
+            <li key={entryId(entry)} data-entry={entryId(entry)}>
               <Entry entry={entry} stock={stocks.get(entry.symbol)} onOpen={onOpen} />
               <Question entry={entry} onAnswer={(answer) => {
                 const kept = journal.update((current) => answerEntry(current, entryId(entry), answer, today));
@@ -141,7 +145,7 @@ export function JournalPanel({ rows, journal, onOpen }: {
         <h3>Entries</h3>
         <ul>
           {others.map((entry) => (
-            <li key={entryId(entry)}>
+            <li key={entryId(entry)} data-entry={entryId(entry)}>
               <Entry entry={entry} stock={stocks.get(entry.symbol)} onOpen={onOpen} />
               {entry.answered
                 ? <p className="journal-text">Your answer on {formatDay(entry.answered)}: {entry.answer}</p>

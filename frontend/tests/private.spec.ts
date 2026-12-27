@@ -2570,6 +2570,25 @@ test("asks about a stock that has left the list, and says when the browser won't
   await expect(page.getByText(/Your answer on .*: Gone now/)).toBeVisible();
 });
 
+test("keeps words the browser refused, and returns to the entry a stock was opened from", async ({ page }) => {
+  await openJournal(page, JSON.stringify([oldEntry, { ...oldEntry, day: "2026-12-10" }]));
+  await page.getByRole("button", { name: "Journal (1 due)" }).click();
+  const later = page.locator('[data-entry="MSFT|2026-12-10"]').getByRole("button", { name: "MSFT" });
+  await later.click();
+  await page.getByRole("button", { name: "Back to the list" }).click();
+  await expect(later).toBeFocused();
+
+  await later.click();
+  await page.evaluate(() => {
+    Storage.prototype.setItem = () => { throw new Error("full"); };
+  });
+  await page.getByRole("radio", { name: "I like it" }).check();
+  await page.getByRole("textbox", { name: "Why?" }).fill("Refused words");
+  await page.getByRole("button", { name: "Save to journal" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Copy what you wrote" })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Why?" })).toHaveValue("Refused words");
+});
+
 test("a second tab's answer and a restored file reach the open journal at once", async ({ page, context }) => {
   await openJournal(page, JSON.stringify([oldEntry]));
   await page.getByRole("button", { name: "Journal (1 due)" }).click();

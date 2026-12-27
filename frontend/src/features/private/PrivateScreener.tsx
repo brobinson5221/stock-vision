@@ -544,7 +544,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       : view === "crosses" ? <CrossesPanel rows={data.rows} snapshot={snapshot} />
       : view === "diary" ? <DiaryPanel />
       : view === "journal" ? <JournalPanel rows={data.rows} journal={journal}
-        onOpen={(symbol) => setOpened({ symbol, view })} />
+        onOpen={(symbol, within) => setOpened({ symbol, view, within })} />
       : view === "status" ? <StatusPanel data={data} now={now} reloaded={prices} volumes={volumes}
         lines={history === undefined ? undefined : history !== null} />
       : view === "highs" ? <HighsPanel rows={data.rows} history={history} snapshot={snapshot} />
