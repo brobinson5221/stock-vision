@@ -54,7 +54,7 @@ interface Fake {
   holdFundamentals?: Promise<void>;
   alerts?: { symbol: string; above: number | null; below: number | null; move?: number | null }[];
   noMoveColumn?: boolean;
-  limits?: { quiet_start: string | null; quiet_end: string | null; daily_limit: number | null };
+  limits?: { quiet_start: string | null; quiet_end: string | null; daily_limit: number | null; sector_move?: number | null };
   calls: string[];
 }
 
@@ -157,7 +157,7 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
       }
       if (view === "private_alert_settings" && fake.limits) {
         if (request.method() === "GET") return json(route, [fake.limits]);
-        fake.limits = request.postDataJSON();
+        fake.limits = { ...fake.limits, ...request.postDataJSON() };
         return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*" } });
       }
       if (view === "private_day_candles") {
@@ -2385,6 +2385,52 @@ test("sets quiet hours and a daily alert limit", async ({ page }) => {
   await expect(note).toHaveText("Alert limits saved.");
   expect(fake.limits).toEqual({ quiet_start: "12:00", quiet_end: "13:00", daily_limit: 5 });
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
+});
+
+test("sets and clears the sector alert", async ({ page }) => {
+  const fake = await fakeSupabase(page, {
+    aal: "aal2", alerts: [], limits: { quiet_start: null, quiet_end: null, daily_limit: 5, sector_move: null },
+  });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Alerts", exact: true }).click();
+
+  const box = page.getByLabel("Sector move (percent)");
+  const save = page.getByRole("button", { name: "Save sector alert" });
+  const note = page.getByRole("status").filter({ hasText: /sector|percent/i });
+  await expect(box).toHaveValue("");
+  for (const bad of ["0", "-2", "51", "two", "2%", "Infinity"]) {
+    await box.fill(bad);
+    await save.click();
+    await expect(note).toHaveText("Enter a percent above 0, up to 50, or leave it empty.");
+  }
+  expect(fake.limits?.sector_move).toBeNull();
+  await box.fill(" 2.5 ");
+  await save.click();
+  await expect(note).toHaveText("Sector alert saved.");
+  // The other limits are left alone.
+  expect(fake.limits).toEqual({ quiet_start: null, quiet_end: null, daily_limit: 5, sector_move: 2.5 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await box.fill("");
+  await save.click();
+  await expect(note).toHaveText("Sector alerts are off.");
+  expect(fake.limits?.sector_move).toBeNull();
+});
+
+test("keeps the other alert limits when the sector alert cannot be read", async ({ page }) => {
+  // The settings as they are before this migration: no sector column.
+  await fakeSupabase(page, {
+    aal: "aal2", alerts: [], limits: { quiet_start: null, quiet_end: null, daily_limit: 5 },
+  });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Alerts", exact: true }).click();
+
+  await expect(page.getByText("Sector alerts are unavailable right now.")).toBeVisible();
+  await expect(page.getByLabel("Most alerts a day")).toHaveValue("5");
+  await expect(page.getByLabel("Sector move (percent)")).toHaveCount(0);
 });
 
 test("ranks the moves over the stored sessions", async ({ page }) => {

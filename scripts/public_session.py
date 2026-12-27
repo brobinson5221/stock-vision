@@ -501,7 +501,13 @@ def send_notification(topic, message):
 
 
 def alert_message(alert):
-    """Word one reached level or percent move."""
+    """Word one reached level, percent move or sector move."""
+    if alert["side"] == "sector":
+        way = "down" if alert["change"] < 0 else "up"
+        return (
+            f"{alert['sector']} is {way} {abs(alert['change']):.2f}% from the previous close "
+            f"(its middle stock; your alert: {alert['level']:g}%)."
+        )
     price = f"{alert['symbol']} is at ${alert['close']:,.2f}"
     if alert["side"] == "move":
         way = "down" if alert["change"] < 0 else "up"

@@ -134,8 +134,11 @@ The "Alerts" view sets an "at or above" or "at or below" price on a watched tick
 or down from the previous session's last stored price. Those alone are stored in
 private storage, and the collector sends a phone notification through ntfy.sh when a stored price reaches one, once
 you [turn alerts on](tasks/provider-experiments.md#turn-on-price-alerts).
-The same view sets quiet hours (Eastern time) and the most alerts in a day. A held alert is sent at a later check
-only if the price is still past its level; a held move only in the same session.
+The same view sets one percent for sector alerts: you are notified when a sector's middle stock has moved that far up
+or down from the previous close, once a day for each sector and direction. It needs migration
+`20261228020000_sector_alerts.sql`, applied by the owner; until then the view says sector alerts are unavailable.
+The same view sets quiet hours (Eastern time) and the most alerts in a day, for price and sector alerts together. A held
+alert is sent at a later check only if it is still past its level; a held move only in the same session.
 The "Note" field on the same row keeps one line of up to 100 characters per stock, also only in the browser;
 it goes into the CSV export, and removing the stock deletes it.
 Extra spaces in a group name are dropped, and a name that matches a built-in choice is listed with "(your group)".

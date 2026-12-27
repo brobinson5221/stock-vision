@@ -734,6 +734,12 @@ any effect. To switch both off, clear the three boxes and save. To remove them, 
 `20261224221500_price_alerts.sql`'s two `due_price_alerts` and `mark_price_alerts` functions again as `create or
 replace`, then `drop view public.private_alert_settings; drop table private_prices.alert_settings;`.
 
+Sector alerts need `20261228020000_sector_alerts.sql`, applied after the files above and after the collector runs
+the code that words a sector, with the owner's approval, outside market hours, and recorded in the hosted ledger.
+Then set a percent in "Alerts". Sectors are counted in the `price_alerts` record. To switch them off, empty the
+percent box. To roll back the database, apply the two functions from `20261228010000_percent_alerts.sql` again, then
+`drop table private_prices.sector_alert_sent;`. The `sector_move` column can stay.
+
 ## Back up and restore the history
 
 `scripts/backup_history.py` copies every table in `private_prices` to a dated

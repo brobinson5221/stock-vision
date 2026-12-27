@@ -41,6 +41,11 @@ function readLimits(value: unknown): Limits | null {
   return row && count && time(row.quiet_start) && time(row.quiet_end) ? row : null;
 }
 
+function readSectorMove(value: unknown): number | null | undefined {
+  const move = (Array.isArray(value) ? value[0] as { sector_move?: unknown } | undefined : undefined)?.sector_move;
+  return move === null || typeof move === "number" ? move : undefined;
+}
+
 /** An empty box is no level; anything else must be a positive price. */
 function parse(text: string): number | null | undefined {
   if (!text.trim()) return null;
@@ -72,6 +77,11 @@ export default function AlertsPanel({ watched }: { watched: readonly string[] })
   const [until, setUntil] = useState("");
   const [most, setMost] = useState("");
   const [limitNote, setLimitNote] = useState("");
+  // Read on its own, so a project without this column keeps the rest of the panel.
+  // Undefined while loading, null when it could not be read.
+  const [sectorSaved, setSectorSaved] = useState<boolean | null>();
+  const [sectorMove, setSectorMove] = useState("");
+  const [sectorNote, setSectorNote] = useState("");
   const picker = useRef<HTMLSelectElement>(null);
   const latest = useRef(0);
 
@@ -115,6 +125,41 @@ export default function AlertsPanel({ watched }: { watched: readonly string[] })
     }
     void read();
   }, []);
+
+  useEffect(() => {
+    async function read() {
+      let next: number | null | undefined;
+      try {
+        const result = await supabase.from("private_alert_settings").select("sector_move");
+        if (!result.error) next = readSectorMove(result.data);
+      } catch {
+        // Shown as unavailable.
+      }
+      setSectorSaved(next === undefined ? null : true);
+      setSectorMove(next?.toString() ?? "");
+    }
+    void read();
+  }, []);
+
+  async function saveSectorMove(event: FormEvent) {
+    event.preventDefault();
+    if (busy) return;
+    const move = sectorMove.trim() ? Number(sectorMove) : null;
+    if (move !== null && !(move > 0 && move <= 50)) {
+      return setSectorNote("Enter a percent above 0, up to 50, or leave it empty.");
+    }
+    setBusy(true);
+    setSectorNote("");
+    let saved = false;
+    try {
+      saved = !(await supabase.from("private_alert_settings").update({ sector_move: move }).eq("id", true)).error;
+    } catch {
+      // Reported below.
+    }
+    const done = move === null ? "Sector alerts are off." : "Sector alert saved.";
+    setSectorNote(saved ? done : "The sector alert wasn't saved. Try again.");
+    setBusy(false);
+  }
 
   async function saveLimits(event: FormEvent) {
     event.preventDefault();
@@ -247,6 +292,21 @@ export default function AlertsPanel({ watched }: { watched: readonly string[] })
           ))}
         </ul>
       )}
+      <h4>Sector alerts</h4>
+      <p>
+        Your phone is notified when a sector’s middle stock has moved this far up or down since the last close, once a
+        day for each sector and direction. Leave the box empty to turn this off.
+      </p>
+      {sectorSaved === null && <p role="alert">Sector alerts are unavailable right now.</p>}
+      {sectorSaved && (
+        <form noValidate onSubmit={(event) => void saveSectorMove(event)}>
+          <label htmlFor="sector-move">Sector move (percent)</label>
+          <input id="sector-move" inputMode="decimal" value={sectorMove}
+            onChange={(event) => setSectorMove(event.target.value)} />
+          <button type="submit" aria-disabled={busy}>Save sector alert</button>
+        </form>
+      )}
+      <p className="note" role="status">{sectorNote}</p>
       <h4>Quiet hours and daily limit</h4>
       {limits === null && <p role="alert">Alert limits are unavailable right now.</p>}
       {limits && (
@@ -261,7 +321,10 @@ export default function AlertsPanel({ watched }: { watched: readonly string[] })
         </form>
       )}
       <p className="note" role="status">{limitNote}</p>
-      <p>A held alert is sent later only if the price is still past its level or percent, and a move only the same day. Leave a box empty for no limit.</p>
+      <p>
+        These cover price and sector alerts. A held alert is sent later only if it is still past its level or percent,
+        and a move only the same day. Leave a box empty for no limit.
+      </p>
     </section>
   );
 }

@@ -1302,6 +1302,16 @@ def test_price_alerts_with_nothing_due_send_nothing(due, outcome):
     assert result == {"price_alerts": outcome}
 
 
+@pytest.mark.parametrize(("change", "way"), [(2.5, "up"), (-3, "down")])
+def test_a_sector_alert_names_the_sector_and_the_way_it_moved(change, way):
+    alert = {"side": "sector", "sector": "Energy", "change": change, "level": 2}
+
+    assert module["alert_message"](alert) == (
+        f"Energy is {way} {abs(change):.2f}% from the previous close "
+        "(its middle stock; your alert: 2%)."
+    )
+
+
 @pytest.mark.parametrize("topic", ["", "  ", "short", "has space " * 4, "a/b" * 10])
 def test_price_alerts_stay_off_without_a_long_topic(monkeypatch, capsys, topic):
     monkeypatch.setenv("STOCK_VISION_NTFY_TOPIC", topic)
