@@ -105,7 +105,8 @@ checked against that day's stored prices ([record](tasks/deployment-history.md))
 Set `STOCK_VISION_HEARTBEAT_URL` to a private Healthchecks.io ping URL and the collector pings it after each passing sweep (and while the market is closed on a weekday); see the
 [heartbeat alert runbook](tasks/provider-experiments.md#set-up-the-collector-heartbeat-alert).
 With the private `ALPACA_API_KEY_ID` and `ALPACA_API_SECRET_KEY` set, it also
-compares a few closes per sweep with Alpaca; see the
+compares a few closes per sweep with Alpaca, and the private page marks a stock
+that differed; see the
 [price check runbook](tasks/provider-experiments.md#cross-check-prices-against-alpaca).
 The
 [private screener page](tasks/provider-experiments.md#deploy-the-private-screener-page)

@@ -41,6 +41,9 @@ def test_compares_the_same_minute_after_the_free_delay():
 
     assert check.due(START + timedelta(minutes=15)) is None
     result = check.compare(check.due(START + timedelta(minutes=16)))
+    verdicts = result.pop("_verdicts")
+    assert [(v["symbol"], v["differs"]) for v in verdicts] == [("AAA", False), ("BF-B", True)]
+    assert verdicts[0]["bar_start"] == START.isoformat()
 
     assert result == {"price_check": "flagged", "compared": 2, "differed": 1, "unmatched": 1}
     assert "symbols=AAA%2CBF.B%2CCCC&" in seen[0].full_url
@@ -82,5 +85,36 @@ def test_a_failed_request_logs_one_word_and_nothing_else(capsys):
         {"AAA": bar(1.0, datetime(2020, 1, 2, tzinfo=UTC))},
     )
     worker.join(5)
+
+    assert capsys.readouterr().out == '{"price_check": "failed"}\n'
+
+
+@pytest.mark.parametrize("reason", [None, "rejected"])
+def test_verdicts_are_stored_and_never_logged(capsys, reason):
+    stored = []
+
+    class Publisher:
+        def publish_price_check(self, verdicts):
+            stored.extend(verdicts)
+            return reason
+
+    old = datetime(2020, 1, 2, tzinfo=UTC)
+    theirs = {"AAA": [{"t": old.isoformat(), "c": 2.0}]}
+    check = PriceCheck("id", "secret", answering(theirs))
+    session["start_price_check"](check, {"AAA": bar(1.0, old)}, Publisher()).join(5)
+
+    assert stored == [{"symbol": "AAA", "bar_start": old.isoformat(), "differs": True}]
+    record = {"price_check": "flagged", "compared": 1, "differed": 1, "unmatched": 0}
+    assert json.loads(capsys.readouterr().out) == record | ({"store": reason} if reason else {})
+
+
+def test_a_store_that_raises_is_one_word_in_the_log(capsys):
+    class Publisher:
+        def publish_price_check(self, verdicts):
+            raise RuntimeError(str(verdicts))
+
+    old = datetime(2020, 1, 2, tzinfo=UTC)
+    check = PriceCheck("id", "secret", answering({"AAA": [{"t": old.isoformat(), "c": 2.0}]}))
+    session["start_price_check"](check, {"AAA": bar(1.0, old)}, Publisher()).join(5)
 
     assert capsys.readouterr().out == '{"price_check": "failed"}\n'

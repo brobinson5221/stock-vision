@@ -3,7 +3,7 @@ process.env.TZ = "Asia/Tokyo";
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildPrivateData, InvalidPrivateData, UNCLASSIFIED } from "../../src/features/private/data.ts";
+import { buildPrivateData, InvalidPrivateData, UNCLASSIFIED, withDoubts } from "../../src/features/private/data.ts";
 import { rangePosition } from "../../src/features/private/range.ts";
 import { describeFreshness, easternInstant, sessionOn, type CollectorDay } from "../../src/features/private/market.ts";
 
@@ -112,6 +112,17 @@ for (const [name, change] of [
     assert.throws(() => buildPrivateData({ ...view, ...change }, [], []), InvalidPrivateData);
   });
 }
+
+test("marks only stocks doubted inside the shown session, and survives bad answers", () => {
+  const data = buildPrivateData(view, [], []);
+  const marked = (values: unknown) => withDoubts(data, values).rows.filter((row) => row.doubted).map((row) => row.symbol);
+  const at = (symbol: string, time: unknown) => ({ symbol, bar_start: time });
+  const before = new Date(Date.parse(view.session_open) - 60_000).toISOString();
+  assert.deepEqual(marked([at("AAA", view.session_open), at("BBB", before), at("CCC", view.cutoff)]), ["AAA"]);
+  assert.deepEqual(marked([at("NOPE", view.session_open), at("AAA", "soon"), at("BBB", 5), null, "x"]), []);
+  for (const answer of [undefined, null, {}, "error"]) assert.deepEqual(marked(answer), []);
+  assert.deepEqual(withDoubts(buildPrivateData(null, [], []), [at("AAA", view.session_open)]).rows, []);
+});
 
 test("rejects an unknown collector status", () => {
   assert.throws(() => buildPrivateData(null, [], [{ session_date: "2026-12-11", status: "ok" }]), InvalidPrivateData);

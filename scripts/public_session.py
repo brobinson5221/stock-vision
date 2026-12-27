@@ -564,12 +564,20 @@ def load_price_check():
     return PriceCheck(key_id, secret, build_opener(NoRedirects).open)
 
 
-def start_price_check(check, bars):
+def start_price_check(check, bars, publisher=None):
     """Ask from a daemon thread that nobody waits for, so a sweep is never delayed."""
 
     def run(sample):
         try:
             result = check.compare(sample)
+            verdicts = result.pop("_verdicts")
+            # The page marks the tickers that differed; a failed write never touches the sweep.
+            if (
+                publisher is not None
+                and verdicts
+                and (reason := publisher.publish_price_check(verdicts))
+            ):
+                result["store"] = reason
         except Exception:  # noqa: BLE001 -- A check problem must never stop collection.
             result = {"price_check": "failed"}  # Never log the exception: it may carry tickers.
         emit(result)
@@ -587,7 +595,7 @@ def start_price_check(check, bars):
     return worker
 
 
-def add_price_check(extra):
+def add_price_check(extra, publisher=None):
     """Run the cross-check after each passing sweep's publish, when it is set up."""
     if (check := load_price_check()) is None:
         return
@@ -596,7 +604,7 @@ def add_price_check(extra):
     def after(report, bars):
         if publish is not None:
             publish(report, bars)
-        start_price_check(check, bars)
+        start_price_check(check, bars, publisher)
 
     extra["after"] = after
 
@@ -1095,7 +1103,7 @@ def run_pilot(path, manifest, opened, closed, *, single_sweep, publisher=None): 
             after_publish(alerts, result)
 
         extra["after"] = publish
-    add_price_check(extra)
+    add_price_check(extra, publisher)
     return int(
         not run_session(
             opened,

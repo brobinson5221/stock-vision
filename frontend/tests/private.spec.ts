@@ -47,7 +47,7 @@ const reference = [
 interface Fake {
   aal: "aal1" | "aal2";
   factors: object[];
-  data: { snapshot: object | null; reference: object[]; days: object[]; diary?: object[]; fundamentals?: object[]; history?: object[]; news?: { symbol: string }[]; moves?: object[]; closes?: object[]; volume?: object[]; earnings?: object[]; candles?: object[]; range?: object[]; sweepDays?: object[]; emails?: object[] };
+  data: { snapshot: object | null; reference: object[]; days: object[]; diary?: object[]; fundamentals?: object[]; history?: object[]; news?: { symbol: string }[]; moves?: object[]; closes?: object[]; volume?: object[]; earnings?: object[]; candles?: object[]; range?: object[]; sweepDays?: object[]; emails?: object[]; doubts?: object[] };
   storeDown: boolean;
   /** When set, snapshot requests wait for this before answering. */
   hold?: Promise<void>;
@@ -114,6 +114,7 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
       if (view === "private_daily_closes" && fake.data.closes) return json(route, fake.data.closes);
       if (view === "private_hour_baseline" && fake.data.hour) return json(route, fake.data.hour);
       if (view === "private_opening_range" && fake.data.range) return json(route, fake.data.range);
+      if (view === "private_price_doubts" && fake.data.doubts) return json(route, fake.data.doubts);
       if (view === "private_day_volume") {
         return fake.data.volume ? json(route, fake.data.volume) : json(route, { message: "relation does not exist" }, 404);
       }
@@ -3164,4 +3165,19 @@ test("offers to remove a finished pick only after the closes were read without i
   await page.getByRole("button", { name: /Remove AAPL/ }).click();
   expect(await storedGuesses(page)).toEqual({});
   expect(fake.calls.length).toBeGreaterThan(0);
+});
+
+test("marks a stock when the second price source disagreed today", async ({ page }) => {
+  const doubts = [
+    { symbol: "AAPL", bar_start: "2026-12-11T15:30:00Z" },
+    { symbol: "MSFT", bar_start: "2026-12-10T15:30:00Z" }, // Yesterday's answer says nothing about today.
+  ];
+  await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], doubts } });
+  await open(page);
+  await signIn(page);
+
+  const table = page.getByRole("table");
+  await expect(table.getByRole("row", { name: /AAPL/ })).toContainText("(second source differs)");
+  await expect(table.getByRole("row", { name: /MSFT/ })).not.toContainText("second source differs");
+  await expect(page.getByText(/only a few stocks are checked at a time/i)).toBeVisible();
 });

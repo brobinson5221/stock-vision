@@ -224,6 +224,14 @@ class Publisher:
         )
         return result.get("result") or result.get("reason", "failed")
 
+    def publish_price_check(self, verdicts):
+        """Store which checked tickers differ; return the failure reason, if any."""
+        result = self._call(
+            "SELECT private_prices.publish_price_check(CAST(:payload AS jsonb))",
+            payload=json.dumps(verdicts),
+        )
+        return result.get("reason")
+
     def _call(self, sql, deadline=None, **params: str):
         import pg8000.exceptions  # noqa: PLC0415 -- Imported with the driver.
 

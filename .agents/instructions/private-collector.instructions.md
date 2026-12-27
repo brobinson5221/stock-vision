@@ -115,7 +115,8 @@ budget; a failure there is logged as `volume` and never fails the sweep.
 `price_check.py` compares 20 closes per passing sweep with Alpaca's delayed
 consolidated bars while the private `ALPACA_API_KEY_ID` and
 `ALPACA_API_SECRET_KEY` are set. It runs on a thread nobody waits for and logs
-counts only; follow the
+counts only. The same thread stores which tickers differed through
+`private_prices.publish_price_check`; follow the
 [price check runbook](../../tasks/provider-experiments.md#cross-check-prices-against-alpaca).
 
 A sweep has five minutes. `public_bars.py` paces requests and never waits for one
