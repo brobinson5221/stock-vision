@@ -29,6 +29,7 @@ import RangeBar, { rangeText } from "./RangeBar";
 import LastMove, { moveText } from "./LastMove";
 import StockBlocks from "./StockBlocks";
 import EarningsPanel from "./EarningsPanel";
+import { readSplits, splitNotes, splitsAreOld, type Splits } from "./splits";
 import MarketPulse from "./MarketPulse";
 import ScatterPanel, { FIRST_CHOICE } from "./ScatterPanel";
 import { dailySymbol } from "./daily.ts";
@@ -152,13 +153,22 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
   const [prices, setData] = useState<PrivateData>();
   // Loaded on its own so a slow or missing view never holds back prices.
   const [fundamentals, setFundamentals] = useState<unknown>();
-  const data = useMemo(() => prices && withFundamentals(prices, fundamentals === undefined ? [] : fundamentals), [prices, fundamentals]);
+  // Optional too. Undefined while loading or when none are stored, null when the view could not be read.
+  const [splits, setSplits] = useState<Splits | null>();
+  const [now, setNow] = useState(() => Date.now());
+  const today = easternDate(now);
+  const splitText = useMemo(() => (splits ? splitNotes(splits, today) : undefined), [splits, today]);
+  const data = useMemo(() => {
+    const merged = prices && withFundamentals(prices, fundamentals === undefined ? [] : fundamentals);
+    return merged && splitText?.size
+      ? { ...merged, rows: merged.rows.map((row) => ({ ...row, split_note: splitText.get(row.symbol) })) }
+      : merged;
+  }, [prices, fundamentals, splitText]);
   // Optional too. Undefined while loading, null when the view could not be read.
   const [baselines, setBaselines] = useState<Baselines | null>();
   // Optional as well. Undefined while loading, null when the view could not be read.
   const [volumeRows, setVolumeRows] = useState<unknown>();
   const [failedAt, setFailedAt] = useState<number>();
-  const [now, setNow] = useState(() => Date.now());
 
   const latestReload = useRef(0);
   const [picks, setPicks] = useState<Picks>(["", ""]);
@@ -366,6 +376,16 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
         if (id === latestReload.current) setVolumeRows(null);
       },
     );
+    supabase.from("private_splits").select("rows, fetched_at").maybeSingle().then(
+      (result) => {
+        if (id !== latestReload.current) return;
+        const next = result.error ? undefined : readSplits(result.data);
+        setSplits(next === undefined ? null : next ?? undefined);
+      },
+      () => {
+        if (id === latestReload.current) setSplits(null);
+      },
+    );
     supabase.from("private_change_baselines").select("screen, session_date, cutoff, rows").then(
       (result) => {
         if (id === latestReload.current) setBaselines(result.error ? null : readBaselines(result.data));
@@ -476,6 +496,15 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
       {!snapshot && data.referenceCount === 0 && (
         <p>No private data is visible to this account yet. The owner account sees data once the stock list and the first snapshot are loaded.</p>
       )}
+      {/* Above every view, because any of them can compare prices across a split. */}
+      {splitText && splitText.size > 0 && data.rows.some((row) => row.split_note) && <p className="freshness warning">
+        Stock splits: {data.rows.filter((row) => row.split_note).map((row) => `${row.symbol} ${row.split_note}`).join("; ")}.
+        Price changes across a split are not adjusted, so it can look like a huge drop or jump. From Alpaca.
+      </p>}
+      {splits && splitsAreOld(splits, now) && <p className="freshness warning">
+        The stock split list is old; a newer split may be missing.
+      </p>}
+      {splits === null && <p>Stock split warnings are unavailable right now.</p>}
       {history === null && <p>Price lines are unavailable right now.</p>}
       {volumes === null && <p>Volume is unavailable right now.</p>}
       {volumes && <p>{volumes.size > 0

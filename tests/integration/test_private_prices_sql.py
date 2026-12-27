@@ -113,7 +113,8 @@ def admin(database):
     database.run(
         "TRUNCATE private_prices.snapshot, private_prices.collector_day,"
         " private_prices.fundamentals, private_prices.close_diary, private_prices.day_volume,"
-        " private_prices.earnings, private_prices.news, private_prices.email_log",
+        " private_prices.earnings, private_prices.news,"
+        " private_prices.email_log, private_prices.splits",
     )
     return database
 

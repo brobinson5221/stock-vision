@@ -107,6 +107,11 @@ Set `STOCK_VISION_HEARTBEAT_URL` to a private Healthchecks.io ping URL and the c
 With the private `ALPACA_API_KEY_ID` and `ALPACA_API_SECRET_KEY` set, it also
 compares a few closes per sweep with Alpaca; see the
 [price check runbook](tasks/provider-experiments.md#cross-check-prices-against-alpaca).
+
+The private page warns about stock splits from the last 90 days and the next 14,
+so a split does not read as a huge drop, and the recap emails restate prices
+across one. It uses the same Alpaca keys, once the
+[two setup steps](tasks/provider-experiments.md#turn-on-stock-split-warnings) are done.
 The
 [private screener page](tasks/provider-experiments.md#deploy-the-private-screener-page)
 does, after the owner signs in with a password and a TOTP code. Closing the tab

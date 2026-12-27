@@ -14,6 +14,8 @@ export interface ScreenerRow extends Omit<Stock, "price"> {
   change_pct?: number | null;
   /** Set only by the private page: percent below the 52-week high, zero or negative. */
   from_high_pct?: number | null;
+  /** Set only by the private page, for a recent or announced stock split. */
+  split_note?: string;
 }
 
 /** A stock that fails exactly one number filter, and only just. */
