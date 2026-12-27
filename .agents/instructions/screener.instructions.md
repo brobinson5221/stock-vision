@@ -64,6 +64,9 @@ symbol button (`onSymbol`), reads only loaded data, and closes when the view is 
 Under it, `StockNews.tsx` reads the opened ticker's row from the optional `private_news` view and links only `https`.
 `Candles.tsx` reads the opened ticker's half hours from the optional `private_day_candles` view and draws only
 those from the session on screen; rising candles are hollow and falling ones filled.
+The private "Time machine" view (`TimeMachine.tsx`, rules in `rewind.ts`) reads one slot of
+`private_day_candles` at a time and feeds the shown rows to the pulse, heat strip and stock blocks. Earlier
+times never borrow the latest price or line, or another session's.
 The private "Gaps" view (`features/private/GapsPanel.tsx`, rules in `gaps.ts`) uses the change baselines, but only
 from the previous NYSE session's close and today's first sweep.
 The private "Today" view (`TodayPanel.tsx`) holds lists picked inside it. "Morning reversals" (`reversals.ts`)

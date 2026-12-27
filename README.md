@@ -216,6 +216,10 @@ Under it, "News" links up to five recent headlines from Finnhub, which the colle
 close once [news headlines are turned on](tasks/provider-experiments.md#turn-on-news-headlines).
 A line under the page shows how much of the free 500 MB database is used and where it should level off,
 once the `private_database_size` migration is applied.
+The "Time machine" view has a slider over the latest session in half hours. At each time it shows how
+many stocks were up or down since the last close, the sectors, the stock blocks, and the biggest moves,
+from each stock's last collected price in the half hour before. It needs the `private_day_candles` view,
+and downloads one half hour at a time, only when you slide to it.
 The "Gaps" view lists the stocks that opened 2% or more above or below the previous session's
 last close, using the first and last collected prices. It needs `private_change_baselines` too, and shows no
 table when the previous session stopped early, today's first sweep is missing, or a day was skipped. A stock

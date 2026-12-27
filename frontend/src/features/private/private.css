@@ -67,3 +67,4 @@
 .stock-blocks li.third-1 { border-color: var(--border); }
 .stock-blocks li.third-2 { border-color: var(--border); background: color-mix(in srgb, var(--focus) 12%, var(--raised)); }
 .stock-blocks li.third-3 { border-color: var(--focus); background: color-mix(in srgb, var(--focus) 24%, var(--raised)); }
+.time-slider { width: 100%; max-width: 36rem; min-height: 24px; }

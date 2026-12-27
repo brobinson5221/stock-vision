@@ -78,13 +78,14 @@ function extras() {
         { symbol: "SYN09", date: SESSION, hour: "" },
       ],
     }],
-    // The stock page pictures SYN01, so only it has candles and headlines.
-    private_day_candles: Array.from({ length: 9 }, (_, slot) => ({
-      symbol: "SYN01", session_date: SESSION, slot,
-      starts_at: new Date(easternInstant(SESSION, 9, 30) + slot * 30 * MINUTE).toISOString(),
-      open: price(0, SWEEPS + slot * 6), close: price(0, SWEEPS + slot * 6 + 6),
-      high: Math.max(price(0, SWEEPS + slot * 6), price(0, SWEEPS + slot * 6 + 6)) + 0.1,
-      low: Math.min(price(0, SWEEPS + slot * 6), price(0, SWEEPS + slot * 6 + 6)) - 0.1,
+    // Half hours for the stock page and the time machine.
+    private_day_candles: stocks.flatMap(({ symbol }, index) => index === MISSING ? [] : Array.from({ length: 9 }, (_, slot) => {
+      const [first, last] = [price(index, SWEEPS + slot * 6), price(index, SWEEPS + slot * 6 + 6)];
+      return {
+        symbol, session_date: SESSION, slot,
+        starts_at: new Date(easternInstant(SESSION, 9, 30) + slot * 30 * MINUTE).toISOString(),
+        open: first, close: last, high: Math.max(first, last) + 0.1, low: Math.min(first, last) - 0.1,
+      };
     })),
     private_news: [{
       symbol: "SYN01",
