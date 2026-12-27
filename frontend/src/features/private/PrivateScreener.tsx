@@ -470,7 +470,7 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
       {freshness.message}
     </p>
   );
-  const fundamentalsFailed = fundamentals !== undefined && !data.fundamentals;
+  const fundamentalsMissing = fundamentals !== undefined && !fetched;
   const sourceNote = (
     <div className="private-source">
       <header className="app-header">
@@ -492,7 +492,7 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
             {snapshot && <> Published {formatTime(snapshot.published_at)}.</>}
           </p>
           {!freshnessWarns && freshnessNote}
-          {!fundamentalsFailed && !oldFundamentals && <p>
+          {!fundamentalsMissing && !oldFundamentals && <p>
             {fundamentalsNote}{fetched ? " The 52-week figures are from the same fetch." : ""}
           </p>}
           {middles && <p>
@@ -518,7 +518,7 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
         </div>
       </header>
       {freshnessWarns && freshnessNote}
-      {(fundamentalsFailed || oldFundamentals) && <p className={oldFundamentals ? "freshness warning" : undefined}>
+      {(fundamentalsMissing || oldFundamentals) && <p className={oldFundamentals ? "freshness warning" : undefined}>
         {fundamentalsNote}{oldFundamentals ? " These values are old; the daily fetch may have stopped." : ""}
       </p>}
       {!snapshot && data.referenceCount === 0 && (
