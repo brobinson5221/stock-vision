@@ -112,7 +112,12 @@ The
 does, after the owner signs in with a password and a TOTP code. Closing the tab
 signs out, unless "Keep me signed in on this device for 7 days" is ticked with the
 code; then that browser opens without either until the 7 days end or the owner
-signs out. Only the page enforces the 7 days, so tick it on your own computer only. The page keeps a
+signs out. Only the page enforces the 7 days, so tick it on your own computer only.
+
+The menu has two rows: a section (Market, My stocks, Daily, Practice, or Status), then that section's
+views. The data source, update times and column notes are under "Details" below the market line;
+warnings about stale or missing data stay on the page. A section's button shows how many reminders
+wait in it. The page keeps a
 watchlist of up to 200 tickers in the browser only; use Watch on a row, then "My watchlist" (switching views returns to page one). In that view, type a group name on a row and
 use "Group" to show one group; group names stay in the browser too, and removing a stock drops its group.
 In "My watchlist", "Paste tickers" adds many at once, separated by commas, spaces, or new lines (BRK-B and BRK/B count as BRK.B); it names the
@@ -568,7 +573,7 @@ checks that nothing leaves the machine. Failed runs retain `trace.zip` under
 `frontend/tests/screens.spec.ts` pictures every view over the made-up replay day,
 wide and at 375 pixels, plus each of Today's lists, the stock page, the big
 board, the opened panels, the light theme, and the sign-in form. The Checks job fails when a picture differs from the one saved in
-`frontend/tests/screenshots/`. A new view button is pictured automatically.
+`frontend/tests/screenshots/`. A new view button in any section is pictured automatically.
 
 The saved pictures are made in GitHub Actions on Linux, never on Windows or
 macOS, where `npm --prefix frontend run test:screens` skips them. A failed run

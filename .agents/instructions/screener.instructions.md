@@ -131,6 +131,10 @@ The owner approved a longer improvements list on December 13; see the
 [checklist](../../tasks/todo.md#task-approved-improvements). Claim each item as its
 own task.
 
+The menu's sections are in `menu.ts`; give a new view a place there (one that is missing shows under
+Market). The source details sit in a closed "Details" panel, but a warning about stale, failed or
+missing data stays outside it, and a reminder count shows on its section's button.
+
 The header's "Light theme" button (`ThemeButton.tsx`) sets `data-theme` on the page. Dark is the
 default. Colours are variables in `styles.css`; give each one a value for both themes.
 

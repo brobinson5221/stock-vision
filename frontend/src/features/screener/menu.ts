@@ -1,0 +1,20 @@
+/** The main menu's sections, each listing view ids in the order shown. */
+export const MENU: readonly { label: string; ids: readonly string[] }[] = [
+  { label: "Market", ids: ["all", "movers", "close", "week", "sector", "gaps", "highs", "crosses", "streaks", "calm", "plot", "time"] },
+  { label: "My stocks", ids: ["watchlist", "side", "visit", "compare", "alerts", "earnings", "journal", "dropped"] },
+  { label: "Daily", ids: ["today", "diary", "daily"] },
+  { label: "Practice", ids: ["backtest", "score", "mystery", "screens", "guess"] },
+  { label: "Status", ids: ["status"] },
+];
+
+/** The views under their sections. One that no section names joins the first, so none can vanish. */
+export function menuSections<View extends { id: string }>(views: readonly View[]) {
+  const listed = new Set(MENU.flatMap(({ ids }) => ids));
+  return MENU.map(({ label, ids }, at) => ({
+    label,
+    views: [
+      ...ids.flatMap((id) => views.filter((view) => view.id === id)),
+      ...(at === 0 ? views.filter((view) => !listed.has(view.id)) : []),
+    ],
+  })).filter((section) => section.views.length > 0);
+}

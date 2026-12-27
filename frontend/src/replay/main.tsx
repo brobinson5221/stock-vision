@@ -62,9 +62,7 @@ if (!root) throw new Error("Missing root element");
 createRoot(root).render(
   <StrictMode>
     <main>
-      <h1>Stock Vision (replay)</h1>
-      <SimulatedClock />
-      <PrivateScreener signOut={null} />
+      <PrivateScreener title={<><h1>Stock Vision (replay)</h1><SimulatedClock /></>} signOut={null} />
     </main>
   </StrictMode>,
 );

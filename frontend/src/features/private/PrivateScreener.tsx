@@ -49,6 +49,8 @@ import { describeFreshness, describeMarket, easternDate, formatDay, formatTime }
 import OverlayChart from "./OverlayChart";
 import Sparkline, { changeText } from "./Sparkline";
 import StockNews from "./StockNews";
+import RowsButton from "../../RowsButton";
+import ThemeButton from "../../ThemeButton";
 import { formatVolume, readVolume } from "./volume";
 import WeekPanel from "./WeekPanel";
 import StockPage from "./StockPage";
@@ -148,7 +150,7 @@ async function loadFundamentals(): Promise<unknown> {
 }
 
 /** The owner's S&P 500 screener, browsed in the browser from the latest private snapshot. */
-export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
+export default function PrivateScreener({ title, signOut }: { title: ReactNode; signOut: ReactNode }) {
   const [prices, setData] = useState<PrivateData>();
   // Loaded on its own so a slow or missing view never holds back prices.
   const [fundamentals, setFundamentals] = useState<unknown>();
@@ -178,7 +180,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
   };
   const asking = entries.filter((entry) => isAsking(entry, journalDay)).length;
   const views = asking === 0 ? VIEWS
-    : VIEWS.map((item) => (item.id === "journal" ? { ...item, label: `Journal (${asking} due)` } : item));
+    : VIEWS.map((item) => (item.id === "journal" ? { ...item, label: `Journal (${asking} due)`, due: asking } : item));
   const { watchlist, watched, groups, grouped, due, view, toolbar, rowActions, resetKey } = useWatchlist(data?.rows.map((row) => row.symbol) ?? [], views);
   const changeScreen = TABLE_SCREENS.find((screen) => screen.id === view);
   const baseline = !changeScreen ? undefined : changeScreen.id === "visit" ? visitBase
@@ -417,6 +419,12 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
     };
   }, [data, grouped, due, view, changeScreen, baseline]);
 
+  const bigBoardButton = <button type="button" onClick={() => {
+    setBigBoard(true);
+    // Refused full screen still shows the board, filling the window.
+    document.documentElement.requestFullscreen?.().catch(() => {});
+  }}>Big board</button>;
+
   const unavailable = failedAt !== undefined && (
     <p role="alert">
       Private data is unavailable right now (last error {formatDay(easternDate(failedAt))}{" "}
@@ -427,10 +435,13 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
   if (!data) {
     return (
       <section aria-labelledby="stocks-heading">
+        <header className="app-header">
+          {title}
+          <div className="header-actions"><ThemeButton /><RowsButton />{signOut}</div>
+        </header>
         <h2 id="stocks-heading">Stocks</h2>
         {unavailable || <p role="status">Loading private prices…</p>}
         {failedAt !== undefined && <button type="button" onClick={reload}>Try again</button>}
-        {signOut}
         {/* What this browser keeps needs no prices to be read, answered or backed up. */}
         {failedAt !== undefined && <>
           <BackupPanel />
@@ -452,61 +463,84 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
     : fetched
     ? `Market cap, P/E and dividend yield from Finnhub, fetched ${formatDay(easternDate(Date.parse(fetched)))}.`
     : "Market cap, P/E and dividend yield have not been loaded yet.";
+  // Old prices are said outside "Details", where they can't be missed.
+  const freshnessWarns = freshness.stale || freshness.previousSession;
+  const freshnessNote = (
+    <p className={freshness.stale ? "freshness warning" : "freshness"} role={freshness.stale ? "alert" : undefined}>
+      {freshness.message}
+    </p>
+  );
+  const fundamentalsMissing = fundamentals !== undefined && !fetched;
   const sourceNote = (
     <div className="private-source">
-      {market && <p>{market}</p>}
-      <p>
-        Data source: Public.com 1-minute bars (private).{" "}
-        {snapshot && <>
-          As of <time dateTime={snapshot.cutoff}>{formatDay(snapshot.session_date)} {formatTime(snapshot.cutoff)}</time>.
-          {" "}Published {formatTime(snapshot.published_at)}.
-          {" "}{snapshot.symbol_count - snapshot.missing} of {snapshot.symbol_count} prices.
-        </>}
-      </p>
-      <p className={freshness.stale ? "freshness warning" : "freshness"} role={freshness.stale ? "alert" : undefined}>
-        {freshness.message}
-      </p>
-      <p className={oldFundamentals ? "freshness warning" : undefined}>
-        {fundamentalsNote}{fetched ? " The 52-week figures are from the same fetch." : ""}{oldFundamentals ? " These values are old; the daily fetch may have stopped." : ""}
-      </p>
-      {middles && <p>
-        P/E vs peers: how far the stock’s P/E is below or above the middle P/E of the profitable companies in its
-        sector. A company with no profit is not compared.
+      <header className="app-header">
+        {title}
+        <p className="market-line">
+          {market && <>
+            <span aria-hidden="true" className={market.startsWith("Market open") ? "gain" : undefined}>● </span>
+            {market}{" "}
+          </>}
+          {snapshot && <>
+            Prices as of <time dateTime={snapshot.cutoff}>{formatDay(snapshot.session_date)} {formatTime(snapshot.cutoff)}</time>,
+            {" "}{snapshot.symbol_count - snapshot.missing} of {snapshot.symbol_count} prices.
+          </>}
+        </p>
+        <details className="source-details">
+          <summary>Details</summary>
+          <p>
+            Data source: Public.com 1-minute bars (private).
+            {snapshot && <> Published {formatTime(snapshot.published_at)}.</>}
+          </p>
+          {!freshnessWarns && freshnessNote}
+          {!fundamentalsMissing && !oldFundamentals && <p>
+            {fundamentalsNote}{fetched ? " The 52-week figures are from the same fetch." : ""}
+          </p>}
+          {middles && <p>
+            P/E vs peers: how far the stock’s P/E is below or above the middle P/E of the profitable companies in its
+            sector. A company with no profit is not compared.
+          </p>}
+          {volumes && volumes.size > 0 &&
+            <p>Volume is shares traded so far this session, from Public.com's regular-hours one-minute bars.</p>}
+          {history && <p>Price lines use collected prices. Today starts at the first one, not the official open.</p>}
+          {sinceClose && <p>
+            vs S&P 500 and vs sector: each stock’s change since the last close, {formatDay(sinceClose.close.session_date)}{" "}
+            {formatTime(sinceClose.close.cutoff)}, minus the median stock’s, in percentage points. The median is not the
+            cap-weighted index.
+          </p>}
+          {moves && <p>⚡ marks a 5-minute move at least 3 times that stock’s usual one over the last five sessions.</p>}
+        </details>
+        <div className="header-actions">
+          {bigBoardButton}
+          <BackupPanel />
+          <ThemeButton />
+          <RowsButton />
+          {signOut}
+        </div>
+      </header>
+      {freshnessWarns && freshnessNote}
+      {(fundamentalsMissing || oldFundamentals) && <p className={oldFundamentals ? "freshness warning" : undefined}>
+        {fundamentalsNote}{oldFundamentals ? " These values are old; the daily fetch may have stopped." : ""}
       </p>}
       {!snapshot && data.referenceCount === 0 && (
         <p>No private data is visible to this account yet. The owner account sees data once the stock list and the first snapshot are loaded.</p>
       )}
       {history === null && <p>Price lines are unavailable right now.</p>}
       {volumes === null && <p>Volume is unavailable right now.</p>}
-      {volumes && <p>{volumes.size > 0
-        ? "Volume is shares traded so far this session, from Public.com's regular-hours one-minute bars."
-        : "Volume has not been collected for this snapshot."}</p>}
-      {history && <p>Price lines use collected prices. Today starts at the first one, not the official open.</p>}
-      {changeScreen?.id === "visit" ? <p>
-        {baseline && snapshot ? visitNote(baseline, snapshot.cutoff)
-          : "This browser has no earlier visit to compare with yet. Come back later to see what moved."}
-        {visitSaveFailed && " This browser would not save this visit, so the next one cannot compare with it."}
-      </p> : changeScreen && <p>{baseline ? changeNote(changeScreen.id, baseline)
-        : baselines === undefined ? "Loading comparison prices…"
-        : baselines === null ? "Comparison prices are unavailable right now."
-        : "There are no comparison prices for this view yet."}</p>}
-      {sinceClose && <p>
-        vs S&P 500 and vs sector: each stock’s change since the last close, {formatDay(sinceClose.close.session_date)}{" "}
-        {formatTime(sinceClose.close.cutoff)}, minus the median stock’s, in percentage points. The median is not the
-        cap-weighted index.
-      </p>}
+      {volumes && volumes.size === 0 && <p>Volume has not been collected for this snapshot.</p>}
       {baselines !== undefined && snapshot && !sinceClose && <p>Relative strength is unavailable right now.</p>}
       {moves === null && <p>Unusual-move flags are unavailable right now.</p>}
-      {moves && <p>⚡ marks a 5-minute move at least 3 times that stock’s usual one over the last five sessions.</p>}
       {unavailable}
-      <button type="button" onClick={() => {
-        setBigBoard(true);
-        // Refused full screen still shows the board, filling the window.
-        document.documentElement.requestFullscreen?.().catch(() => {});
-      }}>Big board</button>{" "}
-      {signOut}
     </div>
   );
+  // What the change views' numbers are compared with, under the menu that picked the view.
+  const comparisonNote = changeScreen?.id === "visit" ? <p>
+    {baseline && snapshot ? visitNote(baseline, snapshot.cutoff)
+      : "This browser has no earlier visit to compare with yet. Come back later to see what moved."}
+    {visitSaveFailed && " This browser would not save this visit, so the next one cannot compare with it."}
+  </p> : changeScreen && <p>{baseline ? changeNote(changeScreen.id, baseline)
+    : baselines === undefined ? "Loading comparison prices…"
+    : baselines === null ? "Comparison prices are unavailable right now."
+    : "There are no comparison prices for this view yet."}</p>;
 
   const movers = view === "all" ? baselineFor(baselines, "movers", snapshot) : undefined;
 
@@ -528,7 +562,7 @@ export default function PrivateScreener({ signOut }: { signOut: ReactNode }) {
   return <>
     {bigBoard && <BigBoard rows={data.rows} baselines={baselines} snapshot={snapshot} freshness={freshness}
       unavailable={failedAt !== undefined} onClose={() => setBigBoard(false)} />}
-    <Screener addedColumns={HIGH_COLUMNS} fetchPage={fetchPage} sourceNote={sourceNote} onReload={reload} toolbar={<>{toolbar}<BackupPanel /></>}
+    <Screener addedColumns={HIGH_COLUMNS} fetchPage={fetchPage} sourceNote={sourceNote} onReload={reload} toolbar={<>{toolbar}{comparisonNote}</>}
     onSymbol={(symbol) => setOpened({ symbol, view })}
     board={view === "all" && !stock ? (sector, onSector) => <>
       <MarketPulse rows={data.rows} baselines={baselines} snapshot={snapshot} history={history} />
