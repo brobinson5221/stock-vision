@@ -25,6 +25,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 import backup_history  # noqa: E402 -- The script directory holds the publisher.
+import load_past_closes  # noqa: E402
 import load_reference  # noqa: E402
 import publish_snapshot  # noqa: E402
 import writer_password  # noqa: E402
@@ -117,7 +118,7 @@ def admin(database):
         " private_prices.price_doubt,"
         " private_prices.filings, private_prices.companies,"
         " private_prices.splits,"
-        " private_prices.dividends",
+        " private_prices.dividends, private_prices.past_close",
     )
     return database
 
@@ -198,6 +199,110 @@ def test_daily_closes_keep_each_sessions_last_fresh_price(admin):
         [OPEN + timedelta(minutes=10), {"AAPL": 101.0}],
         [cutoff, {"AAPL": 102.0}],
     ]
+
+
+def rows_of(admin):
+    def run(sql):
+        rows = admin.run(sql) or []
+        return [
+            dict(zip([column["name"] for column in admin.columns or []], row, strict=True))
+            for row in rows
+        ]
+
+    return run
+
+
+def past_row(day, price, hour=16):
+    close = datetime.combine(day, time(hour), EASTERN)
+    return {"session_date": day.isoformat(), "cutoff": close.isoformat(), "closes": {"AAPL": price}}
+
+
+def add_past(admin, *rows):
+    admin.run(load_past_closes.insert_statement(json.dumps(list(rows))))
+
+
+DAILY = "SELECT session_date, cutoff, closes FROM public.private_daily_closes ORDER BY 1"
+
+
+def test_loaded_closes_stand_in_only_where_the_sweeps_have_no_close(admin):
+    before = OPEN.date() - timedelta(days=1)
+    add_past(admin, past_row(before, 90.0), past_row(OPEN.date(), 91.0))
+    # No sweeps at all: both days are the loaded ones.
+    assert [row[2] for row in admin.run(DAILY)] == [{"AAPL": 90.0}, {"AAPL": 91.0}]
+    # Sweeps that stopped at 9:35 are not that day's close.
+    with writer() as connection:
+        publish(connection, payload(5, close=100.0))
+    assert [row[2] for row in admin.run(DAILY)] == [{"AAPL": 90.0}, {"AAPL": 91.0}]
+    # A sweep 5 minutes before the close (16:30 here) is.
+    with writer() as connection:
+        publish(connection, payload(415, close=101.0))
+    assert admin.run(DAILY)[1][1:] == [OPEN + timedelta(minutes=415), {"AAPL": 101.0}]
+
+
+def test_a_stopped_session_with_nothing_loaded_still_shows_its_last_sweep(admin):
+    with writer() as connection:
+        publish(connection, payload(5, close=100.0))
+    add_past(admin, past_row(OPEN.date() - timedelta(days=1), 90.0))
+    assert admin.run(DAILY)[1][1:] == [OPEN + timedelta(minutes=5), {"AAPL": 100.0}]
+
+
+def test_daily_closes_show_the_newest_63_sessions_across_both_sources(admin):
+    add_past(admin, *(past_row(OPEN.date() - timedelta(days=n), float(n)) for n in range(1, 71)))
+    with writer() as connection:
+        publish(connection, payload(415, close=101.0))
+    found = admin.run(DAILY)
+    assert len(found) == load_past_closes.SESSIONS
+    assert found[0][0] == OPEN.date() - timedelta(days=62)
+    assert found[-1][2] == {"AAPL": 101.0}
+
+
+def test_loading_again_never_changes_a_loaded_session(admin):
+    day = OPEN.date() - timedelta(days=1)
+    add_past(admin, past_row(day, 90.0))
+    add_past(admin, past_row(day, 1.0), past_row(day - timedelta(days=1), 80.0))
+    assert [row[2] for row in admin.run(DAILY)] == [{"AAPL": 80.0}, {"AAPL": 90.0}]
+
+
+def test_the_loader_stores_what_the_view_then_shows(admin, monkeypatch):
+    with writer() as connection:
+        publish(connection, payload(415, close=101.0))
+    sessions = [(OPEN.date() - timedelta(days=1), CLOSE - timedelta(days=1))]
+    monkeypatch.setattr(load_past_closes, "past_sessions", lambda _today: sessions)
+    monkeypatch.setattr(load_past_closes, "closes_at", lambda *_: {"AAPL": 99.25, "MSFT": 12})
+    run = rows_of(admin)
+
+    assert "nothing was written" in load_past_closes.load(run, None, OPEN.date())[-1]
+    assert admin.run("SELECT count(*) FROM private_prices.past_close") == [[0]]
+    assert load_past_closes.load(run, None, OPEN.date(), run)[-1].startswith("Sessions added: 1")
+    assert load_past_closes.load(run, None, OPEN.date(), run)[-1].startswith("Sessions added: 0")
+    assert admin.run(DAILY)[0][1:] == [sessions[0][1], {"AAPL": 99.25, "MSFT": 12}]
+
+
+def test_only_the_owner_reads_loaded_closes(admin):
+    add_past(admin, past_row(OPEN.date(), 90.0))
+
+    def read(user, aal):
+        admin.run("BEGIN")
+        try:
+            admin.run("SET LOCAL ROLE authenticated")
+            admin.run(
+                "SELECT set_config('request.jwt.claims', :claims, true)",
+                claims=json.dumps({"sub": user, "aal": aal}),
+            )
+            return len(admin.run("SELECT * FROM public.private_daily_closes"))
+        finally:
+            admin.run("ROLLBACK")
+
+    assert read(OWNER, "aal2") == 1
+    assert read(OWNER, "aal1") == 0
+    assert read(OTHER, "aal2") == 0
+    for sql in (
+        "SELECT count(*) FROM public.private_daily_closes",
+        "SELECT count(*) FROM private_prices.past_close",
+    ):
+        with pytest.raises(pg8000.exceptions.DatabaseError, match="permission denied"):
+            admin.run(f"BEGIN; SET LOCAL ROLE anon; {sql}")
+        admin.run("ROLLBACK")
 
 
 def test_hour_baseline_is_the_sweep_closest_to_an_hour_before_the_latest(admin):
