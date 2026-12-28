@@ -34,6 +34,8 @@ import CompanyInfo from "./CompanyInfo";
 import EarningsPanel from "./EarningsPanel";
 import EconomyPanel from "./EconomyPanel";
 import { datesWarning } from "./economy";
+import { readDailyCloses, type Day } from "./backtest";
+import { earlierDays, FULL_SESSIONS, MIN_SESSIONS, withPeak } from "./peak";
 import { readSplits, splitNotes, splitsAreOld, type Splits } from "./splits";
 import MarketPulse from "./MarketPulse";
 import ScatterPanel, { FIRST_CHOICE } from "./ScatterPanel";
@@ -105,6 +107,10 @@ const VIEWS = [
 ];
 const HIGH_COLUMNS = [{ key: "from_high_pct", label: "From 52-week high (%)", numeric: true,
   about: "How far the price is below its highest of the past 52 weeks. The high is from Finnhub and the price from Public.com." }] as const;
+// Listed after it in every layout saved before it existed.
+const PEAK_COLUMN = { key: "from_peak_pct", label: "From 90-day high (%)", numeric: true,
+  about: "How far the price is below its highest daily close of the past 90 days, restated for stock splits (from Alpaca). Each day counts its last collected price from Public.com, not its intraday high. It is a shorter and different measure than From 52-week high, which uses Finnhub's highest price of the year. A stock needs 5 saved days; one with gaps is compared over the days it has." } as const;
+const ADDED_COLUMNS = [...HIGH_COLUMNS, PEAK_COLUMN] as const;
 const BIGGEST_FIRST = { sortBy: "change_pct", sortDir: "desc" } as const;
 
 async function fetchReference(): Promise<ReferenceRow[]> {
@@ -169,15 +175,45 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
   const [doubts, setDoubts] = useState<unknown>();
   // Optional too. Undefined while loading or when none are stored, null when the view could not be read.
   const [splits, setSplits] = useState<Splits | null>();
+  const [splitsRead, setSplitsRead] = useState(false);
+  // Every stored session's closes, null when unreadable. Earlier days do not change during a
+  // session, so they are read once per session.
+  const [closes, setCloses] = useState<{ session: string; days: Day[] | null }>();
+  const closesRead = useRef<string>(undefined);
   const [now, setNow] = useState(() => Date.now());
   const today = easternDate(now);
   const splitText = useMemo(() => (splits ? splitNotes(splits, today) : undefined), [splits, today]);
+  const peakSession = prices?.snapshot?.session_date;
+  const peakCutoff = prices?.snapshot?.cutoff;
+  const peakDays = closes && closes.session === peakSession ? closes.days : undefined;
+  // Without a current split list a split would read as a huge fall, so there is no figure.
+  const peakSplits = splits && !splitsAreOld(splits, now) ? splits : undefined;
+  useEffect(() => {
+    if (!peakSession || closesRead.current === peakSession) return;
+    let current = true;
+    const done = (days: Day[] | null) => {
+      if (!current) return;
+      // A failed read is tried again at the next sweep.
+      if (days) closesRead.current = peakSession;
+      setCloses({ session: peakSession, days });
+    };
+    supabase.from("private_daily_closes").select("session_date, cutoff, closes").then(
+      (result) => done(result.error ? null : readDailyCloses(result.data)),
+      () => done(null),
+    );
+    return () => {
+      current = false;
+    };
+  }, [peakSession, peakCutoff]);
   const data = useMemo(() => {
-    const merged = prices && withDoubts(withFundamentals(prices, fundamentals === undefined ? [] : fundamentals), doubts);
+    let merged = prices && withDoubts(withFundamentals(prices, fundamentals === undefined ? [] : fundamentals), doubts);
+    if (merged && peakSession && peakDays && peakSplits) {
+      merged = { ...merged, rows: withPeak(merged.rows, peakDays, peakSplits, peakSession) };
+    }
     return merged && splitText?.size
       ? { ...merged, rows: merged.rows.map((row) => ({ ...row, split_note: splitText.get(row.symbol) })) }
       : merged;
-  }, [prices, fundamentals, doubts, splitText]);
+  }, [prices, fundamentals, doubts, splitText, peakSession, peakDays, peakSplits]);
   // Optional too. Undefined while loading, null when the view could not be read.
   const [baselines, setBaselines] = useState<Baselines | null>();
   // Optional as well. Undefined while loading, null when the view could not be read.
@@ -403,9 +439,12 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
         if (id !== latestReload.current) return;
         const next = result.error ? undefined : readSplits(result.data);
         setSplits(next === undefined ? null : next ?? undefined);
+        setSplitsRead(true);
       },
       () => {
-        if (id === latestReload.current) setSplits(null);
+        if (id !== latestReload.current) return;
+        setSplits(null);
+        setSplitsRead(true);
       },
     );
     supabase.from("private_change_baselines").select("screen, session_date, cutoff, rows").then(
@@ -512,6 +551,17 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
   );
   const fundamentalsMissing = fundamentals !== undefined && !fetched;
   const dates = datesWarning(easternDate(now));
+  const peakCount = peakDays && peakSession ? earlierDays(peakDays, peakSession).length : undefined;
+  const peakNote = peakDays === null ? "is unavailable right now: the saved daily prices could not be read."
+    : splits === null ? "is unavailable: stock splits could not be checked."
+    : splitsRead && !splits ? "is unavailable until a stock split list is stored."
+    : splits && !peakSplits ? "is unavailable while the stock split list is old."
+    : peakCount === undefined ? undefined
+    : peakCount < MIN_SESSIONS
+    ? `has not enough days yet: it needs ${MIN_SESSIONS} earlier trading days, and ${peakCount} ${peakCount === 1 ? "is" : "are"} saved.`
+    : peakCount < FULL_SESSIONS
+    ? `covers only ${peakCount} saved trading days so far, not yet a full 90 days.`
+    : undefined;
   const sourceNote = (
     <div className="private-source">
       <header className="app-header">
@@ -573,13 +623,15 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
       {/* Above every view, because any of them can compare prices across a split. */}
       {splitText && splitText.size > 0 && data.rows.some((row) => row.split_note) && <p className="freshness warning">
         Stock splits: {data.rows.filter((row) => row.split_note).map((row) => `${row.symbol} ${row.split_note}`).join("; ")}.
-        Price changes across a split are not adjusted, so it can look like a huge drop or jump. From Alpaca.
+        Price changes across a split are not adjusted, so it can look like a huge drop or jump; only “From 90-day high” is
+        restated. From Alpaca.
       </p>}
       {splits && splitsAreOld(splits, now) && <p className="freshness warning">
         The stock split list is old; a newer split may be missing.
       </p>}
       {splits === null && <p>Stock split warnings are unavailable right now.</p>}
       {dates && <p className="freshness warning">{dates}</p>}
+      {peakNote && (view === "all" || view === "watchlist") && !stock && <p>“From 90-day high” {peakNote}</p>}
       {history === null && <p>Price lines are unavailable right now.</p>}
       {volumes === null && <p>Volume is unavailable right now.</p>}
       {volumes && volumes.size === 0 && <p>Volume has not been collected for this snapshot.</p>}
@@ -620,7 +672,7 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
   return <>
     {bigBoard && <BigBoard rows={data.rows} baselines={baselines} snapshot={snapshot} freshness={freshness}
       unavailable={failedAt !== undefined} onClose={() => setBigBoard(false)} />}
-    <Screener addedColumns={HIGH_COLUMNS} fetchPage={fetchPage} sourceNote={sourceNote} onReload={reload} toolbar={<>{toolbar}{comparisonNote}
+    <Screener addedColumns={ADDED_COLUMNS} fetchPage={fetchPage} sourceNote={sourceNote} onReload={reload} toolbar={<>{toolbar}{comparisonNote}
       <EmailWatchlist watchlist={watchlist} shown={view === "watchlist"} /></>}
     onSymbol={(symbol) => setOpened({ symbol, view })}
     board={view === "all" && !stock ? (sector, onSector) => <>

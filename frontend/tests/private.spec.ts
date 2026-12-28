@@ -949,6 +949,51 @@ test("warns about a split above every view and under its symbol, and says when t
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
+test("shows how far each price is below its 90-day high across a split, and says when it cannot", async ({ page }) => {
+  const closes = (count: number) => ["04", "07", "08", "09", "10"].slice(0, count).map((day, index) => ({
+    session_date: `2026-12-${day}`, cutoff: `2026-12-${day}T21:00:00Z`,
+    // AAPL's first close is from before a 4-for-1 split; MSFT is above every earlier close.
+    closes: { AAPL: index === 0 ? 1000 : 200, MSFT: 400 },
+  }));
+  const list = (fetched_at: string) =>
+    [{ fetched_at, rows: [{ symbol: "AAPL", ex_date: "2026-12-07", old_rate: 1, new_rate: 4 }] }];
+  const fake = await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [] } });
+  await open(page);
+  await signIn(page);
+  const note = page.getByText(/^“From 90-day high” /);
+  const apple = page.getByRole("row", { name: /^AAPL/ });
+  await expect(note).toHaveText("“From 90-day high” is unavailable right now: the saved daily prices could not be read.");
+
+  fake.data.closes = closes(5);
+  await page.reload();
+  await expect(note).toHaveText("“From 90-day high” is unavailable right now: stock splits could not be checked.".replace(" right now", ""));
+
+  fake.data.splits = [];
+  await page.reload();
+  await expect(note).toHaveText("“From 90-day high” is unavailable until a stock split list is stored.");
+
+  fake.data.splits = list("2026-12-01T22:00:00Z");
+  await page.reload();
+  await expect(note).toHaveText("“From 90-day high” is unavailable while the stock split list is old.");
+  await expect(apple).not.toContainText("-23.90%");
+
+  fake.data.splits = list("2026-12-10T22:00:00Z");
+  fake.data.closes = closes(4);
+  await page.reload();
+  await expect(note).toHaveText(
+    "“From 90-day high” has not enough days yet: it needs 5 earlier trading days, and 4 are saved.");
+
+  fake.data.closes = closes(5);
+  await page.reload();
+  await expect(note).toHaveText("“From 90-day high” covers only 5 saved trading days so far, not yet a full 90 days.");
+  // 190.25 against a high of 250, which the split turned 1000 into.
+  await expect(apple).toContainText("-23.9%");
+  await expect(page.getByRole("row", { name: /^MSFT/ })).toContainText("At high");
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
 test("ranks stocks by the owner's own score, and keeps the choices", async ({ page }) => {
   const cutoff = "2026-12-10T20:55:00Z";
   const baselines = [{ screen: "close", session_date: "2026-12-10", cutoff, rows: [
@@ -2010,7 +2055,7 @@ test("groups watched stocks, filters by group from page two, and keeps them afte
     page.waitForEvent("download"), page.getByRole("button", { name: "Export CSV" }).click(),
   ]);
   const saved = await readFile(await download.path(), "utf8");
-  expect(saved).toContain("P/E ratio,Dividend yield (%),Past-year profit per share (USD),Sales growth (%),Profit margin (%),Debt to equity,From 52-week high (%),Bar ended,Today,5 days,P/E vs peers,Target price,Look again,Group,Note\r\n");
+  expect(saved).toContain("P/E ratio,Dividend yield (%),Past-year profit per share (USD),Sales growth (%),Profit margin (%),Debt to equity,From 52-week high (%),From 90-day high (%),Bar ended,Today,5 days,P/E vs peers,Target price,Look again,Group,Note\r\n");
   expect(saved).toMatch(/\nDEMOA,.*,Core,\r\n/);
 
   // Enter on a row that leaves the shown group keeps focus in the watchlist controls.
@@ -2148,7 +2193,7 @@ test("exports every row of the filtered, sorted view, not only the page shown", 
   expect(download.suggestedFilename()).toBe("stock-vision.csv");
   const lines = (await readFile(await download.path(), "utf8")).trimEnd().split("\r\n");
   expect(lines).toHaveLength(112);
-  expect(lines[0]).toBe("\uFEFFSymbol,Company,Sector,Price (USD),Market cap (USD),P/E ratio,Dividend yield (%),Past-year profit per share (USD),Sales growth (%),Profit margin (%),Debt to equity,From 52-week high (%),Bar ended,Today,5 days,P/E vs peers");
+  expect(lines[0]).toBe("\uFEFFSymbol,Company,Sector,Price (USD),Market cap (USD),P/E ratio,Dividend yield (%),Past-year profit per share (USD),Sales growth (%),Profit margin (%),Debt to equity,From 52-week high (%),From 90-day high (%),Bar ended,Today,5 days,P/E vs peers");
   // Every matching symbol, once each, in the sorted order.
   const matching = sampleStocks(110).filter(([, name]) => name === "Demo Alpha").map(([symbol]) => symbol as string);
   expect(lines.slice(1).map((line) => line.split(",")[0])).toEqual(matching.sort().reverse());
@@ -2222,7 +2267,7 @@ test("moves and pins columns by keyboard, per screen, and keeps them after reloa
   const pin = page.getByRole("button", { name: "Pin: P/E ratio" });
   await pin.press("Enter");
   await expect(pin).toBeFocused();
-  await expect(headers).toHaveText(["Symbol", "P/E ratio", "Price (USD)", "Today", "5 days", "Company", "Sector", "Market cap (USD)", "Dividend yield (%)", "Past-year profit per share (USD)", "Sales growth (%)", "Profit margin (%)", "Debt to equity", "From 52-week high (%)", "P/E vs peers", "Watchlist"]);
+  await expect(headers).toHaveText(["Symbol", "P/E ratio", "Price (USD)", "Today", "5 days", "Company", "Sector", "Market cap (USD)", "Dividend yield (%)", "Past-year profit per share (USD)", "Sales growth (%)", "Profit margin (%)", "Debt to equity", "From 52-week high (%)", "From 90-day high (%)", "P/E vs peers", "Watchlist"]);
 
   // Pinned columns stay put when the table scrolls sideways.
   const pinned = page.locator("tbody tr").first().locator(".pinned").nth(1);
@@ -2241,7 +2286,7 @@ test("moves and pins columns by keyboard, per screen, and keeps them after reloa
   expect(await readFile(await download.path(), "utf8")).toContain("Symbol,P/E ratio,Price (USD),Company");
 
   await page.reload();
-  await expect(headers).toHaveText(["Symbol", "P/E ratio", "Price (USD)", "Today", "5 days", "Company", "Sector", "Market cap (USD)", "Dividend yield (%)", "Past-year profit per share (USD)", "Sales growth (%)", "Profit margin (%)", "Debt to equity", "From 52-week high (%)", "P/E vs peers", "Watchlist"]);
+  await expect(headers).toHaveText(["Symbol", "P/E ratio", "Price (USD)", "Today", "5 days", "Company", "Sector", "Market cap (USD)", "Dividend yield (%)", "Past-year profit per share (USD)", "Sales growth (%)", "Profit margin (%)", "Debt to equity", "From 52-week high (%)", "From 90-day high (%)", "P/E vs peers", "Watchlist"]);
   await openView(page, "Today’s movers");
   await expect(headers.nth(1)).toHaveText("Change (%)");
 
