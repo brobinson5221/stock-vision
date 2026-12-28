@@ -84,7 +84,8 @@ begin
             select alert.symbol, 'move', jsonb_build_object(
                 'symbol', alert.symbol, 'side', 'move', 'level', alert.move,
                 'close', moved.close, 'day', newest.session_date,
-                'change', round((moved.close / moved.prior - 1) * 100, 2)
+                -- Unrounded: its sign words the direction.
+                'change', (moved.close / moved.prior - 1) * 100
             )
             from private_prices.price_alert as alert
             join private_prices.day_moves(newest.cutoff) as moved on moved.symbol = alert.symbol
@@ -107,8 +108,7 @@ begin
                 from jsonb_array_elements(newest.rows) as item
                 join private_prices.reference as reference on reference.symbol = item ->> 'symbol'
                 left join private_prices.day_moves(newest.cutoff) as moved
-                    on moved.symbol = item ->> 'symbol' and moved.prior_fresh
-                    and (item ->> 'bar_end')::timestamptz >= newest.cutoff - interval '5 minutes'
+                    on moved.symbol = item ->> 'symbol'
                 group by reference.sector
                 having count(moved.symbol) * 2 >= count(*)
             ) as sectors
