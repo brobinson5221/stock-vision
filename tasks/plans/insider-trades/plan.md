@@ -41,7 +41,7 @@ Seen on 2026-12-28:
    `private_insiders`, and `publish_insiders(jsonb)` for the writer.
 2. `scripts/publish_insiders.py`: one request per snapshot ticker.
 3. The collector runs it after the filings fetch, only while
-   `STOCK_VISION_INSIDERS=on`. About nine minutes of one request a second.
+   `STOCK_VISION_INSIDERS=on`. About eleven minutes; ten live tickers took 13 seconds on 2026-12-28.
 4. `insiders.ts` (reading), `StockInsiders.tsx`, replay rows, docs.
 
 ## Edge cases
@@ -70,3 +70,10 @@ Seen on 2026-12-28:
   narrow screen, accessibility.
 - [x] Ruff, ty, zizmor, pytest, pre-commit and frontend checks pass.
 - [ ] Owner: apply the migration and set `STOCK_VISION_INSIDERS` to `on`.
+
+## Review
+
+Codex was out of usage on 2026-12-28, so the plan and code got one self-review.
+It found one fault, a tiny price that would round to zero and have the database
+refuse the whole payload; it is fixed and tested. The saved stock page
+screenshots need refreshing from the CI run, because the page has a new section.

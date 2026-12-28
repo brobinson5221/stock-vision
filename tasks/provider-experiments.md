@@ -473,7 +473,7 @@ private_prices.publish_filings(jsonb); drop table private_prices.filings;`.
 `scripts/publish_insiders.py` stores, per stock, the totals of insiders' buys and
 sales over 180 days and the five newest, after each close
 ([plan](plans/insider-trades/plan.md)). It uses the same Finnhub key and terms as
-the fundamentals below, asks the SEC for nothing, takes about nine more minutes
+the fundamentals below, asks the SEC for nothing, takes about eleven more minutes
 on the worker, and is off until both steps are done, each with the owner's
 approval:
 
