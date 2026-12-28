@@ -214,3 +214,41 @@ def test_the_closing_fetch_waits_for_the_delayed_feed(monkeypatch, minutes_after
     monkeypatch.setattr(publish_indexes, "run", lambda *_: fetched.append(clock) or "published")
     session_module["load_closing_indexes"](object(), closed)
     assert fetched == [start + timedelta(minutes=waited)]
+
+
+@pytest.mark.parametrize(
+    ("started", "closes"),
+    [
+        pytest.param("2026-12-23T09:00", "2026-12-23T16:00", id="full-day"),
+        pytest.param("2026-12-23T12:00", "2026-12-23T16:00", id="restart-mid-session"),
+        pytest.param("2026-12-24T09:00", "2026-12-24T13:00", id="early-close"),
+        pytest.param("2026-12-25T09:00", None, id="holiday"),
+    ],
+)
+def test_each_session_starts_its_own_closing_fetch(monkeypatch, tmp_path, started, closes):
+    class NextDayError(Exception):
+        pass
+
+    eastern = ZoneInfo("America/New_York")
+    current = datetime.fromisoformat(started).replace(tzinfo=eastern)
+    day = current.date()
+    asked, called = [], Event()
+
+    def sleep(seconds):
+        nonlocal current
+        current += timedelta(seconds=seconds)
+        if current.date() != day:
+            raise NextDayError
+
+    def load(_publisher, closed):
+        asked.append(closed.astimezone(eastern).strftime("%Y-%m-%dT%H:%M"))
+        called.set()
+
+    monkeypatch.setitem(NAMESPACE, "now", lambda: current.astimezone(ZoneInfo("UTC")))
+    monkeypatch.setitem(NAMESPACE, "sleep", sleep)
+    monkeypatch.setitem(NAMESPACE, "run_pilot", lambda *_a, **_k: 0)
+    monkeypatch.setitem(NAMESPACE, "load_closing_indexes", load)
+    with pytest.raises(NextDayError):
+        session_module["run_market_days"](tmp_path / "symbols.txt", b"AAPL\r\n")
+    assert called.wait(5 if closes else 0.1) is bool(closes)
+    assert asked == ([closes] if closes else [])
