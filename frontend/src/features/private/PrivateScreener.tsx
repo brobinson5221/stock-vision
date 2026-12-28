@@ -25,6 +25,8 @@ import GroupMoves from "./GroupMoves";
 import { peText, sectorPes } from "./peSector";
 import GuessPanel from "./GuessPanel";
 import HighsPanel from "./HighsPanel";
+import { cleanHome, HOME_KEY } from "./home";
+import HomePanel, { BLOCKS } from "./HomePanel";
 import IndexStrip from "./IndexStrip";
 import { readMoves, type Moves } from "./moves";
 import RangeBar, { rangeText } from "./RangeBar";
@@ -74,6 +76,7 @@ const VISIT_SCREEN = { id: "visit", label: "Since last visit", baselineLabel: "P
 const TABLE_SCREENS = [...CHANGE_SCREENS, VISIT_SCREEN];
 const VIEWS = [
   ...TABLE_SCREENS.map((screen) => ({ ...screen, note: "" })),
+  { id: "home", label: "My page", note: "" },
   { id: "today", label: "Today", note: "" },
   { id: "dropped", label: "Removed", note: "" },
   { id: "time", label: "Time machine", note: "" },
@@ -181,6 +184,7 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
 
   const latestReload = useRef(0);
   const [picks, setPicks] = useState<Picks>(["", ""]);
+  const [homePicks, updateHome, homeSaveFailed] = useStored(HOME_KEY, cleanHome);
   const [bigBoard, setBigBoard] = useState(false);
   const [plotChoice, setPlotChoice] = useState(FIRST_CHOICE);
   const [extraPicks, setExtraPicks] = useState<string[]>([]);
@@ -198,7 +202,9 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
   const asking = entries.filter((entry) => isAsking(entry, journalDay)).length;
   const views = asking === 0 ? VIEWS
     : VIEWS.map((item) => (item.id === "journal" ? { ...item, label: `Journal (${asking} due)`, due: asking } : item));
-  const { watchlist, watched, groups, grouped, due, view, toolbar, rowActions, resetKey } = useWatchlist(data?.rows.map((row) => row.symbol) ?? [], views);
+  const { watchlist, watched, groups, grouped, due, view, toolbar, rowActions, resetKey } = useWatchlist(data?.rows.map((row) => row.symbol) ?? [], views,
+    // The page opens on the picks, once there is one this version can show.
+    homePicks.some((id) => BLOCKS.some((block) => block.id === id)) ? "home" : "all");
   const changeScreen = TABLE_SCREENS.find((screen) => screen.id === view);
   const baseline = !changeScreen ? undefined : changeScreen.id === "visit" ? visitBase
     : baselineFor(baselines, changeScreen.id, data?.snapshot ?? null);
@@ -642,6 +648,9 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
       : view === "mystery" ? <MysteryPanel rows={data.rows} />
       : view === "time" ? <TimeMachine rows={data.rows} baselines={baselines} snapshot={snapshot} history={history} />
       : view === "guess" ? <GuessPanel rows={data.rows} now={now} cutoff={snapshot?.cutoff} />
+      : view === "home" ? <HomePanel rows={data.rows} history={history} snapshot={snapshot} baselines={baselines}
+        days={data.days} moves={moves} picks={homePicks} update={updateHome} saveFailed={homeSaveFailed}
+        watched={watched} now={now} reloaded={prices} onOpen={(symbol, within) => setOpened({ symbol, view, within })} />
       : view === "today" ? <TodayPanel rows={data.rows} history={history} snapshot={snapshot} baselines={baselines} days={data.days}
         moves={moves} />
       : view === "gaps" ? <GapsPanel rows={data.rows} baselines={baselines} snapshot={snapshot} />

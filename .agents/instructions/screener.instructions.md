@@ -83,6 +83,9 @@ compares the day's first sweep and the shown price with the last close, through 
 "Steady climbers" (`steady.ts`) needs an hour of five-minute prices that end at the shown price.
 "On more than one list" (`signals.ts`) asks each list's own rules, counts one fact once (a new high is not also
 "near the high"), and names a list it could not work out; add a new list there too.
+The private "My page" view (`features/private/HomePanel.tsx`, picks in `home.ts`) shows the picked blocks and
+is the opening view once one is picked. Every "Today" list is offered by itself; add one line to `BLOCKS` for a
+new view that fits. A block fetches only when picked.
 The "Close diary" view (`features/private/DiaryPanel.tsx`) reads `private_close_diary`, one sentence
 summary per session that a database trigger writes from the last stored sweeps.
 The private "Highs & lows" view (`features/private/HighsPanel.tsx`, rules in `highs.ts`) reads the same price

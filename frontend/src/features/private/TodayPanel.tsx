@@ -28,7 +28,7 @@ export interface TodayProps {
 }
 
 // A new list is one component taking TodayProps and one line here.
-const LISTS: { id: string; label: string; List: ComponentType<TodayProps> }[] = [
+export const LISTS: { id: string; label: string; List: ComponentType<TodayProps> }[] = [
   { id: "recoveries", label: "Biggest recoveries", List: RecoveriesList },
   { id: "against-sector", label: "Against its sector", List: AgainstSectorList },
   { id: "reversals", label: "Morning reversals", List: ReversalsList },
@@ -41,17 +41,23 @@ const LISTS: { id: string; label: string; List: ComponentType<TodayProps> }[] = 
   { id: "signals", label: "On more than one list", List: SignalsList },
 ];
 
-/** Replaces the main table with one of the day's lists, picked here. */
-export default function TodayPanel(props: TodayProps) {
-  const [picked, setPicked] = useState(LISTS[0].id);
-  // The last matching prices and lines stay up, with their own time, while newer lines load, so a
-  // refresh never removes a focused table.
+/**
+ * The last matching prices and lines stay up, with their own time, while newer lines load, so a
+ * refresh never removes a focused table.
+ */
+export function useHeld(props: TodayProps): TodayProps {
   const [held, setHeld] = useState<TodayProps>();
   const { history, snapshot } = props;
   if (history && history.cutoff === snapshot?.cutoff && outdated(held, props)) {
     setHeld(props);
   }
-  const shown = history === null ? props : held ?? props;
+  return history === null ? props : held ?? props;
+}
+
+/** Replaces the main table with one of the day's lists, picked here. */
+export default function TodayPanel(props: TodayProps) {
+  const [picked, setPicked] = useState(LISTS[0].id);
+  const shown = useHeld(props);
   const { List } = LISTS.find(({ id }) => id === picked) ?? LISTS[0];
   return (
     <>
