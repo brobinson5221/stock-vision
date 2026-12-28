@@ -15,6 +15,33 @@ test("reads the three funds in the page's order with their change", () => {
   assert.equal(read.funds[1].change.toFixed(2), "1.00");
 });
 
+test("reads the outside funds after the index funds, in the page's order", () => {
+  const read = readIndexes({ rows: [fund("GLD"), fund("DIA"), fund("TLT", { price: 99 }), fund("SPY"), fund("USO"), fund("QQQ")] })!;
+  assert.deepEqual(read.funds.map(({ symbol }) => symbol), ["SPY", "QQQ", "DIA"]);
+  assert.deepEqual(read.outside.map(({ symbol, name }) => [symbol, name]),
+    [["TLT", "Treasury bond fund"], ["USO", "Oil fund"], ["GLD", "Gold fund"]]);
+  assert.equal(read.outside[0].change.toFixed(2), "-1.00");
+  assert.deepEqual(readIndexes(rows())!.outside, []);
+});
+
+test("leaves out only the outside fund it cannot read", () => {
+  for (const more of [{ price: 0 }, { price: "101" }, { previous: null }, { day: "soon" }, { as_of: "soon" }]) {
+    const read = readIndexes({ rows: [fund("SPY"), fund("QQQ"), fund("DIA"), fund("TLT", more), fund("GLD")] })!;
+    assert.equal(read.funds.length, 3);
+    assert.deepEqual(read.outside.map(({ symbol }) => symbol), ["GLD"]);
+  }
+  // Outside funds never stand in for an index fund.
+  assert.equal(readIndexes({ rows: [fund("SPY"), fund("QQQ"), fund("TLT"), fund("USO"), fund("GLD")] }), null);
+});
+
+test("dates the strip by an outside fund's older price too", () => {
+  const old = fund("USO", { as_of: "2026-12-11T15:00:00+00:00" });
+  assert.equal(readIndexes({ rows: [fund("SPY"), fund("QQQ"), fund("DIA"), old] })!.asOf, at("2026-12-11T15:00:00Z"));
+  // One that cannot be read does not date the strip.
+  const bad = { ...old, price: 0 };
+  assert.equal(readIndexes({ rows: [fund("SPY"), fund("QQQ"), fund("DIA"), bad] })!.asOf, at("2026-12-11T15:44:00Z"));
+});
+
 test("dates the strip by its oldest price", () => {
   const read = readIndexes(rows({ as_of: "2026-12-11T15:00:00+00:00" }))!;
   assert.equal(read.asOf, at("2026-12-11T15:00:00Z"));

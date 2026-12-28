@@ -129,7 +129,8 @@ dividend. It uses the same Alpaca keys, once the
 [two setup steps](tasks/provider-experiments.md#turn-on-dividend-dates) are done.
 
 The top of the private page shows what funds tracking the S&P 500, Nasdaq-100
-and Dow have done since the previous close, 15 minutes late. It uses the same
+and Dow have done since the previous close, 15 minutes late. A second row shows
+funds standing in for long interest rates (TLT), oil (USO) and gold (GLD). It uses the same
 Alpaca keys, once the
 [two setup steps](tasks/provider-experiments.md#turn-on-the-index-strip) are done.
 The

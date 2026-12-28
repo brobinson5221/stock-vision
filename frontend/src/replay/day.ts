@@ -156,7 +156,7 @@ export function replayViews(now: number) {
   return {
     ...extras(),
     private_indexes: [{
-      rows: [["SPY", 500.5, 498], ["QQQ", 420.25, 422.5], ["DIA", 390, 390]].map(([symbol, price, previous]) => ({
+      rows: [["SPY", 500.5, 498], ["QQQ", 420.25, 422.5], ["DIA", 390, 390], ["TLT", 80.1, 79.9], ["USO", 130, 132], ["GLD", 300.5, 298]].map(([symbol, price, previous]) => ({
         symbol, price, previous, day: latest.session_date, as_of: latest.cutoff,
       })),
     }],
