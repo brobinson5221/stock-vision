@@ -105,6 +105,13 @@ function extras() {
         url: `https://example.test/${index}`, published_at: at(PREVIOUS, 9 + index, 0),
       })),
     }],
+    private_surprises: [{
+      symbol: "SYN01",
+      fetched_at: at(PREVIOUS, 17, 0),
+      items: [["2026-09-30", 1.32], ["2026-06-30", 1.2], ["2026-03-31", 1.1], ["2025-12-31", 1.4]].map(
+        ([period, actual]) => ({ period, actual, estimate: 1.2 }),
+      ),
+    }],
     private_filings: [{
       symbol: "SYN01",
       fetched_at: at(PREVIOUS, 17, 0),

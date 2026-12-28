@@ -116,6 +116,7 @@ def admin(database):
         " private_prices.earnings, private_prices.news, private_prices.email_log,"
         " private_prices.price_doubt,"
         " private_prices.filings, private_prices.companies,"
+        " private_prices.surprises,"
         " private_prices.splits,"
         " private_prices.dividends",
     )
@@ -947,6 +948,45 @@ def test_writer_replaces_filings_and_cannot_read_them(admin):
     assert stored == [["AAPL", 1], ["MSFT", 0]]
 
 
+def surprise_row(symbol, **changes: object):
+    quarter = {"period": "2026-09-30", "actual": 1.5, "estimate": -0.25}
+    return {"symbol": symbol, "items": [quarter | changes]}
+
+
+def test_writer_replaces_surprises_and_cannot_read_them(admin):
+    connection = writer()
+    publish(connection, payload(5))
+    query = "SELECT private_prices.publish_surprises(CAST(:body AS jsonb))"
+    first = [surprise_row("AAPL"), surprise_row("MSFT")]
+    assert connection.run(query, body=json.dumps(first))[0][0] == "published"
+    # Left out means not asked today: the row stays. Off the snapshot means dropped.
+    later = [{"symbol": "MSFT", "items": []}, surprise_row("ZZZ")]
+    assert connection.run(query, body=json.dumps(later))[0][0] == "published"
+    assert connection.run(query, body=json.dumps([later[0]]))[0][0] == "published"
+    for bad in (
+        [],
+        {},
+        first[::-1],
+        [surprise_row("AAPL", actual="1.5")],
+        [surprise_row("AAPL", estimate=None)],
+        [surprise_row("AAPL", period="soon")],
+        [surprise_row("AAPL", extra=1)],
+        [{"symbol": "AAPL", "items": surprise_row("AAPL")["items"] * 5}],
+        [{"symbol": "AAPL", "items": {}}],
+        [{"symbol": "AAPL"}],
+    ):
+        with pytest.raises(pg8000.exceptions.DatabaseError) as error:
+            connection.run(query, body=json.dumps(bad))
+        assert "AAPL" not in str(error.value)
+    with pytest.raises(pg8000.exceptions.DatabaseError, match="permission denied"):
+        connection.run("SELECT * FROM private_prices.surprises")
+    connection.close()
+    stored = admin.run(
+        "SELECT symbol, jsonb_array_length(items) FROM private_prices.surprises ORDER BY 1",
+    )
+    assert stored == [["AAPL", 1], ["MSFT", 0]]
+
+
 def test_only_the_owner_with_mfa_reads_private_rows(admin):
     connection = writer()
     publish(connection, payload(5))
@@ -960,6 +1000,7 @@ def test_only_the_owner_with_mfa_reads_private_rows(admin):
         ("publish_news", [news_row("AAPL")]),
         ("publish_earnings", {"from": DAY, "to": DAY, "rows": []}),
         ("publish_filings", [filing_row("AAPL")]),
+        ("publish_surprises", [surprise_row("AAPL")]),
         ("publish_companies", [company_row("AAPL")]),
         (
             "publish_dividends",
@@ -988,6 +1029,7 @@ def test_only_the_owner_with_mfa_reads_private_rows(admin):
     views += ("private_earnings", "private_dividends")
     views += ("private_news", "private_day_candles")
     views += ("private_filings",)
+    views += ("private_surprises",)
     views += ("private_database_size",)
     views += ("private_hour_baseline",)
     views += ("private_opening_range",)
@@ -1433,6 +1475,7 @@ def damage(rng, value, depth=0):
         ),
         ("publish_news", "news", [news_row("AAPL"), news_row("MSFT")]),
         ("publish_filings", "filings", [filing_row("AAPL"), filing_row("MSFT")]),
+        ("publish_surprises", "surprises", [surprise_row("AAPL"), surprise_row("MSFT")]),
         ("publish_companies", "companies", [company_row("AAPL"), company_row("MSFT")]),
         (
             "publish_earnings",
