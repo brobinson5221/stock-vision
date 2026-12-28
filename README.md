@@ -71,6 +71,13 @@ The private page's Earnings view lists which stocks report this week, from
 Finnhub, with every date marked as an estimate. It is off until the
 [two setup steps](tasks/provider-experiments.md#turn-on-earnings-dates) are done.
 
+The private page's "Economic calendar" view (under Daily) shows a month of Fed rate decisions,
+inflation (CPI) reports and jobs reports, and what comes next. The dates are typed into
+[economy.ts](frontend/src/features/private/economy.ts) from the Federal Reserve's and the Bureau of
+Labor Statistics' public-domain schedules, so nothing is fetched and no setup is needed. They cover
+2027. Every view warns from mid-November 2027 that they are ending, and after December 31 the view
+says so instead of drawing an empty month. To add a year, add its dates there and move `LAST_DAY`.
+
 ## Hosting
 
 For the recurring collector and private S&P 500 screener milestones, see the

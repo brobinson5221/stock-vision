@@ -125,6 +125,9 @@ company pays nothing, and its words never call a payout safe.
 The private "Removed" view (`features/private/DroppedPanel.tsx`) compares each removed stock's price now with
 the one `useWatchlist` saved when Remove was pressed. It never shows a change since a stock was added: the
 owner declined that.
+The "Economic calendar" view (`features/private/EconomyPanel.tsx`, dates and rules in `economy.ts`) holds
+hand-typed official dates. Type only dates read on the Federal Reserve's or BLS's own pages, and never move
+`LAST_DAY` past them.
 The decision journal (`features/screener/journal.ts`, form and "Journal" view in `features/private/Journal.tsx`)
 keeps what the owner wrote in this browser and never drops an entry to make room.
 The "second source differs" mark (`withDoubts` in `data.ts`) reads `private_price_doubts` and shows only a
