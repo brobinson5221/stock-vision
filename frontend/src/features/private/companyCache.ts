@@ -41,11 +41,11 @@ export function saveCompanies(rows: unknown, now: number, since: number) {
 export function savedFigures(stamp: string): unknown {
   const saved = read(FIGURES);
   // The version drops figures saved before a column was added to the download.
-  return saved.v === 2 && saved.stamp === stamp ? saved.rows : undefined;
+  return saved.v === 3 && saved.stamp === stamp ? saved.rows : undefined;
 }
 
 export function saveFigures(stamp: string, rows: unknown, since: number) {
-  write(FIGURES, { v: 2, stamp, rows }, since);
+  write(FIGURES, { v: 3, stamp, rows }, since);
 }
 
 export function clearCompanyCache() {

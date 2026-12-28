@@ -21,5 +21,7 @@ The owner said yes on 2026-12-28. Cost: $0.
 ## Acceptance
 
 - [x] Script, SQL, page and browser tests pass.
+- [x] Figures saved in the browser before the new columns are downloaded again.
+- [x] Reviewed by Claude once; Codex was out of usage.
 - [ ] Owner: apply `20261228050000_private_company_figures.sql`, then merge.
 - [ ] The first run after a close shows the figures on the private page.
