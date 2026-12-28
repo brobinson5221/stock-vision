@@ -20,8 +20,8 @@ notification. The extra storage (one percent per ticker) is owner-approved.
 
 ## Edge cases
 
-- No alert when there is no previous session, the previous stored session is over 4 days old, or
-  the symbol has no usable close in either sweep.
+- The previous session is the previous trading day, which the collector names. No alert when
+  nothing was stored for it, or the symbol's bar is over five minutes old or unusable in either sweep.
 - Splits: `split_factor` (split warnings, `20261227233000`) is used when it exists, whichever
   migration is applied first. Without it a split can send one false alert; the runbook says so.
 - Exactly N% alerts. A held alert (quiet hours, limit, failed send) goes out at a later sweep only

@@ -1285,7 +1285,8 @@ class AlertPublisher:
     def __init__(self, due):
         self.due, self.marked = due, []
 
-    def due_price_alerts(self):
+    def due_price_alerts(self, previous):
+        self.previous = previous
         return self.due
 
     def mark_price_alerts(self, delivered):
@@ -1331,6 +1332,19 @@ def test_price_alerts_with_nothing_due_send_nothing(due, outcome):
     result = module["send_price_alerts"](AlertPublisher(due), NTFY_TOPIC, pytest.fail)
 
     assert result == {"price_alerts": outcome}
+
+
+@pytest.mark.parametrize(
+    ("day", "before"),
+    [
+        (date(2026, 12, 9), "2026-12-08"),
+        (date(2026, 12, 7), "2026-12-04"),  # A weekend.
+        (date(2026, 9, 8), "2026-09-04"),  # Labor Day.
+        (date(2099, 1, 5), ""),  # Past the calendar.
+    ],
+)
+def test_moves_are_measured_from_the_previous_trading_day(day, before):
+    assert module["previous_session"](day) == before
 
 
 @pytest.mark.parametrize(("change", "way"), [(2.5, "up"), (-3, "down")])

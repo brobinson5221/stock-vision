@@ -126,6 +126,11 @@ def writer():
     return connect("stock_vision_writer", DATABASE, WRITER_PASSWORD, timeout=10)
 
 
+def told_previous(connection, day):
+    """Name the session before, as the collector does, for the rest of this connection."""
+    connection.run("SELECT set_config('stock_vision.previous_session', :d, false)", d=str(day))
+
+
 def payload(minutes, close=101.5, bars=None):
     cutoff = OPEN + timedelta(minutes=minutes)
     start = (cutoff - timedelta(minutes=1)).isoformat()
@@ -1214,6 +1219,7 @@ def sectors(admin):
         assert publish(connection, body) == "published"
 
     connection = writer()
+    told_previous(connection, prior_close.date())
     minutes = 0
 
     class Stored:
@@ -1284,8 +1290,27 @@ def test_a_sector_rise_too_small_to_show_is_still_recorded_as_a_rise(admin, sect
     assert sectors.due((100.004,) * 6) == []
 
 
-def test_no_sector_alert_when_the_stored_day_before_is_too_old(sectors):
-    sectors.yesterday(at=CLOSE - timedelta(days=5, minutes=5))
+def test_a_ticker_move_needs_fresh_bars_now_and_at_the_previous_close(admin, sectors):
+    admin.run("UPDATE private_prices.alert_settings SET sector_move = NULL")
+    admin.run(
+        "INSERT INTO private_prices.price_alert (symbol, move)"
+        " VALUES ('AAA', 4), ('BBB', 4), ('CCC', 4)",
+    )
+    sectors.yesterday(stale=("AAA",))
+    assert sectors.due((110,) * 6, stale=("BBB",)) == [("CCC", "move")]
+
+
+def test_the_publisher_names_the_session_before_in_the_same_statement(sectors):
+    sectors.yesterday()
+    sectors.due((110,) * 6, send=False)
+    publisher = publish_snapshot.Publisher(lambda _timeout: writer())
+    day = (CLOSE - timedelta(days=1)).date().isoformat()
+    assert [item["sector"] for item in publisher.due_price_alerts(day)] == ["Energy", "Utilities"]
+    assert publisher.due_price_alerts("") == []
+
+
+def test_no_sector_alert_when_the_session_before_was_not_stored(sectors):
+    sectors.yesterday(at=CLOSE - timedelta(days=2, minutes=5))
     assert sectors.due((110,) * 6) == []
 
 
@@ -1484,16 +1509,21 @@ def test_percent_moves_alert_once_a_session_against_the_previous_close(admin):  
             name: None if close is None else {"bar_start": start, "close": close}
             for name, close in closes.items()
         }
-        session = publish_snapshot.Session(opened, opened.replace(hour=16), "b" * 64)
+        # Each sweep closes its own session, so the day's last one is a closing price.
+        session = publish_snapshot.Session(opened, cutoff, "b" * 64)
         body = publish_snapshot.build_payload(bars, cutoff, sum(map(bool, bars.values())), session)
         assert publish(connection, body) == "published"
+        told_previous(connection, (opened - timedelta(days=1)).date())
         text = connection.run("SELECT private_prices.due_price_alerts()::text")[0][0]
         if send:
             connection.run(
                 "SELECT private_prices.mark_price_alerts(CAST(:sent AS jsonb))::text",
                 sent=text,
             )
-        return [(item["symbol"], item["side"], item.get("change")) for item in json.loads(text)]
+        return [
+            (item["symbol"], item["side"], item.get("change") and round(item["change"], 2))
+            for item in json.loads(text)
+        ]
 
     # The statement PostgREST runs for the page's upsert.
     def upsert(symbol, move, above="NULL"):
@@ -1554,7 +1584,7 @@ def test_percent_moves_alert_once_a_session_against_the_previous_close(admin):  
     admin.run("UPDATE private_prices.alert_settings SET daily_limit = NULL")
     assert sweep(2, 25, jumped) == [("MSFT", "move", 60)]
 
-    # After over 4 days without a stored session, the change is not one day's.
+    # Nothing stored for the session before, so the change is not one day's.
     assert sweep(7, 5, {"AAPL": 300, "MSFT": 300, "NVDA": 900}) == []
 
     # A 4-for-1 split: yesterday's 300 is 75 now, whether or not split warnings are applied.
@@ -1563,6 +1593,7 @@ def test_percent_moves_alert_once_a_session_against_the_previous_close(admin):  
     ]
     root = connect(urlsplit(ADMIN_URL).username, DATABASE)
     try:
+        told_previous(root, (OPEN + timedelta(days=7)).date())
         root.run("BEGIN")
         root.run(
             "CREATE OR REPLACE FUNCTION private_prices.split_factor("

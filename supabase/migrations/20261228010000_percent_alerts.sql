@@ -61,10 +61,12 @@ end;
 $$;
 
 -- Each symbol's price at one sweep beside its price at the last stored sweep of the session
--- before, in the same shares. Nothing when that session is over 4 days back (a long weekend),
--- since the change would not be one day's.
+-- before, in the same shares. The collector knows the market calendar and names that session
+-- in `stock_vision.previous_session`; with no name, or nothing stored for it, there are no
+-- moves, since the change would not be one day's. A bar over five minutes old, now or at that
+-- close, is left out.
 create function private_prices.day_moves(at_cutoff timestamptz)
-returns table (symbol text, close numeric, prior numeric, prior_fresh boolean)
+returns table (symbol text, close numeric, prior numeric)
 language sql
 stable
 set search_path = pg_catalog
@@ -76,14 +78,13 @@ as $$
         select snapshot.session_date, snapshot.session_close, snapshot.rows
         from private_prices.snapshot, newest
         where snapshot.session_date < newest.session_date
-            and snapshot.session_date >= newest.session_date - 4
+            and snapshot.session_date
+                = nullif(current_setting('stock_vision.previous_session', true), '')::date
         order by snapshot.cutoff desc limit 1
     )
     select now_item ->> 'symbol', (now_item ->> 'close')::numeric,
         (then_item ->> 'close')::numeric * private_prices.alert_split_factor(
-            now_item ->> 'symbol', before.session_date, newest.session_date),
-        -- Whether the earlier price is from that session's last five minutes.
-        (then_item ->> 'bar_end')::timestamptz >= before.session_close - interval '5 minutes'
+            now_item ->> 'symbol', before.session_date, newest.session_date)
     from newest
     cross join before
     cross join lateral jsonb_array_elements(newest.rows) as now_item
@@ -92,6 +93,8 @@ as $$
     where jsonb_typeof(now_item -> 'close') = 'number'
         and jsonb_typeof(then_item -> 'close') = 'number'
         and (then_item ->> 'close')::numeric > 0
+        and (now_item ->> 'bar_end')::timestamptz >= at_cutoff - interval '5 minutes'
+        and (then_item ->> 'bar_end')::timestamptz >= before.session_close - interval '5 minutes'
 $$;
 
 -- How many more alerts may go out at this sweep: none in quiet hours, null for no limit.
@@ -163,7 +166,8 @@ begin
             select alert.symbol, 'move', jsonb_build_object(
                 'symbol', alert.symbol, 'side', 'move', 'level', alert.move,
                 'close', moved.close, 'day', newest.session_date,
-                'change', round((moved.close / moved.prior - 1) * 100, 2)
+                -- Unrounded: its sign words the direction.
+                'change', (moved.close / moved.prior - 1) * 100
             )
             from private_prices.price_alert as alert
             join private_prices.day_moves(newest.cutoff) as moved on moved.symbol = alert.symbol

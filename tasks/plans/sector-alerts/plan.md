@@ -11,8 +11,9 @@ to store the threshold in private storage.
   now or at the baseline are left out, and a sector with fewer than half of its stocks
   comparable says nothing.
 - "Previous close" is what percent alerts use (`private_prices.day_moves`): the last
-  stored price of an earlier session at most 4 days back, restated across a split. A
-  missed day inside that window is compared across.
+  stored price of the previous trading day, which the collector names, restated across a
+  split. Only bars at most five minutes old count, then and now. A missed day means no
+  moves the next day.
 - Each sector alerts at most once a day in each direction. A changed threshold does not
   repeat one already sent.
 - Quiet hours and the daily limit are the existing ones, and sector alerts share the
