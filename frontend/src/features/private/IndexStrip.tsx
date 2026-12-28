@@ -4,6 +4,8 @@ import { indexesAreOld, readIndexes, type Indexes } from "./indexes";
 import "./indexStrip.css";
 import { easternDate, formatDay, formatTime } from "./market";
 
+// PostgREST's and PostgreSQL's codes for a view that does not exist yet.
+const MISSING = ["PGRST205", "42P01"];
 const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const percent = new Intl.NumberFormat("en-US", {
   minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero",
@@ -30,7 +32,7 @@ export default function IndexStrip({ now, reloaded }: {
     supabase.from("private_indexes").select("rows").maybeSingle().then(
       ({ data, error }) => {
         // Without the migration there is no strip, rather than an error on every visit.
-        if (error) done(error.code === "PGRST205" ? null : undefined);
+        if (error) done(MISSING.includes(error.code) ? null : undefined);
         else done(data === null ? null : readIndexes(data) ?? undefined);
       },
       () => done(undefined),

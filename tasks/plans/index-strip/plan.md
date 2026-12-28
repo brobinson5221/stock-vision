@@ -19,7 +19,7 @@ Nasdaq-100 (QQQ) and Dow (DIA) have done since the previous close.
 1. `scripts/publish_indexes.py`: one request for the three funds, all or nothing.
 2. Migration `20261228030000_private_indexes.sql`: one owner-only row.
 3. The collector fetches after each passing sweep, from a thread nobody waits for,
-   and once 16 minutes after the close, when `STOCK_VISION_INDEXES=on`.
+   and once, from its own thread, 16 minutes after the close, when `STOCK_VISION_INDEXES=on`.
 4. The strip sits under the page header. It says the time of its oldest price,
    "at the close" once the close is in, and that it is old 35 minutes after newer
    prices were due. Before the migration there is no strip.

@@ -655,6 +655,12 @@ def load_closing_indexes(publisher, closed):
     fetch()
 
 
+def start_closing_indexes(publisher, session):
+    """Fetch a session's final figures from a thread of their own, which may wait."""
+    if session is not None:
+        Thread(target=load_closing_indexes, args=(publisher, session[1]), daemon=True).start()
+
+
 def record_day(publisher, day, status):
     if publisher is not None:
         emit(
@@ -983,12 +989,12 @@ def run_market_days(path, manifest, selector="@pilot", publisher=None):
             extra = {"publisher": publisher} if publisher is not None else {}
             if run_pilot(path, manifest, *session, single_sweep=False, **extra) == 0:
                 closed_from = session[1]  # An early close leaves slots; 4:00 PM leaves none.
+        start_closing_indexes(publisher, session)
         cover_closed_hours(closed_from, eastern)
 
         next_day = datetime.combine(day + timedelta(days=1), time(), eastern).astimezone(UTC)
         if session is not None:
             send_weekly_report(publisher, day, session[1], next_day, eastern)
-            load_closing_indexes(publisher, session[1])
             load_fundamentals(publisher, day, session[1])
             load_earnings(publisher, day)
             load_news(publisher, day)
