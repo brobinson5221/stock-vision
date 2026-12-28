@@ -34,6 +34,8 @@ import CompanyInfo from "./CompanyInfo";
 import EarningsPanel from "./EarningsPanel";
 import EconomyPanel from "./EconomyPanel";
 import { datesWarning } from "./economy";
+import { readDailyCloses, type Day } from "./backtest";
+import { RSI_PRICES, rsiBySymbol, rsiText } from "./rsi";
 import { readSplits, splitNotes, splitsAreOld, type Splits } from "./splits";
 import MarketPulse from "./MarketPulse";
 import ScatterPanel, { FIRST_CHOICE } from "./ScatterPanel";
@@ -278,6 +280,34 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
     () => (volumeRows === undefined ? undefined : readVolume(volumeRows, cutoff)),
     [volumeRows, cutoff],
   );
+  // The saved sessions only gain one a day, so they are read once a session. Null when unreadable.
+  const [closeDays, setCloseDays] = useState<Day[] | null>();
+  const closesFor = useRef<string>(undefined);
+  useEffect(() => {
+    if (!session || closesFor.current === session) return;
+    let current = true;
+    const done = (days: Day[] | null) => {
+      if (!current) return;
+      // Left unmarked after a failure, so the next sweep tries again.
+      if (days) closesFor.current = session;
+      setCloseDays(days);
+    };
+    supabase.from("private_daily_closes").select("session_date, cutoff, closes").then(
+      (result) => done(result.error ? null : readDailyCloses(result.data)),
+      () => done(null),
+    );
+    return () => {
+      current = false;
+    };
+  }, [session, cutoff]);
+  // Without a current split list, a split would read as a crash, so there are no values.
+  const splitRows = splits && !splitsAreOld(splits, now) ? splits.rows : undefined;
+  const rsiValues = useMemo(
+    () => (closeDays && splitRows && prices && session ? rsiBySymbol(closeDays, prices.rows, session, splitRows) : undefined),
+    [closeDays, splitRows, prices, session],
+  );
+  // Saved sessions plus the one on screen.
+  const savedDays = closeDays && session ? closeDays.filter((day) => day.session_date < session).length + 1 : 0;
   const ranges = useMemo(() => {
     const rows = data?.fundamentals?.rows;
     return rows && [...rows.values()].some((row) => row.week52_high !== null && row.week52_low !== null) ? rows : undefined;
@@ -326,6 +356,19 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
         ),
       },
       // No stored range means no column.
+      ...(rsiValues ? [{
+        header: "RSI (14 days)",
+        about: "The relative strength index, from 0 to 100: how large the recent rises were next to the recent falls. Above 70 is often called overbought (up a lot lately) and below 30 oversold (down a lot). It describes past prices and is not advice. It uses each saved session's last price and the price shown, adjusted for stock splits, and can differ from charts that use more history. Worked out from Public.com prices and Alpaca's split list.",
+        afterPrice: true,
+        text: ({ symbol }) => {
+          const value = rsiValues.get(symbol);
+          return value === undefined ? "" : rsiText(value);
+        },
+        render: ({ symbol }) => {
+          const value = rsiValues.get(symbol);
+          return value === undefined ? "—" : rsiText(value);
+        },
+      } satisfies RowAction] : []),
       ...(ranges ? [{
         header: "52-week range",
         about: "Where the price sits between the stock's 52-week low (0%) and high (100%). Both ends are from Finnhub.",
@@ -355,7 +398,7 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
       } satisfies RowAction] : []),
       ...rowActions,
     ];
-  }, [history, session, moves, cutoff, strength, ranges, volumes, middles, rowActions]);
+  }, [history, session, moves, cutoff, strength, ranges, volumes, middles, rsiValues, rowActions]);
 
   const reload = useCallback(() => {
     // Only the newest reload may update the page, so a slow older response can't
@@ -582,6 +625,12 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
       {dates && <p className="freshness warning">{dates}</p>}
       {history === null && <p>Price lines are unavailable right now.</p>}
       {volumes === null && <p>Volume is unavailable right now.</p>}
+      {closeDays === null && <p>Saved daily prices are unavailable right now, so there is no RSI column.</p>}
+      {closeDays && !splitRows && <p>RSI (overbought and oversold) needs a current stock split list, so there is no RSI column.</p>}
+      {rsiValues && savedDays < RSI_PRICES && <p>
+        Not enough days yet for RSI (overbought and oversold): it needs {RSI_PRICES} days of saved prices, and{" "}
+        {savedDays} {savedDays === 1 ? "is" : "are"} saved so far, counting today.
+      </p>}
       {volumes && volumes.size === 0 && <p>Volume has not been collected for this snapshot.</p>}
       {baselines !== undefined && snapshot && !sinceClose && <p>Relative strength is unavailable right now.</p>}
       {moves === null && <p>Unusual-move flags are unavailable right now.</p>}
