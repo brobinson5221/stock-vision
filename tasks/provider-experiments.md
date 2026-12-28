@@ -858,6 +858,18 @@ percent box. To roll back the database, run in one transaction: `due_price_alert
 and `grant` statements from `20261225090000_alert_limits.sql`. The page then stops offering the box, and the file
 can be applied again.
 
+Unusual-move alerts need `20261228100000_unusual_alerts.sql`, applied after the files above and after the collector
+runs the code that words this alert, with the owner's approval, outside market hours, and recorded in the hosted
+ledger. Then tick the box in "Alerts". A ticker says nothing until 11 sessions with a fresh closing price are stored.
+To switch one off, untick it and save, or remove the alert if nothing else is set. To roll back the database, run in one transaction: `due_price_alerts`
+and `mark_price_alerts` from `20261228020000_sector_alerts.sql` again, between the same role lines that file uses;
+`drop function private_prices.usual_moves(date);`; `delete from private_prices.price_alert where above is null and
+below is null and move is null;`; `drop view public.private_price_alerts;`; `alter table private_prices.price_alert
+drop constraint price_alert_check, drop column unusual, drop column unusual_sent, add constraint price_alert_check
+check (above is not null or below is not null or move is not null);` and then that view's `create view` statement
+from `20261228010000_percent_alerts.sql` with `create view` for `create or replace view`, and the `revoke` and
+`grant` statements for it from `20261224221500_price_alerts.sql`.
+
 ## Back up and restore the history
 
 `scripts/backup_history.py` copies every table in `private_prices` to a dated

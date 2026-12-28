@@ -152,7 +152,11 @@ you [turn alerts on](tasks/provider-experiments.md#turn-on-price-alerts).
 The same view sets one percent for sector alerts: you are notified when a sector's middle stock has moved that far up
 or down from the previous close, once a day for each sector and direction. It needs migration
 `20261228020000_sector_alerts.sql`, applied by the owner; until then the view says sector alerts are unavailable.
-The same view sets quiet hours (Eastern time) and the most alerts in a day, for price and sector alerts together. A held
+It can also alert on an unusual move: a stock's day move at least 3 times its usual one (the median of its last 20
+stored daily moves; at least 10 are needed). Tick the box for one ticker, or press the button to switch it on for
+every stock on the watchlist, which stores those tickers. It needs migration `20261228100000_unusual_alerts.sql`,
+applied by the owner; until then the box is hidden.
+The same view sets quiet hours (Eastern time) and the most alerts in a day, for all these alerts together. A held
 alert is sent at a later check only if it is still past its level; a held move only in the same session.
 The "Note" field on the same row keeps one line of up to 100 characters per stock, also only in the browser;
 it goes into the CSV export, and removing the stock deletes it.

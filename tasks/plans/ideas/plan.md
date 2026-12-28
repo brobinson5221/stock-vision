@@ -144,7 +144,7 @@ when you start each one**.
 - [x] 56 Alert on a percent move (S; [plan](../percent-alerts/plan.md), migration `20261228010000` not applied yet)
 - [x] 58 Sector alert (S; [plan](../sector-alerts/plan.md), migration `20261228020000` not applied yet)
 - [ ] 60 Alert history, and what the stock did next (M)
-- [ ] 57 Unusual-move alert for watchlist stocks (M; reuse the flag from PR 202)
+- [x] 57 Unusual-move alert for watchlist stocks (M; [plan](../unusual-alert/plan.md), migration `20261228100000` not applied yet)
 - [ ] 55 Watchlist first in the morning email (M; PR 204)
 - [ ] 54 Alert when a stock enters your screen (L)
 - [ ] 38 Mark notes and alerts on the chart (M; needs 60's log, and notes from PR 205)

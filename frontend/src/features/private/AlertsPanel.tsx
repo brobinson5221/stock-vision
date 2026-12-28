@@ -9,6 +9,8 @@ interface Level {
   below: number | null;
   /** A move in a day, in percent. Absent until its migration is applied. */
   move?: number | null;
+  /** Alert on a move far bigger than usual for the stock. Absent until its migration is applied. */
+  unusual?: boolean;
 }
 
 interface Limits {
@@ -24,14 +26,15 @@ function readLevels(value: unknown): Level[] | null {
   if (!Array.isArray(value)) return null;
   const level = (entry: unknown) => entry === null || (typeof entry === "number" && Number.isFinite(entry));
   const good = value.every((row: Level) => row && typeof row.symbol === "string" && level(row.above) && level(row.below) &&
-    (row.move === undefined || level(row.move)));
+    (row.move === undefined || level(row.move)) && (row.unusual === undefined || typeof row.unusual === "boolean"));
   return good ? [...value as Level[]].sort((a, b) => a.symbol.localeCompare(b.symbol)) : null;
 }
 
-const describe = ({ above, below, move }: Level) => [
+const describe = ({ above, below, move, unusual }: Level) => [
   above !== null && `at or above ${usd.format(above)}`,
   below !== null && `at or below ${usd.format(below)}`,
   typeof move === "number" && `a move of ${move}% in a day`,
+  unusual && "a move far bigger than usual",
 ].filter(Boolean).join(" or ");
 
 function readLimits(value: unknown): Limits | null {
@@ -69,6 +72,9 @@ export default function AlertsPanel({ watched }: { watched: readonly string[] })
   const [move, setMove] = useState("");
   // False until the database has the percent column.
   const [moves, setMoves] = useState(false);
+  const [unusual, setUnusual] = useState(false);
+  // False until the database has the unusual-move column.
+  const [unusualMoves, setUnusualMoves] = useState(false);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   // Undefined while loading, null when the view could not be read.
@@ -88,14 +94,13 @@ export default function AlertsPanel({ watched }: { watched: readonly string[] })
   const load = useCallback(async () => {
     const id = ++latest.current;
     let next: Level[] | null = null;
-    let percents = true;
+    let columns = ["symbol", "above", "below", "move", "unusual"];
     try {
-      const view = () => supabase.from("private_price_alerts");
-      let result = await view().select("symbol, above, below, move");
-      // 42703: no such column, so the percent migration is not applied yet.
-      if (result.error?.code === "42703") {
-        percents = false;
-        result = await view().select("symbol, above, below");
+      let result = await supabase.from("private_price_alerts").select(columns.join(", "));
+      // 42703: no such column, so its migration is not applied yet. Newest first.
+      while (result.error?.code === "42703" && columns.length > 3) {
+        columns = columns.slice(0, -1);
+        result = await supabase.from("private_price_alerts").select(columns.join(", "));
       }
       if (!result.error) next = readLevels(result.data);
     } catch {
@@ -103,7 +108,8 @@ export default function AlertsPanel({ watched }: { watched: readonly string[] })
     }
     if (id !== latest.current) return;
     setLevels(next);
-    setMoves(percents);
+    setMoves(columns.includes("move"));
+    setUnusualMoves(columns.includes("unusual"));
   }, []);
   useEffect(() => {
     void load();
@@ -193,6 +199,7 @@ export default function AlertsPanel({ watched }: { watched: readonly string[] })
     setAbove(saved?.above?.toString() ?? "");
     setBelow(saved?.below?.toString() ?? "");
     setMove(saved?.move?.toString() ?? "");
+    setUnusual(saved?.unusual ?? false);
     setNote("");
   }
 
@@ -219,15 +226,31 @@ export default function AlertsPanel({ watched }: { watched: readonly string[] })
     if (busy) return;
     if (!symbol) return setNote("Choose a ticker.");
     if (percent === undefined) return setNote("Enter a percent above 0 and below 1000, or leave it empty.");
-    if (high === undefined || low === undefined || (high === null && low === null && percent === null)) {
+    const odd = unusualMoves && unusual;
+    if (high === undefined || low === undefined || (high === null && low === null && percent === null && !odd)) {
+      if (unusualMoves) return setNote("Enter a price or a percent above 0, or tick the unusual-move box.");
       return setNote(moves ? "Enter a price or a percent above 0." : "Enter a price above 0 in one or both boxes.");
     }
     void write(
       () => supabase.from("private_price_alerts").upsert(
-        { symbol, above: high, below: low, ...(moves && { move: percent }) }, { onConflict: "symbol" },
+        { symbol, above: high, below: low, ...(moves && { move: percent }), ...(unusualMoves && { unusual: odd }) },
+        { onConflict: "symbol" },
       ),
       `Alert saved for ${symbol}.`, `The alert for ${symbol} wasn't saved. Try again.`,
     );
+  }
+
+  function watchAll() {
+    if (busy) return;
+    void write(
+      // Only these two columns, so levels and percents already set stay as they are.
+      () => supabase.from("private_price_alerts").upsert(
+        watched.map((ticker) => ({ symbol: ticker, unusual: true })), { onConflict: "symbol" },
+      ),
+      "Unusual-move alerts are on for your watchlist.", "The unusual-move alerts weren't saved. Try again.",
+    ).then((saved) => {
+      if (saved && watched.includes(symbol)) setUnusual(true);
+    });
   }
 
   async function remove(target: string) {
@@ -241,6 +264,7 @@ export default function AlertsPanel({ watched }: { watched: readonly string[] })
       setAbove("");
       setBelow("");
       setMove("");
+      setUnusual(false);
     }
     // The pressed button leaves with its row.
     picker.current?.focus();
@@ -251,7 +275,8 @@ export default function AlertsPanel({ watched }: { watched: readonly string[] })
       <h3 id="alerts-heading">Price alerts</h3>
       <p>
         Your phone is notified when a collected price reaches a level{moves && ", or has moved your percent up or down from the previous close"},
-        at most once a day for each. Alerts are saved in your private storage; the rest of your watchlist stays in this
+        at most once a day for each.
+        {unusualMoves && " It can also tell you when a stock has moved at least 3 times its usual day, once about two weeks of prices are stored."} Alerts are saved in your private storage; the rest of your watchlist stays in this
         browser.
       </p>
       {levels === undefined && <p role="status">Loading alerts…</p>}
@@ -274,8 +299,19 @@ export default function AlertsPanel({ watched }: { watched: readonly string[] })
               <input id="alert-move" inputMode="decimal" value={move} onChange={(event) => setMove(event.target.value)} />
             </>
           )}
+          {unusualMoves && (
+            <label>
+              <input type="checkbox" checked={unusual} onChange={(event) => setUnusual(event.target.checked)} />
+              {" "}Or a move far bigger than usual
+            </label>
+          )}
           <button type="submit" aria-disabled={busy}>Save alert</button>
         </form>
+      )}
+      {levels && unusualMoves && watched.length > 0 && (
+        <button type="button" aria-disabled={busy} onClick={watchAll}>
+          Alert on unusual moves for my whole watchlist
+        </button>
       )}
       <p className="note" role="status">{note}</p>
       {levels && levels.length === 0 && <p>No alerts are set.</p>}
@@ -322,7 +358,7 @@ export default function AlertsPanel({ watched }: { watched: readonly string[] })
       )}
       <p className="note" role="status">{limitNote}</p>
       <p>
-        These cover price and sector alerts. A held alert is sent later only if it is still past its level or percent,
+        These cover all price and sector alerts. A held alert is sent later only if it is still past its level or percent,
         and a move only the same day. Leave a box empty for no limit.
       </p>
     </section>

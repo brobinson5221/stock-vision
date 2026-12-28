@@ -53,8 +53,9 @@ interface Fake {
   /** When set, snapshot requests wait for this before answering. */
   hold?: Promise<void>;
   holdFundamentals?: Promise<void>;
-  alerts?: { symbol: string; above: number | null; below: number | null; move?: number | null }[];
+  alerts?: { symbol: string; above: number | null; below: number | null; move?: number | null; unusual?: boolean }[];
   noMoveColumn?: boolean;
+  noUnusualColumn?: boolean;
   limits?: { quiet_start: string | null; quiet_end: string | null; daily_limit: number | null; sector_move?: number | null };
   calls: string[];
 }
@@ -152,7 +153,8 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
       }
       if (view === "private_price_alerts" && fake.alerts) {
         if (request.method() === "GET") {
-          if (fake.noMoveColumn && url.searchParams.get("select")?.includes("move")) {
+          const select = url.searchParams.get("select") ?? "";
+          if ((fake.noMoveColumn && select.includes("move")) || (fake.noUnusualColumn && select.includes("unusual"))) {
             return route.fulfill({
               status: 400, contentType: "application/json", headers: { "access-control-allow-origin": "*" },
               body: JSON.stringify({ code: "42703", message: "column does not exist" }),
@@ -160,11 +162,17 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
           }
           return json(route, fake.alerts);
         }
-        const gone = request.method() === "POST"
-          ? (request.postDataJSON() as { symbol: string }).symbol
-          : url.searchParams.get("symbol")?.replace("eq.", "");
-        fake.alerts = fake.alerts.filter((alert) => alert.symbol !== gone);
-        if (request.method() === "POST") fake.alerts.push(request.postDataJSON());
+        if (request.method() === "POST") {
+          // An upsert changes only the columns it sends.
+          for (const sent of [request.postDataJSON()].flat() as NonNullable<typeof fake.alerts>) {
+            const old = fake.alerts.find((alert) => alert.symbol === sent.symbol);
+            if (old) Object.assign(old, sent);
+            else fake.alerts.push({ above: null, below: null, ...sent });
+          }
+        } else {
+          const gone = url.searchParams.get("symbol")?.replace("eq.", "");
+          fake.alerts = fake.alerts.filter((alert) => alert.symbol !== gone);
+        }
         return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*" } });
       }
       if (view === "private_database_size") {
@@ -2490,11 +2498,11 @@ test("sets and removes a price alert on a ticker", async ({ page }) => {
   await expect(panel.getByRole("listitem")).toHaveText(["MSFT at or below $400.00Remove"]);
   await panel.getByLabel("Ticker").selectOption("AAPL");
   await panel.getByRole("button", { name: "Save alert" }).click();
-  await expect(panel.getByText("Enter a price or a percent above 0.")).toBeVisible();
+  await expect(panel.getByText("Enter a price or a percent above 0, or tick the unusual-move box.")).toBeVisible();
   await panel.getByLabel("At or above (USD)").fill("200");
   await panel.getByRole("button", { name: "Save alert" }).click();
   await expect(panel.getByText("Alert saved for AAPL.")).toBeVisible();
-  expect(fake.alerts).toContainEqual({ symbol: "AAPL", above: 200, below: null, move: null });
+  expect(fake.alerts).toContainEqual({ symbol: "AAPL", above: 200, below: null, move: null, unusual: false });
   for (const bad of ["0", "-4", "1000", "four"]) {
     await panel.getByLabel("Or a move in a day (%)").fill(bad);
     await panel.getByRole("button", { name: "Save alert" }).click();
@@ -2504,7 +2512,7 @@ test("sets and removes a price alert on a ticker", async ({ page }) => {
   await panel.getByLabel("Or a move in a day (%)").fill("4.5");
   await panel.getByRole("button", { name: "Save alert" }).click();
   await expect(panel.getByText("Alert saved for AAPL.")).toBeVisible();
-  expect(fake.alerts).toContainEqual({ symbol: "AAPL", above: null, below: null, move: 4.5 });
+  expect(fake.alerts).toContainEqual({ symbol: "AAPL", above: null, below: null, move: 4.5, unusual: false });
   await panel.getByLabel("At or above (USD)").fill("200");
   await panel.getByLabel("Or a move in a day (%)").fill("");
   await panel.getByRole("button", { name: "Save alert" }).click();
@@ -2531,6 +2539,66 @@ test("keeps price levels working before the percent column exists", async ({ pag
   await panel.getByRole("button", { name: "Save alert" }).click();
   await expect(panel.getByText("Alert saved for MSFT.")).toBeVisible();
   expect(fake.alerts).toEqual([{ symbol: "MSFT", above: 500, below: 400 }]);
+});
+
+test("switches on unusual-move alerts for one ticker and for the whole watchlist", async ({ page }) => {
+  const fake = await fakeSupabase(page, { aal: "aal2", alerts: [{ symbol: "MSFT", above: null, below: 400 }] });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Watch AAPL" }).click();
+  await page.getByRole("button", { name: "Watch MSFT" }).click();
+  await openView(page, "Alerts");
+
+  const panel = page.getByRole("region", { name: "Price alerts" });
+  const box = panel.getByLabel("Or a move far bigger than usual");
+  await panel.getByLabel("Ticker").selectOption("AAPL");
+  await expect(box).not.toBeChecked();
+  await box.check();
+  await panel.getByRole("button", { name: "Save alert" }).click();
+  await expect(panel.getByText("Alert saved for AAPL.")).toBeVisible();
+  expect(fake.alerts).toContainEqual({ symbol: "AAPL", above: null, below: null, move: null, unusual: true });
+  await expect(panel.getByRole("listitem").first()).toContainText("AAPL a move far bigger than usual");
+
+  // Unticked with nothing else set is not an alert.
+  await box.uncheck();
+  await panel.getByRole("button", { name: "Save alert" }).click();
+  await expect(panel.getByText("Enter a price or a percent above 0, or tick the unusual-move box.")).toBeVisible();
+
+  await panel.getByLabel("Ticker").selectOption("MSFT");
+  await expect(box).not.toBeChecked();
+  await panel.getByRole("button", { name: "Alert on unusual moves for my whole watchlist" }).click();
+  await expect(panel.getByText("Unusual-move alerts are on for your watchlist.")).toBeVisible();
+  // The level set before is kept, and the open form shows the new tick, so saving keeps it.
+  expect(fake.alerts?.find((row) => row.symbol === "MSFT")).toEqual(
+    { symbol: "MSFT", above: null, below: 400, unusual: true });
+  await expect(box).toBeChecked();
+  await expect(panel.getByRole("listitem")).toHaveText([
+    "AAPL a move far bigger than usualRemove",
+    "MSFT at or below $400.00 or a move far bigger than usualRemove",
+  ]);
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  await panel.getByRole("button", { name: "Remove alert for MSFT" }).click();
+  await expect(box).not.toBeChecked();
+});
+
+test("keeps percent alerts working before the unusual-move column exists", async ({ page }) => {
+  const fake = await fakeSupabase(page, { aal: "aal2", noUnusualColumn: true, alerts: [{ symbol: "MSFT", above: null, below: 400 }] });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Watch AAPL" }).click();
+  await openView(page, "Alerts");
+
+  const panel = page.getByRole("region", { name: "Price alerts" });
+  await panel.getByLabel("Ticker").selectOption("AAPL");
+  await expect(panel.getByLabel("Or a move far bigger than usual")).toHaveCount(0);
+  await expect(panel.getByRole("button", { name: "Alert on unusual moves for my whole watchlist" })).toHaveCount(0);
+  await panel.getByLabel("Or a move in a day (%)").fill("3");
+  await panel.getByRole("button", { name: "Save alert" }).click();
+  await expect(panel.getByText("Alert saved for AAPL.")).toBeVisible();
+  expect(fake.alerts).toContainEqual({ symbol: "AAPL", above: null, below: null, move: 3 });
 });
 
 test("sets quiet hours and a daily alert limit", async ({ page }) => {
