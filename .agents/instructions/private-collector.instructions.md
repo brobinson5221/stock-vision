@@ -27,7 +27,7 @@ The same settings send a morning briefing at 8:30 AM ET before each open, from
 `private_prices.morning_brief`. It gives up at the open and logs only `morning_brief` outcomes.
 The optional private `STOCK_VISION_HEARTBEAT_URL` makes the collector ping Healthchecks.io after each passing
 sweep, from a thread nobody waits for; never log the URL or an exception text. Ben set it on the Hostless
-worker on December 13 (the first green ping is pending the first passing sweep on December 14); remove it to stop
+worker on December 13 (the first green ping was confirmed on December 14); remove it to stop
 the pings, and follow the [runbook](../../tasks/provider-experiments.md#set-up-the-collector-heartbeat-alert) for the
 check's schedule. It also pings through weekday holidays and after a passing early close.
 Each full session logs one

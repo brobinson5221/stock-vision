@@ -16,8 +16,8 @@ in the PR that finishes it.
 ## Before you start an item
 
 Pull requests 202 to 222 and the stock page, sector page, news and starter
-screen branches were unfinished on December 24. Check what has merged, and
-whether one of them already does part of the idea.
+screen work have merged. Check whether one of them already does part of the
+idea.
 
 | Needs | Ideas |
 | --- | --- |
@@ -59,10 +59,10 @@ already stored or kept in the browser.
 
 - [x] 16 Biggest recoveries: how far each stock has climbed from today's low (S)
 - [x] 10 Turnarounds: down this morning and up now, or the reverse (S)
-- [x] 11 Last-hour movers (S; live after the owner applies `20261225030000_private_hour_baseline.sql`)
+- [x] 11 Last-hour movers (S; `20261225030000_private_hour_baseline.sql`, applied December 25)
 - [x] 12 Strong and weak finishes: ending near the day's high or low (S)
 - [x] 15 Steady climbers: rose bit by bit, not in one jump (M)
-- [x] 14 First half-hour breakouts (M; live after the owner applies `20261225100000_private_opening_range.sql`)
+- [x] 14 First half-hour breakouts (M; `20261225100000_private_opening_range.sql`, applied December 26)
 - [x] 13 Gaps that closed: back to yesterday's price (S)
 - [x] 17 Day-after list: yesterday's biggest moves and what they do today (S)
 - [x] 9 Going against the sector (S)
@@ -155,7 +155,7 @@ when you start each one**.
 - [x] 83 Look-change tests: screenshots that catch a broken view (M; [how to](../../../README.md#screenshot-checks))
 - [x] 78 Status page: last update, what is missing, whether emails went out (M; migration `20261225080000`, applied December 25)
 - [x] 79 Weekly private database backup (M; [how to](../../provider-experiments.md#back-up-and-restore-the-history); the Saturday task is created after the merge)
-- [x] 82 Price doubt badge when the second source disagrees (M; PR 210; migration `20261227220000`, not yet applied)
+- [x] 82 Price doubt badge when the second source disagrees (M; PR 210; migration `20261227220000`, applied December 27)
 
 ### 8. Outside information
 
@@ -175,11 +175,10 @@ pre-market prices add to its work.
 - [ ] 63 Sales growth, profit margin and debt (M)
 - [x] 67 What the company does: description, website, industry (S). Website and
   industry from Finnhub, description from Wikipedia; sources and terms are in the
-  [company details plan](../company-info/plan.md). Shows once its migration is
-  applied and the script has run.
-- [ ] 66 SEC filings linked on the stock page (M)
-  **Claimed by:** claude on claude/feat/sec-filings. Source checked December 27:
-  see the [SEC filings plan](../sec-filings/plan.md).
+  [company details plan](../company-info/plan.md). Its migration was applied
+  December 27; it shows once the script has run.
+- [x] 66 SEC filings linked on the stock page (M; [plan](../sec-filings/plan.md);
+  live after the [setup steps](../../provider-experiments.md#turn-on-sec-filings))
 - [x] 69 Dividend dates (M; [plan](../dividend-dates/plan.md); live after the
   [two setup steps](../../provider-experiments.md#turn-on-dividend-dates))
 - [x] 70 Stock split warnings (M; [plan](../split-warnings/plan.md); live after the

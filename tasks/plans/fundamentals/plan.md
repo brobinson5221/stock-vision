@@ -58,12 +58,12 @@ market cap because nothing collects them.
 
 ## Acceptance
 
-- [ ] SQL test: the writer can publish and list symbols, cannot read tables;
+- [x] SQL test: the writer can publish and list symbols, cannot read tables;
   anonymous and non-owner users read nothing; bad payloads are rejected.
-- [ ] Script tests with a fake Finnhub: mapping, thresholds, 429, 401, no
+- [x] Script tests with a fake Finnhub: mapping, thresholds, 429, 401, no
   secret or ticker in output.
-- [ ] Page tests: values shown, date shown, failed view keeps prices.
-- [ ] `check:public-bundle`, Ruff, ty, pytest and frontend checks pass.
+- [x] Page tests: values shown, date shown, failed view keeps prices.
+- [x] `check:public-bundle`, Ruff, ty, pytest and frontend checks pass.
 - [ ] Owner: Finnhub key saved; first real run shows P/E on the private page.
 
 ## Commits and PR
