@@ -2521,7 +2521,7 @@ test("keeps price levels working before the percent column exists", async ({ pag
   const fake = await fakeSupabase(page, { aal: "aal2", noMoveColumn: true, alerts: [{ symbol: "MSFT", above: null, below: 400 }] });
   await open(page);
   await signIn(page);
-  await page.getByRole("button", { name: "Alerts", exact: true }).click();
+  await openView(page, "Alerts");
 
   const panel = page.getByRole("region", { name: "Price alerts" });
   await expect(panel.getByRole("listitem")).toHaveText(["MSFT at or below $400.00Remove"]);
@@ -2559,7 +2559,7 @@ test("sets and clears the sector alert", async ({ page }) => {
   });
   await open(page);
   await signIn(page);
-  await page.getByRole("button", { name: "Alerts", exact: true }).click();
+  await openView(page, "Alerts");
 
   const box = page.getByLabel("Sector move (percent)");
   const save = page.getByRole("button", { name: "Save sector alert" });
@@ -2592,7 +2592,7 @@ test("keeps the other alert limits when the sector alert cannot be read", async 
   });
   await open(page);
   await signIn(page);
-  await page.getByRole("button", { name: "Alerts", exact: true }).click();
+  await openView(page, "Alerts");
 
   await expect(page.getByText("Sector alerts are unavailable right now.")).toBeVisible();
   await expect(page.getByLabel("Most alerts a day")).toHaveValue("5");
