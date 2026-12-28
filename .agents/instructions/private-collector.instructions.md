@@ -133,9 +133,10 @@ on the worker, after each trading day's close, while the private
 `publish_company_info.py` is run by hand, never by the collector
 ([steps](../../tasks/provider-experiments.md#add-company-details)).
 The writer may also run `snapshot_symbols`, `publish_fundamentals`,
-`publish_earnings`, `publish_news`, `publish_filings` and `publish_companies`, and still reads no table. `publish_earnings.py` runs after
+`publish_earnings`, `publish_news`, `publish_filings`, `publish_insiders` and `publish_companies`, and still reads no table. `publish_earnings.py` runs after
 the fundamentals fetch only while `STOCK_VISION_EARNINGS` is `on`
 ([steps](../../tasks/provider-experiments.md#turn-on-earnings-dates)). `publish_news.py` does the same while `STOCK_VISION_NEWS` is `on`
 ([steps](../../tasks/provider-experiments.md#turn-on-news-headlines)), and `publish_filings.py` while
-`STOCK_VISION_FILINGS` is `on` ([steps](../../tasks/provider-experiments.md#turn-on-sec-filings)). Finnhub data is personal use only: keep it out of Git, logs, and
+`STOCK_VISION_FILINGS` is `on` ([steps](../../tasks/provider-experiments.md#turn-on-sec-filings)), and `publish_insiders.py` while
+`STOCK_VISION_INSIDERS` is `on` ([steps](../../tasks/provider-experiments.md#turn-on-insider-trades)). Finnhub data is personal use only: keep it out of Git, logs, and
 any build.

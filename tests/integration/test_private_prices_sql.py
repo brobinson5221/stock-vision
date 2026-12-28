@@ -116,7 +116,7 @@ def admin(database):
         " private_prices.fundamentals, private_prices.close_diary, private_prices.day_volume,"
         " private_prices.earnings, private_prices.news, private_prices.email_log,"
         " private_prices.price_doubt,"
-        " private_prices.filings, private_prices.companies,"
+        " private_prices.filings, private_prices.insiders, private_prices.companies,"
         " private_prices.splits,"
         " private_prices.dividends",
     )
@@ -1127,6 +1127,75 @@ def test_writer_replaces_filings_and_cannot_read_them(admin):
     assert stored == [["AAPL", 1], ["MSFT", 0]]
 
 
+def insider_row(symbol, totals=None, **changes: object):
+    trade = {
+        "name": "Made Up Person",
+        "kind": "sale",
+        "date": "2026-12-09",
+        "filed": "2026-12-11",
+        "shares": 100,
+        "price": 10.5,
+    }
+    return {
+        "symbol": symbol,
+        "items": [trade | changes],
+        "totals": {"buys": 0, "bought": 0, "sales": 1, "sold": 1050} | (totals or {}),
+    }
+
+
+def test_writer_replaces_insider_trades_and_cannot_read_them(admin):
+    connection = writer()
+    publish(connection, payload(5))
+    query = "SELECT private_prices.publish_insiders(CAST(:body AS jsonb))"
+    first = [insider_row("AAPL"), insider_row("MSFT")]
+    assert connection.run(query, body=json.dumps(first))[0][0] == "published"
+    # Left out means unanswered: the row stays. Off the snapshot means dropped.
+    empty = {"buys": 0, "bought": 0, "sales": 0, "sold": 0}
+    later = [{"symbol": "MSFT", "items": [], "totals": empty}, insider_row("ZZZ")]
+    assert connection.run(query, body=json.dumps(later))[0][0] == "published"
+    assert connection.run(query, body=json.dumps([later[0]]))[0][0] == "published"
+    good = insider_row("AAPL")
+    for bad in (
+        [],
+        {},
+        first[::-1],
+        ["AAPL"],
+        [good | {"extra": 1}],
+        [good | {"symbol": "aapl"}],
+        [good | {"items": {}}],
+        [good | {"items": good["items"] * 6}],
+        [good | {"items": ["AAPL"]}],
+        [good | {"totals": []}],
+        [good | {"totals": {"buys": 0}}],
+        [insider_row("AAPL", totals={"sold": -1})],
+        [insider_row("AAPL", totals={"sold": "1"})],
+        [insider_row("AAPL", totals={"extra": 1})],
+        [insider_row("AAPL", name="")],
+        [insider_row("AAPL", name="x" * 101)],
+        [insider_row("AAPL", name=None)],
+        [insider_row("AAPL", kind="award")],
+        [insider_row("AAPL", date="soon")],
+        [insider_row("AAPL", filed=None)],
+        [insider_row("AAPL", shares=0)],
+        [insider_row("AAPL", shares="1")],
+        [insider_row("AAPL", price=-1)],
+        [insider_row("AAPL", price=None)],
+        [insider_row("AAPL", extra=1)],
+    ):
+        with pytest.raises(pg8000.exceptions.DatabaseError) as error:
+            connection.run(query, body=json.dumps(bad))
+        assert "AAPL" not in str(error.value)
+        assert "Made Up" not in str(error.value)
+    with pytest.raises(pg8000.exceptions.DatabaseError, match="permission denied"):
+        connection.run("SELECT * FROM private_prices.insiders")
+    connection.close()
+    stored = admin.run(
+        "SELECT symbol, jsonb_array_length(items), totals ->> 'sales'"
+        " FROM private_prices.insiders ORDER BY 1",
+    )
+    assert stored == [["AAPL", 1, "1"], ["MSFT", 0, "0"]]
+
+
 def test_only_the_owner_with_mfa_reads_private_rows(admin):
     connection = writer()
     publish(connection, payload(5))
@@ -1140,6 +1209,7 @@ def test_only_the_owner_with_mfa_reads_private_rows(admin):
         ("publish_news", [news_row("AAPL")]),
         ("publish_earnings", {"from": DAY, "to": DAY, "rows": []}),
         ("publish_filings", [filing_row("AAPL")]),
+        ("publish_insiders", [insider_row("AAPL")]),
         ("publish_companies", [company_row("AAPL")]),
         (
             "publish_dividends",
@@ -1168,7 +1238,7 @@ def test_only_the_owner_with_mfa_reads_private_rows(admin):
     views += ("private_day_volume",)
     views += ("private_earnings", "private_dividends")
     views += ("private_news", "private_day_candles")
-    views += ("private_filings",)
+    views += ("private_filings", "private_insiders")
     views += ("private_database_size",)
     views += ("private_hour_baseline",)
     views += ("private_opening_range",)
@@ -1615,6 +1685,7 @@ def damage(rng, value, depth=0):
         ),
         ("publish_news", "news", [news_row("AAPL"), news_row("MSFT")]),
         ("publish_filings", "filings", [filing_row("AAPL"), filing_row("MSFT")]),
+        ("publish_insiders", "insiders", [insider_row("AAPL"), insider_row("MSFT")]),
         ("publish_companies", "companies", [company_row("AAPL"), company_row("MSFT")]),
         (
             "publish_earnings",

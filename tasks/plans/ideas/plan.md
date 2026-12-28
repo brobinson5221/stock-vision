@@ -191,7 +191,7 @@ pre-market prices add to its work.
 - [ ] 68 Big economic days: Fed, inflation and jobs reports (M)
 - [ ] 73 Past earnings surprises (M)
 - [ ] 72 Analyst ratings (M)
-- [ ] 71 Insider buying and selling (M)
+- [x] 71 Insider buying and selling (M)
 - [ ] 75 Rates, oil and gold (M)
 - [ ] 74 Prices before the open (L)
 

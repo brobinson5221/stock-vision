@@ -70,6 +70,8 @@ every mark in words.
 addresses, and shows a description only with its `en.wikipedia.org` article link and licence.
 Under it, `StockNews.tsx` reads the opened ticker's row from the optional `private_news` view and links only `https`.
 `StockFilings.tsx` does the same with `private_filings` and links only `https://www.sec.gov/`.
+`StockInsiders.tsx` does the same with `private_insiders` (read by `insiders.ts`): totals, then the newest
+buys and sales.
 `Candles.tsx` reads the opened ticker's half hours from the optional `private_day_candles` view and draws only
 those from the session on screen; rising candles are hollow and falling ones filled.
 The private "Time machine" view (`TimeMachine.tsx`, rules in `rewind.ts`) reads one slot of

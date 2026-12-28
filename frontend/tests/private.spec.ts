@@ -48,7 +48,7 @@ const reference = [
 interface Fake {
   aal: "aal1" | "aal2";
   factors: object[];
-  data: { snapshot: object | null; reference: object[]; days: object[]; diary?: object[]; fundamentals?: object[]; history?: object[]; news?: { symbol: string }[]; moves?: object[]; closes?: object[]; volume?: object[]; earnings?: object[]; splits?: object[]; candles?: object[]; dividends?: object; indexes?: object; range?: object[]; sweepDays?: object[]; emails?: object[]; doubts?: object[]; alertLog?: object[] | "broken"; filings?: { symbol: string }[]; companies?: { symbol: string }[] };
+  data: { snapshot: object | null; reference: object[]; days: object[]; diary?: object[]; fundamentals?: object[]; history?: object[]; news?: { symbol: string }[]; moves?: object[]; closes?: object[]; volume?: object[]; earnings?: object[]; splits?: object[]; candles?: object[]; dividends?: object; indexes?: object; range?: object[]; sweepDays?: object[]; emails?: object[]; doubts?: object[]; alertLog?: object[] | "broken"; filings?: { symbol: string }[]; insiders?: { symbol: string }[]; companies?: { symbol: string }[] };
   storeDown: boolean;
   /** When set, snapshot requests wait for this before answering. */
   hold?: Promise<void>;
@@ -137,6 +137,10 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
       if (view === "private_filings" && fake.data.filings) {
         const wanted = url.searchParams.get("symbol");
         return json(route, fake.data.filings.filter((row) => `eq.${row.symbol}` === wanted));
+      }
+      if (view === "private_insiders" && fake.data.insiders) {
+        const wanted = url.searchParams.get("symbol");
+        return json(route, fake.data.insiders.filter((row) => `eq.${row.symbol}` === wanted));
       }
       if (view === "private_companies" && fake.data.companies) {
         const wanted = url.searchParams.get("symbol");
@@ -1561,6 +1565,59 @@ test("says when SEC filings cannot be read and keeps the link to them", async ({
   await page.getByRole("table").getByRole("button", { name: "AAPL", exact: true }).click();
   const section = page.getByRole("region", { name: "SEC filings" });
   await expect(section).toContainText("Filings are unavailable right now.");
+  await expect(section.getByRole("link")).toHaveCount(1);
+});
+
+test("lists a stock's insider buys and sales with their totals", async ({ page }) => {
+  const trade = { name: "Made Up Person", kind: "buy", date: "2026-12-01", filed: "2026-12-03", shares: 1200, price: 12.34 };
+  const none = { buys: 0, bought: 0, sales: 0, sold: 0 };
+  const insiders = [{ symbol: "AAPL", fetched_at: "2026-12-01T21:30:00Z",
+    totals: { buys: 1, bought: 14808, sales: 2, sold: 30_000_000 },
+    items: [trade, { ...trade, kind: "sale", shares: 1 }, { ...trade, kind: "award", name: "Left Out" }] },
+  { symbol: "MSFT", fetched_at: "2026-12-11T12:00:00Z", totals: none, items: [] }];
+  await fakeSupabase(page, { data: { snapshot, reference, days: [], insiders } });
+  await open(page);
+  await signIn(page);
+  await enterCode(page);
+
+  const table = page.getByRole("table");
+  await table.getByRole("button", { name: "AAPL", exact: true }).click();
+  const section = page.getByRole("region", { name: "Insider buying and selling" });
+  await expect(section).toContainText("In the 180 days before Tue, Dec 1, 2026: 1 buy worth $14.81K and 2 sales worth $30M.");
+  await expect(section.getByRole("listitem")).toHaveCount(2);
+  await expect(section.getByRole("listitem").first()).toContainText(
+    "Made Up Person bought 1,200 shares at about $12.34 ($14.81K) · Traded Tue, Dec 1, 2026, reported Thu, Dec 3, 2026");
+  await expect(section.getByRole("listitem").last()).toContainText("sold 1 share at about $12.34");
+  await expect(section).toContainText("This is old; the daily fetch may have stopped.");
+  await expect(section).toContainText("Insiders are officers, directors and owners of more than 10%.");
+  const all = section.getByRole("link", { name: "All insider reports for this company on sec.gov" });
+  await expect(all).toHaveAttribute("href", "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&type=4&CIK=AAPL");
+  await expect(all).toHaveAttribute("rel", "noopener noreferrer");
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  await page.getByRole("button", { name: "Back to the list" }).click();
+  await table.getByRole("button", { name: "MSFT", exact: true }).click();
+  await expect(section).toContainText("Finnhub listed no insider buys or sales for the 180 days before Fri, Dec 11, 2026.");
+  await expect(section.getByRole("listitem")).toHaveCount(0);
+  await expect(section).not.toContainText("This is old");
+});
+
+test("says when insider trades are not loaded or cannot be read", async ({ page }) => {
+  const fake = await fakeSupabase(page, { data: { snapshot, reference, days: [], insiders: [] } });
+  await open(page);
+  await signIn(page);
+  await enterCode(page);
+  const table = page.getByRole("table");
+  await table.getByRole("button", { name: "AAPL", exact: true }).click();
+  const section = page.getByRole("region", { name: "Insider buying and selling" });
+  await expect(section).toContainText("Insider trades have not been loaded yet.");
+
+  delete fake.data.insiders;
+  await page.getByRole("button", { name: "Back to the list" }).click();
+  await table.getByRole("button", { name: "MSFT", exact: true }).click();
+  await expect(section).toContainText("Insider trades are unavailable right now.");
   await expect(section.getByRole("link")).toHaveCount(1);
 });
 

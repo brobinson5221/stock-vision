@@ -53,6 +53,7 @@ import { describeFreshness, describeMarket, easternDate, formatDay, formatTime }
 import OverlayChart from "./OverlayChart";
 import Sparkline, { changeText } from "./Sparkline";
 import StockFilings from "./StockFilings";
+import StockInsiders from "./StockInsiders";
 import StockNews from "./StockNews";
 import RowsButton from "../../RowsButton";
 import ThemeButton from "../../ThemeButton";
@@ -634,6 +635,7 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
       </p>}
       {stockPage}<CompanyInfo symbol={shown} /><StockNews symbol={shown} now={now} />
       <StockFilings symbol={shown} now={now} />
+      <StockInsiders symbol={shown} now={now} />
     </>) || (view === "compare" ? <Compare rows={data.rows} picks={picks} onPick={setPicks}
       chart={(first) => <OverlayChart rows={data.rows} first={first} extras={extraPicks} onExtras={setExtraPicks}
         cutoff={snapshot?.cutoff} />} />

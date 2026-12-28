@@ -20,6 +20,7 @@ import publish_dividends  # noqa: E402
 import publish_earnings  # noqa: E402
 import publish_filings  # noqa: E402
 import publish_fundamentals  # noqa: E402
+import publish_insiders  # noqa: E402
 import publish_news  # noqa: E402
 import publish_snapshot  # noqa: E402
 import publish_splits  # noqa: E402
@@ -70,6 +71,7 @@ def test_every_database_read_decodes_its_reply_or_says_nothing(method, args):
         "publish_fundamentals",
         "publish_news",
         "publish_filings",
+        "publish_insiders",
         "publish_earnings",
         "publish_companies",
         "publish_dividends",
@@ -92,7 +94,7 @@ def test_alert_and_email_records_reach_the_database():
 def prepare(monkeypatch, module, result):
     """Give a job's command made-up secrets and a fixed result from its run."""
     monkeypatch.setattr(publish_fundamentals, "getenv", lambda _name: SECRET)
-    if module in (publish_news, publish_filings):
+    if module in (publish_news, publish_filings, publish_insiders):
         monkeypatch.setattr(module, "secret", lambda *_: SECRET)
     monkeypatch.setattr(module, "connector", lambda *_: None)
 
@@ -105,7 +107,10 @@ def prepare(monkeypatch, module, result):
     monkeypatch.setattr("sys.argv", ["job"])
 
 
-@pytest.mark.parametrize("module", [publish_fundamentals, publish_news, publish_filings])
+@pytest.mark.parametrize(
+    "module",
+    [publish_fundamentals, publish_news, publish_filings, publish_insiders],
+)
 @pytest.mark.parametrize(
     ("result", "status"),
     [
@@ -125,7 +130,10 @@ def test_a_job_exits_nonzero_unless_it_published(monkeypatch, capsys, module, re
     assert SECRET not in "".join(capsys.readouterr())
 
 
-@pytest.mark.parametrize("module", [publish_fundamentals, publish_news, publish_filings])
+@pytest.mark.parametrize(
+    "module",
+    [publish_fundamentals, publish_news, publish_filings, publish_insiders],
+)
 def test_a_job_without_its_secrets_stops_before_connecting(monkeypatch, module):
     prepare(monkeypatch, module, AssertionError("ran"))
     monkeypatch.setattr(module, "secret", lambda *_: None)
@@ -139,6 +147,7 @@ def test_a_job_without_its_secrets_stops_before_connecting(monkeypatch, module):
         (publish_fundamentals, ()),
         (publish_news, (DAY,)),
         (publish_filings, (DAY,)),
+        (publish_insiders, (DAY,)),
         (publish_earnings, (DAY,)),
     ],
 )
@@ -173,6 +182,7 @@ def test_a_refused_or_broken_provider_writes_nothing(monkeypatch, module, extra,
         ("load_earnings", publish_earnings, (DAY,)),
         ("load_news", publish_news, (DAY,)),
         ("load_filings", publish_filings, (DAY,)),
+        ("load_insiders", publish_insiders, (DAY,)),
         ("load_splits", publish_splits, (DAY,)),
         ("load_dividends", publish_dividends, (DAY,)),
     ],
@@ -189,6 +199,7 @@ def test_an_after_close_fetch_that_crashes_is_reported_without_its_message(
         "STOCK_VISION_EARNINGS",
         "STOCK_VISION_NEWS",
         "STOCK_VISION_FILINGS",
+        "STOCK_VISION_INSIDERS",
         "ALPACA_API_KEY_ID",
         "ALPACA_API_SECRET_KEY",
         "STOCK_VISION_SPLITS",
