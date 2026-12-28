@@ -119,6 +119,9 @@ compares a few closes per sweep with Alpaca, and the private page marks a stock
 that differed; see the
 [price check runbook](tasks/provider-experiments.md#cross-check-prices-against-alpaca).
 
+A stock's page lists up to five stocks whose daily moves were most like it. It needs 30 stored daily moves and
+says so until then.
+
 The private page warns about stock splits from the last 90 days and the next 14,
 so a split does not read as a huge drop, and the recap emails restate prices
 across one. It uses the same Alpaca keys, once the

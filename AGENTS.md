@@ -83,6 +83,8 @@ formatting, and commit style to CI.
 - Flag a volume write that can fail or delay the price publish, or a page that shows
   one sweep's volume beside another's prices.
 
+- Flag a likeness figure in `alike.ts` that counts a move across a split, a missing session, or an unfinished one.
+
 ### Shell-command hooks
 
 - In `scripts/agent_hooks.py`, check launcher forms such as
