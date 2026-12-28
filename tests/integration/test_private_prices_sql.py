@@ -2016,6 +2016,18 @@ def test_two_filters_each_send_their_own_message(filters):
     assert filters.due({"AAA": 5, "BBB": 500}) == {"High": ["BBB"], "Low": ["AAA"]}
 
 
+def test_a_sector_filter_alerts_from_the_stored_stock_list(admin, filters):
+    for symbol, sector in (("AAA", "Energy"), ("BBB", "Utilities")):
+        admin.run(
+            "INSERT INTO private_prices.reference VALUES (:s, :s, :sector, '2026-12-07')",
+            s=symbol,
+            sector=sector,
+        )
+    filters.switch_on("Energy", sector="energy", max_price=100)
+    assert filters.due({"AAA": 110, "BBB": 110}) == {}
+    assert filters.due({"AAA": 90, "BBB": 90}) == {"Energy": ["AAA"]}
+
+
 def test_no_filter_or_no_sweep_is_quiet(filters):
     assert filters.ask() == {}
     filters.switch_on("Cheap", max_price=100)

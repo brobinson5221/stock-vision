@@ -12,6 +12,8 @@ const VIEW = "private_filter_alerts";
 // This browser's random id, saved beside each filter it switched on.
 const cleanDevice = (value: unknown) => (typeof value === "string" ? value : "");
 
+const OLDER = "An alert still has an older filter. It is tried again on the next change or reload.";
+
 type Stored = Criteria & { name: string; device: string };
 
 function readRows(value: unknown): Stored[] | null {
@@ -62,7 +64,8 @@ export default function FilterAlerts({ shown }: { shown: boolean }) {
       } catch {
         stale = true;
       }
-      if (stale) setNote("An alert still has an older filter. It is tried again on the next change or reload.");
+      // A later success takes the warning back, and leaves other words alone.
+      setNote((said) => (stale ? OLDER : said === OLDER ? "" : said));
       setRows(next);
     });
   }, [filters, device, shown, version, enqueue]);

@@ -3873,6 +3873,13 @@ test("follows a filter re-saved from the stock table without opening Alerts agai
   await page.getByRole("button", { name: "Save filter" }).click();
   await expect.poll(() => fake.filterAlerts?.[0]?.q).toBe("aapl");
   expect(fake.filterAlerts?.[0]?.max_price).toBeNull();
+  // A new name is offered under Alerts without a reload.
+  await page.getByLabel("Name", { exact: true }).fill("Second");
+  await page.getByRole("button", { name: "Save filter" }).click();
+  await openView(page, "Alerts");
+  await expect(alertBox(page, "Second")).not.toBeChecked();
+  await openSection(page, "Market");
+  await page.getByText("Saved filters", { exact: true }).click();
   await page.getByRole("button", { name: "Delete: Cheap" }).click();
   await expect.poll(() => fake.filterAlerts).toEqual([]);
 });
