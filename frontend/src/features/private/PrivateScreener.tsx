@@ -146,7 +146,8 @@ async function loadFundamentals(): Promise<unknown> {
   if (typeof stamp !== "string") return newest.data;
   const saved = savedFigures(stamp);
   if (readFundamentals(saved)) return saved;
-  const result = await supabase.from("private_fundamentals").select("symbol, market_cap, pe_ratio, eps, dividend_yield, week52_high, week52_low, fetched_at");
+  // Every column, so a database without the newest ones still shows the others.
+  const result = await supabase.from("private_fundamentals").select("*");
   if (result.error) return null;
   if (readFundamentals(result.data)) saveFigures(stamp, result.data, since);
   return result.data;

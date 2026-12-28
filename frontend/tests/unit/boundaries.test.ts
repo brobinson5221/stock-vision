@@ -38,6 +38,7 @@ test("a price is older only when more than five minutes behind, and an unknown s
 test("company figures keep their values, date from the oldest, and refuse non-numbers", () => {
   const figure = {
     symbol: "AAA", market_cap: 1, pe_ratio: 2, eps: 3, dividend_yield: 4, week52_high: 20, week52_low: 5,
+    revenue_growth: 6, net_margin: 7, debt_to_equity: 8,
     fetched_at: at("10:00"),
   };
   const read = readFundamentals([figure, { ...figure, symbol: "BBB", fetched_at: at("09:00") }])!;
@@ -107,4 +108,20 @@ test("candles are drawn to scale between round price lines", () => {
     [5, 7.2, 48, 98, 58, 30, 58, "rose"]);
   assert.deepEqual([second.x, second.top, second.body, second.way], [15, 58, 10, "fell"]);
   assert.equal(chart(readCandles([candle(14, 1, 1, 1, 1)])!, 150, 116).slots, 15);
+});
+
+test("sales growth, profit margin and debt are read, and are empty from an older view", () => {
+  const old = { symbol: "AAA", market_cap: 1, pe_ratio: 2, fetched_at: at("10:00") };
+  const figures = { revenue_growth: -100, net_margin: 0, debt_to_equity: 0 };
+  const read = (row: object) => buildPrivateData(good, [], [], [row]).rows[0];
+  const full = read({ ...old, ...figures });
+  assert.deepEqual([full.revenue_growth, full.net_margin, full.debt_to_equity], [-100, 0, 0]);
+  const before = read(old);
+  assert.deepEqual([before.revenue_growth, before.net_margin, before.debt_to_equity], [null, null, null]);
+  assert.equal(before.pe_ratio, 2);
+  for (const key of Object.keys(figures)) {
+    for (const bad of ["7", Infinity, Number.NaN, true, {}]) {
+      assert.equal(readFundamentals([{ ...old, [key]: bad }]), null, `${key} ${String(bad)}`);
+    }
+  }
 });

@@ -81,3 +81,17 @@ test("equal values keep symbol order across a page boundary", () => {
   const page = (offset: number) => browseRows(rows, toQuery({ sort_by: "pe_ratio", sort_dir: "desc", limit: 1, offset }));
   assert.deepEqual([page(0), page(1)].map((result) => result.items[0].symbol), ["AAA", "BBB"]);
 });
+
+test("company figures sort both ways with losses below zero and empty values last", () => {
+  const rows = [["AAA", 5], ["BBB", null], ["CCC", -20], ["DDD", 0], ["EEE", undefined]].map(([symbol, value]) => ({
+    symbol, name: symbol, sector: "S", price: 1, market_cap: null, pe_ratio: null,
+    revenue_growth: value, net_margin: value, debt_to_equity: value,
+  })) as ScreenerRow[];
+  const query = { q: "", sector: "", ranges: {}, limit: 10, offset: 0 };
+  for (const sortBy of ["revenue_growth", "net_margin", "debt_to_equity"] as const) {
+    const order = (sortDir: "asc" | "desc") =>
+      browseRows(rows, { ...query, sortBy, sortDir }).items.map(({ symbol }) => symbol);
+    assert.deepEqual(order("asc"), ["CCC", "DDD", "AAA", "BBB", "EEE"], sortBy);
+    assert.deepEqual(order("desc"), ["AAA", "DDD", "CCC", "BBB", "EEE"], sortBy);
+  }
+});

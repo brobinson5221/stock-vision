@@ -13,6 +13,12 @@ const barTime = new Intl.DateTimeFormat("en-US", {
   month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York",
 });
 
+/** Sales growth and profit margin are percents; debt to equity is a plain multiple. */
+export function companyFigure(key: "revenue_growth" | "net_margin" | "debt_to_equity", value: number | null | undefined) {
+  if (value == null) return "Unavailable";
+  return `${ratio.format(value)}${key === "debt_to_equity" ? "" : "%"}`;
+}
+
 /** When a private price's bar ended, for places outside the table. */
 export function barNote(stock: ScreenerRow) {
   if (stock.price === null || !stock.bar_end) return "";
@@ -61,6 +67,10 @@ function Cell({ column, stock, pinned }: {
     case "price": return <PriceCell stock={stock} className={number} />;
     case "baseline_price": return usdOr(stock.baseline_price, "No price");
     case "eps": return usdOr(stock.eps, "Unavailable");
+    case "revenue_growth":
+    case "net_margin":
+    case "debt_to_equity":
+      return <td className={number}>{companyFigure(column, stock[column])}</td>;
     case "market_cap": return usdOr(stock.market_cap, "Unavailable", compactUsd);
     case "from_high_pct":
       return <td className={number}>{stock.from_high_pct == null ? "Unavailable"

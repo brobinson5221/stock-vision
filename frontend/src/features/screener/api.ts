@@ -13,6 +13,12 @@ export interface Stock {
   dividend_yield?: number | null;
   /** Profit per share over the past year, negative for a loss. Only the private page loads it. */
   eps?: number | null;
+  /** Past-year sales against the year before, in percent. Only the private page loads it. */
+  revenue_growth?: number | null;
+  /** Past-year profit as a percent of sales. Only the private page loads it. */
+  net_margin?: number | null;
+  /** Debt divided by shareholders' equity. Only the private page loads it. */
+  debt_to_equity?: number | null;
 }
 
 export interface StockPage {

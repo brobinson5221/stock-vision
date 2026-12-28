@@ -172,7 +172,9 @@ pre-market prices add to its work.
   [Shorten a sweep](../../provider-experiments.md#shorten-a-sweep).
 - [ ] 64 Index strip: S&P 500, Nasdaq and Dow funds across the top (S)
 - [ ] 65 A short list of extra stocks outside the S&P 500 (M; keep the list out of Git)
-- [ ] 63 Sales growth, profit margin and debt (M)
+- [x] 63 Sales growth, profit margin and debt (M;
+  [plan](../company-figures/plan.md); live after the
+  [setup step](../../provider-experiments.md#add-sales-growth-profit-margin-and-debt))
 - [x] 67 What the company does: description, website, industry (S). Website and
   industry from Finnhub, description from Wikipedia; sources and terms are in the
   [company details plan](../company-info/plan.md). Its migration was applied

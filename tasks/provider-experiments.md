@@ -499,7 +499,17 @@ clone, if set up:
 Unregister-ScheduledTask StockVisionFundamentals -Confirm:$false; Remove-Item -Recurse -Force "$HOME\stock-vision-fetch", "$HOME\stock-vision-fundamentals.log"
 ```
 
+### Add sales growth, profit margin and debt
+
+Apply `20261228050000_private_company_figures.sql` outside market hours, with the
+owner's approval, and record it in the hosted ledger. Do this **before** merging:
+the new script sends fields the old database function refuses, which would stop
+the whole daily load. Nothing else changes; the next run after a close fills the
+three columns.
+
 ### Run it on the owner's PC instead
+
+If you use the PC task, update its clone only after the migration.
 
 1. Apply `20261215000000_private_fundamentals.sql` outside market hours, with
    the owner's approval, and record it in the hosted ledger. Do this before

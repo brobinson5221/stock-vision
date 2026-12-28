@@ -186,6 +186,9 @@ export function replayViews(now: number) {
       dividend_yield: index % 7 === 3 ? null : (index % 12) / 2,
       week52_low: price(index, 0) * (0.7 + (index % 5) * 0.05), week52_high: price(index, 0) * (1.05 + (index % 7) * 0.05),
       eps: index % 9 === 4 ? -0.85 : 1.5 + (index % 12),
+      revenue_growth: index % 11 === 5 ? null : (index % 17) - 4,
+      net_margin: index % 9 === 4 ? -6.5 : 4 + (index % 26),
+      debt_to_equity: index % 13 === 6 ? null : (index % 16) / 5,
       fetched_at: new Date(easternInstant(PREVIOUS, 17, 0)).toISOString(),
     })),
     private_collector_days: [PREVIOUS, ...(now >= open ? [SESSION] : [])]
