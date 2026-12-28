@@ -6,16 +6,16 @@ is the only copy. Update them here, in a PR, and nowhere else.
 
 | Folder | Task | State |
 | --- | --- | --- |
-| [task-7b/](task-7b/plan.md) | Effective-session S&P 500 membership and rollout ([v4 rollout](task-7b/rollout-plan-v4.md) shipped as PR #83) | Merged; Dec 21 change still pending |
+| [task-7b/](task-7b/plan.md) | Effective-session S&P 500 membership and rollout ([v4 rollout](task-7b/rollout-plan-v4.md) shipped as PR #83) | Merged; Dec 21 change done |
 | [task-8/](task-8/plan.md) | Private real-price screener ([PR B plan](task-8/pr-b-plan.md)) | PRs #84, #88, #89 merged; hosted setup done (see the deployment history); real-price Chromium check open |
 | [ui-tooling/](ui-tooling/plan.md) | Playwright MCP and Plannotator setup | Playwright MCP and axe check merged; screenshot baselines deferred |
 | [improvements/](improvements/plan.md) | Approved improvements list (December 13) | Approved; in progress (see the checklist) |
-| [ideas/](ideas/plan.md) | 83 approved ideas for later, with their checklist (December 24) | Not started |
+| [ideas/](ideas/plan.md) | 83 approved ideas for later, with their checklist (December 24) | In progress (see the checklist in the plan) |
 | [weekly-report/](weekly-report/plan.md) | Weekly collector report by email (improvements item 21) | Switched on; first email pending |
 | [agents-md-trim/](agents-md-trim/plan.md) | Shorter AGENTS.md with a rule map and trial result | Moved (PR #158) and tightened; size test not started |
-| [review-fixes/](review-fixes/plan.md) | Review follow-ups from PRs 134, 143, 151, 154, and 156 | In review |
+| [review-fixes/](review-fixes/plan.md) | Review follow-ups from PRs 134, 143, 151, 154, and 156 | Merged (PR #181) |
 | [class-share-prices/](class-share-prices/plan.md) | Price class-share tickers (found by the data-quality record) | Merged and confirmed (PR #193) |
-| [two-row-menu/](two-row-menu/plan.md) | Two-row menu and tighter page (the B2 look) | In review |
+| [two-row-menu/](two-row-menu/plan.md) | Two-row menu and tighter page (the B2 look) | Merged (PR #253) |
 
 S&P 500 snapshot files stay out of Git (ticker lists are private) and remain in
 the shared files folder.
