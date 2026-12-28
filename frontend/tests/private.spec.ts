@@ -48,7 +48,7 @@ const reference = [
 interface Fake {
   aal: "aal1" | "aal2";
   factors: object[];
-  data: { snapshot: object | null; reference: object[]; days: object[]; diary?: object[]; fundamentals?: object[]; history?: object[]; news?: { symbol: string }[]; moves?: object[]; closes?: object[]; volume?: object[]; earnings?: object[]; splits?: object[]; candles?: object[]; dividends?: object; range?: object[]; sweepDays?: object[]; emails?: object[]; doubts?: object[]; filings?: { symbol: string }[]; companies?: { symbol: string }[] };
+  data: { snapshot: object | null; reference: object[]; days: object[]; diary?: object[]; fundamentals?: object[]; history?: object[]; news?: { symbol: string }[]; moves?: object[]; closes?: object[]; volume?: object[]; earnings?: object[]; splits?: object[]; candles?: object[]; dividends?: object; indexes?: object; range?: object[]; sweepDays?: object[]; emails?: object[]; doubts?: object[]; filings?: { symbol: string }[]; companies?: { symbol: string }[] };
   storeDown: boolean;
   /** When set, snapshot requests wait for this before answering. */
   hold?: Promise<void>;
@@ -145,6 +145,11 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
       }
       if (view === "private_earnings" && fake.data.earnings) return json(route, fake.data.earnings);
       if (view === "private_splits" && fake.data.splits) return json(route, fake.data.splits);
+      if (view === "private_indexes") {
+        // Left unset, the view answers like a project without the migration.
+        return fake.data.indexes ? json(route, fake.data.indexes)
+          : json(route, { code: "PGRST205", message: "relation does not exist" }, 404);
+      }
       if (view === "private_dividends") {
         // Left unset, the view answers like a project without the migration.
         return fake.data.dividends ? json(route, fake.data.dividends) : json(route, { message: "relation does not exist" }, 404);
@@ -3381,4 +3386,78 @@ test("marks a stock when the second price source disagreed today", async ({ page
   await expect(table.getByRole("row", { name: /AAPL/ })).toContainText("(second source differs)");
   await expect(table.getByRole("row", { name: /MSFT/ })).not.toContainText("second source differs");
   await expect(page.getByText(/only a few stocks are checked at a time/i)).toBeVisible();
+});
+
+const funds = (as_of: string, more: object = {}) => ({
+  rows: [["SPY", 101, 100], ["QQQ", 198, 200], ["DIA", 300, 300]].map(([symbol, price, previous]) =>
+    ({ symbol, price, previous, day: "2026-12-11", as_of, ...more })),
+});
+
+test("shows the index funds above every view, and ages them", async ({ page }) => {
+  const fake = await fakeSupabase(page, { data: { snapshot, reference, days: [], indexes: funds("2026-12-11T15:44:00+00:00") } });
+  await open(page);
+  await signIn(page);
+  await enterCode(page);
+  const strip = page.getByRole("region", { name: "Index funds" });
+  await expect(strip.getByRole("listitem")).toHaveText([
+    "S&P 500 SPY $101.00 ▲ +1.00%", "Nasdaq-100 QQQ $198.00 ▼ -1.00%", "Dow DIA $300.00 0.00%",
+  ]);
+  await expect(strip).toContainText("against the previous close, as of Fri, Dec 11, 2026 10:44 AM ET.");
+  await expect(strip).toContainText("From Alpaca, 15 minutes delayed.");
+  await expect(strip).not.toContainText("old");
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await openView(page, "Today");
+  await expect(strip).toBeVisible();
+
+  await page.setViewportSize({ width: 320, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  // The store stops answering: the figures stay, age with the clock, and say so.
+  fake.storeDown = true;
+  await page.clock.fastForward("40:00");
+  await expect(strip).toContainText("These are old; newer prices are due.");
+  await expect(strip.getByRole("listitem").first()).toContainText("$101.00");
+});
+
+test("says when a reload of the index funds cannot be read, and keeps the last ones", async ({ page }) => {
+  const fake = await fakeSupabase(page, { data: { snapshot, reference, days: [], indexes: funds("2026-12-11T15:44:00+00:00") } });
+  await open(page);
+  await signIn(page);
+  await enterCode(page);
+  const strip = page.getByRole("region", { name: "Index funds" });
+  await expect(strip).toBeVisible();
+  fake.data.indexes = { rows: "damaged" };
+  await page.clock.fastForward("01:01");
+  await expect(strip).toContainText("They could not be refreshed just now.");
+  await expect(strip.getByRole("listitem")).toHaveCount(3);
+});
+
+test("says the index funds are unavailable when the first read is damaged", async ({ page }) => {
+  await fakeSupabase(page, { data: { snapshot, reference, days: [], indexes: { rows: [] } } });
+  await open(page);
+  await signIn(page);
+  await enterCode(page);
+  await expect(page.getByText("Index funds are unavailable right now.")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Index funds" })).toHaveCount(0);
+});
+
+test("shows the closing figures as the close", async ({ page }) => {
+  await fakeSupabase(page, { data: { snapshot, reference, days: [], indexes: funds("2026-12-11T23:00:00+00:00") } });
+  // Friday evening; the fake sign-in ends at midnight UTC.
+  await open(page, "2026-12-11T23:30:00Z");
+  await signIn(page);
+  await enterCode(page);
+  const strip = page.getByRole("region", { name: "Index funds" });
+  await expect(strip).toContainText("at the close Fri, Dec 11, 2026.");
+  await expect(strip).not.toContainText("old");
+});
+
+test("has no strip before its migration", async ({ page }) => {
+  const fake = await fakeSupabase(page);
+  await open(page);
+  await signIn(page);
+  await enterCode(page);
+  await expect(page.getByRole("table")).toBeVisible();
+  await expect.poll(() => fake.calls.includes("GET /rest/v1/private_indexes")).toBe(true);
+  await expect(page.getByText(/Index funds/)).toHaveCount(0);
 });

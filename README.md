@@ -117,6 +117,11 @@ across one. It uses the same Alpaca keys, once the
 Each stock's private page also says the last day to buy it to get its next
 dividend. It uses the same Alpaca keys, once the
 [two setup steps](tasks/provider-experiments.md#turn-on-dividend-dates) are done.
+
+The top of the private page shows what funds tracking the S&P 500, Nasdaq-100
+and Dow have done since the previous close, 15 minutes late. It uses the same
+Alpaca keys, once the
+[two setup steps](tasks/provider-experiments.md#turn-on-the-index-strip) are done.
 The
 [private screener page](tasks/provider-experiments.md#deploy-the-private-screener-page)
 does, after the owner signs in with a password and a TOTP code. Closing the tab

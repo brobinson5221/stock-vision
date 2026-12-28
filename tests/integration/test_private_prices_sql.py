@@ -553,6 +553,47 @@ def test_writer_replaces_the_dividends(admin):
     assert admin.run("SELECT rows FROM private_prices.dividends") == [[[row]]]
 
 
+def index_rows(**changes: object):
+    row = {"price": 101.5, "previous": 100, "day": DAY, "as_of": f"{DAY}T16:27:04+00:00"}
+    return [
+        {"symbol": symbol, **row, **(changes if symbol == "QQQ" else {})}
+        for symbol in ("SPY", "QQQ", "DIA")
+    ]
+
+
+def test_writer_replaces_the_index_funds(admin):
+    connection = writer()
+    query = "SELECT private_prices.publish_indexes(CAST(:body AS jsonb))"
+    assert connection.run(query, body=json.dumps(index_rows(price=90)))[0][0] == "published"
+    assert connection.run(query, body=json.dumps(index_rows()))[0][0] == "published"
+    good = index_rows()
+    for bad in (
+        None,
+        [],
+        {},
+        good[:2],
+        [*good, good[0]],
+        [good[0], good[0], good[2]],
+        [good[0], good[1], "DIA"],
+        index_rows(symbol="AAPL"),
+        index_rows(price=0),
+        index_rows(previous=-1),
+        index_rows(price="101"),
+        index_rows(previous=None),
+        index_rows(day="soon"),
+        index_rows(as_of="soon"),
+        index_rows(as_of=f"{DAY}T16:27:04"),
+        index_rows(extra=1),
+    ):
+        with pytest.raises(pg8000.exceptions.DatabaseError, match="invalid") as error:
+            connection.run(query, body=json.dumps(bad))
+        assert "AAPL" not in str(error.value)
+    with pytest.raises(pg8000.exceptions.DatabaseError, match="permission denied"):
+        connection.run("SELECT * FROM private_prices.indexes")
+    connection.close()
+    assert admin.run("SELECT rows FROM private_prices.indexes") == [[good]]
+
+
 def test_volume_keeps_each_sessions_newest_totals(admin):
     connection = writer()
     query = (
@@ -960,6 +1001,7 @@ def test_only_the_owner_with_mfa_reads_private_rows(admin):
             "publish_dividends",
             [{"symbol": "AAPL", "ex_date": DAY, "payable_date": None, "rate": 1, "special": False}],
         ),
+        ("publish_indexes", index_rows()),
     ):
         connection.run(
             f"SELECT private_prices.{name}(CAST(:body AS jsonb))",
@@ -990,6 +1032,7 @@ def test_only_the_owner_with_mfa_reads_private_rows(admin):
     views += ("private_alert_settings",)
     views += ("private_price_doubts",)
     views += ("private_companies",)
+    views += ("private_indexes",)
 
     def visible(role, claims, names=views):
         admin.run("BEGIN")
@@ -1252,6 +1295,20 @@ def damage(rng, value, depth=0):
                     "rate": 0.27,
                     "special": False,
                 },
+            ],
+        ),
+        (
+            "publish_indexes",
+            "indexes",
+            [
+                {
+                    "symbol": symbol,
+                    "price": 101.5,
+                    "previous": 100,
+                    "day": "2026-12-28",
+                    "as_of": "2026-12-28T16:27:04+00:00",
+                }
+                for symbol in ("SPY", "QQQ", "DIA")
             ],
         ),
     ],

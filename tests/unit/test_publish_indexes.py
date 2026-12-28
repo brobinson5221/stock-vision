@@ -1,0 +1,216 @@
+# ruff: noqa: INP001, S101, S105 -- Offline tests with made-up prices and secrets.
+"""The index funds' fetch and the collector's two ways of starting it."""
+
+import json
+import sys
+from datetime import datetime, timedelta
+from pathlib import Path
+from runpy import run_path
+from threading import Event
+from types import SimpleNamespace
+from zoneinfo import ZoneInfo
+
+import httpx
+import pytest
+
+SCRIPTS = Path(__file__).resolve().parents[2] / "scripts"
+sys.path.insert(0, str(SCRIPTS))
+import publish_indexes  # noqa: E402
+
+session_module = run_path(str(SCRIPTS / "public_session.py"))
+NAMESPACE = session_module["main"].__globals__
+SECRET = "made-up-secret-value"
+
+
+def snapshot(**changes: object):
+    return {
+        "dailyBar": {"c": 101.5, "t": "2026-12-28T05:00:00Z"},
+        "prevDailyBar": {"c": 100, "t": "2026-12-24T05:00:00Z"},
+        "latestTrade": {"t": "2026-12-28T16:27:04.187151712Z"},
+    } | changes
+
+
+def body(**changes: object):
+    return {symbol: snapshot() for symbol in publish_indexes.FUNDS} | changes
+
+
+def collect(handler):
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        return publish_indexes.collect(client)
+
+
+def test_asks_for_the_three_funds_on_the_delayed_feed():
+    asked = []
+
+    def handler(request):
+        asked.append((request.url.path, dict(request.url.params)))
+        return httpx.Response(200, json=body())
+
+    rows = collect(handler)
+    assert asked == [("/v2/stocks/snapshots", {"symbols": "SPY,QQQ,DIA", "feed": "delayed_sip"})]
+    assert rows[0] == {
+        "symbol": "SPY",
+        "price": 101.5,
+        "previous": 100,
+        "day": "2026-12-28",
+        "as_of": "2026-12-28T16:27:04+00:00",
+    }
+    assert [row["symbol"] for row in rows] == ["SPY", "QQQ", "DIA"]
+
+
+BAD_SNAPSHOTS = [
+    None,
+    "text",
+    {},
+    snapshot(dailyBar=None),
+    snapshot(prevDailyBar={}),
+    snapshot(latestTrade=None),
+    snapshot(dailyBar={"c": 0, "t": "2026-12-28T05:00:00Z"}),
+    snapshot(dailyBar={"c": "101", "t": "2026-12-28T05:00:00Z"}),
+    snapshot(dailyBar={"c": True, "t": "2026-12-28T05:00:00Z"}),
+    snapshot(dailyBar={"c": 101, "t": "soon"}),
+    snapshot(dailyBar={"c": 101, "t": 5}),
+    snapshot(prevDailyBar={"c": -1}),
+    snapshot(latestTrade={"t": "soon"}),
+    snapshot(latestTrade={"t": "2026-12-28T16:27:04"}),
+    snapshot(latestTrade={"t": None}),
+]
+
+
+@pytest.mark.parametrize("bad", BAD_SNAPSHOTS)
+def test_one_unreadable_fund_refuses_the_whole_answer(bad):
+    assert collect(lambda _request: httpx.Response(200, json=body(QQQ=bad))) is None
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        httpx.Response(429),
+        httpx.Response(500),
+        httpx.Response(302, headers={"location": "https://example.test"}),
+        httpx.Response(200, content=b'{"SPY": '),
+        httpx.Response(200, json=[]),
+        httpx.Response(200, json=None),
+        httpx.Response(200, json={}),
+        httpx.Response(200, json={"SPY": snapshot(), "QQQ": snapshot()}),
+        httpx.Response(
+            200,
+            content=json.dumps(body()).replace("101.5", "NaN").encode(),
+        ),
+    ],
+)
+def test_a_damaged_answer_gives_nothing(reply):
+    assert collect(lambda _request: reply) is None
+
+
+def test_a_timeout_gives_nothing():
+    def handler(request):
+        message = "slow"
+        raise httpx.ReadTimeout(message, request=request)
+
+    assert collect(handler) is None
+
+
+@pytest.mark.parametrize(
+    ("response", "word", "stored"),
+    [
+        (httpx.Response(200, json=body()), "published", 3),
+        (httpx.Response(401), "key_refused", 0),
+        (httpx.Response(403), "key_refused", 0),
+        (httpx.Response(500), "bad_answer", 0),
+    ],
+)
+def test_run_writes_only_a_complete_answer(monkeypatch, response, word, stored):
+    client = httpx.Client
+    sent = []
+
+    def handler(request):
+        assert request.headers["APCA-API-KEY-ID"] == "id"
+        return response
+
+    monkeypatch.setattr(
+        publish_indexes.httpx,
+        "Client",
+        lambda **kw: client(transport=httpx.MockTransport(handler), **kw),
+    )
+    publisher = SimpleNamespace(publish_indexes=lambda rows: sent.extend(rows) or "published")
+    assert publish_indexes.run("id", "secret", publisher) == word
+    assert len(sent) == stored
+
+
+def switch_on(monkeypatch, **changes: str):
+    settings = {
+        "ALPACA_API_KEY_ID": "id",
+        "ALPACA_API_SECRET_KEY": SECRET,
+        "STOCK_VISION_INDEXES": "on",
+    } | changes
+    for name, value in settings.items():
+        monkeypatch.setenv(name, value)
+
+
+@pytest.mark.parametrize(
+    "missing",
+    ["ALPACA_API_KEY_ID", "ALPACA_API_SECRET_KEY", "STOCK_VISION_INDEXES"],
+)
+def test_does_nothing_until_switched_on_with_both_keys(monkeypatch, missing):
+    switch_on(monkeypatch, **{missing: " "})
+    assert session_module["load_index_fetch"](object()) is None
+    extra = {}
+    session_module["add_index_fetch"](extra, object())
+    assert extra == {}
+    session_module["load_closing_indexes"](object(), datetime(2099, 1, 1, tzinfo=ZoneInfo("UTC")))
+
+
+def test_does_nothing_without_private_storage(monkeypatch):
+    switch_on(monkeypatch)
+    assert session_module["load_index_fetch"](None) is None
+
+
+def test_a_sweep_keeps_its_own_work_and_never_waits_for_the_fetch(monkeypatch):
+    switch_on(monkeypatch)
+    release, done, order = Event(), Event(), []
+
+    def run(*_args: object):
+        release.wait(5)
+        done.set()
+        return "published"
+
+    monkeypatch.setattr(publish_indexes, "run", run)
+    extra = {"after": lambda report, bars: order.append((report, bars))}
+    session_module["add_index_fetch"](extra, object())
+    extra["after"]("report", "bars")
+    assert order == [("report", "bars")]
+    assert not done.is_set()
+    release.set()
+    assert done.wait(5)
+
+
+def test_a_crash_is_reported_without_its_message(monkeypatch, capsys):
+    switch_on(monkeypatch)
+
+    def run(*_args: object):
+        raise RuntimeError(SECRET)
+
+    monkeypatch.setattr(publish_indexes, "run", run)
+    session_module["load_index_fetch"](object())()
+    out = capsys.readouterr().out
+    assert json.loads(out) == {"indexes": "error"}
+    assert SECRET not in out
+
+
+@pytest.mark.parametrize(("minutes_after_close", "waited"), [(0, 16), (10, 6), (20, 0)])
+def test_the_closing_fetch_waits_for_the_delayed_feed(monkeypatch, minutes_after_close, waited):
+    switch_on(monkeypatch)
+    closed = datetime(2026, 12, 28, 16, tzinfo=ZoneInfo("America/New_York"))
+    start = clock = closed + timedelta(minutes=minutes_after_close)
+    fetched = []
+
+    def sleep(seconds):
+        nonlocal clock
+        clock += timedelta(seconds=seconds)
+
+    monkeypatch.setitem(NAMESPACE, "now", lambda: clock)
+    monkeypatch.setitem(NAMESPACE, "sleep", sleep)
+    monkeypatch.setattr(publish_indexes, "run", lambda *_: fetched.append(clock) or "published")
+    session_module["load_closing_indexes"](object(), closed)
+    assert fetched == [start + timedelta(minutes=waited)]

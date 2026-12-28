@@ -24,6 +24,7 @@ import GroupMoves from "./GroupMoves";
 import { peText, sectorPes } from "./peSector";
 import GuessPanel from "./GuessPanel";
 import HighsPanel from "./HighsPanel";
+import IndexStrip from "./IndexStrip";
 import { readMoves, type Moves } from "./moves";
 import RangeBar, { rangeText } from "./RangeBar";
 import LastMove, { moveText } from "./LastMove";
@@ -549,6 +550,7 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
           {signOut}
         </div>
       </header>
+      <IndexStrip now={now} reloaded={prices} />
       {freshnessWarns && freshnessNote}
       {(fundamentalsMissing || oldFundamentals) && <p className={oldFundamentals ? "freshness warning" : undefined}>
         {fundamentalsNote}{oldFundamentals ? " These values are old; the daily fetch may have stopped." : ""}
