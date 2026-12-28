@@ -52,6 +52,8 @@ SP500_SHA256 = "881b86cad7a1d67a7372c5203ae7fb937f3223b30db0f20f007a48e7750f68b7
 SP500_CHANGES_ENV = "STOCK_VISION_SP500_CHANGES"
 PUBLISH_DSN_ENV = "STOCK_VISION_PUBLISH_DSN"
 ALPACA_ENVS = ("ALPACA_API_KEY_ID", "ALPACA_API_SECRET_KEY")
+# The free feed is 15 minutes behind, so the close is there a minute after that.
+INDEX_DELAY = timedelta(minutes=16)
 HEARTBEAT_ENV = "STOCK_VISION_HEARTBEAT_URL"
 HEARTBEAT_TIMEOUT_SECONDS = 5
 NTFY_ENV = "STOCK_VISION_NTFY_TOPIC"
@@ -623,6 +625,50 @@ def add_price_check(extra, publisher=None):
     extra["after"] = after
 
 
+def load_index_fetch(publisher):
+    """Return the index funds' fetch when it is switched on and set up, else None."""
+    key_id, secret = ((getenv(name) or "").strip() for name in ALPACA_ENVS)
+    if publisher is None or not key_id or not secret or getenv("STOCK_VISION_INDEXES") != "on":
+        return None
+
+    def fetch():
+        try:
+            from publish_indexes import run  # noqa: PLC0415 -- Private only.
+
+            result = run(key_id, secret, publisher)
+        except Exception:  # noqa: BLE001 -- A fetch problem must never stop collection.
+            result = "error"  # Never log the exception: it may carry a key or DSN.
+        emit({"indexes": result})
+
+    return fetch
+
+
+def add_index_fetch(extra, publisher):
+    """Fetch after each passing sweep, from a thread nobody waits for."""
+    if (fetch := load_index_fetch(publisher)) is None:
+        return
+    earlier = extra.get("after")
+
+    def after(report, bars):
+        if earlier is not None:
+            earlier(report, bars)
+        try:
+            Thread(target=fetch, daemon=True).start()
+        except RuntimeError:
+            emit({"indexes": "error"})
+
+    extra["after"] = after
+
+
+def load_closing_indexes(publisher, closed):
+    """Once the delayed feed reaches the close, fetch the day's final figures."""
+    if (fetch := load_index_fetch(publisher)) is None:
+        return
+    while (delay := (closed + INDEX_DELAY - now()).total_seconds()) > 0:
+        sleep(min(delay, 60))
+    fetch()
+
+
 def record_day(publisher, day, status):
     if publisher is not None:
         emit(
@@ -967,6 +1013,7 @@ def run_market_days(path, manifest, selector="@pilot", publisher=None):
         next_day = datetime.combine(day + timedelta(days=1), time(), eastern).astimezone(UTC)
         if session is not None:
             send_weekly_report(publisher, day, session[1], next_day, eastern)
+            load_closing_indexes(publisher, session[1])
             load_fundamentals(publisher, day, session[1])
             load_earnings(publisher, day)
             load_news(publisher, day)
@@ -1183,6 +1230,7 @@ def run_pilot(path, manifest, opened, closed, *, single_sweep, publisher=None): 
 
         extra["after"] = publish
     add_price_check(extra, publisher)
+    add_index_fetch(extra, publisher)
     return int(
         not run_session(
             opened,

@@ -143,6 +143,11 @@ export function replayViews(now: number) {
   const hourAgo = snapshot(sweep > 12 ? SESSION : PREVIOUS, sweep > 12 ? sweep - 12 : SWEEPS);
   return {
     ...extras(),
+    private_indexes: [{
+      rows: [["SPY", 500.5, 498], ["QQQ", 420.25, 422.5], ["DIA", 390, 390]].map(([symbol, price, previous]) => ({
+        symbol, price, previous, day: latest.session_date, as_of: latest.cutoff,
+      })),
+    }],
     private_hour_baseline: [{ latest_cutoff: latest.cutoff, cutoff: hourAgo.cutoff, rows: hourAgo.rows }],
     private_opening_range: stocks.flatMap(({ symbol }, index) => {
       if (index === MISSING) return [];

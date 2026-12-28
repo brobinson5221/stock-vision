@@ -1,0 +1,6 @@
+.index-strip { margin: 0 0 0.5rem; }
+.index-strip ul { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; margin: 0; padding: 0; list-style: none; font-size: 0.9375rem; }
+.index-strip li { font-variant-numeric: tabular-nums; }
+.index-strip small { color: var(--muted); }
+.index-strip p { margin: 0.125rem 0 0; font-size: 0.8125rem; color: var(--muted); }
+.index-strip p.warning { color: var(--text); }
