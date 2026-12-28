@@ -274,6 +274,9 @@ full list on sec.gov.
 "Earnings against expectations" says whether the company usually beats or misses the expected profit per
 share, over its last four reported quarters, once
 [past earnings are turned on](tasks/provider-experiments.md#turn-on-past-earnings).
+
+"Insider buying and selling" totals the company insiders' buys and sales of the last 180 days and lists the
+five newest, once [insider trades are turned on](tasks/provider-experiments.md#turn-on-insider-trades).
 A line under the page shows how much of the free 500 MB database is used and where it should level off,
 once the `private_database_size` migration is applied.
 The "Time machine" view has a slider over the latest session in half hours. At each time it shows how

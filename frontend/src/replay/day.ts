@@ -128,6 +128,14 @@ function extras() {
         form, filed: PREVIOUS, url: `https://www.sec.gov/made-up/${index}`,
       })),
     }],
+    private_insiders: [{
+      symbol: "SYN01",
+      fetched_at: at(PREVIOUS, 17, 0),
+      items: (["buy", "sale"] as const).map((kind, index) => ({
+        name: `Made Up Director ${index + 1}`, kind, date: PREVIOUS, filed: PREVIOUS, shares: 100, price: 12.5,
+      })),
+      totals: { buys: 1, bought: 1250, sales: 1, sold: 1250 },
+    }],
     private_database_size: [{ bytes: 60 * 1024 * 1024, snapshot_bytes: 3 * 1024 * 1024, sessions: 22 }],
     private_emails: [
       { report: "morning_brief", session_date: SESSION, sent: true, recorded_at: at(SESSION, 8, 30) },

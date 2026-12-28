@@ -248,6 +248,14 @@ class Publisher:
         )
         return result.get("result") or result.get("reason", "failed")
 
+    def publish_insiders(self, rows):
+        """Store the answered symbols' insider trades; return 'published' or a failure reason."""
+        result = self._call(
+            "SELECT private_prices.publish_insiders(CAST(:payload AS jsonb))",
+            payload=json.dumps(rows, allow_nan=False),
+        )
+        return result.get("result") or result.get("reason", "failed")
+
     def publish_surprises(self, rows):
         """Store the asked symbols' past quarters; return 'published' or a failure reason."""
         result = self._call(

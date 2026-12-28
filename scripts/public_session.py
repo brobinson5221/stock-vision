@@ -879,6 +879,23 @@ def load_surprises(publisher, day):
     emit({"surprises": result, "date": day.isoformat()})
 
 
+def load_insiders(publisher, day):
+    """Once after the close, fetch insiders' buys and sales if switched on.
+
+    Runs after load_fundamentals, which has already waited for the close.
+    """
+    key = (getenv(FINNHUB_ENV) or "").strip()
+    if publisher is None or not key or getenv("STOCK_VISION_INSIDERS") != "on":
+        return
+    try:
+        from publish_insiders import run  # noqa: PLC0415 -- Private only.
+
+        result = run(key, publisher, day, monotonic() + FUNDAMENTALS_SECONDS)
+    except Exception:  # noqa: BLE001 -- A fetch problem must never stop collection.
+        result = "error"  # Never log the exception: it may carry the key or DSN.
+    emit({"insiders": result, "date": day.isoformat()})
+
+
 def load_splits(publisher, day):
     """Once after the close, fetch recent and announced stock splits if switched on.
 
@@ -1066,6 +1083,7 @@ def run_market_days(path, manifest, selector="@pilot", publisher=None):
             load_news(publisher, day)
             load_filings(publisher, day)
             load_surprises(publisher, day)
+            load_insiders(publisher, day)
             load_splits(publisher, day)
             load_dividends(publisher, day)
             load_analyst_ratings(publisher, day)

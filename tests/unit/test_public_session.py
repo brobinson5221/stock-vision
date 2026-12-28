@@ -1262,6 +1262,37 @@ def test_surprises_run_only_when_switched_on_and_never_raises(
 
 
 @pytest.mark.parametrize(
+    ("switch", "outcome", "logged"),
+    [
+        ("", "published", None),
+        ("on", "published", "published"),
+        ("on", RuntimeError, "error"),
+    ],
+)
+def test_insiders_run_only_when_switched_on_and_never_raises(
+    monkeypatch,
+    capsys,
+    switch,
+    outcome,
+    logged,
+):
+    def run(*_args):
+        if outcome is RuntimeError:
+            raise RuntimeError(switch)
+        return outcome
+
+    monkeypatch.setitem(sys.modules, "publish_insiders", SimpleNamespace(run=run))
+    monkeypatch.setenv("FINNHUB_API_KEY", "k")
+    monkeypatch.setenv("STOCK_VISION_INSIDERS", switch)
+
+    module["load_insiders"](RecordingPublisher(), OPEN.date())
+
+    records = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    expected = [] if logged is None else [{"insiders": logged, "date": str(OPEN.date())}]
+    assert records == expected
+
+
+@pytest.mark.parametrize(
     ("started", "result", "pings"),
     [
         pytest.param("2026-12-25T08:00", 0, ("10:00", "15:55", 72), id="holiday"),

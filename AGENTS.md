@@ -45,6 +45,8 @@ formatting, and commit style to CI.
   that can replace the stored table with a partial or empty one. The same for stored SEC filings,
   which link only to `https://www.sec.gov/`; nothing may send the SEC an automated request.
 - Flag a "usually beats or misses" verdict from under three quarters, or words that predict the next report.
+- Flag an insider total or entry that counts an award, gift, exercise or tax withholding as a buy or sale,
+  drops one of two identical lines in a filing, or counts an amendment's repeated line again.
 - Flag a compare view that tells the two picks apart by colour alone, or stays empty when it is
   opened before its stocks load, or words that advise for or against a stock.
 - Flag a private change that compares a price with a sweep from the wrong session.

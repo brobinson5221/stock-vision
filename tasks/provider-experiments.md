@@ -528,6 +528,26 @@ quarters were kept. Remove the setting to stop it. To undo the migration, run
 `drop view public.private_surprises; drop function
 private_prices.publish_surprises(jsonb); drop table private_prices.surprises;`.
 
+## Turn on insider trades
+
+`scripts/publish_insiders.py` stores, per stock, the totals of insiders' buys and
+sales over 180 days and the five newest, after each close
+([plan](plans/insider-trades/plan.md)). It uses the same Finnhub key and terms as
+the fundamentals below, asks the SEC for nothing, takes about eleven more minutes
+on the worker, and is off until both steps are done, each with the owner's
+approval:
+
+1. Outside market hours, apply `20261228110000_private_insiders.sql` and record
+   it in the hosted ledger.
+2. After 4 PM ET, on the Hostless worker's private settings, set
+   `STOCK_VISION_INSIDERS` to `on`. The change redeploys the worker, which
+   fetches right away if the market has closed.
+
+The worker logs `{"insiders": "published", "date": "..."}`; any other word means
+the stored trades were kept. Remove the setting to stop it. To undo the
+migration, run `drop view public.private_insiders; drop function
+private_prices.publish_insiders(jsonb); drop table private_prices.insiders;`.
+
 ## Add company details
 
 `scripts/publish_company_info.py` stores each company's website and industry from

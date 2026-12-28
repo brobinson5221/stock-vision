@@ -20,6 +20,7 @@ is the only copy. Update them here, in a PR, and nowhere else.
 | [sector-alerts/](sector-alerts/plan.md) | Sector move alerts (idea 58) | Built; migration not applied |
 | [rates-oil-gold/](rates-oil-gold/plan.md) | Rate, oil and gold funds under the index strip (idea 75) | Built; migration not applied |
 | [chart-marks/](chart-marks/plan.md) | Note and alert marks on a stock's chart (idea 38) | Built; migration not applied |
+| [insider-trades/](insider-trades/plan.md) | Insider buying and selling (idea 71) | Built; migration not applied |
 
 S&P 500 snapshot files stay out of Git (ticker lists are private) and remain in
 the shared files folder.
