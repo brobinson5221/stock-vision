@@ -2092,7 +2092,7 @@ def test_a_delivered_unusual_move_alert_is_in_the_chart_log(admin, unusual):
     unusual.due(110, send=False)
     assert admin.run("SELECT count(*) FROM private_prices.alert_log")[0][0] == 0
     unusual.due(110)
-    logged = admin.run("SELECT symbol, side, level FROM public.private_alert_log")
+    logged = admin.run("SELECT subject, side, level FROM public.private_alert_log")
     assert logged == [["AAA", "unusual", 3]]
     admin.run("TRUNCATE private_prices.alert_log")
 
