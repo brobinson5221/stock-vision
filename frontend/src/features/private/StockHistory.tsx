@@ -3,37 +3,17 @@ import { useEffect, useState } from "react";
 import type { JournalEntry } from "../screener/journal";
 import { useStored } from "../screener/useStored";
 import { cleanNoteDays, cleanNotes, NOTE_DAYS_KEY, NOTES_KEY } from "../screener/watchlist";
-import { readDailyCloses, type Day } from "./backtest";
 import { marksFor, readAlertLog, sessionAt, type Alert, type Mark } from "./chartMarks.ts";
 import { supabase } from "./client";
 import { change, line } from "./history.ts";
 import { formatDay } from "./market.ts";
 import { Moved } from "./Moved";
+import { useCloses } from "./useCloses";
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const WIDTH = 600;
 const HEIGHT = 160;
 const SIGN = { note: "●", alert: "▲" } as const;
-
-/** Every stock's close for each stored session: undefined while loading, null if unreadable. */
-function useCloses(cutoff: string | undefined): Day[] | null | undefined {
-  const [days, setDays] = useState<Day[] | null>();
-  useEffect(() => {
-    let current = true;
-    // A failed reload keeps the line already shown.
-    const done = (next: Day[] | null) => {
-      if (current) setDays((shown) => next ?? shown ?? null);
-    };
-    supabase.from("private_daily_closes").select("session_date, cutoff, closes").then(
-      (result) => done(result.error ? null : readDailyCloses(result.data)),
-      () => done(null),
-    );
-    return () => {
-      current = false;
-    };
-  }, [cutoff]);
-  return days;
-}
 
 /** This stock's and its sector's delivered alerts: undefined while loading, null if unreadable. */
 function useAlerts(symbol: string, sector: string, cutoff: string | undefined): Alert[] | null | undefined {

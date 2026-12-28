@@ -8,6 +8,7 @@ import MoversBoard from "../screener/MoversBoard";
 import Compare, { type Picks } from "../screener/Compare";
 import Screener, { type FetchPage } from "../screener/Screener";
 import AlertsPanel from "./AlertsPanel";
+import AlertHistory from "./AlertHistory";
 import EmailWatchlist from "./EmailWatchlist";
 import CalmPanel from "./CalmPanel";
 import { baselineFor, CHANGE_SCREENS, changeNote, readBaselines, withChange, type Baselines } from "./changes";
@@ -665,7 +666,10 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
         lines={history === undefined ? undefined : history !== null} />
       : view === "highs" ? <HighsPanel rows={data.rows} history={history} snapshot={snapshot} />
       : view === "backtest" ? <BacktestPanel rows={data.rows} cutoff={snapshot?.cutoff} />
-      : view === "alerts" ? <AlertsPanel watched={watchlist} />
+      : view === "alerts" ? <>
+        <AlertsPanel watched={watchlist} />
+        <AlertHistory rows={data.rows} splits={splits} now={now} cutoff={snapshot?.cutoff} />
+      </>
       : view === "economy" ? <EconomyPanel now={now} />
       : view === "earnings" ? <EarningsPanel rows={data.rows} now={now} reloaded={prices} />
       : view === "streaks" ? <StreaksPanel rows={data.rows} history={history} snapshot={snapshot} days={data.days} />

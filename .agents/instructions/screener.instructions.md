@@ -66,6 +66,9 @@ symbol button (`onSymbol`), reads only loaded data, and closes when the view is 
 `StockHistory.tsx` draws the stored daily closes with marks for the owner's dated notes (browser) and for delivered
 alerts from the optional `private_alert_log` view; its rules are in `chartMarks.ts`, and the list under the chart says
 every mark in words.
+"Alert history" (`AlertHistory.tsx`, rules in `alertOutcomes.ts`) sits under the price alerts, reads the same log and
+daily closes, and shows a move only between stored, finished sessions, restated across a stored split. A new kind of
+alert needs its words in `chartMarks.ts` and its rows in the log.
 `CompanyInfo.tsx` reads the opened ticker's row from the optional `private_companies` view, links only web
 addresses, and shows a description only with its `en.wikipedia.org` article link and licence.
 `AnalystRatings.tsx` reads the opened ticker's row from the optional `private_analyst_ratings` view.

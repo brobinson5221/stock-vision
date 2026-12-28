@@ -143,7 +143,7 @@ when you start each one**.
 - [x] 59 Quiet hours and a daily limit (S; do before adding alert kinds)
 - [x] 56 Alert on a percent move (S; [plan](../percent-alerts/plan.md), migration `20261228010000` not applied yet)
 - [x] 58 Sector alert (S; [plan](../sector-alerts/plan.md), migration `20261228020000` not applied yet)
-- [ ] 60 Alert history, and what the stock did next (M)
+- [x] 60 Alert history, and what the stock did next (M; [plan](../alert-history/plan.md); needs migration `20261228060000`)
 - [x] 57 Unusual-move alert for watchlist stocks (M; [plan](../unusual-alert/plan.md), migration `20261228100000` not applied yet)
 - [x] 55 Watchlist first in the morning email (M; [plan](../watchlist-email/plan.md); live after
   the owner approves storing the watchlist and applies its migration)
