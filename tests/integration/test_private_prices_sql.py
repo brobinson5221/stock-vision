@@ -995,6 +995,12 @@ def test_only_the_owner_with_mfa_reads_private_rows(admin):
     views += ("private_alert_settings",)
     views += ("private_price_doubts",)
     views += ("private_companies",)
+    admin.run(
+        "INSERT INTO private_prices.alert_log VALUES ('AAPL', 'above', 1, '2026-12-01')"
+        " ON CONFLICT DO NOTHING",
+    )
+    admin.run("TRUNCATE private_prices.sector_alert_sent")
+    views += ("private_alert_log",)
 
     def visible(role, claims, names=views):
         admin.run("BEGIN")
@@ -1365,11 +1371,17 @@ def test_only_the_owner_sets_the_sector_move_and_only_the_writer_reads_sectors(a
     for sql in (
         "SELECT private_prices.due_price_alerts()",
         "SELECT private_prices.mark_price_alerts('[]')",
-        "SELECT * FROM private_prices.sector_alert_sent",
     ):
         for role in ("anon", "authenticated"):
             with pytest.raises(pg8000.exceptions.DatabaseError, match="permission denied"):
                 run(role, OWNER, sql)
+    # The owner reads sector sends through the alert log; other accounts see no rows.
+    sql = "SELECT * FROM private_prices.sector_alert_sent"
+    with pytest.raises(pg8000.exceptions.DatabaseError, match="permission denied"):
+        run("anon", OWNER, sql)
+    admin.run("INSERT INTO private_prices.sector_alert_sent VALUES ('Energy', 'up', '2026-12-11')")
+    assert run("authenticated", OTHER, sql) == []
+    admin.run("TRUNCATE private_prices.sector_alert_sent")
 
 
 def test_history_backup_restores_deleted_rows_without_changing_others(admin, tmp_path):
@@ -1593,3 +1605,100 @@ def test_percent_moves_alert_once_a_session_against_the_previous_close(admin):  
     finally:
         root.close()
     connection.close()
+
+
+def _as_reader(admin, role, user, aal="aal2"):
+    claims = json.dumps({"sub": user, "aal": aal, "role": role})
+    admin.run("BEGIN")
+    try:
+        admin.run(f"SET LOCAL ROLE {role}")
+        admin.run("SELECT set_config('request.jwt.claims', :claims, true)", claims=claims)
+        return admin.run(
+            "SELECT subject, side, level, day::text FROM public.private_alert_log"
+            " ORDER BY subject, side, level, day",
+        )
+    finally:
+        admin.run("ROLLBACK")
+
+
+def test_delivered_price_and_percent_alerts_are_logged_once(admin):
+    admin.run("TRUNCATE private_prices.price_alert, private_prices.alert_log")
+    admin.run("TRUNCATE private_prices.sector_alert_sent")
+    admin.run(
+        "INSERT INTO private_prices.price_alert (symbol, above, below, move)"
+        " VALUES ('AAPL', 100, 90, 5)",
+    )
+    connection = writer()
+
+    def mark(side, level, day=DAY, symbol="AAPL"):
+        sent = json.dumps([{"symbol": symbol, "side": side, "level": level, "day": day}])
+        connection.run("SELECT private_prices.mark_price_alerts(CAST(:s AS jsonb))::text", s=sent)
+
+    def logged():
+        return _as_reader(admin, "authenticated", OWNER)
+
+    mark("above", 101)  # A level changed since the alert was due is not marked, or logged.
+    mark("above", 100, symbol="MSFT")
+    assert logged() == []
+    mark("above", 100)
+    mark("above", 100)
+    mark("below", 90)
+    mark("move", 5)
+    first = [["AAPL", "above", 100, DAY], ["AAPL", "below", 90, DAY], ["AAPL", "move", 5, DAY]]
+    assert logged() == first
+    # A changed level clears the sent day and logs nothing; the old alert stays in the log.
+    admin.run("UPDATE private_prices.price_alert SET above = 110, move = NULL")
+    assert logged() == first
+    mark("above", 110)
+    assert logged() == [first[0], ["AAPL", "above", 110, DAY], *first[1:]]
+    # Removing the alert keeps its history.
+    admin.run("DELETE FROM private_prices.price_alert")
+    assert len(logged()) == len(first) + 1
+    connection.close()
+
+
+def test_the_alert_log_shows_sector_alerts_to_the_owner_alone(admin):
+    admin.run("TRUNCATE private_prices.alert_log, private_prices.sector_alert_sent")
+    admin.run("INSERT INTO private_prices.sector_alert_sent VALUES ('Energy', 'down', :d)", d=DAY)
+    admin.run("INSERT INTO private_prices.alert_log VALUES ('AAPL', 'above', 100, :d)", d=DAY)
+    assert _as_reader(admin, "authenticated", OWNER) == [
+        ["AAPL", "above", 100, DAY],
+        ["Energy", "down", None, DAY],
+    ]
+    assert _as_reader(admin, "authenticated", OWNER, "aal1") == []
+    assert _as_reader(admin, "authenticated", OTHER) == []
+    for role in ("anon", "stock_vision_writer"):
+        with pytest.raises(pg8000.exceptions.DatabaseError, match="permission denied"):
+            _as_reader(admin, role, OWNER)
+    for statement in (
+        "DELETE FROM public.private_alert_log",
+        "INSERT INTO private_prices.alert_log VALUES ('AAPL', 'above', 1, '2026-12-11')",
+    ):
+        admin.run("BEGIN")
+        try:
+            admin.run("SET LOCAL ROLE authenticated")
+            with pytest.raises(pg8000.exceptions.DatabaseError):
+                admin.run(statement)
+        finally:
+            admin.run("ROLLBACK")
+    admin.run("TRUNCATE private_prices.alert_log, private_prices.sector_alert_sent")
+
+
+def test_the_alert_log_migration_keeps_the_last_alert_each_level_remembers(admin):
+    """The backfill's statement, run over rows that were sent before the log existed."""
+    text = (ROOT / "supabase/migrations/20261228060000_alert_log.sql").read_text(encoding="utf-8")
+    backfill = text[text.index("insert into private_prices.alert_log (") :]
+    backfill = backfill[: backfill.index(";")]
+    admin.run("TRUNCATE private_prices.price_alert, private_prices.alert_log")
+    admin.run(
+        "INSERT INTO private_prices.price_alert"
+        " (symbol, above, below, move, above_sent, move_sent)"
+        " VALUES ('AAPL', 100, 90, 5, '2026-12-01', '2026-12-02'),"
+        " ('MSFT', 100, NULL, NULL, NULL, NULL)",
+    )
+    admin.run(backfill)
+    assert _as_reader(admin, "authenticated", OWNER) == [
+        ["AAPL", "above", 100, "2026-12-01"],
+        ["AAPL", "move", 5, "2026-12-02"],
+    ]
+    admin.run("TRUNCATE private_prices.price_alert, private_prices.alert_log")

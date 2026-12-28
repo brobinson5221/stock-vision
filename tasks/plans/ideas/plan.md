@@ -147,7 +147,7 @@ when you start each one**.
 - [ ] 57 Unusual-move alert for watchlist stocks (M; reuse the flag from PR 202)
 - [ ] 55 Watchlist first in the morning email (M; PR 204)
 - [ ] 54 Alert when a stock enters your screen (L)
-- [ ] 38 Mark notes and alerts on the chart (M; needs 60's log, and notes from PR 205)
+- [x] 38 Mark notes and alerts on the chart (M; [plan](../chart-marks/plan.md); migration `20261228060000` not applied)
 
 ### 7. Upkeep
 
