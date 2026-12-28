@@ -468,6 +468,28 @@ the stored filings were kept. Remove the setting to stop it. To undo the
 migration, run `drop view public.private_filings; drop function
 private_prices.publish_filings(jsonb); drop table private_prices.filings;`.
 
+## Turn on past earnings
+
+`scripts/publish_surprises.py` stores each stock's last four quarters of expected
+and actual profit per share ([plan](plans/earnings-surprises/plan.md)). It uses
+the same Finnhub key and terms as the fundamentals. The worker asks for a fifth
+of the list after each close (about two more minutes), and is off until both
+steps are done, each with the owner's approval:
+
+1. Outside market hours, apply `20261228080000_private_surprises.sql` and record
+   it in the hosted ledger.
+2. After 4 PM ET, on the Hostless worker's private settings, set
+   `STOCK_VISION_SURPRISES` to `on`. The change redeploys the worker, which
+   fetches right away if the market has closed.
+
+The worker fills every stock within five trading days. To fill them at once, run
+`uv run --locked python scripts/publish_surprises.py --ca <certificate>` on the
+owner's PC (about ten minutes). The worker logs
+`{"surprises": "published", "date": "..."}`; any other word means the stored
+quarters were kept. Remove the setting to stop it. To undo the migration, run
+`drop view public.private_surprises; drop function
+private_prices.publish_surprises(jsonb); drop table private_prices.surprises;`.
+
 ## Add company details
 
 `scripts/publish_company_info.py` stores each company's website and industry from

@@ -48,7 +48,7 @@ const reference = [
 interface Fake {
   aal: "aal1" | "aal2";
   factors: object[];
-  data: { snapshot: object | null; reference: object[]; days: object[]; diary?: object[]; fundamentals?: object[]; history?: object[]; news?: { symbol: string }[]; moves?: object[]; closes?: object[]; volume?: object[]; earnings?: object[]; splits?: object[]; candles?: object[]; dividends?: object; indexes?: object; range?: object[]; sweepDays?: object[]; emails?: object[]; doubts?: object[]; alertLog?: object[] | "broken"; filings?: { symbol: string }[]; companies?: { symbol: string }[] };
+  data: { snapshot: object | null; reference: object[]; days: object[]; diary?: object[]; fundamentals?: object[]; history?: object[]; news?: { symbol: string }[]; moves?: object[]; closes?: object[]; volume?: object[]; earnings?: object[]; splits?: object[]; candles?: object[]; dividends?: object; indexes?: object; range?: object[]; sweepDays?: object[]; emails?: object[]; doubts?: object[]; alertLog?: object[] | "broken"; filings?: { symbol: string }[]; surprises?: { symbol: string }[]; companies?: { symbol: string }[] };
   storeDown: boolean;
   /** When set, snapshot requests wait for this before answering. */
   hold?: Promise<void>;
@@ -133,6 +133,10 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
         return fake.data.baselines
           ? json(route, fake.data.baselines)
           : json(route, { message: "relation does not exist" }, 404);
+      }
+      if (view === "private_surprises" && fake.data.surprises) {
+        const wanted = new URL(route.request().url()).searchParams.get("symbol");
+        return json(route, fake.data.surprises.filter((row) => `eq.${row.symbol}` === wanted));
       }
       if (view === "private_filings" && fake.data.filings) {
         const wanted = url.searchParams.get("symbol");
@@ -1520,6 +1524,109 @@ test("lists a stock's stored headlines, and says when there are none", async ({ 
   await page.getByRole("button", { name: "Back to the list" }).click();
   await table.getByRole("button", { name: "MSFT", exact: true }).click();
   await expect(section).toContainText("Headlines have not been loaded yet.");
+});
+
+const quarters = (...pairs: unknown[][]) => pairs.map(([actual, estimate], at) => ({
+  period: `2026-0${9 - at}-28`, actual, estimate,
+}));
+
+test("says whether a company usually beats or misses expected earnings", async ({ page }) => {
+  const fetched_at = "2026-12-11T12:00:00Z";
+  const surprises = [
+    { symbol: "AAPL", fetched_at, items: quarters([1.5, 1.2], [1.4, 1.3], [1.3, 1.25], [1.004, 1.0049]) },
+    { symbol: "MSFT", fetched_at: "2026-11-01T12:00:00Z", items: quarters([-0.5, -0.2], [0, 0.1], [1, 2]) },
+    { symbol: "ZZZZ", fetched_at, items: quarters([2, 1], [2, 1], [1, 2], [1, 2]) },
+  ];
+  await fakeSupabase(page, { data: { snapshot, reference, days: [], surprises } });
+  await open(page);
+  await signIn(page);
+  await enterCode(page);
+
+  const table = page.getByRole("table");
+  const section = page.getByRole("region", { name: "Earnings against expectations" });
+  const show = async (symbol: string) => {
+    await table.getByRole("button", { name: symbol, exact: true }).click();
+  };
+  const back = () => page.getByRole("button", { name: "Back to the list" }).click();
+
+  await show("AAPL");
+  await expect(section).toContainText("Usually beats: above the expected profit in 3 of the last 4 reported quarters.");
+  await expect(section.getByRole("listitem")).toHaveCount(4);
+  await expect(section.getByRole("listitem").first()).toContainText("Beat: $1.50 a share, $1.20 expected");
+  await expect(section.getByRole("listitem").last()).toContainText("Met: $1.00 a share, $1.00 expected");
+  await expect(section).not.toContainText("This is old");
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  await back();
+  await show("MSFT");
+  await expect(section).toContainText("Usually misses: below the expected profit in 3 of the last 3 reported quarters.");
+  await expect(section.getByRole("listitem").first()).toContainText("Missed: −$0.50 a share, −$0.20 expected");
+  await expect(section).toContainText("This is old; the weekly refresh may have stopped.");
+
+  await back();
+  await show("ZZZZ");
+  await expect(section).toContainText("Mixed record: above it in 2 and below it in 2 of the last 4 reported quarters.");
+});
+
+test("gives no verdict on thin, missing or unreadable past earnings", async ({ page }) => {
+  const fetched_at = "2026-12-11T12:00:00Z";
+  const surprises = [
+    { symbol: "AAPL", fetched_at, items: [...quarters([2, 1]), { period: "soon", actual: 1, estimate: 1 }, null] },
+    { symbol: "MSFT", fetched_at, items: [] },
+    { symbol: "ZZZZ", fetched_at: "soon", items: [] },
+  ];
+  await fakeSupabase(page, { data: { snapshot, reference, days: [], surprises } });
+  await open(page);
+  await signIn(page);
+  await enterCode(page);
+
+  const section = page.getByRole("region", { name: "Earnings against expectations" });
+  for (const [symbol, text] of [
+    ["AAPL", "Too few quarters to say what is usual: above it in 1 and below it in 0 of the last 1 reported quarter."],
+    ["MSFT", "No past quarters with an expected figure were found at the last fetch."],
+    ["ZZZZ", "Past earnings are unavailable right now."],
+  ]) {
+    await page.getByRole("table").getByRole("button", { name: symbol, exact: true }).click();
+    await expect(section).toContainText(text);
+    await page.getByRole("button", { name: "Back to the list" }).click();
+  }
+});
+
+test("calls nothing usual without three quarters on one side", async ({ page }) => {
+  const fetched_at = "2026-12-11T12:00:00Z";
+  const surprises = [
+    { symbol: "AAPL", fetched_at, items: quarters([2, 1], [2, 1], [1, 1]) },
+    { symbol: "MSFT", fetched_at, items: quarters([2, 1], [2, 1]) },
+    { symbol: "ZZZZ", fetched_at, items: quarters([1, 1], [1, 1], [1, 1], [1, 1]) },
+  ];
+  await fakeSupabase(page, { data: { snapshot, reference, days: [], surprises } });
+  await open(page);
+  await signIn(page);
+  await enterCode(page);
+
+  const section = page.getByRole("region", { name: "Earnings against expectations" });
+  for (const [symbol, text] of [
+    ["AAPL", "Mixed record: above it in 2 and below it in 0 of the last 3 reported quarters."],
+    ["MSFT", "Too few quarters to say what is usual: above it in 2 and below it in 0 of the last 2 reported quarters."],
+    ["ZZZZ", "Mixed record: above it in 0 and below it in 0 of the last 4 reported quarters."],
+  ]) {
+    await page.getByRole("table").getByRole("button", { name: symbol, exact: true }).click();
+    await expect(section).toContainText(text);
+    await expect(section).not.toContainText("Usually");
+    await page.getByRole("button", { name: "Back to the list" }).click();
+  }
+});
+
+test("says when past earnings have not been loaded for a stock", async ({ page }) => {
+  await fakeSupabase(page, { data: { snapshot, reference, days: [], surprises: [] } });
+  await open(page);
+  await signIn(page);
+  await enterCode(page);
+  await page.getByRole("table").getByRole("button", { name: "AAPL", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Earnings against expectations" }))
+    .toContainText("Past earnings have not been loaded yet.");
 });
 
 test("lists a stock's SEC filings and always links to the full list", async ({ page }) => {
