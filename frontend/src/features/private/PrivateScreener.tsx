@@ -56,6 +56,7 @@ import OverlayChart from "./OverlayChart";
 import Sparkline, { changeText } from "./Sparkline";
 import StockFilings from "./StockFilings";
 import StockNews from "./StockNews";
+import AnalystRatings from "./AnalystRatings";
 import StockSurprises from "./StockSurprises";
 import RowsButton from "../../RowsButton";
 import ThemeButton from "../../ThemeButton";
@@ -638,7 +639,7 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
         Stock of the day, {formatDay(easternDate(now))}: one company to learn about. It changes at midnight
         Eastern time, and every company gets a turn before any repeats unless the list changes. It is not a recommendation.
       </p>}
-      {stockPage}<CompanyInfo symbol={shown} /><StockNews symbol={shown} now={now} />
+      {stockPage}<CompanyInfo symbol={shown} /><AnalystRatings symbol={shown} now={now} /><StockNews symbol={shown} now={now} />
       <StockSurprises symbol={shown} now={now} />
       <StockFilings symbol={shown} now={now} />
     </>) || (view === "compare" ? <Compare rows={data.rows} picks={picks} onPick={setPicks}

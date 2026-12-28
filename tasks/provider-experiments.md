@@ -449,6 +449,31 @@ stored headlines were kept. Remove the setting to stop it. To undo the
 migration, run `drop view public.private_news; drop function
 private_prices.publish_news(jsonb); drop table private_prices.news;`.
 
+## Turn on analyst ratings
+
+`scripts/publish_analyst_ratings.py` stores each stock's buy, hold and sell
+counts ([plan and terms](plans/analyst-ratings/plan.md)). It uses the same
+Finnhub key as the fundamentals below. After each close the worker asks about the
+100 stocks fetched longest ago, about two minutes, so the first full list takes
+six trading days. It is off until the first two steps are done, each with the
+owner's approval:
+
+1. Outside market hours, apply `20261228090000_private_analyst_ratings.sql` and
+   record it in the hosted ledger.
+2. After 4 PM ET, on the Hostless worker's private settings, set
+   `STOCK_VISION_ANALYSTS` to `on`. The change redeploys the worker, which fetches
+   right away if the market has closed.
+3. Optional, to fill every stock at once (about nine minutes, on your PC):
+   `uv run python scripts/publish_analyst_ratings.py`.
+
+The worker logs `{"analysts": "published", "date": "..."}`; any other word means
+the stored counts were kept (`no_tickers` also means the migration is missing).
+Remove the setting to stop it. To undo the migration, run
+`drop view public.private_analyst_ratings; drop function
+private_prices.publish_analyst_ratings(jsonb); drop function
+private_prices.stale_analyst_symbols(integer); drop table
+private_prices.analyst_ratings;`.
+
 ## Turn on SEC filings
 
 `scripts/publish_filings.py` stores up to five annual, quarterly and current

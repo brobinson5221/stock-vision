@@ -68,6 +68,7 @@ alerts from the optional `private_alert_log` view; its rules are in `chartMarks.
 every mark in words.
 `CompanyInfo.tsx` reads the opened ticker's row from the optional `private_companies` view, links only web
 addresses, and shows a description only with its `en.wikipedia.org` article link and licence.
+`AnalystRatings.tsx` reads the opened ticker's row from the optional `private_analyst_ratings` view.
 Under it, `StockNews.tsx` reads the opened ticker's row from the optional `private_news` view and links only `https`.
 `StockFilings.tsx` does the same with `private_filings` and links only `https://www.sec.gov/`.
 `StockSurprises.tsx` reads `private_surprises`, compares each quarter's figures rounded to the cent, and

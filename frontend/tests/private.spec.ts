@@ -48,7 +48,7 @@ const reference = [
 interface Fake {
   aal: "aal1" | "aal2";
   factors: object[];
-  data: { snapshot: object | null; reference: object[]; days: object[]; diary?: object[]; fundamentals?: object[]; history?: object[]; news?: { symbol: string }[]; moves?: object[]; closes?: object[]; volume?: object[]; earnings?: object[]; splits?: object[]; candles?: object[]; dividends?: object; indexes?: object; range?: object[]; sweepDays?: object[]; emails?: object[]; doubts?: object[]; alertLog?: object[] | "broken"; filings?: { symbol: string }[]; surprises?: { symbol: string }[]; companies?: { symbol: string }[] };
+  data: { snapshot: object | null; reference: object[]; days: object[]; diary?: object[]; fundamentals?: object[]; history?: object[]; news?: { symbol: string }[]; moves?: object[]; closes?: object[]; volume?: object[]; earnings?: object[]; splits?: object[]; candles?: object[]; dividends?: object; indexes?: object; range?: object[]; sweepDays?: object[]; emails?: object[]; doubts?: object[]; alertLog?: object[] | "broken"; filings?: { symbol: string }[]; surprises?: { symbol: string }[]; ratings?: { symbol: string }[] }; companies?: { symbol: string }[] };
   storeDown: boolean;
   /** When set, snapshot requests wait for this before answering. */
   hold?: Promise<void>;
@@ -145,6 +145,10 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
       if (view === "private_companies" && fake.data.companies) {
         const wanted = url.searchParams.get("symbol");
         return json(route, fake.data.companies.filter((row) => `eq.${row.symbol}` === wanted));
+      }
+      if (view === "private_analyst_ratings" && fake.data.ratings) {
+        const wanted = url.searchParams.get("symbol");
+        return json(route, fake.data.ratings.filter((row) => `eq.${row.symbol}` === wanted));
       }
       if (view === "private_news" && fake.data.news) {
         const wanted = url.searchParams.get("symbol");
@@ -1496,6 +1500,70 @@ test("says on a stock's page when to own it for the next dividend", async ({ pag
   await page.getByRole("button", { name: "Back to the list" }).click();
   await table.getByRole("button", { name: "AAPL", exact: true }).click();
   await expect(numbers).toContainText("Next dividendUnavailable");
+});
+
+test("shows how many analysts say buy, hold or sell, and how that changed", async ({ page }) => {
+  const month = (period: string, buy: number, hold: number, sell: number) => ({ period, buy, hold, sell });
+  const ratings = [
+    { symbol: "AAPL", fetched_at: "2026-12-10T21:30:00Z",
+      months: [month("2026-09-01", 10, 8, 2), month("2026-12-01", 15, 4, 1), month("bad", 1, 1, 1)] },
+    { symbol: "MSFT", fetched_at: "2026-09-01T21:30:00Z", months: [month("2026-09-01", 1, 0, 0)] },
+  ];
+  await fakeSupabase(page, { data: { snapshot, reference, days: [], ratings } });
+  await open(page);
+  await signIn(page);
+  await enterCode(page);
+
+  const table = page.getByRole("table").first();
+  await table.getByRole("button", { name: "AAPL", exact: true }).click();
+  const section = page.getByRole("region", { name: "Analyst ratings" });
+  await expect(section).toContainText("Of 20 analyst ratings in December 2026, 15 are buy, 4 hold and 1 sell.");
+  await expect(section).toContainText("A larger share says buy than in September 2026: 75% now, 50% then.");
+  await expect(section.getByRole("row")).toHaveCount(3);
+  await expect(section.getByRole("row").nth(1)).toContainText("December 2026");
+  await expect(section).toContainText("Counts from Finnhub, checked Thu, Dec 10, 2026. Not advice.");
+  await expect(section).not.toContainText("These are old");
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  await page.getByRole("button", { name: "Back to the list" }).click();
+  await table.getByRole("button", { name: "MSFT", exact: true }).click();
+  await expect(section).toContainText("Of 1 analyst rating in September 2026, 1 is buy, 0 hold and 0 sell.");
+  await expect(section).not.toContainText("share");
+  await expect(section).toContainText("These are old; newer counts have not arrived.");
+});
+
+test("says when analyst ratings are missing or cannot be read", async ({ page }) => {
+  const ratings = [{ symbol: "AAPL", fetched_at: "2026-12-10T21:30:00Z", months: [] }];
+  await fakeSupabase(page, { data: { snapshot, reference, days: [], ratings } });
+  await open(page);
+  await signIn(page);
+  await enterCode(page);
+
+  const table = page.getByRole("table");
+  await table.getByRole("button", { name: "AAPL", exact: true }).click();
+  const section = page.getByRole("region", { name: "Analyst ratings" });
+  await expect(section).toContainText("Finnhub lists no analyst ratings for this stock.");
+  await page.getByRole("button", { name: "Back to the list" }).click();
+  await table.getByRole("button", { name: "MSFT", exact: true }).click();
+  await expect(section).toContainText("Analyst ratings have not been loaded yet.");
+});
+
+test("keeps the stock page when the ratings view is not there yet", async ({ page }) => {
+  await fakeSupabase(page, { data: { snapshot, reference, days: [] } });
+  await page.route("**/rest/v1/private_analyst_ratings**", (route) => route.fulfill({
+    status: 404, contentType: "application/json", headers: { "access-control-allow-origin": "*" },
+    body: JSON.stringify({ message: "relation does not exist" }),
+  }));
+  await open(page);
+  await signIn(page);
+  await enterCode(page);
+
+  await page.getByRole("table").getByRole("button", { name: "AAPL", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Analyst ratings" }))
+    .toContainText("Analyst ratings are unavailable right now.");
+  await expect(page.getByRole("heading", { name: "News" })).toBeVisible();
 });
 
 test("lists a stock's stored headlines, and says when there are none", async ({ page }) => {

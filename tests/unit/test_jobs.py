@@ -55,6 +55,7 @@ class Recorded:
         ("weekend_recap", (DAY, DAY)),
         ("monthly_recap", (DAY, DAY)),
         ("snapshot_symbols", ()),
+        ("stale_analyst_symbols", (3,)),
         ("due_price_alerts", ()),
     ],
 )
@@ -76,6 +77,7 @@ def test_every_database_read_decodes_its_reply_or_says_nothing(method, args):
         "publish_companies",
         "publish_dividends",
         "publish_indexes",
+        "publish_analyst_ratings",
     ],
 )
 def test_every_database_write_reports_a_result_word(method):

@@ -139,5 +139,8 @@ the fundamentals fetch only while `STOCK_VISION_EARNINGS` is `on`
 ([steps](../../tasks/provider-experiments.md#turn-on-news-headlines)), and `publish_filings.py` while
 `STOCK_VISION_FILINGS` is `on` ([steps](../../tasks/provider-experiments.md#turn-on-sec-filings)). `publish_surprises.py` runs while
 `STOCK_VISION_SURPRISES` is `on` and asks for a fifth of the list each weekday
-([steps](../../tasks/provider-experiments.md#turn-on-past-earnings)). Finnhub data is personal use only: keep it out of Git, logs, and
+([steps](../../tasks/provider-experiments.md#turn-on-past-earnings)).
+`publish_analyst_ratings.py`, while `STOCK_VISION_ANALYSTS` is `on`, asks about the 100 stocks fetched
+longest ago, through `stale_analyst_symbols` and `publish_analyst_ratings`
+([steps](../../tasks/provider-experiments.md#turn-on-analyst-ratings)). Finnhub data is personal use only: keep it out of Git, logs, and
 any build.

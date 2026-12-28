@@ -1431,3 +1431,41 @@ def test_pilot_checks_alerts_only_after_stored_prices(monkeypatch, tmp_path, pub
     )
 
     assert len(checked) == calls
+
+
+@pytest.mark.parametrize(
+    ("settings", "outcome", "logged"),
+    [
+        (("", "k"), "published", None),
+        (("on", ""), "published", None),
+        (("on", "k"), "published", "published"),
+        (("on", "k"), RuntimeError, "error"),
+    ],
+)
+def test_analyst_ratings_run_only_when_switched_on_and_never_raise(
+    monkeypatch,
+    capsys,
+    settings,
+    outcome,
+    logged,
+):
+    switch, key = settings
+    shares = []
+
+    def run(_key, _publisher, wanted, _deadline):
+        shares.append(wanted)
+        if outcome is RuntimeError:
+            raise RuntimeError(key)
+        return outcome
+
+    fake = SimpleNamespace(run=run, PER_DAY=7)
+    monkeypatch.setitem(sys.modules, "publish_analyst_ratings", fake)
+    monkeypatch.setenv("FINNHUB_API_KEY", key)
+    monkeypatch.setenv("STOCK_VISION_ANALYSTS", switch)
+
+    module["load_analyst_ratings"](RecordingPublisher(), OPEN.date())
+
+    records = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    expected = [] if logged is None else [{"analysts": logged, "date": str(OPEN.date())}]
+    assert records == expected
+    assert shares == ([] if logged is None else [7])
