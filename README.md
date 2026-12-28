@@ -156,6 +156,9 @@ A stock's page also draws "Daily history", one point for each stored session, wi
 note (journal entries, look-back answers, and the watchlist note) and a triangle on the days an alert for the stock or
 its sector went off, and lists each one in words. Alert marks need migration `20261228060000_alert_log.sql`, applied
 by the owner. Price and percent alerts from before it show only on the last day each was sent.
+Under the price alerts, "Alert history" lists every alert that went off (the newest 500), with what the stock did
+1 and 5 sessions later and up to the latest finished session, measured from that day's last collected price. A sector
+alert shows its sector's middle stock. It uses the same migration.
 Restoring only adds what is missing: it never changes or removes what the browser already holds. The file
 is read in the browser and sent nowhere. Column layouts, score choices, and the theme are not in it.
 The "Alerts" view sets an "at or above" or "at or below" price on a watched ticker, or a percent move in a day, up

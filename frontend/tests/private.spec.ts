@@ -3773,3 +3773,90 @@ test("has no strip before its migration", async ({ page }) => {
   await expect.poll(() => fake.calls.includes("GET /rest/v1/private_indexes")).toBe(true);
   await expect(page.getByText(/Index funds/)).toHaveCount(0);
 });
+
+async function openHistory(page: Page, time?: string) {
+  await open(page, time);
+  await signIn(page);
+  await enterCode(page);
+  await openView(page, "Alerts");
+  return page.getByRole("region", { name: "Alert history" });
+}
+
+// Friday Dec 4, then every session to Friday Dec 11.
+const historyCloses = ["2026-12-04", "2026-12-07", ...sessions].map((session_date, day) => ({
+  session_date, cutoff: `${session_date}T21:00:00Z`, closes: { AAPL: 100 + day * 10, MSFT: 200 - day * 10 },
+}));
+const historyLog = [
+  { subject: "AAPL", side: "move", level: 2, day: "2026-12-11" },
+  { subject: "Information Technology", side: "down", level: null, day: "2026-12-04" },
+  { subject: "AAPL", side: "above", level: 100, day: "2026-12-04" },
+  { subject: "ZZZZ", side: "below", level: 1, day: "2026-12-04" },
+];
+const historyData = { snapshot, reference, days: [], closes: historyCloses, alertLog: historyLog, splits: [] };
+
+test("lists every alert that went off with what the stock or sector did next", async ({ page }) => {
+  await fakeSupabase(page, { data: historyData });
+  // Friday after the close.
+  const history = await openHistory(page, "2026-12-11T21:30:00Z");
+  const items = history.getByRole("list", { name: "Alerts that went off" }).getByRole("listitem");
+  await expect(items).toHaveCount(4);
+  await expect(items.nth(0)).toContainText("AAPL · Fri, Dec 11, 2026. Alert: the price moved 2% or more in a day.");
+  await expect(items.nth(0)).toContainText("1 session later: not yet");
+  await expect(items.nth(0)).toContainText("Latest close: not yet");
+  // AAPL rose 10% and MSFT fell 5%: the sector's middle is 2.50%.
+  await expect(items.nth(1)).toContainText("Alert: the Information Technology sector fell past your sector percent.");
+  await expect(items.nth(1)).toContainText("1 session later: ▲ +2.50% to Mon, Dec 7, 2026");
+  await expect(items.nth(2)).toContainText("1 session later: ▲ +10.00% to Mon, Dec 7, 2026");
+  await expect(items.nth(2)).toContainText("5 sessions later: ▲ +50.00% to Fri, Dec 11, 2026");
+  await expect(items.nth(2)).toContainText("Latest close: ▲ +50.00% to Fri, Dec 11, 2026");
+  await expect(items.nth(3)).toContainText("1 session later: no stored price");
+  await expect(history).toContainText("not the price at that moment");
+  await expect(history.getByRole("alert")).toHaveCount(0);
+
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test("a stored split is not shown as a fall after an alert", async ({ page }) => {
+  const closes = historyCloses.map((day, index) => ({ ...day, closes: { AAPL: index ? 26 : 100 } }));
+  const splits = [{ fetched_at: "2026-12-10T22:00:00Z", rows: [{ symbol: "AAPL", ex_date: "2026-12-07", old_rate: 1, new_rate: 4 }] }];
+  await fakeSupabase(page, { data: { ...historyData, closes, splits, alertLog: [historyLog[2]] } });
+  const history = await openHistory(page);
+  await expect(history.getByRole("listitem")).toContainText("1 session later: ▲ +4.00% to Mon, Dec 7, 2026");
+});
+
+test("alert history says when it has nothing, is not set up, or cannot be read", async ({ page }) => {
+  const fake = await fakeSupabase(page, { data: { ...historyData, alertLog: [] } });
+  const history = await openHistory(page);
+  await expect(history).toContainText("No alert has gone off yet.");
+  await expect(history.getByRole("list")).toHaveCount(0);
+
+  const reopen = async () => {
+    await openView(page, "Backtest");
+    await openView(page, "Alerts");
+  };
+  fake.data.alertLog = undefined;
+  await reopen();
+  await expect(history).toContainText("Alert history starts once its database update is applied.");
+  await expect(history.getByRole("alert")).toHaveCount(0);
+
+  fake.data.alertLog = "broken";
+  await reopen();
+  await expect(history.getByRole("alert")).toHaveText("Alert history is unavailable right now.");
+
+  // The alerts still list when only the prices cannot be read.
+  fake.data.alertLog = historyLog;
+  fake.data.closes = undefined;
+  await reopen();
+  await expect(history.getByRole("listitem")).toHaveCount(4);
+  await expect(history.getByRole("alert")).toHaveText("Daily prices are unavailable right now, so no moves are shown.");
+  await expect(history).not.toContainText("session later");
+});
+
+test("alert history warns when stock splits cannot be checked", async ({ page }) => {
+  await fakeSupabase(page, { data: { ...historyData, splits: undefined } });
+  const history = await openHistory(page);
+  await expect(history.getByRole("alert")).toHaveText("Stock splits couldn't be checked, so a split can look like a big move.");
+  await expect(history.getByRole("listitem")).toHaveCount(4);
+});

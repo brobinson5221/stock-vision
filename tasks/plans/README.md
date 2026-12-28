@@ -19,6 +19,7 @@ is the only copy. Update them here, in a PR, and nowhere else.
 | [percent-alerts/](percent-alerts/plan.md) | Percent move alerts (idea 56) | Built; migration not applied |
 | [sector-alerts/](sector-alerts/plan.md) | Sector move alerts (idea 58) | Built; migration not applied |
 | [chart-marks/](chart-marks/plan.md) | Note and alert marks on a stock's chart (idea 38) | Built; migration not applied |
+| [alert-history/](alert-history/plan.md) | Every alert that went off, and what came next (idea 60) | Built; needs the chart marks migration |
 
 S&P 500 snapshot files stay out of Git (ticker lists are private) and remain in
 the shared files folder.
