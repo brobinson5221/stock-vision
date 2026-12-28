@@ -602,7 +602,7 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
 
   const daily = view === "daily" ? dailySymbol(data.rows.map((row) => row.symbol), easternDate(now)) : undefined;
   const shown = stock ?? daily;
-  const stockPage = shown && <StockPage symbol={shown} rows={data.rows} snapshot={snapshot} baselines={baselines}
+  const stockPage = shown && <StockPage symbol={shown} splits={splits} rows={data.rows} snapshot={snapshot} baselines={baselines}
     // Lines from another session than the shown prices would not be "today".
     history={history && {
       today: history.session_date === session ? history.bySymbol.get(shown)?.today ?? [] : [],

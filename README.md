@@ -119,6 +119,9 @@ compares a few closes per sweep with Alpaca, and the private page marks a stock
 that differed; see the
 [price check runbook](tasks/provider-experiments.md#cross-check-prices-against-alpaca).
 
+A stock's page also shows what it did in the sessions after earlier jumps or drops like its latest one, from the
+stored daily closes; it needs the split list and says how many past cases it rests on.
+
 The private page warns about stock splits from the last 90 days and the next 14,
 so a split does not read as a huge drop, and the recap emails restate prices
 across one. It uses the same Alpaca keys, once the

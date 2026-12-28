@@ -117,7 +117,7 @@ day its migration is applied.
 - [ ] 23 Pairs that drifted apart (L; after 22)
 - [ ] 28 A stock's typical day (M)
 - [ ] 29 Weekday patterns, with a warning when likely chance (M)
-- [ ] 25 What happened after a similar jump or drop (L)
+- [x] 25 What happened after a similar jump or drop (L)
 - [ ] 30 Compare two backtests (L; also PR 211)
 - [ ] 87 Your year in review (M; 90 days of prices cannot cover a year, so save what it needs as you go or keep longer history)
 
