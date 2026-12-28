@@ -154,6 +154,46 @@ def test_brief_lists_the_moves_and_the_early_close():
     assert "Not enough stored sessions" in empty
 
 
+def brief_text(**extra: object):
+    day = date(2026, 12, 24)
+    hours = session["market_session"](day, EASTERN)
+    return weekly_report.build_brief([(day, hours)], MOVES | extra)
+
+
+def test_brief_puts_the_watchlist_above_the_market():
+    watch = [
+        {"symbol": "UPP", "close": 1500.0, "change": 2.0},
+        {"symbol": "FLAT", "close": 10, "change": 0},
+        {"symbol": "DWN", "close": 9.5, "change": -5.0},
+        {"symbol": "GONE", "close": None, "change": None},
+        {"symbol": "NEW", "close": None, "change": None},
+    ]
+    subject, text = brief_text(watch=watch)
+    assert subject == brief_text()[0]
+    assert (
+        "Your watchlist:\nUPP +2.00% to $1,500.00\nFLAT +0.00% to $10.00\n"
+        "DWN -5.00% to $9.50\nNot compared (no stored price): GONE, NEW.\n\nMarket: 301 up" in text
+    )
+    assert text.index("Wed Dec 23 against") < text.index("Your watchlist:") < text.index("Market:")
+
+
+def test_brief_lists_a_watchlist_with_nothing_to_compare():
+    _, text = brief_text(watch=[{"symbol": "GONE", "close": None, "change": None}])
+    assert "Your watchlist:\nNot compared (no stored price): GONE.\n\nMarket:" in text
+
+
+def test_brief_without_a_watchlist_is_unchanged():
+    # No key before the migration; an empty list while the owner has it off.
+    assert brief_text() == brief_text(watch=[])
+    assert "watchlist" not in brief_text()[1]
+    assert "Market:" not in brief_text()[1]
+
+
+def test_brief_with_nothing_to_compare_leaves_the_watchlist_out():
+    _, text = brief_text(prior_date=None, watch=[{"symbol": "AAA", "close": None, "change": None}])
+    assert "watchlist" not in text
+
+
 @pytest.mark.parametrize(
     ("started", "expected"),
     [

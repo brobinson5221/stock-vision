@@ -8,6 +8,7 @@ import MoversBoard from "../screener/MoversBoard";
 import Compare, { type Picks } from "../screener/Compare";
 import Screener, { type FetchPage } from "../screener/Screener";
 import AlertsPanel from "./AlertsPanel";
+import EmailWatchlist from "./EmailWatchlist";
 import CalmPanel from "./CalmPanel";
 import { baselineFor, CHANGE_SCREENS, changeNote, readBaselines, withChange, type Baselines } from "./changes";
 import { supabase } from "./client";
@@ -609,7 +610,8 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
   return <>
     {bigBoard && <BigBoard rows={data.rows} baselines={baselines} snapshot={snapshot} freshness={freshness}
       unavailable={failedAt !== undefined} onClose={() => setBigBoard(false)} />}
-    <Screener addedColumns={HIGH_COLUMNS} fetchPage={fetchPage} sourceNote={sourceNote} onReload={reload} toolbar={<>{toolbar}{comparisonNote}</>}
+    <Screener addedColumns={HIGH_COLUMNS} fetchPage={fetchPage} sourceNote={sourceNote} onReload={reload} toolbar={<>{toolbar}{comparisonNote}
+      <EmailWatchlist watchlist={watchlist} shown={view === "watchlist"} /></>}
     onSymbol={(symbol) => setOpened({ symbol, view })}
     board={view === "all" && !stock ? (sector, onSector) => <>
       <MarketPulse rows={data.rows} baselines={baselines} snapshot={snapshot} history={history} />

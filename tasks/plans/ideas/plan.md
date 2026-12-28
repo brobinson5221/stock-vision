@@ -145,7 +145,8 @@ when you start each one**.
 - [ ] 58 Sector alert (S)
 - [ ] 60 Alert history, and what the stock did next (M)
 - [ ] 57 Unusual-move alert for watchlist stocks (M; reuse the flag from PR 202)
-- [ ] 55 Watchlist first in the morning email (M; PR 204)
+- [x] 55 Watchlist first in the morning email (M; [plan](../watchlist-email/plan.md); live after
+  the owner approves storing the watchlist and applies its migration)
 - [ ] 54 Alert when a stock enters your screen (L)
 - [ ] 38 Mark notes and alerts on the chart (M; needs 60's log, and notes from PR 205)
 

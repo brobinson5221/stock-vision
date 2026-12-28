@@ -85,7 +85,10 @@ close with how many sweeps were stored each day, counts only ([plan](tasks/plans
 address must be your Resend account's own, and the `sweep_counts` migration must be applied first (the hosted
 project has it since December 14). The same two settings send a morning briefing at 8:30 AM ET on each trading day: the day's hours and
 the last stored session's advancers, decliners, and five largest moves each way. It needs the
-`morning_brief` migration; apply it before redeploying the collector. A sweep reaches private
+`morning_brief` migration; apply it before redeploying the collector. The briefing can list your watchlist's moves
+first: apply `20261228040000_email_watchlist.sql` outside market hours (after the splits migration), redeploy the
+private page, then tick "Show this watchlist first in my morning email" in "My watchlist" on one device. That stores
+the watchlist's tickers in your private storage, and only that device's list is used. A sweep reaches private
 storage about three minutes after its bar closes (four to five before December 17); the first real one did on December 14, when 76 of 77 sweeps were stored
 and the private page's stale label was checked. The same two settings also send a weekend recap after the
 week's last close: advancers, decliners, and the week's five largest moves each way. It needs the `weekend_recap`
@@ -128,7 +131,7 @@ The menu has two rows: a section (Market, My stocks, Daily, Practice, or Status)
 views. The data source, update times and column notes are under "Details" below the market line;
 warnings about stale or missing data stay on the page. A section's button shows how many reminders
 wait in it. The page keeps a
-watchlist of up to 200 tickers in the browser only; use Watch on a row, then "My watchlist" (switching views returns to page one). In that view, type a group name on a row and
+watchlist of up to 200 tickers in the browser (stored elsewhere only if you add it to the morning email); use Watch on a row, then "My watchlist" (switching views returns to page one). In that view, type a group name on a row and
 use "Group" to show one group; group names stay in the browser too, and removing a stock drops its group.
 In "My watchlist", "Paste tickers" adds many at once, separated by commas, spaces, or new lines (BRK-B and BRK/B count as BRK.B); it names the
 ones the page has no price for and leaves them in the box.

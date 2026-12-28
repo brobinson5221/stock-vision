@@ -1,5 +1,5 @@
 // The owner's price levels. They are stored in private storage, because the collector has to
-// read them; the watchlist itself stays in the browser.
+// read them. The watchlist is stored only if the owner adds it to the morning email.
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { supabase } from "./client";
 
@@ -178,7 +178,8 @@ export default function AlertsPanel({ watched }: { watched: readonly string[] })
       <h3 id="alerts-heading">Price alerts</h3>
       <p>
         Your phone is notified when a collected price reaches a level, at most once a day for each level. Levels are
-        saved in your private storage; the rest of your watchlist stays in this browser.
+        saved in your private storage; the rest of your watchlist stays in this browser, unless you add its tickers to
+        your morning email from "My watchlist".
       </p>
       {levels === undefined && <p role="status">Loading alerts…</p>}
       {levels === null && <p role="alert">Price alerts are unavailable right now.</p>}

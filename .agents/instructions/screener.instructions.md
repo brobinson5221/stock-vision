@@ -31,7 +31,9 @@ baseline only when its session fits the shown snapshot (`changes.ts`). The
 watchlist lives only in the browser's `localStorage`
 (`features/screener/useWatchlist.tsx`, `watchlist.ts`). Keep it out of Supabase, as with its
 groups, notes, target prices, look-again dates, research answers, and other browser settings (`useStored.ts`). Add new data the owner
-would not want to lose to `SECTIONS` in `backup.ts`; a restore only adds. The one exception is price alerts
+would not want to lose to `SECTIONS` in `backup.ts`; a restore only adds. The two exceptions are the watchlist's
+tickers, sent through `private_email_watchlist` only while one device has the morning-email box ticked
+(`features/private/EmailWatchlist.tsx`; never read back into a watchlist), and price alerts
 (`features/private/AlertsPanel.tsx`): the ticker and levels of each alert are stored through
 `private_price_alerts`, which only the owner can read or write; store nothing else there. Keep
 focus on a control when an edit removes its row, and keep the
