@@ -183,7 +183,7 @@ pre-market prices add to its work.
   [two setup steps](../../provider-experiments.md#turn-on-dividend-dates))
 - [x] 70 Stock split warnings (M; [plan](../split-warnings/plan.md); live after the
   [two setup steps](../../provider-experiments.md#turn-on-stock-split-warnings))
-- [ ] 68 Big economic days: Fed, inflation and jobs reports (M)
+- [x] 68 Big economic days: Fed, inflation and jobs reports (M)
 - [ ] 73 Past earnings surprises (M)
 - [ ] 72 Analyst ratings (M)
 - [ ] 71 Insider buying and selling (M)

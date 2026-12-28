@@ -21,7 +21,7 @@ function token(aal: "aal1" | "aal2") {
 function session(aal: "aal1" | "aal2", factors: object[]) {
   return {
     access_token: token(aal), token_type: "bearer", expires_in: 3600,
-    expires_at: Math.floor(Date.parse("2026-12-12T00:00:00Z") / 1000), refresh_token: `refresh-${aal}`,
+    expires_at: Math.floor(Date.parse("2030-01-01T00:00:00Z") / 1000), refresh_token: `refresh-${aal}`,
     user: { id: OWNER, aud: "authenticated", role: "authenticated", email: "owner@example.test", factors },
   };
 }
@@ -3465,4 +3465,56 @@ test("marks a stock when the second price source disagreed today", async ({ page
   await expect(table.getByRole("row", { name: /AAPL/ })).toContainText("(second source differs)");
   await expect(table.getByRole("row", { name: /MSFT/ })).not.toContainText("second source differs");
   await expect(page.getByText(/only a few stocks are checked at a time/i)).toBeVisible();
+});
+
+test("shows the Fed, inflation and jobs days a month at a time", async ({ page }) => {
+  await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [] } });
+  // The viewer is in Tokyo, where it is already January 8; the calendar keeps Eastern days.
+  await open(page, "2027-01-07T16:00:00Z");
+  await signIn(page);
+  await openView(page, "Economic calendar");
+  const coming = page.getByRole("region", { name: "Fed, inflation and jobs days" }).getByRole("listitem");
+  await expect(coming).toHaveText([
+    /Jan 8, 2027: Jobs report, 8:30 AM ET$/, /Jan 13, 2027: Inflation report \(CPI\), 8:30 AM ET$/,
+    /Jan 27, 2027: Fed rate decision, 2:00 PM ET$/, /Feb 5, 2027: Jobs report/,
+  ]);
+  const month = page.getByRole("table", { name: "January 2027" });
+  await expect(month.getByRole("cell", { name: "8 Jobs" })).toBeVisible();
+  await expect(month.locator('[aria-current="date"]')).toHaveText("7 today");
+
+  const previous = page.getByRole("button", { name: "Previous month" });
+  await expect(previous).toHaveAttribute("aria-disabled", "true");
+  const next = page.getByRole("button", { name: "Next month" });
+  await next.focus();
+  for (let step = 0; step < 11; step += 1) await page.keyboard.press("Enter");
+  await expect(page.getByRole("table", { name: "December 2027" })).toBeVisible();
+  await expect(next).toHaveAttribute("aria-disabled", "true");
+  await expect(next).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("table", { name: "December 2027" })).toBeVisible();
+  await expect(page.getByText(/The saved Fed, inflation and jobs dates/)).toHaveCount(0);
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  for (const theme of ["dark", "light"]) {
+    if (theme === "light") await page.getByRole("button", { name: "Light theme" }).click();
+    expect(await seriousAccessibilityProblems(page)).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    const table = page.getByRole("table", { name: "December 2027" });
+    expect(await table.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+  }
+});
+
+test("says on every view when the saved big days are ending, and draws no month once they have", async ({ page }) => {
+  await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [] } });
+  await open(page, "2027-12-13T16:00:00Z");
+  await signIn(page);
+  await expect(page.getByText(/dates end Fri, Dec 31, 2027/)).toBeVisible();
+  await openView(page, "Economic calendar");
+  await expect(page.getByText("No more saved dates.")).toBeVisible();
+
+  await page.clock.setSystemTime("2028-01-03T16:00:00Z");
+  await page.clock.runFor(61_000);
+  await expect(page.getByText(/ran out after Fri, Dec 31, 2027/).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Next month" })).toHaveCount(0);
+  await expect(page.getByRole("table", { name: /2027/ })).toHaveCount(0);
 });
