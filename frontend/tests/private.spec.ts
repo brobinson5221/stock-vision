@@ -3717,6 +3717,9 @@ test("shows the index funds above every view, and ages them", async ({ page }) =
   await expect(strip).toContainText("against the previous close, as of Fri, Dec 11, 2026 10:44 AM ET.");
   await expect(strip).toContainText("From Alpaca, 15 minutes delayed.");
   await expect(strip).not.toContainText("old");
+  // Before the outside funds' migration there is no second row and no note about it.
+  await expect(strip.getByRole("list")).toHaveCount(1);
+  await expect(strip).not.toContainText("commodity");
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
   await openView(page, "Today");
   await expect(strip).toBeVisible();
@@ -3762,6 +3765,27 @@ test("shows the closing figures as the close", async ({ page }) => {
   const strip = page.getByRole("region", { name: "Index funds" });
   await expect(strip).toContainText("at the close Fri, Dec 11, 2026.");
   await expect(strip).not.toContainText("old");
+});
+
+test("shows the rate, oil and gold funds under the index funds, labelled as funds", async ({ page }) => {
+  const indexes = funds("2026-12-11T15:44:00+00:00");
+  indexes.rows.push(...[["TLT", 90, 90.9], ["USO", 80.8, 80], ["GLD", 250, 250]].map(([symbol, price, previous]) =>
+    ({ symbol, price, previous, day: "2026-12-11", as_of: "2026-12-11T15:44:00+00:00" })));
+  await fakeSupabase(page, { data: { snapshot, reference, days: [], indexes } });
+  await open(page);
+  await signIn(page);
+  await enterCode(page);
+  const strip = page.getByRole("region", { name: "Index funds" });
+  const outside = strip.getByRole("list", { name: "Rate, oil and gold funds" });
+  await expect(outside.getByRole("listitem")).toHaveText([
+    "Treasury bond fund TLT $90.00 ▼ -0.99%", "Oil fund USO $80.80 ▲ +1.00%", "Gold fund GLD $250.00 0.00%",
+  ]);
+  await expect(strip.getByRole("listitem")).toHaveCount(6);
+  await expect(strip).toContainText("shown through funds, not the rate or the commodity price itself");
+  await expect(strip).toContainText("falls when long-term interest rates rise");
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
 test("has no strip before its migration", async ({ page }) => {

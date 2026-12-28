@@ -738,6 +738,34 @@ def test_writer_replaces_the_index_funds(admin):
     assert admin.run("SELECT rows FROM private_prices.indexes") == [[good]]
 
 
+def test_the_index_funds_row_also_takes_the_rate_oil_and_gold_funds(admin):
+    connection = writer()
+    query = "SELECT private_prices.publish_indexes(CAST(:body AS jsonb))"
+    row = index_rows()[0]
+    every = index_rows() + [row | {"symbol": symbol} for symbol in ("TLT", "USO", "GLD")]
+    tlt, uso, gld = every[3:]
+    for good in (index_rows(), [*index_rows(), gld], every):
+        assert connection.run(query, body=json.dumps(good))[0][0] == "published"
+    for bad in (
+        [*every, tlt],
+        [*index_rows(), tlt, tlt],
+        # An outside fund never stands in for an index fund.
+        [*every[:2], tlt],
+        [*every[:2], tlt, uso, gld],
+        [tlt, uso, gld],
+        [*index_rows(), row | {"symbol": "AAPL"}],
+        [*index_rows(), tlt | {"price": 0}],
+        [*index_rows(), tlt | {"price": "90"}],
+        [*index_rows(), {"symbol": "TLT"}],
+    ):
+        with pytest.raises(pg8000.exceptions.DatabaseError, match="invalid") as error:
+            connection.run(query, body=json.dumps(bad))
+        assert "AAPL" not in str(error.value)
+    connection.close()
+    assert admin.run("SELECT rows FROM private_prices.indexes") == [[every]]
+    assert run_as(admin, OWNER, "aal2", "SELECT rows FROM public.private_indexes") == [[every]]
+
+
 def test_volume_keeps_each_sessions_newest_totals(admin):
     connection = writer()
     query = (

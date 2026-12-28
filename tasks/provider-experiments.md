@@ -425,11 +425,24 @@ done, each with the owner's approval:
 2. Before 9:20 AM or after 4 PM ET, on the Hostless worker's private settings, set
    `STOCK_VISION_INDEXES` to `on`.
 
-The worker logs `{"indexes": "published"}`; any other word means the stored figures
+The worker logs `{"indexes": "published"}` (or `published_without_outside`, see
+[the rate, oil and gold funds](#add-the-rate-oil-and-gold-funds)); any other word means the stored figures
 were kept, and `key_refused` means Alpaca refused the keys. Remove the setting to
 stop it. If the owner closes the Alpaca account, its terms require deleting the
 stored figures. To undo the migration, run `drop view public.private_indexes; drop
 function private_prices.publish_indexes(jsonb); drop table private_prices.indexes;`.
+
+## Add the rate, oil and gold funds
+
+The same request also asks for TLT (long Treasury bonds), USO (oil) and GLD (gold)
+([plan](plans/rates-oil-gold/plan.md)), with no new setting. Once the
+[index strip](#turn-on-the-index-strip) is on, one step is left, with the owner's
+approval: outside market hours, apply `20261228120000_private_outside_funds.sql`
+and record it in the hosted ledger. Until then the worker logs
+`{"indexes": "published_without_outside"}` and stores the index funds as before.
+To undo it, run the `create function private_prices.publish_indexes` statement
+from `20261228030000_private_indexes.sql` again as `create or replace function`,
+under the role steps the newer migration uses.
 
 ## Turn on news headlines
 

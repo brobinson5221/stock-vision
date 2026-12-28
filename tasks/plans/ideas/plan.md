@@ -192,7 +192,7 @@ pre-market prices add to its work.
 - [ ] 73 Past earnings surprises (M)
 - [ ] 72 Analyst ratings (M)
 - [ ] 71 Insider buying and selling (M)
-- [ ] 75 Rates, oil and gold (M)
+- [x] 75 Rates, oil and gold (M)
 - [ ] 74 Prices before the open (L)
 
 ## Declined

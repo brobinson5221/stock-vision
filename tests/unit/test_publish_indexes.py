@@ -30,8 +30,11 @@ def snapshot(**changes: object):
     } | changes
 
 
+ALL = publish_indexes.FUNDS + publish_indexes.OUTSIDE_FUNDS
+
+
 def body(**changes: object):
-    return {symbol: snapshot() for symbol in publish_indexes.FUNDS} | changes
+    return {symbol: snapshot() for symbol in ALL} | changes
 
 
 def collect(handler):
@@ -39,7 +42,7 @@ def collect(handler):
         return publish_indexes.collect(client)
 
 
-def test_asks_for_the_three_funds_on_the_delayed_feed():
+def test_asks_for_every_fund_once_on_the_delayed_feed():
     asked = []
 
     def handler(request):
@@ -47,7 +50,9 @@ def test_asks_for_the_three_funds_on_the_delayed_feed():
         return httpx.Response(200, json=body())
 
     rows = collect(handler)
-    assert asked == [("/v2/stocks/snapshots", {"symbols": "SPY,QQQ,DIA", "feed": "delayed_sip"})]
+    assert asked == [
+        ("/v2/stocks/snapshots", {"symbols": "SPY,QQQ,DIA,TLT,USO,GLD", "feed": "delayed_sip"}),
+    ]
     assert rows[0] == {
         "symbol": "SPY",
         "price": 101.5,
@@ -55,7 +60,7 @@ def test_asks_for_the_three_funds_on_the_delayed_feed():
         "day": "2026-12-28",
         "as_of": "2026-12-28T16:27:04+00:00",
     }
-    assert [row["symbol"] for row in rows] == ["SPY", "QQQ", "DIA"]
+    assert [row["symbol"] for row in rows] == ["SPY", "QQQ", "DIA", "TLT", "USO", "GLD"]
 
 
 BAD_SNAPSHOTS = [
@@ -103,6 +108,67 @@ def test_a_damaged_answer_gives_nothing(reply):
     assert collect(lambda _request: reply) is None
 
 
+@pytest.mark.parametrize("bad", BAD_SNAPSHOTS)
+@pytest.mark.parametrize("symbol", publish_indexes.OUTSIDE_FUNDS)
+def test_an_unreadable_outside_fund_is_left_out_alone(symbol, bad):
+    rows = collect(lambda _request: httpx.Response(200, json=body(**{symbol: bad})))
+    assert [row["symbol"] for row in rows] == [name for name in ALL if name != symbol]
+
+
+def test_an_answer_with_no_outside_funds_keeps_the_index_funds():
+    answer = {symbol: snapshot() for symbol in publish_indexes.FUNDS}
+    rows = collect(lambda _request: httpx.Response(200, json=answer))
+    assert [row["symbol"] for row in rows] == list(publish_indexes.FUNDS)
+
+
+def run_with(monkeypatch, answer, words):
+    """Run one fetch against a database that answers each write with the next word."""
+    client = httpx.Client
+    monkeypatch.setattr(
+        publish_indexes.httpx,
+        "Client",
+        lambda **kw: client(
+            transport=httpx.MockTransport(lambda _request: httpx.Response(200, json=answer)),
+            **kw,
+        ),
+    )
+    sent, replies = [], iter(words)
+
+    def publish(rows):
+        sent.append([row["symbol"] for row in rows])
+        return next(replies)
+
+    result = publish_indexes.run("id", "secret", SimpleNamespace(publish_indexes=publish))
+    return result, sent
+
+
+@pytest.mark.parametrize(
+    ("words", "result", "writes"),
+    [
+        (["published"], "published", 1),
+        # Before the migration the database takes only the index funds.
+        (["rejected", "published"], "published_without_outside", 2),
+        (["rejected", "rejected"], "rejected", 2),
+        (["rejected", "timeout"], "timeout", 2),
+        # Only a refusal is worth a second try.
+        (["timeout"], "timeout", 1),
+        (["unavailable"], "unavailable", 1),
+    ],
+)
+def test_run_falls_back_to_the_index_funds_only_when_refused(monkeypatch, words, result, writes):
+    found, sent = run_with(monkeypatch, body(), words)
+    assert found == result
+    assert sent == [list(ALL), list(publish_indexes.FUNDS)][:writes]
+
+
+def test_a_refusal_of_the_index_funds_alone_is_not_retried(monkeypatch):
+    answer = {symbol: snapshot() for symbol in publish_indexes.FUNDS}
+    assert run_with(monkeypatch, answer, ["rejected"]) == (
+        "rejected",
+        [list(publish_indexes.FUNDS)],
+    )
+
+
 def test_a_timeout_gives_nothing():
     def handler(request):
         message = "slow"
@@ -114,7 +180,7 @@ def test_a_timeout_gives_nothing():
 @pytest.mark.parametrize(
     ("response", "word", "stored"),
     [
-        (httpx.Response(200, json=body()), "published", 3),
+        (httpx.Response(200, json=body()), "published", 6),
         (httpx.Response(401), "key_refused", 0),
         (httpx.Response(403), "key_refused", 0),
         (httpx.Response(500), "bad_answer", 0),
