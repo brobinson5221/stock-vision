@@ -143,7 +143,10 @@ signs out. Only the page enforces the 7 days, so tick it on your own computer on
 The menu has two rows: a section (Market, My stocks, Daily, Practice, or Status), then that section's
 views. The data source, update times and column notes are under "Details" below the market line;
 warnings about stale or missing data stay on the page. A section's button shows how many reminders
-wait in it. The page keeps a
+wait in it.
+"My page" holds the lists and charts you tick under "Choose what's here"; "Move up" reorders them, and once
+something is picked the page opens there. The picks stay in the browser, and only picked lists download their data.
+The page keeps a
 watchlist of up to 200 tickers in the browser (stored elsewhere only if you add it to the morning email); use Watch on a row, then "My watchlist" (switching views returns to page one). In that view, type a group name on a row and
 use "Group" to show one group; group names stay in the browser too, and removing a stock drops its group.
 In "My watchlist", "Paste tickers" adds many at once, separated by commas, spaces, or new lines (BRK-B and BRK/B count as BRK.B); it names the
@@ -154,7 +157,7 @@ for the stock page's chart; a note written before that was added has no day unti
 The private "Removed" view lists the stocks taken off the watchlist with the price on screen when Remove was
 pressed, the price now, and the change since. It keeps the latest 200 in the browser, starting with removals
 made after it shipped, and watching a stock again takes it off the list.
-Open "Backup" to save the watchlist, groups, notes, target prices, look-again dates, research answers, saved filters, removed stocks, up or down picks, and decision journal to a
+Open "Backup" to save the watchlist, groups, notes, target prices, look-again dates, research answers, saved filters, removed stocks, up or down picks, opening page picks, and decision journal to a
 file, or restore them from one.
 A stock's page asks the same four research questions; the answers stay in the browser, watched or not.
 It also has a decision journal: say whether you like the stock and why, and 30 days later the "Journal" view asks

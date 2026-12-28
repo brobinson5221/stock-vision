@@ -4236,3 +4236,124 @@ test("alert history warns when stock splits cannot be checked", async ({ page })
   await expect(history.getByRole("alert")).toHaveText("Stock splits couldn't be checked, so a split can look like a big move.");
   await expect(history.getByRole("listitem")).toHaveCount(4);
 });
+
+const HOME_KEY = "stock-vision-home";
+const savedPicks = (page: Page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "[]"), HOME_KEY);
+
+/** Reloading keeps the tab's sign-in, so the page comes straight back. */
+async function reopen(page: Page) {
+  await page.reload();
+  await expect(page.getByRole("group", { name: "Sections" })).toBeVisible();
+}
+
+test("opens on the lists and charts picked, in their order, and downloads only those", async ({ page }) => {
+  const fake = await fakeSupabase(page, { aal: "aal2", data: {
+    snapshot, reference, days: [], diary: [{ session_date: "2026-12-10", summary: "A quiet day." }],
+  } });
+  await open(page);
+  await signIn(page);
+  const all = page.getByRole("button", { name: "All stocks" });
+  await expect(all).toHaveAttribute("aria-pressed", "true");
+
+  await openView(page, "My page");
+  await expect(page.getByText("Nothing picked yet.", { exact: false })).toBeVisible();
+  const asked = (view: string) => fake.calls.filter((call) => call === `GET /rest/v1/${view}`).length;
+  const unpicked = ["private_close_diary", "private_earnings", "private_daily_closes", "private_hour_baseline", "private_opening_range"];
+  for (const view of unpicked) expect(asked(view), view).toBe(0);
+
+  await page.getByRole("checkbox", { name: "Gaps", exact: true }).check();
+  await page.getByRole("checkbox", { name: "Close diary" }).check();
+  await expect(page.getByText("A quiet day.")).toBeVisible();
+  await expect(page.locator(".home-head h3")).toHaveText(["Gaps", "Close diary"]);
+  const up = page.getByRole("button", { name: "Move up Close diary" });
+  await up.press("Enter");
+  await expect(page.locator(".home-head h3")).toHaveText(["Close diary", "Gaps"]);
+  await expect(up).toBeFocused();
+  await expect(up).toHaveAttribute("aria-disabled", "true");
+  await up.press("Enter");
+  await expect(page.locator(".home-head h3")).toHaveText(["Close diary", "Gaps"]);
+  for (const view of unpicked.slice(1)) expect(asked(view), view).toBe(0);
+
+  await reopen(page);
+  await expect(page.getByRole("button", { name: "My page" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".home-head h3")).toHaveText(["Close diary", "Gaps"]);
+  // Picked already, so the choices start closed.
+  await expect(page.getByRole("checkbox", { name: "Gaps", exact: true })).toBeHidden();
+  // Another view is one press away, and coming back keeps the picks.
+  await openView(page, "All stocks");
+  await expect(page.getByRole("table")).toBeVisible();
+  await openView(page, "My page");
+
+  await page.getByText("Choose what’s here").click();
+  await page.getByRole("checkbox", { name: "Close diary" }).uncheck();
+  await page.getByRole("checkbox", { name: "Gaps", exact: true }).uncheck();
+  await reopen(page);
+  await expect(all).toHaveAttribute("aria-pressed", "true");
+});
+
+test("every choice can be picked together, survives a reload, and fits a phone with nothing to show", async ({ page }) => {
+  await fakeSupabase(page, { aal: "aal2" });
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await open(page);
+  await signIn(page);
+  await openView(page, "My page");
+  const boxes = page.locator(".home input[type=checkbox]");
+  await expect(boxes.first()).toBeVisible();
+  const count = await boxes.count();
+  for (let at = 0; at < count; at++) await boxes.nth(at).check();
+  // A new list whose id cannot be saved would be missing here.
+  await reopen(page);
+  await expect(page.locator(".home-block")).toHaveCount(count);
+  await expect(page.locator(".home").getByText(/^Loading/)).toHaveCount(0);
+  const ids = await page.locator("[id]").evaluateAll((all) => all.map(({ id }) => id));
+  expect(ids.filter((id, at) => ids.indexOf(id) !== at)).toEqual([]);
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await page.getByRole("button", { name: "Light theme" }).click();
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.getByText("Choose what’s here").click();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  expect(errors).toEqual([]);
+});
+
+test("a stock opened from a picked list comes back to it", async ({ page }) => {
+  await page.addInitScript((key) => {
+    localStorage.setItem(key, JSON.stringify(["side"]));
+    localStorage.setItem("stock-vision:watchlist:v1", JSON.stringify(["AAPL"]));
+  }, HOME_KEY);
+  await fakeSupabase(page, { aal: "aal2" });
+  await open(page);
+  await signIn(page);
+  const stock = page.locator(".home").getByRole("button", { name: "AAPL", exact: true });
+  await stock.click();
+  await page.getByRole("button", { name: "Back to the list" }).click();
+  await expect(stock).toBeFocused();
+});
+
+test("keeps picks it cannot show, warns when they cannot be saved, and follows another tab", async ({ page }) => {
+  await page.addInitScript((key) => {
+    if (!sessionStorage.getItem("seeded")) localStorage.setItem(key, JSON.stringify(["newer-list"]));
+    sessionStorage.setItem("seeded", "yes");
+  }, HOME_KEY);
+  await fakeSupabase(page, { aal: "aal2" });
+  await open(page);
+  await signIn(page);
+  // Nothing this version can show, so it opens as before.
+  await expect(page.getByRole("button", { name: "All stocks" })).toHaveAttribute("aria-pressed", "true");
+  await openView(page, "My page");
+  await page.getByRole("checkbox", { name: "Gaps", exact: true }).check();
+  expect(await savedPicks(page)).toEqual(["newer-list", "gaps"]);
+
+  await page.evaluate((key) => {
+    localStorage.setItem(key, JSON.stringify(["diary"]));
+    window.dispatchEvent(new StorageEvent("storage", { key }));
+  }, HOME_KEY);
+  await expect(page.locator(".home-head h3")).toHaveText(["Close diary"]);
+  await expect(page.getByRole("checkbox", { name: "Gaps", exact: true })).not.toBeChecked();
+
+  await page.evaluate(() => { Storage.prototype.setItem = () => { throw new Error("full"); }; });
+  await page.getByRole("checkbox", { name: "Gaps", exact: true }).check();
+  await expect(page.getByRole("alert").filter({ hasText: "wouldn't save your picks" })).toBeVisible();
+  await expect(page.locator(".home-head h3")).toHaveText(["Close diary", "Gaps"]);
+});
