@@ -1556,6 +1556,31 @@ test("gives no verdict on thin, missing or unreadable past earnings", async ({ p
   }
 });
 
+test("calls nothing usual without three quarters on one side", async ({ page }) => {
+  const fetched_at = "2026-12-11T12:00:00Z";
+  const surprises = [
+    { symbol: "AAPL", fetched_at, items: quarters([2, 1], [2, 1], [1, 1]) },
+    { symbol: "MSFT", fetched_at, items: quarters([2, 1], [2, 1]) },
+    { symbol: "ZZZZ", fetched_at, items: quarters([1, 1], [1, 1], [1, 1], [1, 1]) },
+  ];
+  await fakeSupabase(page, { data: { snapshot, reference, days: [], surprises } });
+  await open(page);
+  await signIn(page);
+  await enterCode(page);
+
+  const section = page.getByRole("region", { name: "Earnings against expectations" });
+  for (const [symbol, text] of [
+    ["AAPL", "Mixed record: above it in 2 and below it in 0 of the last 3 reported quarters."],
+    ["MSFT", "Too few quarters to say what is usual: above it in 2 and below it in 0 of the last 2 reported quarters."],
+    ["ZZZZ", "Mixed record: above it in 0 and below it in 0 of the last 4 reported quarters."],
+  ]) {
+    await page.getByRole("table").getByRole("button", { name: symbol, exact: true }).click();
+    await expect(section).toContainText(text);
+    await expect(section).not.toContainText("Usually");
+    await page.getByRole("button", { name: "Back to the list" }).click();
+  }
+});
+
 test("says when past earnings have not been loaded for a stock", async ({ page }) => {
   await fakeSupabase(page, { data: { snapshot, reference, days: [], surprises: [] } });
   await open(page);

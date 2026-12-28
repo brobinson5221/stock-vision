@@ -60,9 +60,9 @@ Finnhub free plan, `GET /stock/earnings`, with the key already used for
 
 ## Review
 
-Codex was out of usage on 2026-12-28, so the plan got one self-review.
+Codex was out of usage on 2026-12-28, so the plan and code each got one
+self-review.
 
-## Not proven
-
-- How Finnhub spells share classes on this endpoint (asked as `BRK.B`, as for
-  fundamentals).
+Checked with the owner's key on 2026-12-28: the endpoint answers with four
+quarters on the free plan, for `BRK.B` as written. Not proven: a full run of
+all tickers, and the time the worker takes.

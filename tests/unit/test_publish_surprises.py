@@ -95,6 +95,42 @@ def test_retries_once_after_throttling():
     assert THROTTLE_WAIT in waits
 
 
+def test_a_dropped_connection_is_tried_once_more():
+    calls = []
+
+    def handler(request):
+        calls.append(request)
+        if len(calls) == 1:
+            message = "dropped"
+            raise httpx.ConnectError(message, request=request)
+        return httpx.Response(200, json=[quarter()])
+
+    assert run(handler, ("AAA",))
+
+
+@pytest.mark.parametrize(("failed", "published"), [(1, True), (2, False)])
+def test_nine_in_ten_tickers_must_answer(failed, published):
+    symbols = [f"S{number}" for number in range(10)]
+
+    def handler(request):
+        if request.url.params["symbol"] in symbols[:failed]:
+            return httpx.Response(500)
+        return httpx.Response(200, json=[quarter()])
+
+    assert (run(handler, symbols) is not None) is published
+
+
+@pytest.mark.parametrize(("empty", "published"), [(5, True), (6, False)])
+def test_half_the_tickers_must_have_a_quarter(empty, published):
+    symbols = [f"S{number}" for number in range(10)]
+
+    def handler(request):
+        bare = request.url.params["symbol"] in symbols[:empty]
+        return httpx.Response(200, json=[] if bare else [quarter()])
+
+    assert (run(handler, symbols) is not None) is published
+
+
 def test_stops_asking_at_the_deadline():
     def handler(_request):
         pytest.fail("asked after the deadline")
