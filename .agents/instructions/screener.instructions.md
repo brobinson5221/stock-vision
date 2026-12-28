@@ -63,6 +63,7 @@ The stock page (`features/private/StockPage.tsx`) also replaces the table throug
 symbol button (`onSymbol`), reads only loaded data, and closes when the view is switched.
 `CompanyInfo.tsx` reads the opened ticker's row from the optional `private_companies` view, links only web
 addresses, and shows a description only with its `en.wikipedia.org` article link and licence.
+`AnalystRatings.tsx` reads the opened ticker's row from the optional `private_analyst_ratings` view.
 Under it, `StockNews.tsx` reads the opened ticker's row from the optional `private_news` view and links only `https`.
 `StockFilings.tsx` does the same with `private_filings` and links only `https://www.sec.gov/`.
 `Candles.tsx` reads the opened ticker's half hours from the optional `private_day_candles` view and draws only

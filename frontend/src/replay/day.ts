@@ -97,6 +97,11 @@ function extras() {
       description: "Synthetic Company 1 is a made-up maker of pretend parts.",
       article: "https://en.wikipedia.org/wiki/Example", fetched_at: at(PREVIOUS, 17, 0),
     }],
+    private_analyst_ratings: [{
+      symbol: "SYN01", fetched_at: at(PREVIOUS, 17, 0),
+      months: [["2026-12-01", 8, 3, 1], ["2026-11-01", 7, 4, 1], ["2026-10-01", 6, 4, 2], ["2026-09-01", 5, 5, 2]]
+        .map(([period, buy, hold, sell]) => ({ period, buy, hold, sell })),
+    }],
     private_news: [{
       symbol: "SYN01",
       fetched_at: at(PREVIOUS, 17, 0),

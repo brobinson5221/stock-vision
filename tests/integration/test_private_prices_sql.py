@@ -115,6 +115,7 @@ def admin(database):
         " private_prices.fundamentals, private_prices.close_diary, private_prices.day_volume,"
         " private_prices.earnings, private_prices.news, private_prices.email_log,"
         " private_prices.price_doubt,"
+        " private_prices.analyst_ratings,"
         " private_prices.filings, private_prices.companies,"
         " private_prices.splits,"
         " private_prices.dividends",
@@ -910,6 +911,58 @@ def test_writer_replaces_news_and_cannot_read_it(admin):
     assert stored == [["AAPL", 1], ["MSFT", 0]]
 
 
+def rating_row(symbol, *months, **changes: object):
+    month = {"period": "2026-12-01", "buy": 9, "hold": 3, "sell": 1} | changes
+    return {"symbol": symbol, "months": list(months) or [month]}
+
+
+def test_writer_keeps_analyst_counts_and_asks_for_the_stalest(admin):
+    connection = writer()
+    publish(connection, payload(5))
+    query = "SELECT private_prices.publish_analyst_ratings(CAST(:body AS jsonb))"
+
+    def stalest(wanted):
+        rows = connection.run(f"SELECT private_prices.stale_analyst_symbols({wanted})")
+        return json.loads(rows[0][0])
+
+    everyone = stalest(10)
+    assert {"AAPL", "MSFT"} <= set(everyone)
+    assert stalest(0) == []
+    assert connection.run(query, body=json.dumps([rating_row("AAPL")]))[0][0] == "published"
+    # Never fetched comes first; the one just stored goes to the back.
+    assert stalest(10)[-1] == "AAPL"
+    assert connection.run(query, body=json.dumps([rating_row("MSFT")]))[0][0] == "published"
+    # An empty answer keeps the stored months, and a symbol off the snapshot is dropped.
+    later = [{"symbol": "AAPL", "months": []}, rating_row("ZZZ")]
+    assert connection.run(query, body=json.dumps(later))[0][0] == "published"
+    assert connection.run(query, body=json.dumps([later[0]]))[0][0] == "published"
+    good = rating_row("AAPL")["months"][0]
+    for bad in (
+        [],
+        [rating_row("MSFT"), rating_row("AAPL")],
+        [rating_row("AAPL", buy=-1)],
+        [rating_row("AAPL", buy=1.5)],
+        [rating_row("AAPL", buy="1")],
+        [rating_row("AAPL", buy=100_000)],
+        [rating_row("AAPL", period="soon")],
+        [rating_row("AAPL", extra=1)],
+        [rating_row("AAPL", good, good)],
+        [rating_row("AAPL", good, good | {"period": "2027-01-01"})],
+        [rating_row("AAPL", *[good | {"period": f"2026-0{9 - n}-01"} for n in range(5)])],
+        [{"symbol": "AAPL"}],
+    ):
+        with pytest.raises(pg8000.exceptions.DatabaseError) as error:
+            connection.run(query, body=json.dumps(bad))
+        assert "AAPL" not in str(error.value)
+    with pytest.raises(pg8000.exceptions.DatabaseError, match="permission denied"):
+        connection.run("SELECT * FROM private_prices.analyst_ratings")
+    connection.close()
+    stored = admin.run(
+        "SELECT symbol, jsonb_array_length(months) FROM private_prices.analyst_ratings ORDER BY 1",
+    )
+    assert stored == [["AAPL", 1], ["MSFT", 1]]
+
+
 def filing_row(symbol, **changes: object):
     filing = {"form": "8-K", "filed": "2026-12-11", "url": "https://www.sec.gov/a"}
     return {"symbol": symbol, "items": [filing | changes]}
@@ -958,6 +1011,7 @@ def test_only_the_owner_with_mfa_reads_private_rows(admin):
     for name, body in (
         ("publish_fundamentals", [fundamentals_row("AAPL")]),
         ("publish_news", [news_row("AAPL")]),
+        ("publish_analyst_ratings", [rating_row("AAPL")]),
         ("publish_earnings", {"from": DAY, "to": DAY, "rows": []}),
         ("publish_filings", [filing_row("AAPL")]),
         ("publish_companies", [company_row("AAPL")]),
@@ -995,6 +1049,7 @@ def test_only_the_owner_with_mfa_reads_private_rows(admin):
     views += ("private_alert_settings",)
     views += ("private_price_doubts",)
     views += ("private_companies",)
+    views += ("private_analyst_ratings",)
 
     def visible(role, claims, names=views):
         admin.run("BEGIN")
@@ -1433,6 +1488,11 @@ def damage(rng, value, depth=0):
         ),
         ("publish_news", "news", [news_row("AAPL"), news_row("MSFT")]),
         ("publish_filings", "filings", [filing_row("AAPL"), filing_row("MSFT")]),
+        (
+            "publish_analyst_ratings",
+            "analyst_ratings",
+            [rating_row("AAPL"), rating_row("MSFT")],
+        ),
         ("publish_companies", "companies", [company_row("AAPL"), company_row("MSFT")]),
         (
             "publish_earnings",
