@@ -94,19 +94,20 @@ begin
             union all
             select sectors.sector, 'sector', jsonb_build_object(
                 'sector', sectors.sector, 'side', 'sector', 'level', settings.sector_move,
-                'change', round(sectors.change, 2), 'day', newest.session_date
+                -- Unrounded: its sign records the direction. The collector rounds the text.
+                'change', sectors.change, 'day', newest.session_date
             )
             from private_prices.alert_settings as settings
             cross join (
                 -- The median of the sector's stocks, as the sector strip shows it: an older
-                -- bar is left out, and fewer than half of a sector cannot speak for it.
+                -- bar, now or at the previous close, is left out, and fewer than half of a sector cannot speak for it.
                 select reference.sector,
                     percentile_cont(0.5) within group (order by
                         ((moved.close / moved.prior - 1) * 100)::double precision)::numeric as change
                 from jsonb_array_elements(newest.rows) as item
                 join private_prices.reference as reference on reference.symbol = item ->> 'symbol'
                 left join private_prices.day_moves(newest.cutoff) as moved
-                    on moved.symbol = item ->> 'symbol'
+                    on moved.symbol = item ->> 'symbol' and moved.prior_fresh
                     and (item ->> 'bar_end')::timestamptz >= newest.cutoff - interval '5 minutes'
                 group by reference.sector
                 having count(moved.symbol) * 2 >= count(*)

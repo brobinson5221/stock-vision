@@ -64,7 +64,7 @@ $$;
 -- before, in the same shares. Nothing when that session is over 4 days back (a long weekend),
 -- since the change would not be one day's.
 create function private_prices.day_moves(at_cutoff timestamptz)
-returns table (symbol text, close numeric, prior numeric)
+returns table (symbol text, close numeric, prior numeric, prior_fresh boolean)
 language sql
 stable
 set search_path = pg_catalog
@@ -73,7 +73,7 @@ as $$
         select session_date, rows from private_prices.snapshot where cutoff = at_cutoff
     ),
     before as (
-        select snapshot.session_date, snapshot.rows
+        select snapshot.session_date, snapshot.session_close, snapshot.rows
         from private_prices.snapshot, newest
         where snapshot.session_date < newest.session_date
             and snapshot.session_date >= newest.session_date - 4
@@ -81,7 +81,9 @@ as $$
     )
     select now_item ->> 'symbol', (now_item ->> 'close')::numeric,
         (then_item ->> 'close')::numeric * private_prices.alert_split_factor(
-            now_item ->> 'symbol', before.session_date, newest.session_date)
+            now_item ->> 'symbol', before.session_date, newest.session_date),
+        -- Whether the earlier price is from that session's last five minutes.
+        (then_item ->> 'bar_end')::timestamptz >= before.session_close - interval '5 minutes'
     from newest
     cross join before
     cross join lateral jsonb_array_elements(newest.rows) as now_item

@@ -1264,6 +1264,20 @@ def test_sector_alerts_leave_out_stocks_that_cannot_be_compared(sectors):
     assert sectors.due((80, None, 50, 80, 80, 80), stale=("AAA",)) == []
 
 
+def test_a_stale_bar_at_the_previous_close_cannot_speak_for_its_sector(sectors):
+    sectors.yesterday(stale=("BBB", "CCC", "EEE"))
+    # One Energy stock is left of three; two Utilities are enough.
+    assert sectors.due((110,) * 6) == [("Utilities", "up", 10.0)]
+
+
+def test_a_sector_rise_too_small_to_show_is_still_recorded_as_a_rise(admin, sectors):
+    admin.run("UPDATE private_prices.alert_settings SET sector_move = 0.001")
+    sectors.yesterday()
+    first = sectors.due((100.004,) * 6)
+    assert [(sector, way) for sector, way, _ in first] == [("Energy", "up"), ("Utilities", "up")]
+    assert sectors.due((100.004,) * 6) == []
+
+
 def test_no_sector_alert_when_the_stored_day_before_is_too_old(sectors):
     sectors.yesterday(at=CLOSE - timedelta(days=5, minutes=5))
     assert sectors.due((110,) * 6) == []
