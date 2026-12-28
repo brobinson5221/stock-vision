@@ -103,7 +103,8 @@ formatting, and commit style to CI.
 - Flag a fundamentals load that can replace the stored table with a partial or
   empty fetch, or that prints a key, connection string, or ticker.
 - Flag a new fundamentals field that the publish function does not check, or
-  that stops an older collector's payload from being stored.
+  that stops an older collector's payload from being stored, and a new saved
+  figure without a new version in `companyCache.ts`.
 - Flag a data-quality record that carries a ticker or price instead of counts,
   a change that lets a zero or unusable close in any completed bar go uncounted, or a `close_checked`
   that can be true without the final minute's bars.
