@@ -114,6 +114,29 @@ export function setNote(notes: Groups, symbol: string, note: string): Groups {
   return cleanNotes({ ...rest, [symbol]: note });
 }
 
+// The day each watchlist note was last written, for the stock page's chart. The words are kept
+// beside the day, so a day left over from another note never dates this one.
+export const NOTE_DAYS_KEY = "stock-vision:watchlist-note-days:v1";
+export type NoteDays = Record<string, { day: string; note: string }>;
+
+/** Keeps only valid tickers with a real day and a note, up to the watchlist limit. */
+export function cleanNoteDays(value: unknown): NoteDays {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  return Object.fromEntries(Object.entries(value).flatMap(([symbol, entry]) => {
+    const { day, note } = (entry ?? {}) as Partial<NoteDays[string]>;
+    const words = cleanNotes({ [symbol]: note })[symbol];
+    // A day the calendar lacks would crash the date formatting.
+    return words && typeof day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(day) && !Number.isNaN(Date.parse(day))
+      ? [[symbol, { day, note: words }] as const] : [];
+  }).slice(0, WATCHLIST_LIMIT));
+}
+
+/** An empty note removes it. */
+export function setNoteDay(days: NoteDays, symbol: string, day: string, note: string): NoteDays {
+  const rest = Object.fromEntries(Object.entries(days).filter(([key]) => key !== symbol));
+  return cleanNoteDays({ ...rest, [symbol]: { day, note } });
+}
+
 // The price each watched stock would be acted at. Browser only, unlike price alerts.
 export const TARGETS_KEY = "stock-vision:watchlist-targets:v1";
 export const TARGET_TOP = 1_000_000_000;

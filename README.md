@@ -133,7 +133,8 @@ use "Group" to show one group; group names stay in the browser too, and removing
 In "My watchlist", "Paste tickers" adds many at once, separated by commas, spaces, or new lines (BRK-B and BRK/B count as BRK.B); it names the
 ones the page has no price for and leaves them in the box.
 The "Note" field on the same row keeps one line of up to 100 characters per stock, also only in the browser;
-it goes into the CSV export, and removing the stock deletes it.
+it goes into the CSV export, and removing the stock deletes it. The day it was last written is kept beside it,
+for the stock page's chart; a note written before that was added has no day until you change it.
 The private "Removed" view lists the stocks taken off the watchlist with the price on screen when Remove was
 pressed, the price now, and the change since. It keeps the latest 200 in the browser, starting with removals
 made after it shipped, and watching a stock again takes it off the list.
@@ -143,6 +144,10 @@ A stock's page asks the same four research questions; the answers stay in the br
 It also has a decision journal: say whether you like the stock and why, and 30 days later the "Journal" view asks
 whether you still think so, showing the price then and now. If prices cannot load, the journal and backup still work. Entries stay in this browser, up to 300, and are part of
 the backup file. Nothing notifies you; the view's button shows how many are due.
+A stock's page also draws "Daily history", one point for each stored session, with a circle on the days you wrote a
+note (journal entries, look-back answers, and the watchlist note) and a triangle on the days an alert for the stock or
+its sector went off, and lists each one in words. Alert marks need migration `20261228060000_alert_log.sql`, applied
+by the owner. Price and percent alerts from before it show only on the last day each was sent.
 Restoring only adds what is missing: it never changes or removes what the browser already holds. The file
 is read in the browser and sent nowhere. Column layouts, score choices, and the theme are not in it.
 The "Alerts" view sets an "at or above" or "at or below" price on a watched ticker, or a percent move in a day, up

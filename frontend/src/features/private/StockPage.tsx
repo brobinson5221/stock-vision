@@ -15,6 +15,7 @@ import { peText, sectorPes } from "./peSector";
 import { change, line, type History } from "./history.ts";
 import { easternDate, formatDay } from "./market.ts";
 import ResearchQuestions from "./ResearchQuestions";
+import StockHistory from "./StockHistory";
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const ratio = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
@@ -151,6 +152,7 @@ export default function StockPage({ symbol, rows, snapshot, baselines, history, 
       <h3 ref={heading} tabIndex={-1}>{symbol} <span>{stock.name} · {stock.sector}</span></h3>
       {charts}
       <Candles symbol={symbol} session={snapshot?.session_date} cutoff={snapshot?.cutoff} />
+      <StockHistory symbol={symbol} sector={stock.sector} cutoff={snapshot?.cutoff} journal={journal.entries} />
       <dl>
         {numbers.map(([label, value]) => (
           <div key={label}><dt>{label}</dt><dd>{value}</dd></div>

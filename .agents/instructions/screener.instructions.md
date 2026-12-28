@@ -61,6 +61,9 @@ so keep one rule for which stocks can be compared.
 The watchlist's group table (`GroupMoves.tsx`, arithmetic in `groupAverage.ts`) uses the same changes and median.
 The stock page (`features/private/StockPage.tsx`) also replaces the table through `panel`; it opens from the
 symbol button (`onSymbol`), reads only loaded data, and closes when the view is switched.
+`StockHistory.tsx` draws the stored daily closes with marks for the owner's dated notes (browser) and for delivered
+alerts from the optional `private_alert_log` view; its rules are in `chartMarks.ts`, and the list under the chart says
+every mark in words.
 `CompanyInfo.tsx` reads the opened ticker's row from the optional `private_companies` view, links only web
 addresses, and shows a description only with its `en.wikipedia.org` article link and licence.
 Under it, `StockNews.tsx` reads the opened ticker's row from the optional `private_news` view and links only `https`.

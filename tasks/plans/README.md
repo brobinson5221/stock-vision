@@ -18,6 +18,7 @@ is the only copy. Update them here, in a PR, and nowhere else.
 | [two-row-menu/](two-row-menu/plan.md) | Two-row menu and tighter page (the B2 look) | Merged (PR #253) |
 | [percent-alerts/](percent-alerts/plan.md) | Percent move alerts (idea 56) | Built; migration not applied |
 | [sector-alerts/](sector-alerts/plan.md) | Sector move alerts (idea 58) | Built; migration not applied |
+| [chart-marks/](chart-marks/plan.md) | Note and alert marks on a stock's chart (idea 38) | Built; migration not applied |
 
 S&P 500 snapshot files stay out of Git (ticker lists are private) and remain in
 the shared files folder.

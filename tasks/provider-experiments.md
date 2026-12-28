@@ -853,6 +853,14 @@ percent box. To roll back the database, run in one transaction: `due_price_alert
 `create view`, `revoke` and `grant` statements from `20261225090000_alert_limits.sql`, so the page stops offering
 the box. The `sector_move` column can stay.
 
+Alert marks on a stock's chart need `20261228060000_alert_log.sql`, applied after the sector alerts file, with the
+owner's approval, outside market hours, and recorded in the hosted ledger. A trigger then logs each delivered price
+or percent alert; sector alerts were already kept. The collector needs no change. To roll back (do this before
+rolling back percent or sector alerts), run in one transaction: `drop view public.private_alert_log;
+drop trigger log_price_alert on private_prices.price_alert; drop function private_prices.log_price_alert();
+drop table private_prices.alert_log; drop policy owner_reads_sector_alert_sent on private_prices.sector_alert_sent;
+revoke select on private_prices.sector_alert_sent from authenticated;`.
+
 ## Back up and restore the history
 
 `scripts/backup_history.py` copies every table in `private_prices` to a dated

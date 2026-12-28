@@ -3,7 +3,7 @@ import { cleanGuesses, GUESS_LIMIT, GUESSES_KEY } from "../private/guesses.ts";
 import { cleanFilters, FILTER_LIMIT, FILTERS_KEY } from "./filters.ts";
 import { cleanJournal, entryId, JOURNAL_KEY, JOURNAL_LIMIT, withAnswer, type JournalEntry } from "./journal.ts";
 import {
-  cleanDates, cleanDropped, DROPPED_KEY, cleanGroups, cleanNotes, cleanResearch, cleanTargets, cleanWatchlist, DATES_KEY, GROUPS_KEY, NOTES_KEY,
+  cleanDates, cleanDropped, DROPPED_KEY, cleanGroups, cleanNoteDays, NOTE_DAYS_KEY, cleanNotes, cleanResearch, cleanTargets, cleanWatchlist, DATES_KEY, GROUPS_KEY, NOTES_KEY,
   RESEARCH_KEY, RESEARCH_LIMIT, TARGETS_KEY, WATCHLIST_KEY, WATCHLIST_LIMIT,
 } from "./watchlist.ts";
 
@@ -38,6 +38,10 @@ const SECTIONS: readonly Section[] = [
   {
     name: "notes", noun: ["note", "notes"], key: NOTES_KEY, limit: WATCHLIST_LIMIT, list: false,
     entries: (value) => Object.entries(cleanNotes(value)), stored: Object.fromEntries, watched: true,
+  },
+  {
+    name: "noteDays", noun: ["note date", "note dates"], key: NOTE_DAYS_KEY, limit: WATCHLIST_LIMIT, list: false,
+    entries: (value) => Object.entries(cleanNoteDays(value)), stored: Object.fromEntries, watched: true,
   },
   {
     name: "targets", noun: ["target price", "target prices"], key: TARGETS_KEY, limit: WATCHLIST_LIMIT, list: false,
