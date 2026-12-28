@@ -40,3 +40,9 @@ account ends. Price targets and upgrade lists are paid and left out.
 
 - [x] Script, collector, SQL and page tests with made-up data.
 - [ ] Owner: apply the migration, turn it on, see it on a stock page.
+
+## Review
+
+2026-12-28: Codex was out of usage, so Claude reviewed the plan and code itself,
+one round. Added a test that runs the job against the real database functions;
+no blockers left.

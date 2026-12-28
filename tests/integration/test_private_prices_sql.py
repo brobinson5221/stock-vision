@@ -18,6 +18,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
+import httpx
 import pg8000.exceptions
 import pg8000.native
 import pytest
@@ -26,6 +27,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 import backup_history  # noqa: E402 -- The script directory holds the publisher.
 import load_reference  # noqa: E402
+import publish_analyst_ratings  # noqa: E402
 import publish_snapshot  # noqa: E402
 import writer_password  # noqa: E402
 
@@ -961,6 +963,32 @@ def test_writer_keeps_analyst_counts_and_asks_for_the_stalest(admin):
         "SELECT symbol, jsonb_array_length(months) FROM private_prices.analyst_ratings ORDER BY 1",
     )
     assert stored == [["AAPL", 1], ["MSFT", 1]]
+
+
+def test_the_analyst_job_runs_against_the_real_functions(admin, monkeypatch):
+    """The job's own publisher calls, so a wrong parameter or cast shows here."""
+    connection = writer()
+    publish(connection, payload(5))
+    connection.close()
+    client = httpx.Client
+    month = {"period": "2026-12-01", "strongBuy": 2, "buy": 1, "hold": 1, "sell": 0}
+    reply = httpx.MockTransport(
+        lambda _request: httpx.Response(200, json=[month | {"strongSell": 1}]),
+    )
+
+    def made(**options):  # noqa: ANN003 -- Passed straight to the real client.
+        return client(transport=reply, **options)
+
+    monkeypatch.setattr(publish_analyst_ratings.httpx, "Client", made)
+    monkeypatch.setattr(publish_analyst_ratings.collect, "__defaults__", (lambda _: None, None))
+    publisher = publish_snapshot.Publisher(lambda _timeout: writer())
+    everyone = publisher.stale_analyst_symbols(1000)
+    for done in range(1, len(everyone) + 1):
+        assert publish_analyst_ratings.run("made-up", publisher, 1) == "published"
+        stored = admin.run("SELECT symbol, months FROM private_prices.analyst_ratings")
+        # One new stock each time, so the whole list is covered before any repeats.
+        assert len(stored) == done
+    assert stored[0][1] == [{"period": "2026-12-01", "buy": 3, "hold": 1, "sell": 1}]
 
 
 def filing_row(symbol, **changes: object):
