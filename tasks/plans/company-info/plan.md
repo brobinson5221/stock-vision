@@ -1,7 +1,5 @@
 # What the company does (idea 67)
 
-**Claimed by:** Claude on claude/feat/company-info
-
 The stock page gets a separate "About" section: a short description, the
 company website, and its industry. Ben approved the idea on 2026-12-27.
 Cost: $0.

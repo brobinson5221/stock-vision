@@ -54,7 +54,7 @@ before building its UI. Denied: 3, 4, 38, 40.
 The first real snapshot arrived on December 14. Wait for the owner-only view (Task 10 follow-up).
 
 - [x] Market pulse line, added December 24.
-- [ ] 7 Sparkline per row from stored sweeps.
+- [x] 7 Sparkline per row from stored sweeps.
 - [x] 11 Since-last-visit movers.
 - [x] 12 Unusual-move flag.
 - [x] 13 Gap-up and gap-down list.
@@ -80,22 +80,18 @@ The first real snapshot arrived on December 14. Wait for the owner-only view (Ta
   (measured December 24). Live after the
   [migration](provider-experiments.md#keep-90-days-of-history).
 - [x] 36 Backtest a screen against stored history ([plan](plans/backtest/plan.md)).
-- [ ] 36 live step: the owner applies `20261224220000_private_daily_closes.sql`.
+- [x] 36 live step: the owner applied `20261224220000_private_daily_closes.sql`.
 - [x] 39 Second price source cross-check on about 20 tickers per sweep
   ([runbook](provider-experiments.md#cross-check-prices-against-alpaca); off until the
   owner adds the keys).
 
 ### Added on December 24
 
-**Claimed by:** Claude Code on claude/feat/earnings-dates
-
-- [ ] Earnings dates this week ([plan](plans/earnings-dates/plan.md)).
+- [x] Earnings dates this week ([plan](plans/earnings-dates/plan.md)).
 
 ### Added December 24
 
 - [x] 43 Streaks: stocks up or down several sessions in a row. [Plan](plans/streaks/plan.md).
-
-Claimed-by: Claude, `claude/feat/streaks`.
 
 - [x] 44 Five-day movers ([plan](plans/week-movers/plan.md)).
 
@@ -107,7 +103,7 @@ Claimed-by: Claude, `claude/feat/streaks`.
 ### 20-day average, added December 24
 
 - [x] 44 Stocks crossing above or below their 20-day average ([plan](plans/average-crosses/plan.md)).
-  Claimed-by: Claude, `claude/feat/average-crosses`. Lists nothing until 20 sessions are stored.
+  Lists nothing until 20 sessions are stored.
 
 ## Ideas for later
 
@@ -116,7 +112,7 @@ Approved on December 24, to build when the owner has time; the boxes are in the
 
 ## Task: PR 151 review follow-ups
 
-Claimed-by: Claude, `claude/fix/review-follow-ups`; [plan](plans/review-fixes/plan.md).
+[Plan](plans/review-fixes/plan.md).
 
 - [ ] Two tabs saving group names at the same instant can lose one: `useStored`
   reads then writes without a cross-tab lock. Left on December 21: one person
@@ -136,7 +132,7 @@ Claimed-by: Claude, `claude/fix/review-follow-ups`; [plan](plans/review-fixes/pl
 
 ## Task: Stock page
 
-Claimed-by: Claude, `claude/feat/stock-page`; [plan](plans/improvements/plan.md#added-on-december-24).
+[Plan](plans/improvements/plan.md#added-on-december-24).
 
 - [x] A stock's symbol opens its price lines and key numbers, with a browser test.
 - [ ] Owner: approve the look from the PR screenshots.
@@ -151,7 +147,7 @@ Claimed-by: Claude, `claude/feat/stock-page`; [plan](plans/improvements/plan.md#
 
 ## Task: News headlines
 
-Claimed-by: Claude, `claude/feat/stock-news`; [plan](plans/news-headlines/plan.md).
+[Plan](plans/news-headlines/plan.md).
 
 - [x] Fetch, storage and the list on the stock page, with tests.
 - [ ] Owner: approve the look from the PR screenshots.
