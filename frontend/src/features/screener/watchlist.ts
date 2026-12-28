@@ -1,4 +1,5 @@
-// A watchlist: tickers kept in this browser's local storage, never sent anywhere.
+// A watchlist: tickers kept in this browser's local storage, sent only for the morning email
+// when the owner switches that on.
 export const WATCHLIST_KEY = "stock-vision:watchlist:v1";
 export const WATCHLIST_LIMIT = 200;
 

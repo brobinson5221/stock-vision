@@ -24,7 +24,8 @@ status page; until it is applied the collector logs `email_record` failed and se
 `STOCK_VISION_REPORT_RESEND_KEY` and `STOCK_VISION_REPORT_EMAIL` are both set; see
 `tasks/plans/weekly-report/plan.md`. It logs `weekly_report` outcomes and at most an HTTP status.
 The same settings send a morning briefing at 8:30 AM ET before each open, from
-`private_prices.morning_brief`. It gives up at the open and logs only `morning_brief` outcomes.
+`private_prices.morning_brief`. Once the `20261228040000` migration is applied and the owner switches it on
+under "My watchlist", the watchlist's moves come first. It gives up at the open and logs only `morning_brief` outcomes.
 The optional private `STOCK_VISION_HEARTBEAT_URL` makes the collector ping Healthchecks.io after each passing
 sweep, from a thread nobody waits for; never log the URL or an exception text. Ben set it on the Hostless
 worker on December 13 (the first green ping was confirmed on December 14); remove it to stop

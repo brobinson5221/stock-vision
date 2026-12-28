@@ -52,6 +52,10 @@ def build_message(sessions, counts):
     return subject, "\n".join(lines)
 
 
+def move_line(move):
+    return f"{move['symbol']} {move['change']:+.2f}% to ${move['close']:,.2f}"
+
+
 def build_brief(sessions, data):
     """Return the subject and text for ``[(day, (opened, closed))]`` and the stored moves."""
     day, (opened, closed) = sessions[0]
@@ -69,13 +73,19 @@ def build_brief(sessions, data):
         f"{latest:%a %b} {latest.day} against {prior:%a %b} {prior.day}, "
         f"last stored prices ({at.hour % 12 or 12}:{at:%M %p} ET):",
     )
-    lines.append(f"{data['up']} up, {data['down']} down, {data['unchanged']} unchanged.")
+    counted = f"{data['up']} up, {data['down']} down, {data['unchanged']} unchanged."
+    # Absent until the watchlist migration is applied, and empty while the owner has it off.
+    if watch := data.get("watch"):
+        lines += ["", "Your watchlist:"]
+        lines += [move_line(move) for move in watch if move["change"] is not None]
+        if missing := [move["symbol"] for move in watch if move["change"] is None]:
+            lines.append(f"Not compared (no stored price): {', '.join(missing)}.")
+        lines.append("")
+        counted = f"Market: {counted}"
+    lines.append(counted)
     for title, key in (("Top gainers", "gainers"), ("Top losers", "losers")):
         lines += ["", f"{title}:"]
-        lines += [
-            f"{move['symbol']} {move['change']:+.2f}% to ${move['close']:,.2f}"
-            for move in data[key]
-        ] or ["None."]
+        lines += [move_line(move) for move in data[key]] or ["None."]
     return subject, "\n".join(lines)
 
 

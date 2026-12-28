@@ -13,6 +13,7 @@ import sys
 import threading
 from datetime import datetime, time, timedelta
 from decimal import Decimal
+from functools import partial
 from os import getenv
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -357,6 +358,109 @@ def test_writer_reads_the_morning_brief_moves(admin):
     with pytest.raises(pg8000.exceptions.DatabaseError):
         admin.run("SET ROLE authenticated; SELECT private_prices.morning_brief(now()::date)")
     admin.run("RESET ROLE")
+
+
+def run_as(admin, user, aal, sql, role="authenticated"):
+    """Run ``sql`` as PostgREST would for this signed-in user."""
+    claims = json.dumps({"sub": user, "aal": aal, "role": role})
+    admin.run("BEGIN")
+    try:
+        admin.run(f"SET LOCAL ROLE {role}")
+        admin.run("SELECT set_config('request.jwt.claims', :claims, true)", claims=claims)
+        rows = admin.run(sql)
+        admin.run("COMMIT")
+    except pg8000.exceptions.DatabaseError:
+        admin.run("ROLLBACK")
+        raise
+    return rows
+
+
+def test_the_brief_lists_the_watched_tickers_moves(admin):
+    admin.run(
+        "TRUNCATE private_prices.snapshot, private_prices.email_watchlist, private_prices.splits",
+    )
+    connection = writer()
+    opens = OPEN + timedelta(days=3)
+    later = publish_snapshot.Session(opens, opens.replace(hour=16), SESSION.universe_sha256)
+    for start, session, closes in (
+        (OPEN, SESSION, {"AAA": 100, "BBB": 100, "CCC": 100, "SPLT": 300}),
+        (opens, later, {"AAA": 110, "BBB": 90, "CCC": None, "SPLT": 101}),
+    ):
+        bars = {
+            symbol: close
+            and {"bar_start": (start + timedelta(minutes=4)).isoformat(), "close": close}
+            for symbol, close in closes.items()
+        }
+        priced = sum(close is not None for close in closes.values())
+        publish(
+            connection,
+            publish_snapshot.build_payload(bars, start + timedelta(minutes=5), priced, session),
+        )
+    day = (opens + timedelta(days=1)).date()
+    query = "SELECT private_prices.morning_brief(CAST(:day AS date))"
+    assert json.loads(connection.run(query, day=day)[0][0])["watch"] == []
+    admin.run(
+        "INSERT INTO private_prices.splits (rows) VALUES (jsonb_build_array(jsonb_build_object("
+        "'symbol', 'SPLT', 'ex_date', CAST(:day AS text), 'old_rate', 1, 'new_rate', 3)))",
+        day=opens.date().isoformat(),
+    )
+    admin.run(
+        "INSERT INTO private_prices.email_watchlist (device, symbols) VALUES "
+        "(gen_random_uuid(), ARRAY['BBB', 'ZZZ', 'CCC', 'SPLT', 'AAA', 'AAA'])",
+    )
+    moves = json.loads(connection.run(query, day=day)[0][0])
+    assert moves["watch"] == [
+        {"symbol": "AAA", "close": 110, "change": 10.0},
+        {"symbol": "SPLT", "close": 101, "change": 1.0},
+        {"symbol": "BBB", "close": 90, "change": -10.0},
+        {"symbol": "CCC", "close": None, "change": None},
+        {"symbol": "ZZZ", "close": None, "change": None},
+    ]
+    # The market lines restate the split too.
+    assert [move["symbol"] for move in moves["losers"]] == ["BBB"]
+    with pytest.raises(pg8000.exceptions.DatabaseError):
+        connection.run("SELECT * FROM private_prices.email_watchlist")
+    connection.close()
+
+
+def test_only_the_owner_with_mfa_stores_the_email_watchlist(admin):
+    as_user = partial(run_as, admin)
+    admin.run("TRUNCATE private_prices.email_watchlist")
+    mine, theirs = "3" * 8 + "-3333-3333-3333-" + "3" * 12, "4" * 8 + "-4444-4444-4444-" + "4" * 12
+    upsert = (
+        "INSERT INTO public.private_email_watchlist (id, device, symbols) "
+        "VALUES (true, '{device}', {symbols}) ON CONFLICT (id) DO UPDATE "
+        "SET device = excluded.device, symbols = excluded.symbols"
+    )
+    read = "SELECT device::text, symbols FROM public.private_email_watchlist"
+    as_user(OWNER, "aal2", upsert.format(device=mine, symbols="ARRAY['AAA', 'BRK.B']"))
+    # A second device takes over the one row, and the first one's update then matches nothing.
+    as_user(OWNER, "aal2", upsert.format(device=theirs, symbols="'{}'::text[]"))
+    update = (
+        "UPDATE public.private_email_watchlist SET symbols = ARRAY['CCC'] "  # noqa: S608
+        f"WHERE device = '{mine}' RETURNING device"
+    )
+    assert as_user(OWNER, "aal2", update) == []
+    assert as_user(OWNER, "aal2", read) == [[theirs, []]]
+    for user, level in ((OWNER, "aal1"), (OTHER, "aal2")):
+        assert as_user(user, level, read) == []
+        with pytest.raises(pg8000.exceptions.DatabaseError):
+            as_user(user, level, upsert.format(device=mine, symbols="ARRAY['AAA']"))
+        as_user(user, level, "DELETE FROM public.private_email_watchlist")
+    assert len(as_user(OWNER, "aal2", read)) == 1
+    many = "ARRAY(SELECT 'A' || n FROM generate_series(1, {}) AS n)"
+    as_user(OWNER, "aal2", upsert.format(device=mine, symbols=many.format(200)))
+    for bad in (
+        many.format(201),
+        "ARRAY['aaa']",
+        "ARRAY['AAA', NULL]",
+        "ARRAY['']",
+        "ARRAY['A;B']",
+    ):
+        with pytest.raises(pg8000.exceptions.DatabaseError):
+            as_user(OWNER, "aal2", upsert.format(device=mine, symbols=bad))
+    as_user(OWNER, "aal2", f"DELETE FROM public.private_email_watchlist WHERE device = '{mine}'")  # noqa: S608
+    assert as_user(OWNER, "aal2", read) == []
 
 
 def test_move_baselines_compare_the_latest_pair_with_earlier_ones(admin):
@@ -1066,21 +1170,10 @@ def test_only_the_owner_with_mfa_reads_private_rows(admin):
             admin.run("ROLLBACK")
 
 
-def test_owner_sets_levels_and_each_crossing_alerts_once(admin):  # noqa: PLR0915 -- One ordered story.
+def test_owner_sets_levels_and_each_crossing_alerts_once(admin):
     admin.run("TRUNCATE private_prices.price_alert")
 
-    def as_user(user, aal, sql, role="authenticated"):
-        claims = json.dumps({"sub": user, "aal": aal, "role": role})
-        admin.run("BEGIN")
-        try:
-            admin.run(f"SET LOCAL ROLE {role}")
-            admin.run("SELECT set_config('request.jwt.claims', :claims, true)", claims=claims)
-            rows = admin.run(sql)
-            admin.run("COMMIT")
-        except pg8000.exceptions.DatabaseError:
-            admin.run("ROLLBACK")
-            raise
-        return rows
+    as_user = partial(run_as, admin)
 
     # The statement PostgREST runs for the page's upsert.
     def upsert(above, user=OWNER, aal="aal2"):

@@ -55,6 +55,8 @@ interface Fake {
   holdFundamentals?: Promise<void>;
   alerts?: { symbol: string; above: number | null; below: number | null; move?: number | null }[];
   noMoveColumn?: boolean;
+  /** The morning email's stored list; left unset, the view answers like a project without the migration. */
+  email?: { device: string; symbols: string[] } | null;
   limits?: { quiet_start: string | null; quiet_end: string | null; daily_limit: number | null; sector_move?: number | null };
   calls: string[];
 }
@@ -149,6 +151,17 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
       if (view === "private_dividends") {
         // Left unset, the view answers like a project without the migration.
         return fake.data.dividends ? json(route, fake.data.dividends) : json(route, { message: "relation does not exist" }, 404);
+      }
+      if (view === "private_email_watchlist" && fake.email !== undefined) {
+        const mine = url.searchParams.get("device") === `eq.${fake.email?.device}`;
+        if (request.method() === "POST") fake.email = request.postDataJSON();
+        if (request.method() === "PATCH") {
+          if (!mine) return json(route, []);
+          fake.email = { ...fake.email!, ...request.postDataJSON() };
+          return json(route, [{ device: fake.email!.device }]);
+        }
+        if (request.method() === "DELETE" && mine) fake.email = null;
+        return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*" } });
       }
       if (view === "private_price_alerts" && fake.alerts) {
         if (request.method() === "GET") {
@@ -3589,4 +3602,95 @@ test("says so when there are too few or no daily prices, and still lists the mar
   await page.getByRole("table").getByRole("button", { name: "AAPL", exact: true }).click();
   await expect(chart).toContainText("Daily prices are unavailable right now.");
   await expect(chart.getByRole("listitem")).toHaveCount(1);
+});
+
+const EMAIL_BOX = "Show this watchlist first in my morning email";
+
+async function openEmailBox(page: Page, email: Fake["email"]) {
+  const fake = await fakeSupabase(page, { aal: "aal2", email });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Watch AAPL" }).click();
+  await openSection(page, "My watchlist");
+  await openView(page, "My watchlist (1)");
+  return fake;
+}
+
+const writes = (fake: Fake) => fake.calls.filter((call) => call.endsWith("/private_email_watchlist"));
+
+test("sends the watchlist for the morning email only while the box is ticked", async ({ page }) => {
+  const fake = await openEmailBox(page, null);
+  const box = page.getByRole("checkbox", { name: EMAIL_BOX });
+  await expect(box).not.toBeChecked();
+  expect(writes(fake)).toEqual([]);
+
+  await box.check();
+  await expect.poll(() => fake.email?.symbols).toEqual(["AAPL"]);
+  await expect(box).toBeChecked();
+
+  // A stock watched from another view reaches the list too, also after a reload.
+  await openSection(page, "Market");
+  await page.getByRole("button", { name: "Watch MSFT" }).click();
+  await expect.poll(() => fake.email?.symbols).toEqual(["AAPL", "MSFT"]);
+  fake.email!.symbols = [];
+  await page.reload();
+  await expect.poll(() => fake.email?.symbols).toEqual(["AAPL", "MSFT"]);
+
+  await openSection(page, "My watchlist");
+  await openView(page, "My watchlist (2)");
+  await box.uncheck();
+  await expect.poll(() => fake.email).toBeNull();
+  await expect(box).not.toBeChecked();
+  const sent = writes(fake).length;
+  await page.getByRole("button", { name: "Remove MSFT from watchlist" }).click();
+  await expect(page.getByRole("button", { name: "My watchlist (1)" })).toBeVisible();
+  expect(writes(fake)).toHaveLength(sent);
+});
+
+test("leaves another device's email watchlist alone once it has taken over", async ({ page }) => {
+  const fake = await openEmailBox(page, null);
+  const box = page.getByRole("checkbox", { name: EMAIL_BOX });
+  await box.check();
+  await expect.poll(() => fake.email?.symbols).toEqual(["AAPL"]);
+
+  fake.email = { device: "another-device", symbols: ["MSFT"] };
+  await openSection(page, "Market");
+  await page.getByRole("button", { name: "Watch MSFT" }).click();
+  // Said from any view, not only from the watchlist.
+  await expect(page.getByRole("alert")).toHaveText("This device no longer supplies the morning email's watchlist.");
+  expect(fake.email).toEqual({ device: "another-device", symbols: ["MSFT"] });
+  await openSection(page, "My watchlist");
+  await openView(page, "My watchlist (2)");
+  await expect(box).not.toBeChecked();
+});
+
+test("keeps the email box off when the store can't take the list", async ({ page }) => {
+  // No migration yet: the view does not exist.
+  await openEmailBox(page, undefined);
+  const box = page.getByRole("checkbox", { name: EMAIL_BOX });
+  await box.click();
+  await expect(page.getByRole("alert")).toHaveText("The watchlist wasn't added to the morning email. Try again.");
+  await expect(box).not.toBeChecked();
+});
+
+test("says when a ticked watchlist couldn't be updated or removed, and retries", async ({ page }) => {
+  const fake = await openEmailBox(page, null);
+  const box = page.getByRole("checkbox", { name: EMAIL_BOX });
+  await box.check();
+  await expect.poll(() => fake.email?.symbols).toEqual(["AAPL"]);
+
+  fake.storeDown = true;
+  await openSection(page, "Market");
+  await page.getByRole("button", { name: "Watch MSFT" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "older watchlist" })).toBeVisible();
+  await openSection(page, "My watchlist");
+  await openView(page, "My watchlist (2)");
+  await box.click();
+  await expect(page.getByRole("alert").filter({ hasText: "wasn't removed" })).toBeVisible();
+  await expect(box).toBeChecked();
+
+  fake.storeDown = false;
+  await page.getByRole("button", { name: "Remove MSFT from watchlist" }).click();
+  await expect.poll(() => fake.email?.symbols).toEqual(["AAPL"]);
+  await expect(page.getByRole("alert").filter({ hasText: "older watchlist" })).toHaveCount(0);
 });
