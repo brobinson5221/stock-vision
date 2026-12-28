@@ -3,7 +3,7 @@ import "./stockPage.css";
 import { useEffect, useRef, useState } from "react";
 import type { ScreenerRow } from "../screener/browse";
 import { percentBelow, rank, usablePe } from "../screener/compareMath";
-import { barNote, compactUsd } from "../screener/StockTable";
+import { barNote, companyFigure, compactUsd } from "../screener/StockTable";
 import Candles from "./Candles";
 import { JournalForm, type JournalStore } from "./Journal";
 import { Moved } from "./Moved";
@@ -131,6 +131,9 @@ export default function StockPage({ symbol, rows, snapshot, baselines, history, 
     ["P/E vs peers", peText(stock.pe_ratio, sectorPe)],
     ["P/E higher than, all stocks", above(rows)],
     ["P/E higher than, its sector", above(peers)],
+    ["Sales growth", companyFigure("revenue_growth", stock.revenue_growth)],
+    ["Profit margin", companyFigure("net_margin", stock.net_margin)],
+    ["Debt to equity", companyFigure("debt_to_equity", stock.debt_to_equity)],
     ["Next dividend", dividends === undefined ? "Loading…" : dividends === false ? "Unavailable"
       : dividends === null ? "Not loaded yet" : dividendText(dividends, symbol, now)],
   ] as const;

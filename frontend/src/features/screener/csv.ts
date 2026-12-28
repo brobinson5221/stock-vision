@@ -14,6 +14,9 @@ const columns = [
   { key: "pe_ratio", label: "P/E ratio", numeric: true, about: "Share price divided by earnings per share over the last twelve months. From Finnhub; the date it was fetched is shown above the table." },
   { key: "dividend_yield", label: "Dividend yield (%)", numeric: true, about: "The year's dividends as a percent of the share price. From Finnhub; the date it was fetched is shown above the table." },
   { key: "eps", label: "Past-year profit per share (USD)", numeric: true, about: "Profit divided by the number of shares over the last twelve months; a loss is negative. From Finnhub; the date it was fetched is shown above the table." },
+  { key: "revenue_growth", label: "Sales growth (%)", numeric: true, about: "How much sales over the last twelve months grew, or shrank if negative, against the twelve months before. From Finnhub; the date it was fetched is shown above the table." },
+  { key: "net_margin", label: "Profit margin (%)", numeric: true, about: "How many dollars of each $100 of sales were left as profit over the last twelve months, after all costs and taxes; a loss is negative. From Finnhub; the date it was fetched is shown above the table." },
+  { key: "debt_to_equity", label: "Debt to equity", numeric: true, about: "What the company has borrowed divided by what belongs to its shareholders on its books, at the latest quarter: 1 means as much debt as that. Unavailable when debts and other bills are more than everything it owns. Banks and other lenders are not comparable with the rest. From Finnhub; the date it was fetched is shown above the table." },
 ] as const;
 
 /** A column only one build has; its label stays out of the other build. */

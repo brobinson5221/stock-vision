@@ -452,6 +452,41 @@ def fundamentals_row(symbol, **values: object):
     return {"symbol": symbol} | empty | values
 
 
+def test_writer_stores_company_figures_and_still_takes_old_rows(admin):
+    connection = writer()
+    publish(connection, payload(5))
+    query = "SELECT private_prices.publish_fundamentals(CAST(:body AS jsonb))"
+    figures = {"revenue_growth": -12.5, "net_margin": 0, "debt_to_equity": 0}
+    body = [
+        fundamentals_row("AAPL", **figures),
+        fundamentals_row(
+            "MSFT",
+            **figures | {"revenue_growth": None, "net_margin": -300, "debt_to_equity": None},
+        ),
+    ]
+    assert connection.run(query, body=json.dumps(body))[0][0] == "published"
+    stored = "SELECT revenue_growth, net_margin, debt_to_equity FROM private_prices.fundamentals"
+    assert admin.run(stored + " ORDER BY symbol") == [[-12.5, 0, 0], [None, -300, None]]
+    row = fundamentals_row("AAPL", **figures)
+    for bad in (
+        [row | {"debt_to_equity": -1}],
+        [row | {"revenue_growth": "1"}],
+        [row | {"net_margin": True}],
+        [fundamentals_row("AAPL", revenue_growth=1)],
+        [fundamentals_row("AAPL", revenue_growth=1, net_margin=1)],
+        [fundamentals_row("AAPL") | {"a": 1, "b": 2, "c": 3}],
+        [row | {"extra": 1}],
+        ["AAPL"],
+    ):
+        with pytest.raises(pg8000.exceptions.DatabaseError, match="invalid") as error:
+            connection.run(query, body=json.dumps(bad))
+        assert "AAPL" not in str(error.value)
+    # A collector that has not redeployed sends the old seven fields.
+    assert connection.run(query, body=json.dumps([fundamentals_row("AAPL")]))[0][0] == "published"
+    assert admin.run(stored + " WHERE symbol = 'AAPL'") == [[None, None, None]]
+    connection.close()
+
+
 def test_a_sent_email_stays_sent(admin):
     connection = writer()
     query = (

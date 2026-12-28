@@ -8,8 +8,8 @@ const row = (symbol: string, extra: Partial<ScreenerRow> = {}): ScreenerRow =>
 
 test("writes raw numbers, blanks, quotes, and defuses formulas", () => {
   const csv = toCsv([row("TESTA", { name: 'Comma, "quote" Co', sector: "=1+1" })], tableColumns());
-  assert.equal(csv, "Symbol,Company,Sector,Price (USD),Market cap (USD),P/E ratio,Dividend yield (%),Past-year profit per share (USD)\r\n" +
-    'TESTA,"Comma, ""quote"" Co",\'=1+1,12.5,,-3,,\r\n');
+  assert.equal(csv, "Symbol,Company,Sector,Price (USD),Market cap (USD),P/E ratio,Dividend yield (%),Past-year profit per share (USD),Sales growth (%),Profit margin (%),Debt to equity\r\n" +
+    'TESTA,"Comma, ""quote"" Co",\'=1+1,12.5,,-3,,,,,\r\n');
 });
 
 test("a change screen has its own columns, and bar times are added when present", () => {
@@ -45,10 +45,23 @@ test("reads every page and stops at the limit", async () => {
 
 test("orders and pins columns, ignoring unknown names and keeping new ones", () => {
   const keys = (layout?: unknown) => arrange(tableColumns(), cleanLayouts({ s: layout }).s).columns.map(({ key }) => key);
-  assert.deepEqual(keys(), ["symbol", "name", "sector", "price", "market_cap", "pe_ratio", "dividend_yield", "eps"]);
+  assert.deepEqual(keys(), ["symbol", "name", "sector", "price", "market_cap", "pe_ratio", "dividend_yield", "eps",
+    "revenue_growth", "net_margin", "debt_to_equity"]);
   assert.deepEqual(keys({ order: ["pe_ratio", "gone", "name"], pinned: ["price", "symbol", "gone"] }),
-    ["symbol", "price", "pe_ratio", "name", "sector", "market_cap", "dividend_yield", "eps"]);
+    ["symbol", "price", "pe_ratio", "name", "sector", "market_cap", "dividend_yield", "eps",
+      "revenue_growth", "net_margin", "debt_to_equity"]);
   assert.equal(arrange(tableColumns(), { order: [], pinned: ["name", "sector", "price"] }).pinned, 2);
   assert.deepEqual(keys({ order: 3, pinned: null }), keys());
   assert.deepEqual(cleanLayouts("junk"), {});
+});
+
+test("exports company figures as plain numbers, with a loss kept and a missing value blank", () => {
+  const columns = tableColumns().filter(({ key }) => ["symbol", "revenue_growth", "net_margin", "debt_to_equity"].includes(key));
+  const row = { symbol: "AAA", revenue_growth: -12.5, net_margin: 0, debt_to_equity: null } as ScreenerRow;
+  assert.equal(toCsv([row], columns), "Symbol,Sales growth (%),Profit margin (%),Debt to equity\r\nAAA,-12.5,0,\r\n");
+});
+
+test("change screens leave the company figures out", () => {
+  const keys = tableColumns("Last close (USD)").map(({ key }) => key);
+  for (const key of ["revenue_growth", "net_margin", "debt_to_equity"]) assert.ok(!keys.includes(key as never), key);
 });

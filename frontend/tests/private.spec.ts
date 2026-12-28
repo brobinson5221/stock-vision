@@ -1092,7 +1092,7 @@ test("has no serious accessibility problems on the sign-in form or the prices ta
 
 test("shows market cap and P/E with their date, and keeps prices without them", async ({ page }) => {
   const fundamentals = [{ symbol: "AAPL", market_cap: 3_000_000_000_000, pe_ratio: 31.25, eps: -1.25, dividend_yield: 0.45,
-    week52_low: 150, week52_high: 200, fetched_at: "2026-12-10T22:00:00Z" }];
+    week52_low: 150, week52_high: 200, revenue_growth: -8.25, net_margin: 26.4, debt_to_equity: 1.45, fetched_at: "2026-12-10T22:00:00Z" }];
   const fake = await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], fundamentals } });
   await open(page);
   await signIn(page);
@@ -1101,6 +1101,13 @@ test("shows market cap and P/E with their date, and keeps prices without them", 
   await expect(apple).toContainText("31.25");
   await expect(apple).toContainText("0.45%");
   await expect(apple).toContainText("-$1.25");
+  for (const figure of ["-8.25%", "26.4%", "1.45"]) await expect(apple).toContainText(figure);
+  await page.getByRole("button", { name: "AAPL", exact: true }).click();
+  const numbers = page.locator(".stock-page dl");
+  await expect(numbers).toContainText("Sales growth-8.25%");
+  await expect(numbers).toContainText("Profit margin26.4%");
+  await expect(numbers).toContainText("Debt to equity1.45");
+  await page.reload();
   await expect(page.getByText("Market cap, P/E and dividend yield from Finnhub, fetched Thu, Dec 10, 2026.")).toBeVisible();
   // $190.25 between $150 and $200.
   await expect(apple.getByRole("img", { name: "AAPL price is 81% of the way up its range: 52-week low $150.00, high $200.00" })).toBeVisible();
@@ -1119,6 +1126,13 @@ test("shows market cap and P/E with their date, and keeps prices without them", 
   fake.data.fundamentals = [{ ...fundamentals[0], week52_high: 190, fetched_at: "2026-12-10T22:03:00Z" }];
   await page.reload();
   await expect(apple).toContainText("At high");
+
+  // A database without the newest columns still shows the older figures.
+  const { revenue_growth, net_margin, debt_to_equity, ...older } = fundamentals[0];
+  fake.data.fundamentals = [{ ...older, fetched_at: "2026-12-10T22:04:00Z" }];
+  await page.reload();
+  await expect(apple).toContainText("31.25");
+  for (const figure of [revenue_growth, net_margin, debt_to_equity]) await expect(apple).not.toContainText(String(figure));
 
   fake.data.fundamentals = undefined;
   await page.reload();
@@ -1780,7 +1794,7 @@ test("groups watched stocks, filters by group from page two, and keeps them afte
     page.waitForEvent("download"), page.getByRole("button", { name: "Export CSV" }).click(),
   ]);
   const saved = await readFile(await download.path(), "utf8");
-  expect(saved).toContain("P/E ratio,Dividend yield (%),Past-year profit per share (USD),From 52-week high (%),Bar ended,Today,5 days,P/E vs peers,Target price,Look again,Group,Note\r\n");
+  expect(saved).toContain("P/E ratio,Dividend yield (%),Past-year profit per share (USD),Sales growth (%),Profit margin (%),Debt to equity,From 52-week high (%),Bar ended,Today,5 days,P/E vs peers,Target price,Look again,Group,Note\r\n");
   expect(saved).toMatch(/\nDEMOA,.*,Core,\r\n/);
 
   // Enter on a row that leaves the shown group keeps focus in the watchlist controls.
@@ -1915,7 +1929,7 @@ test("exports every row of the filtered, sorted view, not only the page shown", 
   expect(download.suggestedFilename()).toBe("stock-vision.csv");
   const lines = (await readFile(await download.path(), "utf8")).trimEnd().split("\r\n");
   expect(lines).toHaveLength(112);
-  expect(lines[0]).toBe("\uFEFFSymbol,Company,Sector,Price (USD),Market cap (USD),P/E ratio,Dividend yield (%),Past-year profit per share (USD),From 52-week high (%),Bar ended,Today,5 days,P/E vs peers");
+  expect(lines[0]).toBe("\uFEFFSymbol,Company,Sector,Price (USD),Market cap (USD),P/E ratio,Dividend yield (%),Past-year profit per share (USD),Sales growth (%),Profit margin (%),Debt to equity,From 52-week high (%),Bar ended,Today,5 days,P/E vs peers");
   // Every matching symbol, once each, in the sorted order.
   const matching = sampleStocks(110).filter(([, name]) => name === "Demo Alpha").map(([symbol]) => symbol as string);
   expect(lines.slice(1).map((line) => line.split(",")[0])).toEqual(matching.sort().reverse());
@@ -1989,7 +2003,7 @@ test("moves and pins columns by keyboard, per screen, and keeps them after reloa
   const pin = page.getByRole("button", { name: "Pin: P/E ratio" });
   await pin.press("Enter");
   await expect(pin).toBeFocused();
-  await expect(headers).toHaveText(["Symbol", "P/E ratio", "Price (USD)", "Today", "5 days", "Company", "Sector", "Market cap (USD)", "Dividend yield (%)", "Past-year profit per share (USD)", "From 52-week high (%)", "P/E vs peers", "Watchlist"]);
+  await expect(headers).toHaveText(["Symbol", "P/E ratio", "Price (USD)", "Today", "5 days", "Company", "Sector", "Market cap (USD)", "Dividend yield (%)", "Past-year profit per share (USD)", "Sales growth (%)", "Profit margin (%)", "Debt to equity", "From 52-week high (%)", "P/E vs peers", "Watchlist"]);
 
   // Pinned columns stay put when the table scrolls sideways.
   const pinned = page.locator("tbody tr").first().locator(".pinned").nth(1);
@@ -2008,7 +2022,7 @@ test("moves and pins columns by keyboard, per screen, and keeps them after reloa
   expect(await readFile(await download.path(), "utf8")).toContain("Symbol,P/E ratio,Price (USD),Company");
 
   await page.reload();
-  await expect(headers).toHaveText(["Symbol", "P/E ratio", "Price (USD)", "Today", "5 days", "Company", "Sector", "Market cap (USD)", "Dividend yield (%)", "Past-year profit per share (USD)", "From 52-week high (%)", "P/E vs peers", "Watchlist"]);
+  await expect(headers).toHaveText(["Symbol", "P/E ratio", "Price (USD)", "Today", "5 days", "Company", "Sector", "Market cap (USD)", "Dividend yield (%)", "Past-year profit per share (USD)", "Sales growth (%)", "Profit margin (%)", "Debt to equity", "From 52-week high (%)", "P/E vs peers", "Watchlist"]);
   await openView(page, "Today’s movers");
   await expect(headers.nth(1)).toHaveText("Change (%)");
 

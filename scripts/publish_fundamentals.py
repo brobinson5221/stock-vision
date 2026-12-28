@@ -22,8 +22,13 @@ FIELDS = {
     "dividend_yield": ("dividendYieldIndicatedAnnual", 1),
     "week52_high": ("52WeekHigh", 1),
     "week52_low": ("52WeekLow", 1),
+    "revenue_growth": ("revenueGrowthTTMYoy", 1),  # Percent.
+    "net_margin": ("netProfitMarginTTM", 1),  # Percent.
+    "debt_to_equity": ("totalDebt/totalEquityQuarterly", 1),  # A multiple, not percent.
 }
 POSITIVE = ("market_cap", "week52_high", "week52_low")
+# Below zero the company owes more than it owns, and would sort as if it had little debt.
+NOT_NEGATIVE = ("debt_to_equity",)
 LARGEST = 1e15  # Far past any real figure; a bigger one cannot be stored.
 MESSAGES = {
     "no_tickers": "No snapshot tickers are available.",
@@ -40,6 +45,7 @@ def to_row(symbol, metric):
             type(value) in (int, float)
             and -LARGEST < value < LARGEST  # Also refuses NaN and infinity.
             and (value > 0 or column not in POSITIVE)
+            and (value >= 0 or column not in NOT_NEGATIVE)
         )
         row[column] = value * scale if usable else None
     return row
