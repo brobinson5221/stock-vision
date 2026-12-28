@@ -1360,6 +1360,19 @@ def test_a_move_alert_names_its_direction_and_percent(change, way):
     assert sent == [f"AAA is at $104.20, {way} from the previous close (your alert: 4%)."]
 
 
+@pytest.mark.parametrize(
+    ("change", "way", "times"),
+    [(6.0, "up 6.00%", "3.0"), (-9.5, "down 9.50%", "4.8")],
+)
+def test_an_unusual_move_alert_compares_the_move_with_the_usual_one(change, way, times):
+    due = {**alert("AAA", "unusual"), "level": 2.0, "close": 104.2, "change": change}
+
+    assert module["alert_message"](due) == (
+        f"AAA is at $104.20, {way} from the previous close, "
+        f"{times} times its usual daily move of 2.00%."
+    )
+
+
 @pytest.mark.parametrize(("due", "outcome"), [([], "none"), (None, "unavailable")])
 def test_price_alerts_with_nothing_due_send_nothing(due, outcome):
     result = module["send_price_alerts"](AlertPublisher(due), NTFY_TOPIC, pytest.fail)

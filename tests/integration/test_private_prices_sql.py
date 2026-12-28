@@ -2017,3 +2017,173 @@ def test_the_alert_log_migration_keeps_the_last_alert_each_level_remembers(admin
         ["AAPL", "move", 5, "2026-12-02"],
     ]
     admin.run("TRUNCATE private_prices.price_alert, private_prices.alert_log")
+
+
+@pytest.fixture
+def unusual(admin):
+    """One made-up ticker with the alert on, and stored sessions before today's."""
+    admin.run("TRUNCATE private_prices.price_alert")
+    admin.run(
+        "UPDATE private_prices.alert_settings SET sent_day = NULL, sent_count = 0,"
+        " quiet_start = NULL, quiet_end = NULL, daily_limit = NULL",
+    )
+    admin.run("INSERT INTO private_prices.price_alert (symbol, unusual) VALUES ('AAA', true)")
+    connection = writer()
+    told_previous(connection, OPEN.date() - timedelta(days=1))
+    minutes = 0
+
+    class Stored:
+        def store(self, close, cutoff, *, stale=False):
+            start = cutoff - timedelta(minutes=30 if stale else 1)
+            session = publish_snapshot.Session(
+                cutoff.replace(hour=9, minute=30),
+                cutoff.replace(hour=16, minute=0),
+                "b" * 64,
+            )
+            bars = {"AAA": {"bar_start": start.isoformat(), "close": close}}
+            body = publish_snapshot.build_payload(bars, cutoff, int(not stale), session)
+            assert publish(connection, body) == "published"
+
+        def history(self, closes, stale=()):
+            """One session a day, the last of them yesterday."""
+            for back, close in zip(range(len(closes), 0, -1), closes, strict=True):
+                cutoff = OPEN.replace(hour=15, minute=55) - timedelta(days=back)
+                self.store(close, cutoff, stale=back in stale)
+
+        def due(self, close, *, send=True, stale=False):
+            nonlocal minutes
+            minutes += 5
+            self.store(close, OPEN + timedelta(minutes=minutes), stale=stale)
+            text = connection.run("SELECT private_prices.due_price_alerts()::text")[0][0]
+            if send:
+                connection.run(
+                    "SELECT private_prices.mark_price_alerts(CAST(:sent AS jsonb))::text",
+                    sent=text,
+                )
+            return json.loads(text)
+
+    yield Stored()
+    connection.close()
+    admin.run("UPDATE private_prices.alert_settings SET daily_limit = NULL")
+    admin.run("TRUNCATE private_prices.price_alert, private_prices.splits")
+
+
+# Six rises of 2% and five falls, so the usual day is exactly 2% and yesterday closed at 102.
+CALM = (100, 102) * 6
+
+
+def sides(due):
+    return [(item["symbol"], item["side"]) for item in due]
+
+
+def test_an_unusual_move_alerts_at_three_times_the_usual_day_once(unusual):
+    unusual.history(CALM)
+    assert unusual.due(108.11) == []  # Just under three times.
+    [held] = unusual.due(108.12, send=False)
+    assert (held["side"], held["level"], round(held["change"], 6)) == ("unusual", 2, 6)
+    assert sides(unusual.due(108.12)) == [("AAA", "unusual")]
+    assert unusual.due(130) == []
+    assert unusual.due(80) == []  # Once a day, whichever way.
+
+
+def test_a_delivered_unusual_move_alert_is_in_the_chart_log(admin, unusual):
+    admin.run("TRUNCATE private_prices.alert_log")
+    unusual.history(CALM)
+    unusual.due(110, send=False)
+    assert admin.run("SELECT count(*) FROM private_prices.alert_log")[0][0] == 0
+    unusual.due(110)
+    logged = admin.run("SELECT symbol, side, level FROM public.private_alert_log")
+    assert logged == [["AAA", "unusual", 3]]
+    admin.run("TRUNCATE private_prices.alert_log")
+
+
+def test_an_unusual_fall_alerts_too_and_again_the_next_day(admin, unusual):
+    unusual.history(CALM)
+    assert sides(unusual.due(95.88)) == [("AAA", "unusual")]
+    admin.run("UPDATE private_prices.price_alert SET unusual_sent = unusual_sent - 1")
+    assert sides(unusual.due(95.88)) == [("AAA", "unusual")]
+
+
+@pytest.mark.parametrize(
+    ("closes", "stale"),
+    [
+        pytest.param((100, 102) * 5, (), id="nine daily moves"),
+        pytest.param((100,) * 12, (), id="never moves"),
+        # Yesterday's bar was old, so there is no close to measure today from.
+        pytest.param(CALM, (1,), id="stale yesterday"),
+        # Old bars on every other day leave no neighbouring pair to compare.
+        pytest.param(CALM * 2, tuple(range(2, 25, 2)), id="gaps in history"),
+    ],
+)
+def test_no_unusual_move_alert_without_enough_to_compare(unusual, closes, stale):
+    unusual.history(closes, stale)
+    assert unusual.due(150) == []
+
+
+def test_ten_daily_moves_are_enough_and_a_stale_bar_now_is_not(unusual):
+    unusual.history((100, 102) * 5 + (100,))
+    assert unusual.due(150, stale=True) == []
+    assert sides(unusual.due(150)) == [("AAA", "unusual")]
+
+
+def test_only_the_last_twenty_daily_moves_say_what_is_usual(unusual):
+    unusual.history((100, 200) * 12 + (100, 102) * 11)
+    [due] = unusual.due(108.12)
+    # The calm days only: ten rises and ten falls of them.
+    assert round(due["level"], 2) == 1.98  # noqa: PLR2004
+
+
+def test_a_split_in_the_history_is_not_counted_as_a_move(admin, unusual):
+    # Five flat days and five 2% days; the split day is one of the flat ones.
+    unusual.history((200, 200, 200, 100, 100, 100, 102, 100, 102, 100, 102))
+    split_day = OPEN.date() - timedelta(days=8)
+    admin.run(
+        "INSERT INTO private_prices.splits (rows) VALUES (CAST(:rows AS jsonb))",
+        rows=json.dumps(
+            [{"symbol": "AAA", "ex_date": split_day.isoformat(), "old_rate": 1, "new_rate": 2}],
+        ),
+    )
+    [due] = unusual.due(110)
+    assert round(due["level"], 1) == 1.0
+
+
+def test_unusual_moves_keep_to_the_switch_the_limits_and_the_session_before(admin, unusual):
+    unusual.history(CALM)
+    admin.run("UPDATE private_prices.alert_settings SET daily_limit = 1, sent_day = NULL")
+    admin.run("UPDATE private_prices.price_alert SET move = 5")
+    # A percent alert and an unusual-move alert are two, and the limit holds one of them.
+    assert sides(unusual.due(120)) == [("AAA", "move")]
+    assert unusual.due(120) == []
+    admin.run("UPDATE private_prices.alert_settings SET daily_limit = NULL")
+    admin.run("UPDATE private_prices.price_alert SET unusual = false")
+    assert unusual.due(120) == []
+    admin.run("UPDATE private_prices.price_alert SET unusual = true, move = NULL")
+    admin.run(
+        "UPDATE private_prices.alert_settings SET quiet_start = '00:00', quiet_end = '23:59'",
+    )
+    assert unusual.due(120) == []
+    admin.run("UPDATE private_prices.alert_settings SET quiet_start = NULL, quiet_end = NULL")
+    assert sides(unusual.due(120)) == [("AAA", "unusual")]
+
+
+def test_the_owner_switches_unusual_alerts_on_without_losing_levels(admin):
+    admin.run("TRUNCATE private_prices.price_alert")
+    admin.run("INSERT INTO private_prices.price_alert (symbol, above) VALUES ('AAPL', 100)")
+    claims = json.dumps({"sub": OWNER, "aal": "aal2", "role": "authenticated"})
+    admin.run("BEGIN")
+    admin.run("SET LOCAL ROLE authenticated")
+    admin.run("SELECT set_config('request.jwt.claims', :claims, true)", claims=claims)
+    # The statement the page's watchlist button runs.
+    admin.run(
+        "INSERT INTO public.private_price_alerts (symbol, unusual)"
+        " VALUES ('AAPL', true), ('MSFT', true) ON CONFLICT (symbol) DO UPDATE SET"
+        " symbol = excluded.symbol, unusual = excluded.unusual",
+    )
+    rows = admin.run(
+        "SELECT symbol, above, unusual FROM public.private_price_alerts ORDER BY symbol",
+    )
+    admin.run("COMMIT")
+    assert rows == [["AAPL", 100, True], ["MSFT", None, True]]
+    with pytest.raises(pg8000.exceptions.DatabaseError, match="check constraint"):
+        admin.run("UPDATE private_prices.price_alert SET unusual = false WHERE symbol = 'MSFT'")
+    admin.run("TRUNCATE private_prices.price_alert")

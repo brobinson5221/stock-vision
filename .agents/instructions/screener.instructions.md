@@ -34,8 +34,8 @@ groups, notes, target prices, look-again dates, research answers, and other brow
 would not want to lose to `SECTIONS` in `backup.ts`; a restore only adds. The two exceptions are the watchlist's
 tickers, sent through `private_email_watchlist` only while one device has the morning-email box ticked
 (`features/private/EmailWatchlist.tsx`; never read back into a watchlist), and price alerts
-(`features/private/AlertsPanel.tsx`): the ticker, levels and percent move of each alert are stored through
-`private_price_alerts`, which only the owner can read or write; store nothing else there. Keep
+(`features/private/AlertsPanel.tsx`): the ticker, levels, percent move and unusual-move mark of each alert are stored through
+`private_price_alerts`, which only the owner can read or write; store nothing else there. Its watchlist button stores each watched ticker, on the owner's press only. Keep
 focus on a control when an edit removes its row, and keep the
 page reset (`resetKey`) when the view switches. Keep
 `private-site/vercel.json` free of rewrites and its CSP in step with

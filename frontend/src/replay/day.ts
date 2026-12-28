@@ -68,7 +68,7 @@ function extras() {
   const at = (date: string, hour: number, minute: number) => new Date(easternInstant(date, hour, minute)).toISOString();
   return {
     private_daily_closes: dailyCloses(),
-    private_price_alerts: [{ symbol: "SYN01", above: 25, below: 18 }, { symbol: "SYN04", above: null, below: 120 }],
+    private_price_alerts: [{ symbol: "SYN01", above: 25, below: 18 }, { symbol: "SYN04", above: null, below: 120, unusual: true }],
     private_alert_settings: [{ quiet_start: "22:00:00", quiet_end: "07:00:00", daily_limit: 5, sector_move: 2 }],
     private_splits: [],
     private_alert_log: [
