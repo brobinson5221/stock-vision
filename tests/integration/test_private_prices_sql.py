@@ -1886,3 +1886,328 @@ def test_the_alert_log_migration_keeps_the_last_alert_each_level_remembers(admin
         ["AAPL", "move", 5, "2026-12-02"],
     ]
     admin.run("TRUNCATE private_prices.price_alert, private_prices.alert_log")
+
+
+FILTER_CASES = json.loads((ROOT / "tests/fixtures/filter_alert_cases.json").read_text("utf-8"))
+FILTER_TABLES = (
+    "TRUNCATE private_prices.filter_alert, private_prices.filter_match,"
+    " private_prices.reference, private_prices.fundamentals, private_prices.price_alert"
+)
+
+
+@pytest.fixture
+def filters(admin):
+    """Made-up stocks, sweeps on this session and the one before, and switched-on filters."""
+    admin.run(FILTER_TABLES)
+    admin.run("TRUNCATE private_prices.snapshot, private_prices.collector_day")
+    admin.run(
+        "UPDATE private_prices.alert_settings SET sent_day = NULL, sent_count = 0,"
+        " quiet_start = NULL, quiet_end = NULL, daily_limit = NULL",
+    )
+    connection = writer()
+    day_before = OPEN - timedelta(days=1)
+
+    class Filters:
+        minutes = 0
+
+        def switch_on(self, name, **criteria: object):
+            columns = ["name", "device", *criteria]
+            updates = ", ".join(f"{column} = excluded.{column}" for column in columns)
+            admin.run(
+                f"INSERT INTO private_prices.filter_alert ({', '.join(columns)})"  # noqa: S608
+                f" VALUES ({', '.join(f':{column}' for column in columns)})"
+                f" ON CONFLICT (name) DO UPDATE SET {updates}",
+                name=name,
+                device="test-device",
+                **criteria,
+            )
+
+        def figures(self, symbol, **values: object):
+            admin.run(
+                "DELETE FROM private_prices.fundamentals WHERE symbol = :symbol",
+                symbol=symbol,
+            )
+            admin.run(
+                f"INSERT INTO private_prices.fundamentals (symbol, {', '.join(values)})"  # noqa: S608
+                f" VALUES (:symbol, {', '.join(f':{column}' for column in values)})",
+                symbol=symbol,
+                **values,
+            )
+
+        def store(self, closes, opened, stale=()):
+            self.minutes += 5
+            cutoff = opened + timedelta(minutes=self.minutes)
+            bars = {
+                symbol: None
+                if close is None
+                else {
+                    "bar_start": (
+                        cutoff - timedelta(minutes=30 if symbol in stale else 1)
+                    ).isoformat(),
+                    "close": close,
+                }
+                for symbol, close in closes.items()
+            }
+            session = publish_snapshot.Session(opened, opened.replace(hour=16), "b" * 64)
+            fresh = sum(bar is not None and symbol not in stale for symbol, bar in bars.items())
+            body = publish_snapshot.build_payload(bars, cutoff, fresh, session)
+            assert publish(connection, body) == "published"
+
+        def ask(self, *, send=True):
+            text = connection.run("SELECT private_prices.due_filter_alerts()::text")[0][0]
+            if send:
+                connection.run(
+                    "SELECT private_prices.mark_filter_alerts(CAST(:sent AS jsonb))::text",
+                    sent=text,
+                )
+            return {item["filter"]: item["symbols"] for item in json.loads(text)}
+
+        def due(self, closes, *, send=True, stale=(), before=False):
+            self.store(closes, day_before if before else OPEN, stale)
+            return self.ask(send=send)
+
+    yield Filters()
+    connection.close()
+    admin.run(FILTER_TABLES)
+    admin.run(
+        "UPDATE private_prices.alert_settings SET sent_day = NULL, sent_count = 0,"
+        " quiet_start = NULL, quiet_end = NULL, daily_limit = NULL",
+    )
+
+
+@pytest.mark.parametrize("case", FILTER_CASES["cases"], ids=lambda case: case["name"])
+def test_a_filter_alert_matches_what_the_page_would_show(admin, filters, case):
+    for item in FILTER_CASES["items"]:
+        if item["sector"] != "Unclassified":
+            admin.run(
+                "INSERT INTO private_prices.reference VALUES (:s, :n, :sector, '2026-12-07')",
+                s=item["symbol"],
+                n=item["name"],
+                sector=item["sector"],
+            )
+        filters.figures(
+            item["symbol"],
+            market_cap=item["market_cap"],
+            pe_ratio=item["pe_ratio"],
+            dividend_yield=item["dividend_yield"],
+        )
+    filters.store({item["symbol"]: item["price"] for item in FILTER_CASES["items"]}, OPEN)
+    filters.switch_on("case", **case["criteria"])
+
+    # Only the owner of the functions runs this one, so ask as the server administrator.
+    server = connect(urlsplit(ADMIN_URL).username, DATABASE)
+    rows = server.run("SELECT symbol FROM private_prices.judge_filters() WHERE holds")
+    server.close()
+
+    assert sorted(symbol for (symbol,) in rows) == case["symbols"]
+
+
+def test_switching_a_filter_on_is_silent_and_each_new_match_alerts_once(filters):
+    filters.switch_on("Cheap", max_price=100)
+    assert filters.due({"AAA": 90, "BBB": 120, "CCC": 130}) == {}
+    assert filters.due({"AAA": 90, "BBB": 99, "CCC": 100}) == {"Cheap": ["BBB", "CCC"]}
+    assert filters.due({"AAA": 90, "BBB": 99, "CCC": 100}) == {}
+
+
+def test_two_filters_each_send_their_own_message(filters):
+    filters.switch_on("Low", max_price=10)
+    filters.switch_on("High", min_price=100)
+    assert filters.due({"AAA": 50, "BBB": 50}) == {}
+    assert filters.due({"AAA": 5, "BBB": 500}) == {"High": ["BBB"], "Low": ["AAA"]}
+
+
+def test_no_filter_or_no_sweep_is_quiet(filters):
+    assert filters.ask() == {}
+    filters.switch_on("Cheap", max_price=100)
+    assert filters.ask() == {}
+    # The first sweep after switching on only records.
+    assert filters.due({"AAA": 90}) == {}
+
+
+def test_a_price_hovering_at_the_edge_does_not_alert_again(filters):
+    filters.switch_on("Cheap", max_price=100)
+    assert filters.due({"AAA": 110}) == {}
+    assert filters.due({"AAA": 100}) == {"Cheap": ["AAA"]}
+    for close in (100.5, 99.9, 102, 99):  # 102 is exactly 2% past the bound.
+        assert filters.due({"AAA": close}) == {}
+
+
+def test_a_stock_that_left_alerts_at_most_once_a_day(filters):
+    filters.switch_on("Cheap", max_price=100)
+    assert filters.due({"AAA": 110}, before=True) == {}
+    assert filters.due({"AAA": 99}, before=True) == {"Cheap": ["AAA"]}
+    assert filters.due({"AAA": 103}, before=True) == {}
+    assert filters.due({"AAA": 99}, before=True) == {}
+    assert filters.due({"AAA": 103}) == {}
+    assert filters.due({"AAA": 99}) == {"Cheap": ["AAA"]}
+
+
+def test_a_held_match_is_sent_later_only_while_it_still_matches(admin, filters):
+    filters.switch_on("Cheap", max_price=100)
+    assert filters.due({"AAA": 110, "BBB": 110}) == {}
+    admin.run("UPDATE private_prices.alert_settings SET quiet_start = '00:00', quiet_end = '23:59'")
+    assert filters.due({"AAA": 99, "BBB": 99}) == {}
+    admin.run("UPDATE private_prices.alert_settings SET quiet_start = NULL, quiet_end = NULL")
+    # BBB is back above the bound, though not far enough to stop counting as a match.
+    assert filters.due({"AAA": 99, "BBB": 101}) == {"Cheap": ["AAA"]}
+    assert filters.due({"AAA": 99, "BBB": 99}) == {"Cheap": ["BBB"]}
+
+
+def test_a_match_held_past_its_session_is_never_sent(filters):
+    filters.switch_on("Cheap", max_price=100)
+    assert filters.due({"AAA": 110}, before=True) == {}
+    assert filters.due({"AAA": 99}, before=True, send=False) == {"Cheap": ["AAA"]}
+    assert filters.due({"AAA": 99}) == {}
+
+
+def test_a_failed_send_is_tried_again(filters):
+    filters.switch_on("Cheap", max_price=100)
+    assert filters.due({"AAA": 110}) == {}
+    assert filters.due({"AAA": 99}, send=False) == {"Cheap": ["AAA"]}
+    assert filters.due({"AAA": 99}) == {"Cheap": ["AAA"]}
+
+
+def test_the_daily_limit_counts_a_message_once_and_is_shared_with_price_alerts(admin, filters):
+    admin.run("UPDATE private_prices.alert_settings SET daily_limit = 2")
+    admin.run("INSERT INTO private_prices.price_alert (symbol, above) VALUES ('AAA', 500)")
+    filters.switch_on("A", max_price=100)
+    filters.switch_on("B", max_price=100)
+    assert filters.due({"AAA": 200, "BBB": 200, "CCC": 200}) == {}
+    connection = writer()
+    filters.store({"AAA": 600, "BBB": 200, "CCC": 200}, OPEN)
+    price = connection.run("SELECT private_prices.due_price_alerts()::text")[0][0]
+    connection.run(
+        "SELECT private_prices.mark_price_alerts(CAST(:sent AS jsonb))::text",
+        sent=price,
+    )
+    connection.close()
+    # One place is left of two: filter A takes it, with both of its stocks.
+    assert filters.due({"AAA": 600, "BBB": 90, "CCC": 90}) == {"A": ["BBB", "CCC"]}
+    assert filters.due({"AAA": 600, "BBB": 90, "CCC": 90}) == {}
+    admin.run("UPDATE private_prices.alert_settings SET daily_limit = 3")
+    assert filters.due({"AAA": 600, "BBB": 90, "CCC": 90}) == {"B": ["BBB", "CCC"]}
+
+
+def test_an_old_or_missing_price_neither_enters_nor_leaves(filters):
+    filters.switch_on("Cheap", max_price=100)
+    assert filters.due({"AAA": 90, "BBB": 110}) == {}
+    assert filters.due({"AAA": 200, "BBB": 90}, stale=("AAA", "BBB")) == {}
+    assert filters.due({"AAA": None, "BBB": None}) == {}
+    # AAA never left, so it says nothing; BBB is new once its price is current.
+    assert filters.due({"AAA": 90, "BBB": 90}) == {"Cheap": ["BBB"]}
+
+
+@pytest.mark.parametrize("unknown", ["stale", "missing"])
+def test_switching_on_without_a_current_price_causes_no_burst(filters, unknown):
+    filters.switch_on("Cheap", max_price=100)
+    closes = {"AAA": None if unknown == "missing" else 500}
+    assert filters.due(closes, stale=("AAA",) if unknown == "stale" else ()) == {}
+    assert filters.due({"AAA": 90}) == {}
+
+
+def test_missing_company_figures_do_not_make_a_stock_leave(admin, filters):
+    filters.switch_on("Value", max_pe_ratio=20)
+    filters.figures("AAA", pe_ratio=10)
+    assert filters.due({"AAA": 90}) == {}
+    admin.run("TRUNCATE private_prices.fundamentals")
+    assert filters.due({"AAA": 90}) == {}
+    filters.figures("AAA", pe_ratio=10)
+    assert filters.due({"AAA": 90}) == {}
+
+
+def test_a_new_company_figure_can_make_a_new_match(filters):
+    filters.switch_on("Value", max_pe_ratio=20)
+    filters.figures("AAA", pe_ratio=30)
+    assert filters.due({"AAA": 90}) == {}
+    filters.figures("AAA", pe_ratio=15)
+    assert filters.due({"AAA": 90}) == {"Value": ["AAA"]}
+
+
+def test_changed_criteria_start_over_silently_and_the_same_ones_do_not(filters):
+    filters.switch_on("Cheap", max_price=100)
+    assert filters.due({"AAA": 110, "BBB": 140}) == {}
+    assert filters.due({"AAA": 90, "BBB": 140}, send=False) == {"Cheap": ["AAA"]}
+    filters.switch_on("Cheap", max_price=100)  # Saved again unchanged: still waiting.
+    assert filters.due({"AAA": 90, "BBB": 140}, send=False) == {"Cheap": ["AAA"]}
+    filters.switch_on("Cheap", max_price=150)
+    assert filters.due({"AAA": 90, "BBB": 140}) == {}
+
+
+def test_switching_off_forgets_the_matches(admin, filters):
+    filters.switch_on("Cheap", max_price=100)
+    assert filters.due({"AAA": 90}) == {}
+    admin.run("DELETE FROM private_prices.filter_alert")
+    assert admin.run("SELECT count(*) FROM private_prices.filter_match") == [[0]]
+    filters.switch_on("Cheap", max_price=100)
+    assert filters.due({"AAA": 90}) == {}
+
+
+def test_marking_a_filter_that_was_switched_off_meanwhile_is_harmless(admin, filters):
+    filters.switch_on("Cheap", max_price=100)
+    assert filters.due({"AAA": 110}) == {}
+    filters.store({"AAA": 90}, OPEN)
+    connection = writer()
+    text = connection.run("SELECT private_prices.due_filter_alerts()::text")[0][0]
+    admin.run("DELETE FROM private_prices.filter_alert")
+    connection.run("SELECT private_prices.mark_filter_alerts(CAST(:s AS jsonb))::text", s=text)
+    connection.close()
+    assert admin.run("SELECT sent_count FROM private_prices.alert_settings") == [[1]]
+
+
+def test_the_publisher_reads_and_marks_filter_alerts(filters):
+    filters.switch_on("Cheap", max_price=100)
+    assert filters.due({"AAA": 110}) == {}
+    filters.store({"AAA": 90}, OPEN)
+    publisher = publish_snapshot.Publisher(lambda _timeout: writer())
+    due = publisher.due_filter_alerts()
+    assert [(item["filter"], item["symbols"]) for item in due] == [("Cheap", ["AAA"])]
+    publisher.mark_filter_alerts(due)
+    assert publisher.due_filter_alerts() == []
+
+
+@pytest.mark.usefixtures("filters")
+def test_only_the_owner_with_mfa_switches_filters_and_nobody_else_runs_them(admin):
+    def run(user, sql, aal="aal2", role="authenticated"):
+        return run_as(admin, user, aal, sql, role)
+
+    insert = (
+        "INSERT INTO public.private_filter_alerts (name, device, max_price)"
+        " VALUES ('Cheap', 'd', 100)"
+    )
+    for user, aal in ((OTHER, "aal2"), (OWNER, "aal1")):
+        with pytest.raises(pg8000.exceptions.DatabaseError, match="row-level security"):
+            run(user, insert, aal)
+    run(OWNER, insert)
+    read = "SELECT name FROM public.private_filter_alerts"
+    assert run(OWNER, read) == [["Cheap"]]
+    assert run(OTHER, read) == []
+    assert run(OWNER, read, "aal1") == []
+    # Saving again, as the page does, keeps one row.
+    run(
+        OWNER,
+        insert + " ON CONFLICT (name) DO UPDATE SET device = excluded.device,"
+        " max_price = excluded.max_price",
+    )
+    run(OTHER, "DELETE FROM public.private_filter_alerts")
+    assert run(OWNER, read) == [["Cheap"]]
+    for sql, role in (
+        (read, "anon"),
+        ("SELECT private_prices.due_filter_alerts()", "anon"),
+        ("SELECT private_prices.due_filter_alerts()", "authenticated"),
+        ("SELECT private_prices.mark_filter_alerts('[]')", "authenticated"),
+        ("SELECT * FROM private_prices.filter_match", "authenticated"),
+        ("UPDATE private_prices.filter_alert SET seeded = true", "authenticated"),
+    ):
+        with pytest.raises(pg8000.exceptions.DatabaseError, match="permission denied"):
+            run(OWNER, sql, role=role)
+    connection = writer()
+    for sql in (
+        "SELECT * FROM private_prices.filter_alert",
+        "SELECT * FROM private_prices.filter_match",
+        "SELECT * FROM private_prices.judge_filters()",
+    ):
+        with pytest.raises(pg8000.exceptions.DatabaseError, match="permission denied"):
+            connection.run(sql)
+    connection.close()
+    run(OWNER, "DELETE FROM public.private_filter_alerts")
+    assert run(OWNER, read) == []

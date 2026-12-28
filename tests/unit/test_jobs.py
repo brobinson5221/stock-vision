@@ -55,6 +55,7 @@ class Recorded:
         ("monthly_recap", (DAY, DAY)),
         ("snapshot_symbols", ()),
         ("due_price_alerts", ()),
+        ("due_filter_alerts", ()),
     ],
 )
 def test_every_database_read_decodes_its_reply_or_says_nothing(method, args):

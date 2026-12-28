@@ -56,7 +56,7 @@ export function expandAmount(text: string): string {
   return String(Number((Number(short[1]) * scales[short[2].toLowerCase() as keyof typeof scales]).toPrecision(15)));
 }
 
-function parseBound(text: string | undefined, metric: Metric): number | null {
+export function parseBound(text: string | undefined, metric: Metric): number | null {
   const trimmed = metric === "market_cap" ? expandAmount(text ?? "") : text?.trim() ?? "";
   if (!trimmed) return null;
   const value = decimal.test(trimmed) ? Number(trimmed) : Number.NaN;

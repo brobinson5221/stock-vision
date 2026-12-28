@@ -41,6 +41,9 @@ With `STOCK_VISION_NTFY_TOPIC` set, each published sweep checks the owner's pric
 waits for, through `due_price_alerts`, and records only delivered ones through `mark_price_alerts`. The topic is a
 secret; never log it, a ticker, a price, or an exception text.
 Sector alerts come from and are recorded by those same two calls.
+Saved filter alerts (migration `20261228140000`) then come from `due_filter_alerts` and are recorded with
+`mark_filter_alerts`. A filter must mean the same there as on the page: change `browse.ts` and `judge_filters`
+together, with a case in `tests/fixtures/filter_alert_cases.json`.
 A trigger (migration `20261228060000`) logs each recorded price or percent alert for the stock page's chart.
 Prepare the private S&P 500 trial file with `scripts/prepare_sp500.py`.
 Use the pinned date and checksum in the provider runbook. Verify malformed

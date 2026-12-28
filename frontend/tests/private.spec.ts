@@ -59,6 +59,9 @@ interface Fake {
   email?: { device: string; symbols: string[] } | null;
   limits?: { quiet_start: string | null; quiet_end: string | null; daily_limit: number | null; sector_move?: number | null };
   calls: string[];
+  /** Unset, the view answers like a project without the migration. */
+  filterAlerts?: Record<string, unknown>[];
+  filterWritesFail?: boolean;
 }
 
 async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake> {
@@ -166,6 +169,22 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
           return json(route, [{ device: fake.email!.device }]);
         }
         if (request.method() === "DELETE" && mine) fake.email = null;
+        return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*" } });
+      }
+      if (view === "private_filter_alerts") {
+        if (!fake.filterAlerts) return json(route, { code: "PGRST205", message: "no such view" }, 404);
+        if (request.method() === "GET") return json(route, fake.filterAlerts);
+        if (fake.filterWritesFail) return json(route, { message: "unavailable" }, 500);
+        const chosen = (row: Record<string, unknown>) => ["name", "device"].every((key) =>
+          !url.searchParams.has(key) || url.searchParams.get(key) === `eq.${row[key]}`);
+        if (request.method() === "POST") {
+          const next = request.postDataJSON() as Record<string, unknown>;
+          fake.filterAlerts = [...fake.filterAlerts.filter((row) => row.name !== next.name), next];
+        } else if (request.method() === "PATCH") {
+          fake.filterAlerts = fake.filterAlerts.map((row) => chosen(row) ? { ...row, ...request.postDataJSON() } : row);
+        } else if (request.method() === "DELETE") {
+          fake.filterAlerts = fake.filterAlerts.filter((row) => !chosen(row));
+        }
         return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*" } });
       }
       if (view === "private_price_alerts" && fake.alerts) {
@@ -3772,4 +3791,147 @@ test("has no strip before its migration", async ({ page }) => {
   await expect(page.getByRole("table")).toBeVisible();
   await expect.poll(() => fake.calls.includes("GET /rest/v1/private_indexes")).toBe(true);
   await expect(page.getByText(/Index funds/)).toHaveCount(0);
+});
+
+const FILTER_DEVICE = "stock-vision:filter-alerts:v1";
+const criteria = (changes: Record<string, unknown> = {}) => ({
+  q: "", sector: "", min_price: null, max_price: null, min_market_cap: null, max_market_cap: null,
+  min_pe_ratio: null, max_pe_ratio: null, min_dividend_yield: null, max_dividend_yield: null, ...changes,
+});
+const entry = (name: string, ranges: Record<string, string> = {}, q = "") =>
+  ({ name, q, sector: "", ranges, sortBy: "symbol", sortDir: "asc" });
+
+/** Signs in with these filters saved in the browser, and opens "Alerts". */
+async function openFilterAlerts(page: Page, saved: unknown[], setup: Partial<Fake> = {}, device?: string) {
+  await page.addInitScript(([filters, id, key]) => {
+    // Once only, so a reload keeps what the page changed.
+    if (localStorage.getItem("seeded")) return;
+    localStorage.setItem("seeded", "yes");
+    localStorage.setItem("stock-vision:filters:v1", filters!);
+    if (id) localStorage.setItem(key!, JSON.stringify(id));
+  }, [JSON.stringify(saved), device ?? "", FILTER_DEVICE]);
+  const fake = await fakeSupabase(page, { aal: "aal2", alerts: [], filterAlerts: [], ...setup });
+  await open(page);
+  await signIn(page);
+  await openView(page, "Alerts");
+  return fake;
+}
+
+const filterSection = (page: Page) => page.getByRole("region", { name: "Saved filter alerts" });
+const alertBox = (page: Page, name: string) => page.getByRole("checkbox", { name: `Alert me for “${name}”` });
+
+test("switches a saved filter alert on and off, storing only that filter", async ({ page }) => {
+  const fake = await openFilterAlerts(page, [
+    entry("Cheap", { max_price: "100", min_market_cap: "2B" }, " Co "), entry("Private"),
+  ]);
+  const box = alertBox(page, "Cheap");
+  await expect(box).not.toBeChecked();
+  expect(fake.filterAlerts).toEqual([]);
+
+  await box.click();
+  await expect(box).toBeChecked();
+  await expect(filterSection(page).getByRole("status")).toHaveText("Alert on for Cheap.");
+  expect(fake.filterAlerts).toEqual([
+    { name: "Cheap", device: expect.any(String), ...criteria({ q: "co", max_price: 100, min_market_cap: 2e9 }) },
+  ]);
+  await expect(alertBox(page, "Private")).not.toBeChecked();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  await box.click();
+  await expect(box).not.toBeChecked();
+  await expect(filterSection(page).getByRole("status")).toHaveText("Alert off for Cheap.");
+  expect(fake.filterAlerts).toEqual([]);
+});
+
+test("keeps the stored alert in step when its filter is saved again or deleted", async ({ page }) => {
+  const fake = await openFilterAlerts(page, [entry("Cheap", { max_price: "100" })], {
+    filterAlerts: [{ name: "Cheap", device: "mine", ...criteria({ max_price: 100 }) }],
+  }, "mine");
+  await expect(alertBox(page, "Cheap")).toBeChecked();
+
+  // The same change the "Saved filters" panel writes, then a reload.
+  await page.evaluate((saved) => localStorage.setItem("stock-vision:filters:v1", saved),
+    JSON.stringify([entry("Cheap", { max_price: "80" })]));
+  await page.reload();
+  await expect.poll(() => fake.filterAlerts?.[0]?.max_price).toBe(80);
+
+  await page.evaluate(() => localStorage.setItem("stock-vision:filters:v1", "[]"));
+  await page.reload();
+  await expect.poll(() => fake.filterAlerts).toEqual([]);
+});
+
+test("follows a filter re-saved from the stock table without opening Alerts again", async ({ page }) => {
+  const fake = await openFilterAlerts(page, [entry("Cheap", { max_price: "100" })]);
+  await alertBox(page, "Cheap").click();
+  await expect(alertBox(page, "Cheap")).toBeChecked();
+  await openSection(page, "Market");
+  await page.getByLabel("Symbol or company").fill("aapl");
+  await page.getByText("Saved filters", { exact: true }).click();
+  await page.getByLabel("Name", { exact: true }).fill("Cheap");
+  await page.getByRole("button", { name: "Save filter" }).click();
+  await expect.poll(() => fake.filterAlerts?.[0]?.q).toBe("aapl");
+  expect(fake.filterAlerts?.[0]?.max_price).toBeNull();
+  await page.getByRole("button", { name: "Delete: Cheap" }).click();
+  await expect.poll(() => fake.filterAlerts).toEqual([]);
+});
+
+test("leaves another browser's filter alerts alone until asked", async ({ page }) => {
+  const other = [
+    { name: "Cheap", device: "other", ...criteria({ max_price: 50 }) },
+    { name: "Theirs", device: "other", ...criteria() },
+  ];
+  const fake = await openFilterAlerts(page, [entry("Cheap", { max_price: "100" })], { filterAlerts: other });
+  await expect(alertBox(page, "Cheap")).toBeChecked();
+  await expect(filterSection(page)).toContainText("Another browser’s version is in use.");
+  await expect(filterSection(page)).toContainText("“Theirs”, on from another browser");
+  expect(fake.filterAlerts).toEqual(other);
+
+  await page.getByRole("button", { name: "Turn off alert for Theirs" }).click();
+  await expect(page.getByRole("heading", { name: "Saved filter alerts" })).toBeFocused();
+  await expect.poll(() => fake.filterAlerts?.map((row) => row.name)).toEqual(["Cheap"]);
+  await alertBox(page, "Cheap").click();
+  await expect(alertBox(page, "Cheap")).not.toBeChecked();
+  await alertBox(page, "Cheap").click();
+  await expect.poll(() => fake.filterAlerts?.[0]?.max_price).toBe(100);
+  await expect(filterSection(page)).not.toContainText("Another browser’s version");
+});
+
+test("refuses a filter alert for a range the page refuses", async ({ page }) => {
+  const fake = await openFilterAlerts(page, [entry("Broken", { min_price: "9", max_price: "1" })]);
+  await alertBox(page, "Broken").click({ force: true });
+  await expect(filterSection(page)).toContainText("cannot send alerts");
+  await expect(alertBox(page, "Broken")).not.toBeChecked();
+  expect(fake.filterAlerts).toEqual([]);
+});
+
+test("switches off its own alert once the filter is no longer valid", async ({ page }) => {
+  const fake = await openFilterAlerts(page, [entry("Broken", { min_price: "abc" })], {
+    filterAlerts: [{ name: "Broken", device: "mine", ...criteria({ min_price: 1 }) }],
+  }, "mine");
+  await expect.poll(() => fake.filterAlerts).toEqual([]);
+  await expect(alertBox(page, "Broken")).not.toBeChecked();
+});
+
+test("says so when a filter alert cannot be saved", async ({ page }) => {
+  const fake = await openFilterAlerts(page, [entry("Cheap")], { filterWritesFail: true });
+  await alertBox(page, "Cheap").click();
+  await expect(filterSection(page).getByRole("status")).toHaveText("The alert for Cheap wasn't switched on. Try again.");
+  await expect(alertBox(page, "Cheap")).not.toBeChecked();
+  expect(fake.filterAlerts).toEqual([]);
+});
+
+test("says so when a stored alert cannot follow its filter", async ({ page }) => {
+  await openFilterAlerts(page, [entry("Cheap", { max_price: "80" })], {
+    filterWritesFail: true, filterAlerts: [{ name: "Cheap", device: "mine", ...criteria({ max_price: 100 }) }],
+  }, "mine");
+  await expect(filterSection(page).getByRole("status")).toContainText("still has an older filter");
+});
+
+test("keeps the other alerts when filter alerts have no migration yet", async ({ page }) => {
+  await openFilterAlerts(page, [entry("Cheap")], { filterAlerts: undefined });
+  await expect(filterSection(page).getByRole("alert")).toHaveText("Saved filter alerts are unavailable right now.");
+  await expect(filterSection(page).getByRole("checkbox")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Price alerts" })).toBeVisible();
 });

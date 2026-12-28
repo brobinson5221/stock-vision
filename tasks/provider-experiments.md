@@ -895,6 +895,16 @@ drop trigger log_price_alert on private_prices.price_alert; drop function privat
 drop table private_prices.alert_log; drop policy owner_reads_sector_alert_sent on private_prices.sector_alert_sent;
 revoke select on private_prices.sector_alert_sent from authenticated;`.
 
+Saved filter alerts need `20261228140000_filter_alerts.sql`, applied after the sector alerts file, with the owner's
+approval (it stores each switched-on filter and the stocks it matches), outside market hours, and recorded in the
+hosted ledger. It adds its own tables and functions and changes no existing one, so it and the collector can go in
+either order: a collector without the new code never calls it, and new code without the file sends the other alerts as
+before. Then tick a filter under "Alerts". Matches are counted in the `price_alerts` record. To switch them off, untick
+each filter. To remove them: `drop view public.private_filter_alerts; drop function private_prices.due_filter_alerts();
+drop function private_prices.mark_filter_alerts(jsonb); drop function private_prices.judge_filters();
+drop table private_prices.filter_match, private_prices.filter_alert;
+drop function private_prices.reseed_filter_alert();`.
+
 ## Back up and restore the history
 
 `scripts/backup_history.py` copies every table in `private_prices` to a dated
