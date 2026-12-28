@@ -126,6 +126,11 @@ def writer():
     return connect("stock_vision_writer", DATABASE, WRITER_PASSWORD, timeout=10)
 
 
+def told_previous(connection, day):
+    """Name the session before, as the collector does, for the rest of this connection."""
+    connection.run("SELECT set_config('stock_vision.previous_session', :d, false)", d=str(day))
+
+
 def payload(minutes, close=101.5, bars=None):
     cutoff = OPEN + timedelta(minutes=minutes)
     start = (cutoff - timedelta(minutes=1)).isoformat()
@@ -256,7 +261,7 @@ def test_close_diary_is_written_near_the_close_and_read_only_by_the_owner(admin)
         cutoff = session.opened + timedelta(minutes=minutes)
         start = (cutoff - timedelta(minutes=1)).isoformat()
         bars = {symbol: {"bar_start": start, "close": close} for symbol, close in closes.items()}
-        return publish_snapshot.build_payload(bars, cutoff, len(bars), session)
+        return publish_snapshot.build_payload(bars, cutoff, sum(map(bool, bars.values())), session)
 
     def diary():
         return admin.run("SELECT session_date::text, summary FROM public.private_close_diary")
@@ -1170,6 +1175,203 @@ def test_quiet_hours_and_the_daily_limit_hold_alerts(admin):
     connection.close()
 
 
+@pytest.fixture
+def sectors(admin):
+    """Two sectors of three made-up stocks, a session and the one before it."""
+    admin.run(
+        "TRUNCATE private_prices.sector_alert_sent, private_prices.reference,"
+        " private_prices.price_alert",
+    )
+    admin.run(
+        "UPDATE private_prices.alert_settings SET sent_day = NULL, sent_count = 0,"
+        " sector_move = 2, quiet_start = NULL, quiet_end = NULL, daily_limit = NULL",
+    )
+    names = ("AAA", "BBB", "CCC", "DDD", "EEE", "FFF")
+    for number, name in enumerate(names):
+        admin.run(
+            "INSERT INTO private_prices.reference VALUES (:s, :s, :sector, '2026-12-07')",
+            s=name,
+            sector="Energy" if number < 3 else "Utilities",  # noqa: PLR2004 -- Three each.
+        )
+    prior_close = CLOSE - timedelta(days=1)
+
+    def store(closes, cutoff, stale=()):
+        start = (timedelta(minutes=30 if symbol in stale else 1) for symbol in names)
+        bars = {
+            symbol: None
+            if close is None
+            else {"bar_start": (cutoff - ago).isoformat(), "close": close}
+            for symbol, close, ago in zip(names, closes, start, strict=True)
+        }
+        session = publish_snapshot.Session(
+            cutoff.replace(hour=9, minute=30),
+            cutoff.replace(hour=16, minute=30),
+            "b" * 64,
+        )
+        fresh = sum(bar is not None and symbol not in stale for symbol, bar in bars.items())
+        body = publish_snapshot.build_payload(bars, cutoff, fresh, session)
+        assert publish(connection, body) == "published"
+
+    connection = writer()
+    told_previous(connection, prior_close.date())
+    minutes = 0
+
+    class Stored:
+        def yesterday(self, closes=(100,) * 6, at=prior_close - timedelta(minutes=5), stale=()):
+            store(closes, at, stale)
+
+        def due(self, closes, *, send=True, stale=()):
+            nonlocal minutes
+            minutes += 5
+            store(closes, OPEN + timedelta(minutes=minutes), stale)
+            text = connection.run("SELECT private_prices.due_price_alerts()::text")[0][0]
+            if send:
+                connection.run(
+                    "SELECT private_prices.mark_price_alerts(CAST(:sent AS jsonb))::text",
+                    sent=text,
+                )
+            return [
+                (item["sector"], "up" if item["change"] > 0 else "down", item["change"])
+                if item["side"] == "sector"
+                else (item["symbol"], item["side"])
+                for item in json.loads(text)
+            ]
+
+    yield Stored()
+    connection.close()
+    admin.run("UPDATE private_prices.alert_settings SET sector_move = NULL, daily_limit = NULL")
+    admin.run(
+        "TRUNCATE private_prices.sector_alert_sent, private_prices.reference,"
+        " private_prices.price_alert",
+    )
+
+
+def test_a_sector_alerts_once_a_day_each_way_on_its_median(sectors):
+    sectors.yesterday()
+    # One big mover does not move the middle stock; just under the percent says nothing.
+    assert sectors.due((150, 100, 100, 101.99, 101.99, 101.99)) == []
+    assert sectors.due((102, 102, 90, 100, 100, 100), send=False) == [("Energy", "up", 2)]
+    assert sectors.due((102, 102, 90, 100, 100, 100)) == [("Energy", "up", 2)]
+    assert sectors.due((105, 105, 105, 100, 100, 100)) == []
+    # The other direction is its own alert, and the biggest move is listed first.
+    assert sectors.due((97, 97, 97, 104, 104, 104)) == [
+        ("Utilities", "up", 4),
+        ("Energy", "down", -3),
+    ]
+    assert sectors.due((97, 97, 97, 96, 96, 96)) == [("Utilities", "down", -4)]
+
+
+def test_sector_alerts_leave_out_stocks_that_cannot_be_compared(sectors):
+    # CCC, EEE and FFF had no price yesterday.
+    sectors.yesterday((100, 100, None, 100, None, None))
+    # One of three Utilities cannot speak for the sector.
+    assert sectors.due((103, 103, 50, 110, 110, 110)) == [("Energy", "up", 3)]
+    # AAA's bar is old now and BBB has no price, so Energy has nothing to say either.
+    assert sectors.due((80, None, 50, 80, 80, 80), stale=("AAA",)) == []
+
+
+def test_a_stale_bar_at_the_previous_close_cannot_speak_for_its_sector(sectors):
+    sectors.yesterday(stale=("BBB", "CCC", "EEE"))
+    # One Energy stock is left of three; two Utilities are enough.
+    assert sectors.due((110,) * 6) == [("Utilities", "up", 10.0)]
+
+
+def test_a_sector_rise_too_small_to_show_is_still_recorded_as_a_rise(admin, sectors):
+    admin.run("UPDATE private_prices.alert_settings SET sector_move = 0.001")
+    sectors.yesterday()
+    first = sectors.due((100.004,) * 6)
+    assert [(sector, way) for sector, way, _ in first] == [("Energy", "up"), ("Utilities", "up")]
+    assert sectors.due((100.004,) * 6) == []
+
+
+def test_a_ticker_move_needs_fresh_bars_now_and_at_the_previous_close(admin, sectors):
+    admin.run("UPDATE private_prices.alert_settings SET sector_move = NULL")
+    admin.run(
+        "INSERT INTO private_prices.price_alert (symbol, move)"
+        " VALUES ('AAA', 4), ('BBB', 4), ('CCC', 4)",
+    )
+    sectors.yesterday(stale=("AAA",))
+    assert sectors.due((110,) * 6, stale=("BBB",)) == [("CCC", "move")]
+
+
+def test_the_publisher_names_the_session_before_in_the_same_statement(sectors):
+    sectors.yesterday()
+    sectors.due((110,) * 6, send=False)
+    publisher = publish_snapshot.Publisher(lambda _timeout: writer())
+    day = (CLOSE - timedelta(days=1)).date().isoformat()
+    assert [item["sector"] for item in publisher.due_price_alerts(day)] == ["Energy", "Utilities"]
+    assert publisher.due_price_alerts("") == []
+
+
+def test_no_sector_alert_when_the_session_before_was_not_stored(sectors):
+    sectors.yesterday(at=CLOSE - timedelta(days=2, minutes=5))
+    assert sectors.due((110,) * 6) == []
+
+
+def test_price_alerts_get_the_daily_limits_room_before_sectors(admin, sectors):
+    sectors.yesterday()
+    admin.run("INSERT INTO private_prices.price_alert (symbol, above) VALUES ('FFF', 101)")
+    admin.run("UPDATE private_prices.alert_settings SET daily_limit = 2")
+    moved = (103, 103, 103, 105, 105, 105)
+    assert sectors.due(moved) == [("FFF", "above"), ("Utilities", "up", 5)]
+    admin.run("UPDATE private_prices.alert_settings SET daily_limit = 5")
+    assert sectors.due(moved) == [("Energy", "up", 3)]
+
+
+def test_sector_alerts_share_the_quiet_hours_and_daily_limit(admin, sectors):
+    def settings(sql):
+        admin.run(f"UPDATE private_prices.alert_settings SET {sql}")  # noqa: S608 -- Test values.
+
+    sectors.yesterday()
+    moved = (103, 103, 103, 105, 105, 105)
+    settings("sector_move = NULL")
+    assert sectors.due(moved) == []
+    settings("sector_move = 2, quiet_start = '00:00', quiet_end = '23:59'")
+    assert sectors.due(moved) == []
+    # One price alert already went out today, so two a day leaves room for one sector.
+    settings(f"quiet_start = NULL, quiet_end = NULL, daily_limit = 2, sent_day = '{DAY}'")
+    settings("sent_count = 1")
+    assert sectors.due(moved) == [("Utilities", "up", 5)]
+    assert sectors.due(moved) == []
+    assert admin.run("SELECT sent_count FROM private_prices.alert_settings") == [[2]]
+    settings("daily_limit = 3")
+    assert sectors.due(moved) == [("Energy", "up", 3)]
+    for bad in ("0", "-1", "50.5", "'NaN'", "'Infinity'"):
+        with pytest.raises(pg8000.exceptions.DatabaseError, match="check constraint"):
+            settings(f"sector_move = {bad}")
+
+
+def test_only_the_owner_sets_the_sector_move_and_only_the_writer_reads_sectors(admin):
+    def run(role, user, sql):
+        claims = json.dumps({"sub": user, "aal": "aal2", "role": role})
+        admin.run("BEGIN")
+        try:
+            admin.run(f"SET LOCAL ROLE {role}")
+            admin.run("SELECT set_config('request.jwt.claims', :claims, true)", claims=claims)
+            rows = admin.run(sql)
+            admin.run("COMMIT")
+        except pg8000.exceptions.DatabaseError:
+            admin.run("ROLLBACK")
+            raise
+        return rows
+
+    update = "UPDATE public.private_alert_settings SET sector_move = 3 WHERE id = true"
+    stored = "SELECT sector_move FROM private_prices.alert_settings"
+    run("authenticated", OTHER, update)
+    assert admin.run(stored) == [[None]]
+    run("authenticated", OWNER, update)
+    assert admin.run(stored) == [[3]]
+    admin.run("UPDATE private_prices.alert_settings SET sector_move = NULL")
+    for sql in (
+        "SELECT private_prices.due_price_alerts()",
+        "SELECT private_prices.mark_price_alerts('[]')",
+        "SELECT * FROM private_prices.sector_alert_sent",
+    ):
+        for role in ("anon", "authenticated"):
+            with pytest.raises(pg8000.exceptions.DatabaseError, match="permission denied"):
+                run(role, OWNER, sql)
+
+
 def test_history_backup_restores_deleted_rows_without_changing_others(admin, tmp_path):
     def run(sql):
         rows = admin.run(sql) or []
@@ -1277,3 +1479,117 @@ def test_a_damaged_payload_is_refused_whole(admin, function, table, good):
     if table == "snapshot":
         for (rows,) in admin.run("SELECT rows FROM private_prices.snapshot"):
             assert all(row["close"] is None or row["close"] > 0 for row in rows)
+
+
+def test_percent_moves_alert_once_a_session_against_the_previous_close(admin):  # noqa: PLR0915 -- One ordered story.
+    admin.run("TRUNCATE private_prices.price_alert")
+    admin.run(
+        "UPDATE private_prices.alert_settings SET sent_day = NULL, sent_count = 0,"
+        " quiet_start = NULL, quiet_end = NULL, daily_limit = NULL",
+    )
+    connection = writer()
+
+    def sweep(day, minutes, closes, *, send=True):
+        opened = OPEN + timedelta(days=day)
+        cutoff = opened + timedelta(minutes=minutes)
+        start = (cutoff - timedelta(minutes=1)).isoformat()
+        bars = {
+            name: None if close is None else {"bar_start": start, "close": close}
+            for name, close in closes.items()
+        }
+        # Each sweep closes its own session, so the day's last one is a closing price.
+        session = publish_snapshot.Session(opened, cutoff, "b" * 64)
+        body = publish_snapshot.build_payload(bars, cutoff, sum(map(bool, bars.values())), session)
+        assert publish(connection, body) == "published"
+        told_previous(connection, (opened - timedelta(days=1)).date())
+        text = connection.run("SELECT private_prices.due_price_alerts()::text")[0][0]
+        if send:
+            connection.run(
+                "SELECT private_prices.mark_price_alerts(CAST(:sent AS jsonb))::text",
+                sent=text,
+            )
+        return [
+            (item["symbol"], item["side"], item.get("change") and round(item["change"], 2))
+            for item in json.loads(text)
+        ]
+
+    # The statement PostgREST runs for the page's upsert.
+    def upsert(symbol, move, above="NULL"):
+        claims = json.dumps({"sub": OWNER, "aal": "aal2", "role": "authenticated"})
+        admin.run("BEGIN")
+        try:
+            admin.run("SET LOCAL ROLE authenticated")
+            admin.run("SELECT set_config('request.jwt.claims', :claims, true)", claims=claims)
+            admin.run(
+                "INSERT INTO public.private_price_alerts (symbol, above, below, move)"  # noqa: S608 -- Test values.
+                f" VALUES ('{symbol}', {above}, NULL, {move}) ON CONFLICT (symbol) DO UPDATE SET"
+                " above = excluded.above, below = excluded.below, move = excluded.move",
+            )
+            admin.run("COMMIT")
+        except pg8000.exceptions.DatabaseError:
+            admin.run("ROLLBACK")
+            raise
+
+    for bad in ("0", "-4", "1000", "'NaN'", "'Infinity'", "NULL"):
+        with pytest.raises(pg8000.exceptions.DatabaseError, match="check constraint"):
+            upsert("AAPL", bad)
+    for name in ("AAPL", "MSFT", "NVDA"):
+        upsert(name, 4)
+
+    # No session before the first one, so there is nothing to measure a move from.
+    assert sweep(0, 5, {"AAPL": 100, "MSFT": 200, "NVDA": None}) == []
+    # NVDA had no price at yesterday's last sweep.
+    assert sweep(1, 5, {"AAPL": 103.99, "MSFT": 200, "NVDA": 500}) == []
+    # Exactly 4% counts, in either direction, and stays due until it is delivered.
+    moved = {"AAPL": 104, "MSFT": 192, "NVDA": 500}
+    due = [("AAPL", "move", 4), ("MSFT", "move", -4)]
+    assert sweep(1, 10, moved, send=False) == due
+    assert sweep(1, 15, moved) == due
+    assert sweep(1, 20, {"AAPL": 130, "MSFT": 100, "NVDA": 500}) == []  # Once a session.
+    upsert("AAPL", 5)  # A changed percent starts over.
+    assert sweep(1, 25, {"AAPL": 130, "MSFT": 100, "NVDA": 500}) == [("AAPL", "move", 30)]
+    # The next session measures from that last stored price, not from the older close.
+    assert sweep(2, 5, {"AAPL": 131, "MSFT": 100, "NVDA": 500}) == []
+    # A page from before this column saves levels only, and keeps the percent.
+    admin.run(
+        "INSERT INTO private_prices.price_alert (symbol, above) VALUES ('MSFT', 500)"
+        " ON CONFLICT (symbol) DO UPDATE SET above = excluded.above",
+    )
+    assert admin.run("SELECT move FROM private_prices.price_alert WHERE symbol = 'MSFT'") == [[4]]
+
+    # Quiet hours hold a move, and it shares the daily limit with the price levels.
+    upsert("MSFT", 4, above=150)
+    quiet = "UPDATE private_prices.alert_settings SET quiet_start = '00:00', quiet_end = '23:59'"
+    admin.run(quiet)
+    jumped = {"AAPL": 150, "MSFT": 160, "NVDA": 500}
+    assert sweep(2, 10, jumped) == []
+    admin.run(
+        "UPDATE private_prices.alert_settings SET quiet_start = NULL, quiet_end = NULL,"
+        " daily_limit = 2",
+    )
+    assert sweep(2, 15, jumped) == [("AAPL", "move", 15.38), ("MSFT", "above", None)]
+    assert sweep(2, 20, jumped) == []
+    admin.run("UPDATE private_prices.alert_settings SET daily_limit = NULL")
+    assert sweep(2, 25, jumped) == [("MSFT", "move", 60)]
+
+    # Nothing stored for the session before, so the change is not one day's.
+    assert sweep(7, 5, {"AAPL": 300, "MSFT": 300, "NVDA": 900}) == []
+
+    # A 4-for-1 split: yesterday's 300 is 75 now, whether or not split warnings are applied.
+    assert sweep(8, 5, {"AAPL": 75, "MSFT": 300, "NVDA": 900}, send=False) == [
+        ("AAPL", "move", -75),
+    ]
+    root = connect(urlsplit(ADMIN_URL).username, DATABASE)
+    try:
+        told_previous(root, (OPEN + timedelta(days=7)).date())
+        root.run("BEGIN")
+        root.run(
+            "CREATE OR REPLACE FUNCTION private_prices.split_factor("
+            "ticker text, after_day date, through_day date) RETURNS numeric LANGUAGE sql"
+            " AS $$ SELECT CASE WHEN ticker = 'AAPL' THEN 0.25 ELSE 1 END $$",
+        )
+        assert root.run("SELECT private_prices.due_price_alerts()::text") == [["[]"]]
+        root.run("ROLLBACK")
+    finally:
+        root.close()
+    connection.close()

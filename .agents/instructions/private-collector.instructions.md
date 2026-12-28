@@ -36,9 +36,10 @@ keep it to counts, with no tickers or prices. After the close, one unpublished f
 minutes for it; keep that fetch out of the sweep counts, publication, and heartbeat.
 Record any owner acceptance separately from the automated verdict and
 offline log reconciliation.
-With `STOCK_VISION_NTFY_TOPIC` set, each published sweep checks the owner's price levels from a thread nobody
+With `STOCK_VISION_NTFY_TOPIC` set, each published sweep checks the owner's price levels and percent moves from a thread nobody
 waits for, through `due_price_alerts`, and records only delivered ones through `mark_price_alerts`. The topic is a
 secret; never log it, a ticker, a price, or an exception text.
+Sector alerts come from and are recorded by those same two calls.
 Prepare the private S&P 500 trial file with `scripts/prepare_sp500.py`.
 Use the pinned date and checksum in the provider runbook. Verify malformed
 equity rows and output write failures leave the destination untouched.

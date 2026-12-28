@@ -818,12 +818,45 @@ roll back the database, run `drop view public.private_price_alerts; drop functio
 drop function private_prices.mark_price_alerts(jsonb); drop table private_prices.price_alert;
 drop function private_prices.rearm_price_alert();`.
 
+### Percent moves
+
+`20261228010000_percent_alerts.sql` adds "moves N% in a day". Apply it, with the owner's approval and outside market
+hours, **after** the collector runs the code that words a move; an older collector would word one as a price level.
+Until then the "Alerts" view has no percent box. A move is measured from the last stored sweep of the previous
+trading day, using only bars at most five minutes old, then and now. A day that was not stored means no moves the
+next day. It alerts once a session for each ticker.
+
+A stock split shows as a large move until the split warnings migration is applied; this file works with it in
+either order. To roll back, first roll back sector alerts if they are applied, then run in one transaction:
+
+1. `delete from private_prices.price_alert where above is null and below is null;`
+2. Run `due_price_alerts` and `mark_price_alerts` from `20261225090000_alert_limits.sql` again as
+   `create or replace`, between the same role lines that file uses, and `rearm_price_alert` from
+   `20261224221500_price_alerts.sql` as `create or replace`.
+3. `drop view public.private_price_alerts;` then run that view's `create view`, `revoke` and `grant`
+   statements from `20261224221500_price_alerts.sql`.
+4. `alter table private_prices.price_alert drop constraint price_alert_check, drop column move,
+   drop column move_sent, add constraint price_alert_check check (above is not null or below is not null);`
+5. `drop function private_prices.day_moves(timestamptz);
+   drop function private_prices.alert_split_factor(text, date, date);
+   drop function private_prices.alert_room(timestamptz, date);` so the file can be applied again.
+
 Quiet hours and the daily limit need `20261225090000_alert_limits.sql`, applied after the file above with the
 owner's approval, outside market hours, and recorded in the hosted ledger. Before that, alerts send as before and
 the view says the limits are unavailable. Quiet hours are Eastern time, so only the part inside the session has
 any effect. To switch both off, clear the three boxes and save. To remove them, run
 `20261224221500_price_alerts.sql`'s two `due_price_alerts` and `mark_price_alerts` functions again as `create or
 replace`, then `drop view public.private_alert_settings; drop table private_prices.alert_settings;`.
+
+Sector alerts need `20261228020000_sector_alerts.sql`, applied after the files above and after the collector runs
+the code that words a sector, with the owner's approval, outside market hours, and recorded in the hosted ledger.
+Then set a percent in "Alerts". Sectors are counted in the `price_alerts` record. To switch them off, empty the
+percent box. To roll back the database, run in one transaction: `due_price_alerts` and `mark_price_alerts` from
+`20261228010000_percent_alerts.sql` again, between the same role lines that file uses;
+`drop table private_prices.sector_alert_sent;`; `drop view public.private_alert_settings;`;
+`alter table private_prices.alert_settings drop column sector_move;` and then that view's `create view`, `revoke`
+and `grant` statements from `20261225090000_alert_limits.sql`. The page then stops offering the box, and the file
+can be applied again.
 
 ## Back up and restore the history
 

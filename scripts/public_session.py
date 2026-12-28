@@ -500,20 +500,34 @@ def send_notification(topic, message):
         pass
 
 
+def alert_message(alert):
+    """Word one reached level, percent move or sector move."""
+    if alert["side"] == "sector":
+        way = "down" if alert["change"] < 0 else "up"
+        return (
+            f"{alert['sector']} is {way} {abs(alert['change']):.2f}% from the previous close "
+            f"(its middle stock; your alert: {alert['level']:g}%)."
+        )
+    price = f"{alert['symbol']} is at ${alert['close']:,.2f}"
+    if alert["side"] == "move":
+        way = "down" if alert["change"] < 0 else "up"
+        return (
+            f"{price}, {way} {abs(alert['change']):.2f}% from the previous close "
+            f"(your alert: {alert['level']:g}%)."
+        )
+    return f"{price}, at or {alert['side']} your ${alert['level']:,.2f}."
+
+
 def send_price_alerts(publisher, topic, sender=send_notification):
     """Send each reached level once, and record only the ones that went out."""
-    due = publisher.due_price_alerts()
+    today = datetime.now(ZoneInfo("America/New_York")).date()
+    due = publisher.due_price_alerts(previous_session(today))
     if not due:
         return {"price_alerts": "none" if due == [] else "unavailable"}
     delivered = []
     for alert in due:
-        word = "above" if alert["side"] == "above" else "below"
-        message = (
-            f"{alert['symbol']} is at ${alert['close']:,.2f}, "
-            f"at or {word} your ${alert['level']:,.2f}."
-        )
         try:
-            sender(topic, message)
+            sender(topic, alert_message(alert))
         except Exception:  # noqa: BLE001 -- Never logged: it may carry the topic. Retried next sweep.
             break
         delivered.append(alert)
@@ -617,6 +631,17 @@ def record_day(publisher, day, status):
                 {"collector_day": status, "date": day.isoformat()},
             ),
         )
+
+
+def previous_session(day):
+    """Return the trading day before ``day`` as text, or "" past the calendar's years."""
+    for back in range(1, 8):
+        earlier = day - timedelta(days=back)
+        if earlier.year not in NYSE_HOLIDAYS:
+            break
+        if market_session(earlier, UTC):
+            return earlier.isoformat()
+    return ""
 
 
 def week_sessions(day, eastern):

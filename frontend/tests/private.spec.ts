@@ -53,8 +53,9 @@ interface Fake {
   /** When set, snapshot requests wait for this before answering. */
   hold?: Promise<void>;
   holdFundamentals?: Promise<void>;
-  alerts?: { symbol: string; above: number | null; below: number | null }[];
-  limits?: { quiet_start: string | null; quiet_end: string | null; daily_limit: number | null };
+  alerts?: { symbol: string; above: number | null; below: number | null; move?: number | null }[];
+  noMoveColumn?: boolean;
+  limits?: { quiet_start: string | null; quiet_end: string | null; daily_limit: number | null; sector_move?: number | null };
   calls: string[];
 }
 
@@ -150,7 +151,15 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
         return fake.data.dividends ? json(route, fake.data.dividends) : json(route, { message: "relation does not exist" }, 404);
       }
       if (view === "private_price_alerts" && fake.alerts) {
-        if (request.method() === "GET") return json(route, fake.alerts);
+        if (request.method() === "GET") {
+          if (fake.noMoveColumn && url.searchParams.get("select")?.includes("move")) {
+            return route.fulfill({
+              status: 400, contentType: "application/json", headers: { "access-control-allow-origin": "*" },
+              body: JSON.stringify({ code: "42703", message: "column does not exist" }),
+            });
+          }
+          return json(route, fake.alerts);
+        }
         const gone = request.method() === "POST"
           ? (request.postDataJSON() as { symbol: string }).symbol
           : url.searchParams.get("symbol")?.replace("eq.", "");
@@ -163,7 +172,7 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
       }
       if (view === "private_alert_settings" && fake.limits) {
         if (request.method() === "GET") return json(route, [fake.limits]);
-        fake.limits = request.postDataJSON();
+        fake.limits = { ...fake.limits, ...request.postDataJSON() };
         return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*" } });
       }
       if (view === "private_day_candles") {
@@ -2481,11 +2490,24 @@ test("sets and removes a price alert on a ticker", async ({ page }) => {
   await expect(panel.getByRole("listitem")).toHaveText(["MSFT at or below $400.00Remove"]);
   await panel.getByLabel("Ticker").selectOption("AAPL");
   await panel.getByRole("button", { name: "Save alert" }).click();
-  await expect(panel.getByText("Enter a price above 0 in one or both boxes.")).toBeVisible();
+  await expect(panel.getByText("Enter a price or a percent above 0.")).toBeVisible();
   await panel.getByLabel("At or above (USD)").fill("200");
   await panel.getByRole("button", { name: "Save alert" }).click();
   await expect(panel.getByText("Alert saved for AAPL.")).toBeVisible();
-  expect(fake.alerts).toContainEqual({ symbol: "AAPL", above: 200, below: null });
+  expect(fake.alerts).toContainEqual({ symbol: "AAPL", above: 200, below: null, move: null });
+  for (const bad of ["0", "-4", "1000", "four"]) {
+    await panel.getByLabel("Or a move in a day (%)").fill(bad);
+    await panel.getByRole("button", { name: "Save alert" }).click();
+    await expect(panel.getByText("Enter a percent above 0 and below 1000, or leave it empty.")).toBeVisible();
+  }
+  await panel.getByLabel("At or above (USD)").fill("");
+  await panel.getByLabel("Or a move in a day (%)").fill("4.5");
+  await panel.getByRole("button", { name: "Save alert" }).click();
+  await expect(panel.getByText("Alert saved for AAPL.")).toBeVisible();
+  expect(fake.alerts).toContainEqual({ symbol: "AAPL", above: null, below: null, move: 4.5 });
+  await panel.getByLabel("At or above (USD)").fill("200");
+  await panel.getByLabel("Or a move in a day (%)").fill("");
+  await panel.getByRole("button", { name: "Save alert" }).click();
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
   await page.setViewportSize({ width: 320, height: 720 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
@@ -2493,6 +2515,22 @@ test("sets and removes a price alert on a ticker", async ({ page }) => {
   await panel.getByRole("button", { name: "Remove alert for MSFT" }).click();
   await expect(panel.getByRole("listitem")).toHaveText(["AAPL at or above $200.00Remove"]);
   await expect(panel.getByLabel("Ticker")).toBeFocused();
+});
+
+test("keeps price levels working before the percent column exists", async ({ page }) => {
+  const fake = await fakeSupabase(page, { aal: "aal2", noMoveColumn: true, alerts: [{ symbol: "MSFT", above: null, below: 400 }] });
+  await open(page);
+  await signIn(page);
+  await openView(page, "Alerts");
+
+  const panel = page.getByRole("region", { name: "Price alerts" });
+  await expect(panel.getByRole("listitem")).toHaveText(["MSFT at or below $400.00Remove"]);
+  await panel.getByLabel("Ticker").selectOption("MSFT");
+  await expect(panel.getByLabel("Or a move in a day (%)")).toHaveCount(0);
+  await panel.getByLabel("At or above (USD)").fill("500");
+  await panel.getByRole("button", { name: "Save alert" }).click();
+  await expect(panel.getByText("Alert saved for MSFT.")).toBeVisible();
+  expect(fake.alerts).toEqual([{ symbol: "MSFT", above: 500, below: 400 }]);
 });
 
 test("sets quiet hours and a daily alert limit", async ({ page }) => {
@@ -2513,6 +2551,52 @@ test("sets quiet hours and a daily alert limit", async ({ page }) => {
   await expect(note).toHaveText("Alert limits saved.");
   expect(fake.limits).toEqual({ quiet_start: "12:00", quiet_end: "13:00", daily_limit: 5 });
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
+});
+
+test("sets and clears the sector alert", async ({ page }) => {
+  const fake = await fakeSupabase(page, {
+    aal: "aal2", alerts: [], limits: { quiet_start: null, quiet_end: null, daily_limit: 5, sector_move: null },
+  });
+  await open(page);
+  await signIn(page);
+  await openView(page, "Alerts");
+
+  const box = page.getByLabel("Sector move (percent)");
+  const save = page.getByRole("button", { name: "Save sector alert" });
+  const note = page.getByRole("status").filter({ hasText: /sector|percent/i });
+  await expect(box).toHaveValue("");
+  for (const bad of ["0", "-2", "51", "two", "2%", "Infinity"]) {
+    await box.fill(bad);
+    await save.click();
+    await expect(note).toHaveText("Enter a percent above 0, up to 50, or leave it empty.");
+  }
+  expect(fake.limits?.sector_move).toBeNull();
+  await box.fill(" 2.5 ");
+  await save.click();
+  await expect(note).toHaveText("Sector alert saved.");
+  // The other limits are left alone.
+  expect(fake.limits).toEqual({ quiet_start: null, quiet_end: null, daily_limit: 5, sector_move: 2.5 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await box.fill("");
+  await save.click();
+  await expect(note).toHaveText("Sector alerts are off.");
+  expect(fake.limits?.sector_move).toBeNull();
+});
+
+test("keeps the other alert limits when the sector alert cannot be read", async ({ page }) => {
+  // The settings as they are before this migration: no sector column.
+  await fakeSupabase(page, {
+    aal: "aal2", alerts: [], limits: { quiet_start: null, quiet_end: null, daily_limit: 5 },
+  });
+  await open(page);
+  await signIn(page);
+  await openView(page, "Alerts");
+
+  await expect(page.getByText("Sector alerts are unavailable right now.")).toBeVisible();
+  await expect(page.getByLabel("Most alerts a day")).toHaveValue("5");
+  await expect(page.getByLabel("Sector move (percent)")).toHaveCount(0);
 });
 
 test("ranks the moves over the stored sessions", async ({ page }) => {

@@ -170,9 +170,17 @@ class Publisher:
         result = self._call("SELECT private_prices.snapshot_symbols()")
         return json.loads(result["result"]) if "result" in result else None
 
-    def due_price_alerts(self):
-        """Return the owner's reached price levels, or None if unavailable."""
-        result = self._call("SELECT private_prices.due_price_alerts()::text")
+    def due_price_alerts(self, previous=""):
+        """Return the owner's reached alerts, or None if unavailable.
+
+        Percent and sector moves are measured from ``previous``, the session before today.
+        """
+        result = self._call(
+            "WITH given AS MATERIALIZED"
+            " (SELECT set_config('stock_vision.previous_session', :previous, true))"
+            " SELECT private_prices.due_price_alerts()::text FROM given",
+            previous=previous,
+        )
         return json.loads(result["result"]) if "result" in result else None
 
     def mark_price_alerts(self, delivered):

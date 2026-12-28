@@ -1285,7 +1285,8 @@ class AlertPublisher:
     def __init__(self, due):
         self.due, self.marked = due, []
 
-    def due_price_alerts(self):
+    def due_price_alerts(self, previous):
+        self.previous = previous
         return self.due
 
     def mark_price_alerts(self, delivered):
@@ -1312,11 +1313,48 @@ def test_price_alerts_mark_only_what_was_delivered_and_log_counts():
     assert result == {"price_alerts": "sent", "sent": 1, "failed": 1}
 
 
+@pytest.mark.parametrize(("change", "way"), [(4.2, "up 4.20%"), (-12.0, "down 12.00%")])
+def test_a_move_alert_names_its_direction_and_percent(change, way):
+    due = {**alert("AAA", "move"), "level": 4, "close": 104.2, "change": change}
+    sent = []
+
+    module["send_price_alerts"](
+        AlertPublisher([due]),
+        NTFY_TOPIC,
+        lambda _topic, text: sent.append(text),
+    )
+
+    assert sent == [f"AAA is at $104.20, {way} from the previous close (your alert: 4%)."]
+
+
 @pytest.mark.parametrize(("due", "outcome"), [([], "none"), (None, "unavailable")])
 def test_price_alerts_with_nothing_due_send_nothing(due, outcome):
     result = module["send_price_alerts"](AlertPublisher(due), NTFY_TOPIC, pytest.fail)
 
     assert result == {"price_alerts": outcome}
+
+
+@pytest.mark.parametrize(
+    ("day", "before"),
+    [
+        (date(2026, 12, 9), "2026-12-08"),
+        (date(2026, 12, 7), "2026-12-04"),  # A weekend.
+        (date(2026, 9, 8), "2026-09-04"),  # Labor Day.
+        (date(2099, 1, 5), ""),  # Past the calendar.
+    ],
+)
+def test_moves_are_measured_from_the_previous_trading_day(day, before):
+    assert module["previous_session"](day) == before
+
+
+@pytest.mark.parametrize(("change", "way"), [(2.5, "up"), (-3, "down")])
+def test_a_sector_alert_names_the_sector_and_the_way_it_moved(change, way):
+    alert = {"side": "sector", "sector": "Energy", "change": change, "level": 2}
+
+    assert module["alert_message"](alert) == (
+        f"Energy is {way} {abs(change):.2f}% from the previous close "
+        "(its middle stock; your alert: 2%)."
+    )
 
 
 @pytest.mark.parametrize("topic", ["", "  ", "short", "has space " * 4, "a/b" * 10])
