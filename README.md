@@ -247,6 +247,9 @@ into that session.
 The "Calm or jumpy" view lists the ten stocks that swing the most in a day and the ten that swing the
 least: each day's highest collected price over its lowest, averaged over up to five stored sessions. It
 uses the half-hour prices behind the price lines, and leaves out today until the session closes.
+The "Gone quiet" view lists stocks whose daily range has shrunk: the middle day of the last five full
+trading days against the middle day of the ten before. It needs 15 full days and the `private_daily_ranges`
+view (`20261229000000_private_daily_ranges.sql`, not applied yet).
 The table's "52-week range" column marks where each price sits between its 52-week low and high, with
 the position as a percentage. Both ends come from the daily Finnhub fetch, so a newer price past either end
 shows as 0% or 100%.
