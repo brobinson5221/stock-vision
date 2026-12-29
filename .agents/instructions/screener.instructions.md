@@ -44,6 +44,8 @@ together with the cases in `tests/fixtures/browse_cases.json`. Keep
 `features/private/nyse_calendar.json` equal to the collector's calendar. The market line
 (`describeMarket` in `market.ts`) shows times in the viewer's zone; freshness labels stay Eastern. Follow
 the [private page runbook](../../tasks/provider-experiments.md#deploy-the-private-screener-page).
+"From 90-day high" (`features/private/peak.ts`) restates earlier closes across splits and shows no
+figure without a current split list, so stored past prices must stay unadjusted.
 The hosted private page is the Vercel Hobby project `stock-vision-private-site`;
 record each change to it in the deployment history. It builds only from `main`
 (`git.deploymentEnabled` in its `vercel.json`), so branches that carry that rule get no previews. A branch started before it

@@ -966,7 +966,7 @@ test("shows how far each price is below its 90-day high across a split, and says
 
   fake.data.closes = closes(5);
   await page.reload();
-  await expect(note).toHaveText("“From 90-day high” is unavailable right now: stock splits could not be checked.".replace(" right now", ""));
+  await expect(note).toHaveText("“From 90-day high” is unavailable: stock splits could not be checked.");
 
   fake.data.splits = [];
   await page.reload();
@@ -987,11 +987,38 @@ test("shows how far each price is below its 90-day high across a split, and says
   await page.reload();
   await expect(note).toHaveText("“From 90-day high” covers only 5 saved trading days so far, not yet a full 90 days.");
   // 190.25 against a high of 250, which the split turned 1000 into.
-  await expect(apple).toContainText("-23.9%");
+  await expect(apple).toContainText("-23.90%");
   await expect(page.getByRole("row", { name: /^MSFT/ })).toContainText("At high");
   await page.setViewportSize({ width: 320, height: 720 });
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test("reads the closes again after a failure and for a new session, without a page reload", async ({ page }) => {
+  const closes = (high: number) => ["04", "07", "08", "09", "10"].map((day) => ({
+    session_date: `2026-12-${day}`, cutoff: `2026-12-${day}T21:00:00Z`, closes: { AAPL: high },
+  }));
+  const splits = [{ fetched_at: "2026-12-11T12:00:00Z", rows: [] }];
+  const fake = await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], splits } });
+  await open(page);
+  await signIn(page);
+  const apple = page.getByRole("row", { name: /^AAPL/ });
+  await expect(page.getByText("the saved daily prices could not be read.")).toBeVisible();
+
+  // The sweep on screen stays the same.
+  fake.data.closes = closes(250);
+  await page.clock.runFor(61_000);
+  await expect(apple).toContainText("-23.90%");
+
+  // The next session: Friday's close now counts, and the new high comes with it.
+  fake.data.closes = [...closes(250), { session_date: "2026-12-11", cutoff: "2026-12-11T21:00:00Z", closes: { AAPL: 380.5 } }];
+  fake.data.snapshot = {
+    ...snapshot, session_date: "2026-12-14", session_open: "2026-12-14T14:30:00Z",
+    session_close: "2026-12-14T21:00:00Z", cutoff: "2026-12-14T16:00:00Z", published_at: "2026-12-14T16:00:40Z",
+    rows: snapshot.rows.map((row) => row.bar_end === null ? row : { ...row, bar_end: "2026-12-14T16:00:00Z" }),
+  };
+  await page.clock.runFor(61_000);
+  await expect(apple).toContainText("-50.00%");
 });
 
 test("ranks stocks by the owner's own score, and keeps the choices", async ({ page }) => {

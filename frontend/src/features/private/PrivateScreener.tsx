@@ -184,7 +184,6 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
   const today = easternDate(now);
   const splitText = useMemo(() => (splits ? splitNotes(splits, today) : undefined), [splits, today]);
   const peakSession = prices?.snapshot?.session_date;
-  const peakCutoff = prices?.snapshot?.cutoff;
   const peakDays = closes && closes.session === peakSession ? closes.days : undefined;
   // Without a current split list a split would read as a huge fall, so there is no figure.
   const peakSplits = splits && !splitsAreOld(splits, now) ? splits : undefined;
@@ -193,7 +192,7 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
     let current = true;
     const done = (days: Day[] | null) => {
       if (!current) return;
-      // A failed read is tried again at the next sweep.
+      // A failed read is tried again at the next reload.
       if (days) closesRead.current = peakSession;
       setCloses({ session: peakSession, days });
     };
@@ -204,7 +203,7 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
     return () => {
       current = false;
     };
-  }, [peakSession, peakCutoff]);
+  }, [peakSession, prices]);
   const data = useMemo(() => {
     let merged = prices && withDoubts(withFundamentals(prices, fundamentals === undefined ? [] : fundamentals), doubts);
     if (merged && peakSession && peakDays && peakSplits) {

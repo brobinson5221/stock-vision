@@ -5,8 +5,8 @@ import type { Splits } from "./splits";
 
 /** Fewer earlier closes than this and a "90-day high" would mislead. */
 export const MIN_SESSIONS = 5;
-/** 90 calendar days hold 61 or more sessions; fewer than this means the store is still filling. */
-export const FULL_SESSIONS = 60;
+/** 90 calendar days with holidays can hold as few as 59 sessions; under this the store is still filling. */
+export const FULL_SESSIONS = 58;
 const WINDOW_MS = 90 * 86_400_000;
 
 /** The stored sessions before the shown one, within 90 days of it. */
