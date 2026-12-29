@@ -1,5 +1,5 @@
 // The synthetic trading day behind replay mode. Every symbol, name and price is made up.
-import { easternInstant } from "../features/private/market.ts";
+import { easternInstant, previousSession, sessionOn } from "../features/private/market.ts";
 
 export const SESSION = "2026-12-11";
 const PREVIOUS = "2026-12-10";
@@ -63,11 +63,30 @@ function dailyCloses() {
   }));
 }
 
+/** Fifteen full days of made-up ranges; every ninth stock has calmed down lately. */
+function dailyRanges() {
+  const dates: string[] = [];
+  for (let at: string | undefined = PREVIOUS; at && dates.length < 15; at = previousSession(at)?.date) {
+    if (sessionOn(at) !== null && at !== "2026-11-27") dates.push(at);
+  }
+  return dates.map((session_date, age) => ({
+    session_date,
+    cutoff: new Date(easternInstant(session_date, 16, 0)).toISOString(),
+    ranges: Object.fromEntries(stocks.flatMap(({ symbol }, index) => {
+      if (index === MISSING) return [];
+      const low = price(index, 0);
+      const swing = (0.01 + (index % 5) * 0.004) * (age < 5 && index % 9 === 0 ? 0.3 + index / 200 : 1);
+      return [[symbol, [low, Math.round(low * (1 + swing) * 100) / 100, 13]]];
+    })),
+  }));
+}
+
 /** The pages beyond the price table: made up, and the same at every instant. */
 function extras() {
   const at = (date: string, hour: number, minute: number) => new Date(easternInstant(date, hour, minute)).toISOString();
   return {
     private_daily_closes: dailyCloses(),
+    private_daily_ranges: dailyRanges(),
     private_price_alerts: [{ symbol: "SYN01", above: 25, below: 18 }, { symbol: "SYN04", above: null, below: 120, unusual: true }],
     private_alert_settings: [{ quiet_start: "22:00:00", quiet_end: "07:00:00", daily_limit: 5, sector_move: 2 }],
     private_splits: [],

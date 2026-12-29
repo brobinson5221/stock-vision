@@ -119,6 +119,9 @@ saved through `useStored`); it needs no view.
 The private "Backtest" view (`BacktestPanel.tsx`, rules in `backtest.ts`) reads `private_daily_closes`
 only while open. A screen may use nothing that was unknown on the picked day, and the result always
 says how many sessions it covers.
+The private "Gone quiet" view (`QuietPanel.tsx`, rules in `quiet.ts`) reads `private_daily_ranges`: half-hour
+prices, never the exchange's high and low. Compare only full days collected to the close, never fill a
+missing day, and never say a move will follow.
 The Volume column reads `private_day_volume` (`features/private/volume.ts`) and shows totals
 only when their cutoff is the shown snapshot's.
 The private "20-day average" view (`features/private/crosses.ts`) reads the same daily closes and lists

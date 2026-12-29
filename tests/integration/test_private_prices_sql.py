@@ -205,6 +205,27 @@ def test_daily_closes_keep_each_sessions_last_fresh_price(admin):
     ]
 
 
+def test_daily_ranges_use_each_sessions_fresh_half_hour_and_last_prices(admin):
+    connection = writer()
+    # 9:35 is not a half hour, so its spike is not counted.
+    publish(connection, payload(5, close=500.0))
+    publish(connection, payload(30, close=100.0))
+    publish(connection, payload(60, close=104.0))
+    cutoff = OPEN + timedelta(minutes=65)
+    bars = {
+        "AAPL": {"bar_start": (cutoff - timedelta(minutes=1)).isoformat(), "close": 98.0},
+        # Its bar ended 10 minutes before the sweep, so it is not counted.
+        "MSFT": {"bar_start": (cutoff - timedelta(minutes=11)).isoformat(), "close": 50.0},
+    }
+    publish(connection, publish_snapshot.build_payload(bars, cutoff, 1, SESSION))
+    connection.close()
+    found = admin.run("SELECT cutoff, ranges FROM public.private_daily_ranges")
+    assert len(found) == 1
+    assert found[0][0] == cutoff
+    assert found[0][1]["AAPL"] == [98.0, 104.0, 3]
+    assert "MSFT" not in found[0][1]
+
+
 def test_hour_baseline_is_the_sweep_closest_to_an_hour_before_the_latest(admin):
     connection = writer()
 
@@ -1287,6 +1308,7 @@ def test_only_the_owner_with_mfa_reads_private_rows(admin):  # noqa: PLR0915 -- 
     views = ("latest_private_snapshot", "private_reference", "private_collector_days")
     views += ("private_fundamentals", "private_change_baselines", "private_price_history")
     views += ("private_daily_closes",)
+    views += ("private_daily_ranges",)
     views += ("private_move_baselines",)
     views += ("private_day_volume",)
     views += ("private_earnings", "private_dividends")
