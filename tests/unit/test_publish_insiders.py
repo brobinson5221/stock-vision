@@ -128,7 +128,6 @@ def test_the_same_trade_from_another_holding_is_not_a_repeat():
         {"change": 0},
         {"change": 100},  # A sale that adds shares.
         {"transactionCode": "P"},  # A buy that removes them.
-        {"change": -1.5},
         {"change": "-100"},
         {"change": -(10**12)},
         {"transactionPrice": 0},
@@ -243,3 +242,8 @@ def test_the_collector_asks_about_that_weekdays_fifth_of_the_list(monkeypatch):
 
     assert asked[:5] == [["AAA", "FFF"], ["BBB", "GGG"], ["CCC"], ["DDD"], ["EEE"]]
     assert asked[5] == sorted(Stored().snapshot_symbols())
+
+
+def test_counts_a_fraction_of_a_share():
+    items, totals = summary(line(change=-100.5, transactionPrice=10.0))
+    assert (items[0]["shares"], totals["sold"]) == (100.5, 1005.0)

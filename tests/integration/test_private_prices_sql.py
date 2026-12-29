@@ -2291,7 +2291,8 @@ def test_the_owner_switches_unusual_alerts_on_without_losing_levels(admin):
 FILTER_CASES = json.loads((ROOT / "tests/fixtures/filter_alert_cases.json").read_text("utf-8"))
 FILTER_TABLES = (
     "TRUNCATE private_prices.filter_alert, private_prices.filter_match,"
-    " private_prices.reference, private_prices.fundamentals, private_prices.price_alert"
+    " private_prices.reference, private_prices.fundamentals, private_prices.price_alert,"
+    " private_prices.filter_alert_log"
 )
 
 
@@ -2427,6 +2428,15 @@ def test_a_delivered_filter_alert_stays_in_the_past_alerts_list(admin, filters):
     admin.run("DELETE FROM private_prices.filter_alert")
     assert admin.run(read) == listed  # The list outlives the filter.
     admin.run("TRUNCATE private_prices.filter_alert_log")
+
+
+def test_editing_a_filter_does_not_name_a_stock_twice_in_a_day(filters):
+    filters.switch_on("Cheap", max_price=100)
+    filters.due({"AAA": 120})
+    assert filters.due({"AAA": 90}) == {"Cheap": ["AAA"]}
+    filters.switch_on("Cheap", max_price=101)
+    assert filters.due({"AAA": 120}) == {}
+    assert filters.due({"AAA": 90}) == {}
 
 
 def test_two_filters_each_send_their_own_message(filters):

@@ -4518,6 +4518,10 @@ test("says so when a stored alert cannot follow its filter", async ({ page }) =>
     filterWritesFail: true, filterAlerts: [{ name: "Cheap", device: "mine", ...criteria({ max_price: 100 }) }],
   }, "mine");
   await expect(filterSection(page).getByRole("status")).toContainText("still has an older filter");
+
+  // It also shows outside Alerts, where a filter is edited.
+  await openView(page, "Backtest");
+  await expect(page.getByRole("alert").filter({ hasText: "Saved filter alerts" })).toContainText("older filter");
 });
 
 test("keeps the other alerts when filter alerts have no migration yet", async ({ page }) => {

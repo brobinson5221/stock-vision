@@ -229,6 +229,12 @@ begin
         join private_prices.judge_filters() as judged
             on judged.name = member.name and judged.symbol = member.symbol and judged.holds
         where member.name = any (locked) and member.waiting = newest.session_date
+            -- Once a day holds across an edit, which starts the matches over.
+            and not exists (
+                select 1 from private_prices.filter_alert_log as told
+                where told.name = member.name and told.symbol = member.symbol
+                    and told.day = newest.session_date
+            )
         group by member.name
         order by member.name
         limit private_prices.alert_room(newest.cutoff, newest.session_date)

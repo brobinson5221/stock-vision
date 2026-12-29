@@ -48,6 +48,8 @@ export default function FilterAlerts({ shown }: { shown: boolean }) {
       try {
         const result = await supabase.from(VIEW).select(["name", "device", "q", "sector", ...BOUNDS].join(", "));
         if (!result.error) next = readRows(result.data);
+        // A browser with alerts on cannot tell whether they follow its filters.
+        stale = next === null && !!device;
         for (const row of next?.filter((other) => device && other.device === device) ?? []) {
           const saved = filters.find(({ name }) => name === row.name);
           const criteria = saved && alertCriteria(saved);
@@ -96,7 +98,8 @@ export default function FilterAlerts({ shown }: { shown: boolean }) {
     });
   }
 
-  if (!shown) return null;
+  // A failed update shows on every view, where the filter was edited.
+  if (!shown) return note === OLDER ? <p role="alert">Saved filter alerts: {OLDER}</p> : null;
   // Switched on, but not among this browser's saved filters.
   const elsewhere = rows?.filter((row) => !filters.some(({ name }) => name === row.name)) ?? [];
 

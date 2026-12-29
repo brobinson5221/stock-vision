@@ -39,7 +39,7 @@ def to_trade(row, day):
         isinstance(code, str)
         and code in KINDS
         and isinstance(name, str)
-        and type(change) is int
+        and type(change) in (int, float)
         and 0 < abs(change) < SHARES
         and (change > 0) == (code == "P")
         and type(price) in (int, float)

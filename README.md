@@ -188,7 +188,7 @@ alert is sent at a later check only if it is still past its level; a held move o
 The same view can switch on an alert for each saved filter: your phone is notified when a stock newly matches its
 search, sector and ranges over all stocks, whatever its sort. Only a switched-on filter is saved in private storage, with
 the stocks it matches, and the browser that switched it on keeps it in step when you save the filter again or delete it.
-Stocks that already match are not sent. One alert lists all of a filter's new stocks and counts once against the daily
+Stocks that match at the first check after you switch it on are not sent. One alert lists all of a filter's new stocks and counts once against the daily
 limit; a stock alerts at most once a day for each filter, and must miss a range by more than 2% before it can count as
 new again. A held alert goes out later only in the same session. It needs migration
 `20261228140000_filter_alerts.sql`, applied by the owner; until then the view says filter alerts are unavailable.
