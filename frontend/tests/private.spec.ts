@@ -4068,3 +4068,32 @@ test("says on every view when the saved big days are ending, and draws no month 
   await expect(page.getByRole("button", { name: "Next month" })).toHaveCount(0);
   await expect(page.getByRole("table", { name: /2027/ })).toHaveCount(0);
 });
+
+test("shows what followed similar moves with the case count, and says why when it can't", async ({ page }) => {
+  // Drops of 3% followed by +1%, +1% and +1%, then another 3% drop on the latest day.
+  const dates = ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-07", "2026-12-08", "2026-12-09",
+    "2026-12-10", "2026-12-11"];
+  let close = 100;
+  const closes = [0, -3, 1, -3, 1, -3, 1, 0, -3].map((move, day) => {
+    close *= 1 + move / 100;
+    return { session_date: dates[day], cutoff: `${dates[day]}T21:00:00Z`, closes: { AAPL: close } };
+  });
+  const splits = [{ fetched_at: "2026-12-10T22:00:00Z", rows: [] }];
+  const fake = await fakeSupabase(page, { data: { snapshot, reference, days: [], closes, splits } });
+  await openStock(page);
+  const section = page.getByRole("region", { name: "After similar moves" });
+  await expect(section).toContainText("Fri, Dec 11, 2026: ▼ -3.00%. A similar day fell between 2% and 4.5%.");
+  await expect(section).toContainText("Found 3 earlier cases in 7 earlier daily changes");
+  const later = section.getByRole("listitem");
+  await expect(later.nth(0)).toContainText("1 session later: 3 cases, 3 rose, 0 fell.");
+  await expect(later.nth(2)).toContainText("5 sessions later: 1 case, too few to summarize");
+  await expect(section).toContainText("not a forecast");
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  delete fake.data.splits;
+  await page.reload();
+  await page.getByRole("table").getByRole("button", { name: "AAPL", exact: true }).click();
+  await expect(section).toContainText("The stock split list isn’t available");
+});
