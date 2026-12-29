@@ -4094,7 +4094,7 @@ test("a stock's page shows its typical day with the days it rests on", async ({ 
   const section = await openTypical(page, [...typicalRows("AAPL", 20), ...typicalRows("MSFT", 40)]);
   await expect(section.getByRole("img", { name: "AAPL average day: +0.30% from 9:35 AM to 3:55 PM" })).toBeVisible();
   await expect(section).toContainText("Average of 20 full days");
-  await expect(section).toContainText("Strongest stretch 9:35 to 10:00 (+0.50%), weakest 2:00 to 2:30 (-0.40%)");
+  await expect(section).toContainText("Strongest stretch 9:35 to 10:00 (+0.50 points), weakest 2:00 to 2:30 (-0.40 points)");
   await expect(section).toContainText("can easily be chance");
   await section.getByText("Figures for each time").click();
   await expect(section.getByRole("row", { name: "3:55 +0.30%" })).toBeVisible();
@@ -4119,3 +4119,19 @@ for (const [name, typical, message] of [
     await expect(page.getByRole("button", { name: "Back to the list" })).toBeVisible();
   });
 }
+
+test("an open stock page takes in today once the 3:55 prices arrive", async ({ page }) => {
+  const fake = await fakeSupabase(page, { data: { snapshot, reference, days: [], typical: typicalRows("AAPL", 19) } });
+  await open(page);
+  await signIn(page);
+  await enterCode(page);
+  await page.getByRole("table").getByRole("button", { name: "AAPL", exact: true }).click();
+  const section = page.getByRole("region", { name: "A typical day" });
+  await expect(section).toContainText("19 full days");
+
+  fake.data = { ...fake.data, typical: typicalRows("AAPL", 20), snapshot: { ...snapshot,
+    cutoff: "2026-12-11T20:55:00Z", published_at: "2026-12-11T20:55:40Z",
+    rows: snapshot.rows.map((row) => row.close === null ? row : { ...row, bar_end: "2026-12-11T20:55:00Z" }) } };
+  await page.clock.fastForward("01:01");
+  await expect(section).toContainText("Average of 20 full days");
+});

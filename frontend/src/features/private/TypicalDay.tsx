@@ -10,10 +10,12 @@ const percent = new Intl.NumberFormat("en-US", {
 const WIDTH = 600;
 const HEIGHT = 160;
 
-export default function TypicalDay({ symbol, session }: {
+export default function TypicalDay({ symbol, session, lastSweep }: {
   symbol: string;
   /** The session of the prices on screen: a new one may add a day. */
   session: string | undefined;
+  /** True once the 3:55 PM prices are in, which makes today count. */
+  lastSweep: boolean;
 }) {
   // Kept with its symbol, so one stock's answer never shows under another.
   const [loaded, setLoaded] = useState<{ symbol: string; day: Day | null }>();
@@ -29,7 +31,7 @@ export default function TypicalDay({ symbol, session }: {
     return () => {
       current = false;
     };
-  }, [symbol, session]);
+  }, [symbol, session, lastSweep]);
 
   const day = loaded?.symbol === symbol ? loaded.day : undefined;
   return (
@@ -60,8 +62,8 @@ function Shape({ symbol, day: { days, moves } }: { symbol: string; day: Day }) {
       </svg>
       <p>
         Average of {days} full days, from 9:35 AM to 3:55 PM New York time: {percent.format(end)}% by the end.
-        Strongest stretch {best.from} to {best.to} ({percent.format(best.move)}%), weakest {worst.from} to{" "}
-        {worst.to} ({percent.format(worst.move)}%). The dashed line is the 9:35 price. An average of
+        Strongest stretch {best.from} to {best.to} ({percent.format(best.move)} points), weakest {worst.from} to{" "}
+        {worst.to} ({percent.format(worst.move)} points). A point is 1% of the 9:35 price. The dashed line is the 9:35 price. An average of
         this few days can easily be chance.
       </p>
       <details>
