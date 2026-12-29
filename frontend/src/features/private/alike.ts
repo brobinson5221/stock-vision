@@ -90,7 +90,7 @@ export function findAlike(
   }
   const flat = own.map((day) => day.bySymbol.get(symbol)!);
   if (correlation(flat.map((value) => [value, value])) === null) {
-    return { reason: `${symbol} has moved with the middle stock every day, so there is nothing to compare.` };
+    return { reason: `${symbol}'s move against the middle stock never changed, so there is nothing to compare.` };
   }
   const matches: Alike[] = [];
   let compared = 0;

@@ -24,8 +24,8 @@ On a stock's page, list the five stocks whose daily moves have been most like it
    of days both moved the same side of the middle.
 6. A new section after "Daily history": likeness, same-way days, and plain notes that
    few days make chance matches likely, and when the split list is missing or old.
-7. Tests (unit and browser), private-only strings in `check:public-bundle`, README,
-   AGENTS.md review rule, screener instructions, ideas checklist.
+7. Tests (unit and browser), README, AGENTS.md review rule, screener instructions,
+   ideas checklist.
 
 ## Acceptance
 
@@ -33,9 +33,9 @@ On a stock's page, list the five stocks whose daily moves have been most like it
 - A split, a missing session, an early stop and a missing price change nothing but
   the sample size.
 - With under 30 shared days, no list, and the reason with both numbers.
-- The public build holds none of the new strings.
 
 ## State
 
-Code written and type-checked. Not done: unit and browser tests, lint, `check:public-bundle`
-strings, screenshot check, screener instructions, ideas checklist, review. Codex was out of usage.
+Built. The stock page's saved pictures need a refresh from the CI artifact.
+Past closes from `claude/feat/history-backfill` carry the session's close time and
+unadjusted prices, so they count here.

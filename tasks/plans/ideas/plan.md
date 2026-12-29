@@ -113,7 +113,7 @@ day its migration is applied.
 - [ ] 26 Overbought and oversold (RSI), in plain words (M)
 - [ ] 27 Quiet before a move: a shrinking daily range (M)
 - [ ] 21 Sectors gaining strength over several weeks (M)
-- [ ] 22 Stocks that move together (M)
+- [x] 22 Stocks that move together (M)
 - [ ] 23 Pairs that drifted apart (L; after 22)
 - [ ] 28 A stock's typical day (M)
 - [ ] 29 Weekday patterns, with a warning when likely chance (M)

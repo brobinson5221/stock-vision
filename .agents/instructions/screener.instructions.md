@@ -116,6 +116,11 @@ The private sparkline columns read `private_price_history` (`features/private/hi
 load on their own so they never hold back prices, and reload only for a new snapshot.
 "Since last visit" compares with the prices kept in the browser from the last visit (`features/private/visit.ts`,
 saved through `useStored`); it needs no view.
+On the stock page, `AlikeStocks.tsx` (rules in `alike.ts`) lists up to five stocks whose daily moves were most like
+the shown one's, from the same `private_daily_closes` answer. A move counts only between two consecutive sessions both
+collected to their close, never across a listed split, and only within the 88 days the split list reaches. Each is taken
+against that day's middle move, and fewer than 30 shared moves shows the reason instead of a list.
+
 The private "Backtest" view (`BacktestPanel.tsx`, rules in `backtest.ts`) reads `private_daily_closes`
 only while open. A screen may use nothing that was unknown on the picked day, and the result always
 says how many sessions it covers.
