@@ -63,11 +63,11 @@ export default function QuietPanel({ rows, cutoff, now }: {
     <>
       <p>
         A day’s range is how far a stock moved between its lowest and highest collected price, as a percent of the
-        lowest. These are stocks whose middle day’s range over the last {RECENT} full days is {share.format(SHRUNK)} or
+        lowest. These are stocks whose middle day’s range over the last {RECENT} full days collected is {share.format(SHRUNK)} or
         less of the middle one over the {EARLIER} before, from {formatDay(from)} to {formatDay(to)}. Prices are
         collected about every half hour, so brief spikes can be missed. Shortened trading days and the current day
         are not counted.
-        {missed > 0 && ` Full trading days in this span with no usable prices: ${missed}.`}
+        {missed > 0 && ` Full trading days since then or in between with no usable prices: ${missed}.`}
         {leftOut > 0 && ` Stocks without enough prices on every day are left out (${leftOut}).`}
       </p>
       <p>

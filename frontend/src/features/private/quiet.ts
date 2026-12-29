@@ -1,5 +1,5 @@
 // Stocks whose daily range has been getting smaller, from the stored half-hour prices.
-import { INTERVAL, previousSession, sessionOn } from "./market.ts";
+import { addDays, easternDate, GRACE, INTERVAL, previousSession, sessionOn } from "./market.ts";
 
 export const RECENT = 5;
 export const EARLIER = 10;
@@ -47,7 +47,7 @@ export interface Quiet {
 export type Quietness = { stored: number } | {
   from: string;
   to: string;
-  /** Full market days inside that span with no usable prices. */
+  /** Full market days since `from`, the newest ones too, with no usable prices. */
   missed: number;
   /** Stocks without enough prices in every compared session. */
   leftOut: number;
@@ -81,8 +81,11 @@ export function findQuiet(days: readonly RangeDay[], now: number): Quietness {
   const from = used[NEEDED - 1].session_date;
   const dates = new Set(used.map((day) => day.session_date));
   let missed = 0;
-  for (let session = previousSession(to); session && session.date > from; session = previousSession(session.date)) {
-    if (session.close - session.open === FULL_DAY && !dates.has(session.date)) missed += 1;
+  // From today back, so an outage after the newest usable day is said too.
+  for (let session = previousSession(addDays(easternDate(now), 1)); session && session.date > from;
+    session = previousSession(session.date)) {
+    // The last sweep takes a few minutes to arrive.
+    if (now >= session.close + GRACE && session.close - session.open === FULL_DAY && !dates.has(session.date)) missed += 1;
   }
   const symbols = new Set(used.flatMap((day) => Object.keys(day.ranges)));
   const compared: Quiet[] = [];

@@ -12,4 +12,5 @@ Branch `claude/feat/quiet-before-move`, combined into one PR with its group.
 - [x] Code, unit, browser and database tests, made-up replay data.
 - [ ] Apply `20261229000000_private_daily_ranges.sql` (owner's approval).
 
-Review: Codex found two (a day counted five minutes before its close; an older price not marked), both fixed.
+Review: Codex, two rounds, four fixed (a day counted before its close, an older price not marked, a test
+clock, newest missed days not said). The saved screen pictures still need refreshing from CI.

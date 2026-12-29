@@ -5,7 +5,7 @@ import { findQuiet, type RangeDay, readRanges } from "../../src/features/private
 
 type Range = [number, number, number];
 /** Well after every day used here. */
-const LATER = Date.parse("2026-12-20T12:00:00Z");
+const LATER = Date.parse("2026-12-11T22:00:00Z");
 
 /** The `count` full sessions up to and including `to`, newest first. */
 function fullDates(count: number, to = "2026-12-11"): string[] {
@@ -120,6 +120,20 @@ test("says how many market days are missing, and not holidays or short days", ()
   assert.equal(found(days({ AAA: [1, 2] })).missed, 0);
   const dates = fullDates(17).filter((_, at) => at !== 2 && at !== 8);
   assert.equal(found(days({ AAA: [1, 2] }, dates)).missed, 2);
+});
+
+test("says when the newest days were not collected", () => {
+  const input = days({ AAA: [1, 2] });
+  const missed = (now: number) => {
+    const result = findQuiet(input, now);
+    assert.ok(!("stored" in result));
+    return result.missed;
+  };
+  // Monday the 14th counts once its last sweep has had time to arrive, the weekend never.
+  assert.equal(missed(easternInstant("2026-12-12", 12, 0)), 0);
+  assert.equal(missed(easternInstant("2026-12-14", 16, 5)), 0);
+  assert.equal(missed(easternInstant("2026-12-14", 16, 12)), 1);
+  assert.equal(missed(easternInstant("2026-12-17", 12, 0)), 3);
 });
 
 test("takes the newest fifteen whatever order they arrive in", () => {

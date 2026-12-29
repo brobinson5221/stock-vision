@@ -918,7 +918,8 @@ test("lists stocks that have gone quiet, and says when it cannot", async ({ page
     ranges: { AAPL: [100, age < 5 ? 101 : 104, 13], MSFT: [100, 102, 13] },
   }));
   const fake = await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [] } });
-  await open(page);
+  // After the close of the newest day below.
+  await open(page, "2026-12-11T21:30:00Z");
   await signIn(page);
   await openView(page, "Gone quiet");
   await expect(page.getByText("Stored price ranges are unavailable right now.")).toBeVisible();
