@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import type { ScreenerRow } from "../screener/browse";
 import { findAlike } from "./alike.ts";
 import type { Day } from "./backtest";
-import { formatDay } from "./market.ts";
+import { formatDay, INTERVAL } from "./market.ts";
 import { splitsAreOld, type Splits } from "./splits.ts";
 
 export default function AlikeStocks({ symbol, rows, days, splits, now }: {
@@ -15,7 +15,10 @@ export default function AlikeStocks({ symbol, rows, days, splits, now }: {
   now: number;
 }) {
   const names = useMemo(() => new Map(rows.map((row) => [row.symbol, row.name])), [rows]);
-  const found = useMemo(() => findAlike(days, symbol, splits, new Set(names.keys())), [days, symbol, splits, names]);
+  // Sessions close on these boundaries, so the list is worked out again only when one can have closed.
+  const slot = Math.floor(now / INTERVAL) * INTERVAL;
+  const found = useMemo(() => findAlike(days, symbol, splits, new Set(names.keys()), slot),
+    [days, symbol, splits, names, slot]);
   return (
     <section className="stock-chart" aria-label={`Stocks that behave like ${symbol}`}>
       <h4>Behaves most like {symbol}</h4>

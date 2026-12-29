@@ -14,10 +14,10 @@ export interface Moves {
   bySymbol: Map<string, number>;
 }
 
-/** Stored before the close means a midday price, not the session's last. */
-function complete(day: Day): boolean {
+/** An unfinished session, or one whose collection stopped early, has no last price yet. */
+function complete(day: Day, now: number): boolean {
   const session = sessionOn(day.session_date);
-  return typeof session === "object" && session !== null && Date.parse(day.cutoff) >= session.close - INTERVAL;
+  return typeof session === "object" && session !== null && now >= session.close && Date.parse(day.cutoff) >= session.close - INTERVAL;
 }
 
 function middle(values: number[]): number {
@@ -27,12 +27,12 @@ function middle(values: number[]): number {
 }
 
 /** `days` is oldest first, as readDailyCloses returns it. A missing session is skipped, never bridged. */
-export function dailyMoves(days: readonly Day[], splits: Splits | null | undefined): Moves[] {
+export function dailyMoves(days: readonly Day[], splits: Splits | null | undefined, now: number): Moves[] {
   const oldest = days.length ? addDays(days[days.length - 1].session_date, -SPAN_DAYS) : "";
   return days.slice(1).flatMap((day, index) => {
     const before = days[index];
     if (day.session_date < oldest || previousSession(day.session_date)?.date !== before.session_date ||
-      !complete(before) || !complete(day)) return [];
+      !complete(before, now) || !complete(day, now)) return [];
     // Left out rather than restated, so already adjusted prices can't be adjusted twice.
     const split = new Set((splits?.rows ?? [])
       .filter(({ ex_date }) => ex_date > before.session_date && ex_date <= day.session_date)
@@ -78,9 +78,9 @@ function correlation(pairs: readonly (readonly [number, number])[]): number | nu
 
 /** `among` limits the answer to stocks still listed. */
 export function findAlike(
-  days: readonly Day[], symbol: string, splits: Splits | null | undefined, among: ReadonlySet<string>,
+  days: readonly Day[], symbol: string, splits: Splits | null | undefined, among: ReadonlySet<string>, now: number,
 ): AlikeList {
-  const moves = dailyMoves(days, splits);
+  const moves = dailyMoves(days, splits, now);
   const own = moves.filter((day) => day.bySymbol.has(symbol));
   if (own.length < MIN_MOVES) {
     return {
