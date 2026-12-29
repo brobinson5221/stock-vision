@@ -2409,6 +2409,26 @@ def test_switching_a_filter_on_is_silent_and_each_new_match_alerts_once(filters)
     assert filters.due({"AAA": 90, "BBB": 99, "CCC": 100}) == {}
 
 
+def test_a_delivered_filter_alert_stays_in_the_past_alerts_list(admin, filters):
+    admin.run("TRUNCATE private_prices.filter_alert_log, private_prices.alert_log")
+    admin.run("TRUNCATE private_prices.sector_alert_sent")
+    read = (
+        "SELECT subject, side, level, day::text, filter FROM public.private_alert_log ORDER BY 1, 5"
+    )
+    filters.switch_on("Cheap", max_price=100)
+    filters.switch_on("Low", max_price=100)
+    filters.due({"AAA": 120})
+    assert filters.due({"AAA": 90}, send=False) == {"Cheap": ["AAA"], "Low": ["AAA"]}
+    assert admin.run(read) == []  # Not delivered, so nothing is listed.
+    filters.ask()
+    listed = [["AAA", "filter", None, str(OPEN.date()), name] for name in ("Cheap", "Low")]
+    assert admin.run(read) == listed
+
+    admin.run("DELETE FROM private_prices.filter_alert")
+    assert admin.run(read) == listed  # The list outlives the filter.
+    admin.run("TRUNCATE private_prices.filter_alert_log")
+
+
 def test_two_filters_each_send_their_own_message(filters):
     filters.switch_on("Low", max_price=10)
     filters.switch_on("High", min_price=100)
