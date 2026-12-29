@@ -51,6 +51,11 @@ test("lists ranges at three quarters of before or less, smallest share first", (
   assert.equal(Math.round(result.ranked[0].earlier * 1000) / 1000, 0.02);
 });
 
+test("keeps an exact three quarters that division rounds up", () => {
+  // Ranges of 3.06% and 4.08%, whose quotient is 0.7500000000000009 in floating point.
+  assert.deepEqual(symbols(days({ AAA: [3.06, 4.08] })), ["AAA"]);
+});
+
 test("uses the middle day, so one big day cannot make a stock look quiet", () => {
   const input = days({ AAA: [2, 2] });
   input[9].ranges.AAA = range(60);

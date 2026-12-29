@@ -101,7 +101,8 @@ export function findQuiet(days: readonly RangeDay[], now: number): Quietness {
     const earlier = middle(swings.slice(RECENT));
     if (earlier > 0) compared.push({ symbol, recent, earlier, ratio: recent / earlier });
   }
-  const shrunk = compared.filter((stock) => stock.ratio <= SHRUNK)
+  // The extra hair keeps division rounding from dropping an exact three quarters.
+  const shrunk = compared.filter((stock) => stock.ratio <= SHRUNK + 1e-9)
     .sort((a, b) => a.ratio - b.ratio || a.symbol.localeCompare(b.symbol));
   return {
     from, to, missed,
