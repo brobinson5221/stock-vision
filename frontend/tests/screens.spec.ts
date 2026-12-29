@@ -63,6 +63,7 @@ test("the stock page and the light theme look as saved", async ({ page }) => {
   await shoot(page, "light-all-stocks");
   await page.getByRole("table").getByRole("button", { name: "SYN01", exact: true }).click();
   await expect(page.getByRole("heading", { name: /SYN01 Synthetic Company 1/ })).toBeVisible();
+  await expect(page.getByRole("img", { name: /SYN01 average day/ })).toBeVisible();
   await shoot(page, "light-stock-page");
   await page.evaluate(() => { delete document.documentElement.dataset.theme; });
   await shoot(page, "wide-stock-page");

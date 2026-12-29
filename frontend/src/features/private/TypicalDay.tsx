@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "./client";
 import { line } from "./history.ts";
-import { FEWEST_DAYS, MARKS, readTypicalDay, stretches, type TypicalDay as Day } from "./typicalDay.ts";
+import { FEWEST_DAYS, MARKS, readTypicalDay, stretches, type TypicalDay as Day } from "./typicalDayMath.ts";
 
 const percent = new Intl.NumberFormat("en-US", {
   minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero",

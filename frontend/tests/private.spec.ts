@@ -48,7 +48,7 @@ const reference = [
 interface Fake {
   aal: "aal1" | "aal2";
   factors: object[];
-  data: { snapshot: object | null; reference: object[]; days: object[]; diary?: object[]; fundamentals?: object[]; history?: object[]; news?: { symbol: string }[]; moves?: object[]; closes?: object[]; volume?: object[]; earnings?: object[]; splits?: object[]; candles?: object[]; dividends?: object; indexes?: object; range?: object[]; sweepDays?: object[]; emails?: object[]; doubts?: object[]; alertLog?: object[] | "broken"; filings?: { symbol: string }[]; surprises?: { symbol: string }[]; ratings?: { symbol: string }[]; companies?: { symbol: string }[] };
+  data: { snapshot: object | null; reference: object[]; days: object[]; diary?: object[]; fundamentals?: object[]; history?: object[]; news?: { symbol: string }[]; moves?: object[]; closes?: object[]; volume?: object[]; earnings?: object[]; splits?: object[]; candles?: object[]; typical?: { symbol: string }[] | "broken"; dividends?: object; indexes?: object; range?: object[]; sweepDays?: object[]; emails?: object[]; doubts?: object[]; alertLog?: object[] | "broken"; filings?: { symbol: string }[]; surprises?: { symbol: string }[]; ratings?: { symbol: string }[]; companies?: { symbol: string }[] };
   storeDown: boolean;
   /** When set, snapshot requests wait for this before answering. */
   hold?: Promise<void>;
@@ -214,6 +214,13 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
         // Left unset, the view answers like a project without the migration.
         if (!fake.data.alertLog) return json(route, { code: "PGRST205", message: "no such view" }, 404);
         return json(route, fake.data.alertLog);
+      }
+      if (view === "private_typical_day") {
+        if (fake.data.typical === "broken") return json(route, { message: "unavailable" }, 500);
+        const wanted = url.searchParams.get("symbol");
+        return fake.data.typical
+          ? json(route, fake.data.typical.filter((row) => `eq.${row.symbol}` === wanted))
+          : json(route, { message: "relation does not exist" }, 404);
       }
       if (view === "private_day_candles") {
         return fake.data.candles
@@ -4068,3 +4075,47 @@ test("says on every view when the saved big days are ending, and draws no month 
   await expect(page.getByRole("button", { name: "Next month" })).toHaveCount(0);
   await expect(page.getByRole("table", { name: /2027/ })).toHaveCount(0);
 });
+
+const typicalRows = (symbol: string, days: number) =>
+  [0, 0.5, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.2, 0.2, 0.2, 0.3]
+    .map((move, mark) => ({ symbol, mark, days, move }));
+
+async function openTypical(page: Page, typical: NonNullable<Fake["data"]["typical"]> | undefined) {
+  await fakeSupabase(page, { data: { snapshot, reference, days: [], typical } });
+  await open(page);
+  await signIn(page);
+  await enterCode(page);
+  await page.getByRole("table").getByRole("button", { name: "AAPL", exact: true }).click();
+  return page.getByRole("region", { name: "A typical day" });
+}
+
+test("a stock's page shows its typical day with the days it rests on", async ({ page }) => {
+  // Another stock's rows must not show here.
+  const section = await openTypical(page, [...typicalRows("AAPL", 20), ...typicalRows("MSFT", 40)]);
+  await expect(section.getByRole("img", { name: "AAPL average day: +0.30% from 9:35 AM to 3:55 PM" })).toBeVisible();
+  await expect(section).toContainText("Average of 20 full days");
+  await expect(section).toContainText("Strongest stretch 9:35 to 10:00 (+0.50%), weakest 2:00 to 2:30 (-0.40%)");
+  await expect(section).toContainText("can easily be chance");
+  await section.getByText("Figures for each time").click();
+  await expect(section.getByRole("row", { name: "3:55 +0.30%" })).toBeVisible();
+  await expect(section.getByRole("row")).toHaveCount(15);
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+for (const [name, typical, message] of [
+  ["too few days", typicalRows("AAPL", 19), "Not enough days yet: 19 full days stored, and an average needs 20."],
+  ["one day", typicalRows("AAPL", 1), "Not enough days yet: 1 full day stored"],
+  ["no days", [], "Not enough days yet: 0 full days stored"],
+  ["no view", undefined, "The typical day is unavailable right now."],
+  ["a failed request", "broken", "The typical day is unavailable right now."],
+  ["half an answer", typicalRows("AAPL", 25).slice(0, 7), "The typical day is unavailable right now."],
+] as const) {
+  test(`the typical day with ${name} says so and draws nothing`, async ({ page }) => {
+    const section = await openTypical(page, typical as Parameters<typeof openTypical>[1]);
+    await expect(section).toContainText(message);
+    await expect(section.getByRole("img")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Back to the list" })).toBeVisible();
+  });
+}

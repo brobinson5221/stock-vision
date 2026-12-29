@@ -20,7 +20,7 @@ are stored. The first sweep is 9:35, the last is 3:55 PM (none at 4:00), and a
    - A stock's day counts only with all 14 prices, so every point rests on the
      same days and today counts only once the 3:55 sweep is stored.
    - `move` is the average percent from that day's 9:35 price.
-2. `typicalDay.ts`: read and check the rows; find the best and weakest half
+2. `typicalDayMath.ts`: read and check the rows; find the best and weakest half
    hour (change between neighboring points).
 3. `TypicalDay.tsx` on the stock page under the candles: a line with a dashed
    9:35 level, a sentence naming the best and weakest half hour, the number of
