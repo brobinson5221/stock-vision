@@ -1,6 +1,6 @@
 // What one stock did in the sessions after earlier moves like its latest one. History, not a forecast.
 import type { Day } from "./backtest";
-import { addDays, easternDate, formatDay, previousSession } from "./market.ts";
+import { addDays, easternDate, formatDay, INTERVAL, previousSession, sessionOn } from "./market.ts";
 import { splitFactor, splitsAreOld, type Splits } from "./splits.ts";
 
 /** Smaller daily moves (a fraction) are not a jump or drop. */
@@ -55,7 +55,12 @@ export function afterMoves(
   if (splitsAreOld(splits, now)) return { reason: "The stock split list is out of date, so past moves can’t be checked." };
   // An older split would be missing from the list and read as a huge drop.
   const first = addDays(easternDate(Date.parse(splits.fetched_at)), -SPLIT_DAYS);
-  const stored = days.filter((day) => day.session_date >= first);
+  // A session still open, or whose collection stopped early, has no closing price to compare.
+  const stored = days.filter((day) => {
+    const session = sessionOn(day.session_date);
+    return day.session_date >= first && typeof session === "object" && session !== null &&
+      Date.parse(day.cutoff) >= session.close - INTERVAL;
+  });
   const last = stored.length - 1;
   const nextSession = (index: number) =>
     previousSession(stored[index].session_date)?.date === stored[index - 1].session_date;
@@ -64,18 +69,18 @@ export function afterMoves(
     const was = stored[from].closes.get(symbol);
     const is = stored[to].closes.get(symbol);
     return was === undefined || is === undefined ? undefined
-      : is / (was * splitFactor(splits, symbol, stored[from].session_date, stored[to].session_date)) - 1;
+      : Math.round((is / (was * splitFactor(splits, symbol, stored[from].session_date, stored[to].session_date)) - 1) * 1e10) / 1e10;
   };
   const moveOn = (index: number) => (nextSession(index) ? between(index - 1, index) : undefined);
 
   const latest = last > 0 ? moveOn(last) : undefined;
   if (latest === undefined) {
-    return { reason: "Not enough days yet: the latest session and the one before it are both needed for this stock." };
+    return { reason: "Not enough days yet: the last two finished sessions are both needed for this stock." };
   }
   const size = Math.abs(latest);
   if (size < MIN_MOVE - SLACK) {
     return {
-      reason: `The latest daily change, on ${formatDay(stored[last].session_date)}, was under ${percent(MIN_MOVE)}%, so there is no jump or drop to compare.`,
+      reason: `The last finished day’s change, on ${formatDay(stored[last].session_date)}, was under ${percent(MIN_MOVE)}%, so there is no jump or drop to compare.`,
     };
   }
   const cases: number[] = [];

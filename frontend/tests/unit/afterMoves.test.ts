@@ -148,3 +148,25 @@ test("moves exactly at the stated limits count", () => {
   // Today +3%: exactly +2% and +4.5% are both similar.
   assert.equal(result(at([16.5, 16.83, 20, 20.9, 30, 30.9])).cases, 2);
 });
+
+test("an open or cut-short session is never compared as a whole day", () => {
+  const live = days(THREE);
+  // 11 a.m. on the 28th, with a 10% jump so far: the 24th (an early close) stays the last finished day.
+  live[live.length - 1] = { ...live[live.length - 1], cutoff: "2026-12-28T16:00:00Z", closes: new Map([["AAA", 500]]) };
+  assert.match(reason(live), /Dec 24, 2026, was under 2%/);
+  // Collection stopped early two sessions before the judged one: it is a gap, not a close.
+  const short = days(THREE);
+  short[4] = { ...short[4], cutoff: `${short[4].session_date}T17:00:00Z` };
+  assert.deepEqual(result(short).after.map((after) => after.count), [3, 2, 1]);
+});
+
+test("an unchanged price across a split is neither a rise nor a fall", () => {
+  const all = days([-3, 0, -3]);
+  all[1].closes.set("AAA", 3.03);
+  all[2].closes.set("AAA", 1.01);
+  all[3].closes.set("AAA", 0.9797);
+  all[0].closes.set("AAA", 3.1237);
+  const list = { ...splits, rows: [{ symbol: "AAA", ex_date: all[2].session_date, old_rate: 1, new_rate: 3 }] };
+  const [next] = result(all, list).after;
+  assert.deepEqual([next.count, next.rose, next.fell], [1, 0, 0]);
+});

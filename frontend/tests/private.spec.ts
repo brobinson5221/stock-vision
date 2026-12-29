@@ -4082,7 +4082,7 @@ test("shows what followed similar moves with the case count, and says why when i
   const fake = await fakeSupabase(page, { data: { snapshot, reference, days: [], closes, splits } });
   await openStock(page);
   const section = page.getByRole("region", { name: "After similar moves" });
-  await expect(section).toContainText("Fri, Dec 11, 2026: ▼ -3.00%. A similar day fell between 2% and 4.5%.");
+  await expect(section).toContainText("Last finished day, Fri, Dec 11, 2026: ▼ -3.00%. A similar day fell between 2% and 4.5%.");
   await expect(section).toContainText("Found 3 earlier cases in 7 earlier daily changes");
   const later = section.getByRole("listitem");
   await expect(later.nth(0)).toContainText("1 session later: 3 cases, 3 rose, 0 fell.");

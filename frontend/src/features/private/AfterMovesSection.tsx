@@ -20,7 +20,7 @@ export default function AfterMovesSection({ symbol, days, splits, now, shown }: 
       <h4>After similar moves</h4>
       {"reason" in result ? <p>{result.reason}</p> : <>
         <p>
-          Latest daily change, {formatDay(result.day)}: <Moved percent={result.move} />. A similar day {result.move > 0
+          Last finished day, {formatDay(result.day)}: <Moved percent={result.move} />. A similar day {result.move > 0
             ? "rose" : "fell"} between {result.low}% and {result.high}%. Found {plural(result.cases, "earlier case")} in{" "}
           {plural(result.looked, "earlier daily change")} since {formatDay(result.from)}.
         </p>
