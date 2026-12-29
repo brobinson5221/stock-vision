@@ -2904,6 +2904,58 @@ test("ranks the moves over the stored sessions", async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
+test("ranks the moves over one and three months, restated for splits", async ({ page }) => {
+  const stored = (session_date: string, closes: Record<string, number>) =>
+    ({ session_date, cutoff: `${session_date}T21:00:00Z`, closes });
+  const closes = [stored("2026-09-14", { AAPL: 95.125, MSFT: 300 }), stored("2026-11-11", { AAPL: 152.2, MSFT: 2000 })];
+  const splits = {
+    fetched_at: "2026-12-11T09:00:00Z", rows: [{ symbol: "MSFT", ex_date: "2026-12-01", old_rate: 1, new_rate: 4 }],
+  };
+  await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], closes, splits } });
+  await open(page);
+  await signIn(page);
+  await openView(page, "Month movers");
+  const gains = page.getByRole("table", { name: "Biggest gains" });
+  const falls = page.getByRole("table", { name: "Biggest falls" });
+  await expect(page.getByText("since Wed, Nov 11, 2026", { exact: false })).toBeVisible();
+  await expect(gains.getByRole("row", { name: /AAPL/ })).toContainText("$152.20$190.25+25.00%");
+  // 2000 before a 4-for-1 split is 500 in today's shares; unadjusted it would read -79.48%.
+  await expect(falls.getByRole("row", { name: /MSFT/ })).toContainText(/\$500\.00\$410\.50.*-17\.90%/);
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await openView(page, "Three-month movers");
+  await expect(page.getByText("since Mon, Sep 14, 2026", { exact: false })).toBeVisible();
+  await expect(gains.getByRole("row", { name: /AAPL/ })).toContainText("$95.13$190.25+100.00%");
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test("says when a month of prices is not stored yet", async ({ page }) => {
+  const closes = [{ session_date: "2026-12-09", cutoff: "2026-12-09T21:00:00Z", closes: { AAPL: 150 } }];
+  const splits = { fetched_at: "2026-12-11T09:00:00Z", rows: [] };
+  await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], closes, splits } });
+  await open(page);
+  await signIn(page);
+  await openView(page, "Month movers");
+  await expect(page.getByText("Not enough stored days yet", { exact: false })).toContainText("stored days start Wed, Dec 9, 2026");
+  await expect(page.getByRole("table", { name: "Biggest gains" })).toHaveCount(0);
+});
+
+test("ranks no month movers without split data, and retries the stored prices", async ({ page }) => {
+  // No closes in the fake, so the first load of them fails.
+  const data: Fake["data"] = { snapshot, reference, days: [] };
+  await fakeSupabase(page, { aal: "aal2", data });
+  await open(page);
+  await signIn(page);
+  await openView(page, "Month movers");
+  await expect(page.getByText("Stored daily prices are unavailable right now.")).toBeVisible();
+  data.closes = [{ session_date: "2026-11-11", cutoff: "2026-11-11T21:00:00Z", closes: { AAPL: 150 } }];
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByText("so these moves can’t be checked", { exact: false })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Biggest gains" })).toHaveCount(0);
+});
+
 test("lists each starter screen's matches under its rule", async ({ page }) => {
   // Made-up stocks: symbol, name, price now, first price today, market cap, P/E.
   const made = [
