@@ -121,6 +121,8 @@ only while open. A screen may use nothing that was unknown on the picked day, an
 says how many sessions it covers.
 The Volume column reads `private_day_volume` (`features/private/volume.ts`) and shows totals
 only when their cutoff is the shown snapshot's.
+The "Unusual volume" view (`features/private/surge.ts`) compares a stock only with the same half hour on
+earlier full trading days, never with fewer than five of them, and never counts an early-close day as usual.
 The private "20-day average" view (`features/private/crosses.ts`) reads the same daily closes and lists
 nothing until 20 sessions in a row are stored; never average fewer.
 "Dividend payers" in the starter screens (`screens.ts`) leaves out an unavailable yield without saying the

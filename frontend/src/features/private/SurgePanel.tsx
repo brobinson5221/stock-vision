@@ -7,10 +7,11 @@ import { findSurges, MIN_DAYS, readVolumeMarks, type VolumeMark } from "./surge"
 import { formatVolume } from "./volume";
 
 /** The newest half-hour totals of one session, beside the same time on the sessions before it. */
-async function loadMarks(sessionDate: string): Promise<VolumeMark[] | null> {
+async function loadMarks(sessionDate: string, cutoff: string): Promise<VolumeMark[] | null> {
   try {
+    // Never a later sweep's total than the shown prices.
     const newest = await supabase.from("private_volume_marks").select("mark")
-      .eq("session_date", sessionDate).order("mark", { ascending: false }).limit(1);
+      .eq("session_date", sessionDate).lte("cutoff", cutoff).order("mark", { ascending: false }).limit(1);
     if (newest.error) return null;
     const mark = (newest.data as { mark?: unknown }[])[0]?.mark;
     if (typeof mark !== "string") return [];
@@ -23,23 +24,25 @@ async function loadMarks(sessionDate: string): Promise<VolumeMark[] | null> {
 }
 
 /** Replaces the main table with the stocks trading far more than usual. */
-export default function SurgePanel({ rows, snapshot }: {
+export default function SurgePanel({ rows, snapshot, reloaded }: {
   rows: readonly ScreenerRow[];
   snapshot: PrivateSnapshot | null;
+  /** Changes on every reload, so a failed or early read is tried again. */
+  reloaded: unknown;
 }) {
   const [loaded, setLoaded] = useState<{ session: string; marks: VolumeMark[] | null }>();
   const session = snapshot?.session_date;
   const cutoff = snapshot?.cutoff;
   useEffect(() => {
-    if (!session) return;
+    if (!session || !cutoff) return;
     let current = true;
-    loadMarks(session).then((marks) => {
+    loadMarks(session, cutoff).then((marks) => {
       if (current) setLoaded({ session, marks });
     });
     return () => {
       current = false;
     };
-  }, [session, cutoff]);
+  }, [session, cutoff, reloaded]);
 
   if (!session) return <p role="status">No private snapshot has been published yet.</p>;
   // A newer sweep of the same day keeps the list up while it loads.
@@ -52,7 +55,7 @@ export default function SurgePanel({ rows, snapshot }: {
     <>
       <p>
         Stocks that had traded at least twice their usual number of shares by {formatTime(found.cutoff)} on{" "}
-        {formatDay(session)}. Usual is the middle total at that time of day over {days} earlier full trading days.
+        {formatDay(session)}. Usual is the middle total at that time of day over up to {days} earlier full trading days.
         This is updated every half hour. Both sides come from Public.com’s regular-hours bars, which may not cover
         every trade in the market. Heavy trading says nothing about where a price goes next.
       </p>

@@ -137,6 +137,30 @@ function extras() {
   };
 }
 
+/** Half-hour volume totals: the last earlier sessions, then the latest one up to its newest sweep, newest first. */
+function volumeMarks(latestDate: string, latestCutoff: string) {
+  const earlier = dailyCloses().slice(-8).map(({ session_date }) => session_date);
+  const dates = latestDate === SESSION ? [...earlier, SESSION] : earlier;
+  return dates.reverse().flatMap((session_date) => {
+    const marks = [];
+    for (let at = easternInstant(session_date, 16, 0); at >= easternInstant(session_date, 10, 0); at -= 30 * MINUTE) {
+      if (session_date === latestDate && at > Date.parse(latestCutoff)) continue;
+      // A sweep the outage skipped stores nothing.
+      if (session_date === SESSION && at >= OUTAGE[0] && at < OUTAGE[1]) continue;
+      const elapsed = (at - easternInstant(session_date, 9, 30)) / SWEEP;
+      marks.push({
+        session_date,
+        mark: new Date(at).toLocaleTimeString("en-GB", { timeZone: "America/New_York" }),
+        cutoff: new Date(at).toISOString(),
+        // Two made-up stocks trade far more than usual on the latest day.
+        volumes: Object.fromEntries(stocks.flatMap(({ symbol }, index) => index === MISSING ? []
+          : [[symbol, (index + 1) * 1000 * elapsed * (session_date === latestDate && index % 29 === 3 ? 4 - (index % 2) : 1)]])),
+      });
+    }
+    return marks;
+  });
+}
+
 /** What the owner-only views would return at a simulated instant. */
 export function replayViews(now: number) {
   const open = easternInstant(SESSION, 9, 30);
@@ -191,6 +215,7 @@ export function replayViews(now: number) {
       summary: "At 4:00 PM ET, 31 of 59 stocks were up, 27 down and 1 unchanged since Wed Dec 9, 4:00 PM ET. "
         + "The median move was +0.12%. Biggest rises: SYN04 +2.10%. Biggest falls: SYN11 -1.80%.",
     }],
+    private_volume_marks: volumeMarks(latest.session_date, latest.cutoff),
     private_day_volume: [{
       cutoff: latest.cutoff,
       volumes: Object.fromEntries(stocks.flatMap(({ symbol }, index) =>

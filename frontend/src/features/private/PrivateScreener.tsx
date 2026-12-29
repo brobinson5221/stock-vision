@@ -655,7 +655,7 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
       : view === "today" ? <TodayPanel rows={data.rows} history={history} snapshot={snapshot} baselines={baselines} days={data.days}
         moves={moves} />
       : view === "gaps" ? <GapsPanel rows={data.rows} baselines={baselines} snapshot={snapshot} />
-      : view === "surge" ? <SurgePanel rows={data.rows} snapshot={snapshot} />
+      : view === "surge" ? <SurgePanel rows={data.rows} snapshot={snapshot} reloaded={prices} />
       : view === "sector" ? <SectorPage rows={data.rows} baselines={baselines} snapshot={snapshot} />
       : view === "crosses" ? <CrossesPanel rows={data.rows} snapshot={snapshot} />
       : view === "diary" ? <DiaryPanel />

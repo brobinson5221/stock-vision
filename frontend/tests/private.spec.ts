@@ -48,7 +48,7 @@ const reference = [
 interface Fake {
   aal: "aal1" | "aal2";
   factors: object[];
-  data: { snapshot: object | null; reference: object[]; days: object[]; diary?: object[]; fundamentals?: object[]; history?: object[]; news?: { symbol: string }[]; moves?: object[]; closes?: object[]; volume?: object[]; earnings?: object[]; splits?: object[]; candles?: object[]; dividends?: object; indexes?: object; range?: object[]; sweepDays?: object[]; emails?: object[]; doubts?: object[]; alertLog?: object[] | "broken"; filings?: { symbol: string }[]; surprises?: { symbol: string }[]; ratings?: { symbol: string }[]; companies?: { symbol: string }[] };
+  data: { snapshot: object | null; reference: object[]; days: object[]; diary?: object[]; fundamentals?: object[]; history?: object[]; news?: { symbol: string }[]; moves?: object[]; closes?: object[]; volume?: object[]; earnings?: object[]; splits?: object[]; candles?: object[]; dividends?: object; indexes?: object; range?: object[]; sweepDays?: object[]; emails?: object[]; doubts?: object[]; volumeMarks?: { session_date: string; mark: string; cutoff: string }[]; alertLog?: object[] | "broken"; filings?: { symbol: string }[]; surprises?: { symbol: string }[]; ratings?: { symbol: string }[]; companies?: { symbol: string }[] };
   storeDown: boolean;
   /** When set, snapshot requests wait for this before answering. */
   hold?: Promise<void>;
@@ -120,6 +120,14 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
       if (view === "private_hour_baseline" && fake.data.hour) return json(route, fake.data.hour);
       if (view === "private_opening_range" && fake.data.range) return json(route, fake.data.range);
       if (view === "private_price_doubts" && fake.data.doubts) return json(route, fake.data.doubts);
+      if (view === "private_volume_marks" && fake.data.volumeMarks) {
+        const mark = url.searchParams.get("mark")?.slice(3);
+        const day = url.searchParams.get("session_date");
+        const before = url.searchParams.get("cutoff")?.slice(4);
+        return json(route, fake.data.volumeMarks.filter((row) =>
+          (!mark || row.mark === mark) && (!day?.startsWith("eq.") || row.session_date === day.slice(3)) &&
+          (!before || Date.parse(row.cutoff) <= Date.parse(before))));
+      }
       if (view === "private_day_volume") {
         return fake.data.volume ? json(route, fake.data.volume) : json(route, { message: "relation does not exist" }, 404);
       }
@@ -598,6 +606,53 @@ test("lists opening gaps, and withholds them after an early stop", async ({ page
   await openView(page, "Gaps");
   await expect(page.getByText("Collection stopped early in the previous session", { exact: false })).toBeVisible();
   await expect(page.getByRole("table")).toHaveCount(0);
+});
+
+test("lists unusual volume, and says when it cannot", async ({ page }) => {
+  // Newest day first, as the page asks for them.
+  const marks = ["2026-12-11", "2026-12-10", "2026-12-09", "2026-12-08", "2026-12-07", "2026-12-04"].map((day, at) => ({
+    session_date: day, mark: "11:00:00", cutoff: `${day}T16:00:00Z`,
+    volumes: at ? { AAPL: 1_000_000, MSFT: 1_000_000 } : { AAPL: 3_500_000, MSFT: 1_500_000 },
+  }));
+  // A total from after the shown sweep, which the page must not use yet.
+  const later = { session_date: "2026-12-11", mark: "11:30:00", cutoff: "2026-12-11T16:30:00Z",
+    volumes: { AAPL: 9_000_000, MSFT: 9_000_000 } };
+  const data = { snapshot, reference, days: [], volumeMarks: [later, ...marks] };
+  const fake = await fakeSupabase(page, { aal: "aal2", data });
+  await open(page);
+  await signIn(page);
+  await openView(page, "Unusual volume");
+  const table = page.getByRole("table", { name: "Unusual volume (1)" });
+  await expect(table.getByRole("row", { name: /AAPL/ })).toContainText("3.5M1M3.5×");
+  await expect(table.getByRole("row", { name: /MSFT/ })).toHaveCount(0);
+  await expect(page.getByText(/by 11:00 AM .* over up to 5 earlier full trading days/)).toBeVisible();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.setViewportSize({ width: 1280, height: 720 });
+
+  // A failed read is tried again by the next minute's reload, with the same snapshot.
+  fake.data = { ...fake.data, volumeMarks: undefined };
+  await page.clock.fastForward("01:01");
+  await expect(page.getByText("Unusual volume is unavailable right now.")).toBeVisible();
+  fake.data = { ...fake.data, volumeMarks: marks };
+  await page.clock.fastForward("01:01");
+  await expect(table).toBeVisible();
+
+  const states: [typeof marks | undefined, string][] = [
+    [marks.slice(0, 5), "Not enough days yet: 4 of the 5"],
+    [marks.slice(1), "No half-hour volume total is stored for this day yet."],
+    [undefined, "Unusual volume is unavailable right now."],
+  ];
+  for (const [volumeMarks, message] of states) {
+    fake.data = { ...fake.data, volumeMarks };
+    await openView(page, "All stocks");
+    await openView(page, "Unusual volume");
+    await expect(page.getByText(message, { exact: false })).toBeVisible();
+    await expect(page.getByRole("table")).toHaveCount(0);
+  }
 });
 
 test("lists the close diary newest first, and says when it cannot", async ({ page }) => {

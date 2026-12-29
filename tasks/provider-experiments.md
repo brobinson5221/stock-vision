@@ -827,6 +827,25 @@ collector is redeployed every row shows a dash, and before the migration it logs
 To roll back, run `drop view public.private_day_volume;` and redeploy the
 previous collector revision.
 
+## Add the unusual volume list
+
+The private page's "Unusual volume" view reads `private_volume_marks`: each
+stock's shares traded as of each half hour, kept 35 days. A trigger on the
+volume table copies them, so the collector is unchanged. Until the view exists
+the page says the list is unavailable. The history starts when this is applied,
+so the list is empty until 5 full trading days have passed.
+
+1. With the owner's approval, outside market hours, apply
+   `20261228210000_private_volume_marks.sql`, after the volume table's migration,
+   and record it in the hosted ledger.
+2. Build and deploy the private page.
+3. After the next sweep on or just after a half hour, confirm one row per mark,
+   and after the close confirm sweep times are unchanged. Record the result in
+   the [deployment history](deployment-history.md).
+
+To roll back, run `drop trigger keep_volume_mark on private_prices.day_volume;`
+and `drop view public.private_volume_marks;`.
+
 ## Add the change views
 
 The private page's "Today's movers" and "Since last close" read
