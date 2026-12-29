@@ -4197,13 +4197,13 @@ test("lists every alert that went off with what the stock or sector did next", a
   await expect(items).toHaveCount(4);
   await expect(items.nth(0)).toContainText("AAPL · Fri, Dec 11, 2026. Alert: the price moved 2% or more in a day.");
   await expect(items.nth(0)).toContainText("1 session later: not yet");
-  await expect(items.nth(0)).toContainText("Latest close: not yet");
+  await expect(items.nth(0)).toContainText("Latest stored price: not yet");
   // AAPL rose 10% and MSFT fell 5%: the sector's middle is 2.50%.
   await expect(items.nth(1)).toContainText("Alert: the Information Technology sector fell past your sector percent.");
   await expect(items.nth(1)).toContainText("1 session later: ▲ +2.50% to Mon, Dec 7, 2026");
   await expect(items.nth(2)).toContainText("1 session later: ▲ +10.00% to Mon, Dec 7, 2026");
   await expect(items.nth(2)).toContainText("5 sessions later: ▲ +50.00% to Fri, Dec 11, 2026");
-  await expect(items.nth(2)).toContainText("Latest close: ▲ +50.00% to Fri, Dec 11, 2026");
+  await expect(items.nth(2)).toContainText("Latest stored price: ▲ +50.00% to Fri, Dec 11, 2026");
   await expect(items.nth(3)).toContainText("1 session later: no stored price");
   await expect(history).toContainText("not the price at that moment");
   await expect(history.getByRole("alert")).toHaveCount(0);
@@ -4247,6 +4247,19 @@ test("alert history says when it has nothing, is not set up, or cannot be read",
   await expect(history.getByRole("listitem")).toHaveCount(4);
   await expect(history.getByRole("alert")).toHaveText("Daily prices are unavailable right now, so no moves are shown.");
   await expect(history).not.toContainText("session later");
+});
+
+test("says the alert history may be old when a reload fails", async ({ page }) => {
+  const fake = await fakeSupabase(page, { data: { ...historyData } });
+  const history = await openHistory(page);
+  await expect(history.getByRole("listitem")).toHaveCount(4);
+  await expect(history.getByRole("alert")).toHaveCount(0);
+
+  fake.data.alertLog = "broken";
+  fake.data.snapshot = { ...snapshot, cutoff: "2026-12-11T16:05:00Z", published_at: "2026-12-11T16:05:40Z" };
+  await page.clock.fastForward(61_000);
+  await expect(history.getByRole("alert")).toHaveText("Alert history couldn't be updated, so this list may be old.");
+  await expect(history.getByRole("listitem")).toHaveCount(4);
 });
 
 test("alert history warns when stock splits cannot be checked", async ({ page }) => {

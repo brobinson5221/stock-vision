@@ -152,3 +152,9 @@ Approved on December 24, to build when the owner has time; the boxes are in the
 - [x] Fetch, storage and the list on the stock page, with tests.
 - [ ] Owner: approve the look from the PR screenshots.
 - [ ] Owner: apply the migration and set `STOCK_VISION_NEWS` to `on`.
+
+## Task: PR 263 review follow-ups
+
+- [ ] A retried `mark_filter_alerts` or `mark_price_alerts` (the reply was lost after
+  the commit) counts the same delivery twice against the daily limit.
+- [ ] A failed reload of the daily closes keeps the older prices without saying so.

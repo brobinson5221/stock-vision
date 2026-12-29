@@ -6,7 +6,8 @@ Every alert that went off, and what the stock did next. It sits under "Price ale
 ## Behaviour
 
 - Price, percent, unusual-move and sector alerts, newest day first, the newest 500.
-- Three moves for each: 1 NYSE session later, 5 sessions later, and the latest finished session.
+- Three moves for each: 1 NYSE session later, 5 sessions later, and the latest finished session ("Latest stored price": a day whose collection stopped early
+  ends on its last sweep, not the close).
 - Each is measured from the last price collected on the alert's day. The log keeps no time or
   price of the alert itself, and the page says so.
 - A sector alert shows the middle stock of the sector as it is today, when at least half of its

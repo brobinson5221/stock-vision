@@ -11,14 +11,18 @@ import { useCloses } from "./useCloses";
 
 const MOST = 500;
 
-/** The whole log: undefined while loading, null if unreadable, "off" before its migration. */
-function useLog(cutoff: string | undefined): Alert[] | "off" | null | undefined {
+/** The whole log: undefined while loading, null if unreadable, "off" before its migration. Beside
+ *  it, whether the last read failed. */
+function useLog(cutoff: string | undefined): [Alert[] | "off" | null | undefined, boolean] {
   const [log, setLog] = useState<Alert[] | "off" | null>();
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     let current = true;
     // A failed reload keeps the list already shown.
     const done = (next: Alert[] | "off" | null) => {
-      if (current) setLog((shown) => next ?? shown ?? null);
+      if (!current) return;
+      setLog((shown) => next ?? shown ?? null);
+      setFailed(next === null);
     };
     supabase.from("private_alert_log").select("*")
       .order("day", { ascending: false }).order("subject").limit(MOST).then(
@@ -32,7 +36,7 @@ function useLog(cutoff: string | undefined): Alert[] | "off" | null | undefined 
       current = false;
     };
   }, [cutoff]);
-  return log;
+  return [log, failed];
 }
 
 function Since({ label, after }: { label: string; after: After }) {
@@ -53,7 +57,7 @@ export default function AlertHistory({ rows, splits, now, cutoff }: {
   /** The sweep of the prices on screen; a new one reads the log and closes again. */
   cutoff: string | undefined;
 }) {
-  const log = useLog(cutoff);
+  const [log, failed] = useLog(cutoff);
   const days = useCloses(cutoff);
   const list = Array.isArray(log) ? log : [];
   return (
@@ -61,6 +65,7 @@ export default function AlertHistory({ rows, splits, now, cutoff }: {
       <h3 id="alert-history-heading">Alert history</h3>
       {log === undefined && <p role="status">Loading alert history…</p>}
       {log === null && <p role="alert">Alert history is unavailable right now.</p>}
+      {log && failed && <p role="alert">Alert history couldn't be updated, so this list may be old.</p>}
       {log === "off" && <p>Alert history starts once its database update is applied.</p>}
       {Array.isArray(log) && log.length === 0 && <p>No alert has gone off yet.</p>}
       {list.length > 0 && <>
@@ -79,7 +84,7 @@ export default function AlertHistory({ rows, splits, now, cutoff }: {
               {days && <span className="alert-after">
                 <Since label="1 session later" after={next} />
                 <Since label="5 sessions later" after={fifth} />
-                <Since label="Latest close" after={latest} />
+                <Since label="Latest stored price" after={latest} />
               </span>}
             </li>
           ))}
