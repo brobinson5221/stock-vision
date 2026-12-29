@@ -128,3 +128,23 @@ test("reports no earlier case rather than inventing one", () => {
   const found = result(days([0.5, -0.5, 8]));
   assert.equal(found.cases, 0);
 });
+
+test("closes older than the prices on screen are not judged", () => {
+  const found = afterMoves("AAA", days(THREE), splits, NOW, "2026-12-29T15:00:00Z");
+  assert.ok("reason" in found && /older than the prices on screen/.test(found.reason));
+  // The same instant, however it is written, and newer closes are current.
+  for (const shown of ["2026-12-28T16:00:00-05:00", "2026-12-28T15:00:00Z"]) {
+    assert.ok(!("reason" in afterMoves("AAA", days(THREE), splits, NOW, shown)));
+  }
+});
+
+test("moves exactly at the stated limits count", () => {
+  const at = (closes: number[]) => closes.map((close, index): Day => {
+    const session_date = DATES.slice(-closes.length)[index];
+    return { session_date, cutoff: `${session_date}T21:00:00Z`, closes: new Map([["AAA", close]]) };
+  });
+  // 16.50 to 16.83 is +2%, which binary division puts just under it.
+  assert.equal(result(at([16.5, 16.5, 16.83])).move, 2);
+  // Today +3%: exactly +2% and +4.5% are both similar.
+  assert.equal(result(at([16.5, 16.83, 20, 20.9, 30, 30.9])).cases, 2);
+});

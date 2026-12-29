@@ -132,7 +132,7 @@ export default function StockHistory({ symbol, sector, cutoff, journal, splits, 
         </ul>
       )}
     </section>
-    {days && <AfterMovesSection symbol={symbol} days={days} splits={splits} now={now} />}
+    {days && <AfterMovesSection symbol={symbol} days={days} splits={splits} now={now} shown={cutoff} />}
     </>
   );
 }

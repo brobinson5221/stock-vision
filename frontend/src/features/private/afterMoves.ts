@@ -13,6 +13,8 @@ const LATER = [1, 3, 5];
 export const ENOUGH = 3;
 /** The split list reaches this far back from its fetch (BEFORE in publish_splits.py). */
 const SPLIT_DAYS = 90;
+/** So a move exactly at a limit is not lost to binary rounding. */
+const SLACK = 1e-9;
 
 export interface After {
   sessions: number;
@@ -40,8 +42,15 @@ export type AfterMoves =
 
 const percent = (fraction: number) => Math.round(fraction * 10000) / 100;
 
-/** `days` is oldest first, as readDailyCloses returns it. */
-export function afterMoves(symbol: string, days: readonly Day[], splits: Splits | null | undefined, now: number): AfterMoves {
+/** `days` is oldest first, as readDailyCloses returns it; `shown` is the cutoff of the prices on screen. */
+export function afterMoves(
+  symbol: string, days: readonly Day[], splits: Splits | null | undefined, now: number, shown?: string,
+): AfterMoves {
+  const newest = days[days.length - 1];
+  // A failed reload keeps older closes, whose last move is not the latest one.
+  if (newest && shown && Date.parse(newest.cutoff) < Date.parse(shown)) {
+    return { reason: "The daily prices are older than the prices on screen, so the latest move can’t be judged." };
+  }
   if (!splits) return { reason: "The stock split list isn’t available, so past moves can’t be checked." };
   if (splitsAreOld(splits, now)) return { reason: "The stock split list is out of date, so past moves can’t be checked." };
   // An older split would be missing from the list and read as a huge drop.
@@ -64,7 +73,7 @@ export function afterMoves(symbol: string, days: readonly Day[], splits: Splits 
     return { reason: "Not enough days yet: the latest session and the one before it are both needed for this stock." };
   }
   const size = Math.abs(latest);
-  if (size < MIN_MOVE) {
+  if (size < MIN_MOVE - SLACK) {
     return {
       reason: `The latest daily change, on ${formatDay(stored[last].session_date)}, was under ${percent(MIN_MOVE)}%, so there is no jump or drop to compare.`,
     };
@@ -75,7 +84,7 @@ export function afterMoves(symbol: string, days: readonly Day[], splits: Splits 
     const move = moveOn(index);
     if (move === undefined) continue;
     looked += 1;
-    if (Math.sign(move) === Math.sign(latest) && Math.abs(move) >= size * NEAR && Math.abs(move) <= size * FAR) {
+    if (Math.sign(move) === Math.sign(latest) && Math.abs(move) >= size * NEAR - SLACK && Math.abs(move) <= size * FAR + SLACK) {
       cases.push(index);
     }
   }
