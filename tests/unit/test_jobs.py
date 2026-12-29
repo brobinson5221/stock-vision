@@ -58,6 +58,7 @@ class Recorded:
         ("snapshot_symbols", ()),
         ("stale_analyst_symbols", (3,)),
         ("due_price_alerts", ()),
+        ("due_filter_alerts", ()),
     ],
 )
 def test_every_database_read_decodes_its_reply_or_says_nothing(method, args):
@@ -170,7 +171,8 @@ def test_a_refused_or_broken_provider_writes_nothing(monkeypatch, module, extra,
                 for value in function.__defaults__
             )
             monkeypatch.setattr(function, "__defaults__", defaults)
-    publisher = SimpleNamespace(snapshot_symbols=lambda: ["AAA"])  # No publish method at all.
+    # Five, so a weekday's fifth is never empty. No publish method at all.
+    publisher = SimpleNamespace(snapshot_symbols=lambda: ["AAA", "BBB", "CCC", "DDD", "EEE"])
     assert module.run(SECRET, publisher, *extra) == word
     for empty in (None, []):
         publisher = SimpleNamespace(snapshot_symbols=lambda empty=empty: empty)

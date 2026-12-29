@@ -39,9 +39,10 @@ Seen on 2026-12-28:
 1. Migration `20261228110000_private_insiders.sql`, the same shape as filings:
    one row per ticker with up to five entries and the totals, an owner-only view
    `private_insiders`, and `publish_insiders(jsonb)` for the writer.
-2. `scripts/publish_insiders.py`: one request per snapshot ticker.
+2. `scripts/publish_insiders.py`: one request per ticker. The collector asks about a fifth of the list each
+   weekday, so a stock's trades can be a week old; a run by hand asks about all of them.
 3. The collector runs it after the filings fetch, only while
-   `STOCK_VISION_INSIDERS=on`. About eleven minutes; ten live tickers took 13 seconds on 2026-12-28.
+   `STOCK_VISION_INSIDERS=on`. About two minutes for a fifth; ten live tickers took 13 seconds on 2026-12-28.
 4. `insiders.ts` (reading), `StockInsiders.tsx`, replay rows, docs.
 
 ## Edge cases
@@ -55,7 +56,7 @@ Seen on 2026-12-28:
   over 180 days ago, and a row with no name or no valid dates.
 - A ticker that did not answer keeps its row and date; one that left the
   snapshot is dropped. No ticker or name appears in logs or database errors.
-- No trades, not loaded yet, view unreadable, and older than four days each say
+- No trades, not loaded yet, view unreadable, and older than fifteen days each say
   so.
 - Known limit: an amendment that changes a price or share count shows beside the
   line it replaces, because Finnhub does not say which filing amends which.

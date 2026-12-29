@@ -12,6 +12,7 @@ from http import HTTPStatus
 import httpx
 from publish_fundamentals import KEY_ENV, PAUSE, secret
 from publish_snapshot import DSN_ENV, Publisher, connector
+from publish_surprises import due
 
 URL = "https://finnhub.io/api/v1/stock/insider-transactions"
 DAYS = 180
@@ -155,11 +156,14 @@ def collect(client, symbols, day, sleep=time.sleep, deadline=None):
     return rows if rows and enough else None
 
 
-def run(key, publisher, day, deadline=None):
-    """Fetch and publish the snapshot tickers' insider trades; return a fixed result word."""
+def run(key, publisher, day, deadline=None, *, every=False):
+    """Fetch and publish that weekday's fifth of the tickers, or all; return a result word."""
     symbols = publisher.snapshot_symbols()
     if not symbols:
         return "no_tickers"
+    symbols = sorted(symbols) if every else due(symbols, day)
+    if not symbols:
+        return "nothing_due"
     with httpx.Client(
         headers={"X-Finnhub-Token": key},
         timeout=20,
@@ -182,7 +186,7 @@ def main():
     if not key or not dsn:
         parser.error("Save the Finnhub key and writer connection string first (see the runbook).")
     try:
-        result = run(key, Publisher(connector(dsn, args.ca)), date.today())  # noqa: DTZ011
+        result = run(key, Publisher(connector(dsn, args.ca)), date.today(), every=True)  # noqa: DTZ011
     except OSError, ValueError:
         # Never echo exception text: it can carry the connection string.
         print("Check the certificate file and connection string.", file=sys.stderr)

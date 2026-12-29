@@ -1,6 +1,6 @@
 # ruff: noqa: INP001, S101 -- Offline tests for the private insider trades job.
 import sys
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import httpx
@@ -220,6 +220,26 @@ def test_publishes_what_it_collected(monkeypatch):
             sent.extend(rows)
             return "published"
 
-    assert publish_insiders.run("made-up", Stored(), DAY) == "published"
+    assert publish_insiders.run("made-up", Stored(), DAY, every=True) == "published"
     assert set(sent[0]) == {"symbol", "items", "totals"}
     assert set(sent[0]["items"][0]) == {"name", "kind", "date", "filed", "shares", "price"}
+
+
+def test_the_collector_asks_about_that_weekdays_fifth_of_the_list(monkeypatch):
+    asked = []
+
+    def collect(_client, symbols, *_args, **_kwargs: object):
+        asked.append(list(symbols))
+
+    class Stored:
+        def snapshot_symbols(self):
+            return ["GGG", "FFF", "EEE", "DDD", "CCC", "BBB", "AAA"]
+
+    monkeypatch.setattr(publish_insiders, "collect", collect)
+    monday = date(2026, 12, 28)
+    for offset in range(5):
+        publish_insiders.run("made-up", Stored(), monday + timedelta(days=offset))
+    publish_insiders.run("made-up", Stored(), monday, every=True)
+
+    assert asked[:5] == [["AAA", "FFF"], ["BBB", "GGG"], ["CCC"], ["DDD"], ["EEE"]]
+    assert asked[5] == sorted(Stored().snapshot_symbols())

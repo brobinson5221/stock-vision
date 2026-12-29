@@ -147,7 +147,8 @@ when you start each one**.
 - [x] 57 Unusual-move alert for watchlist stocks (M; [plan](../unusual-alert/plan.md), migration `20261228100000` not applied yet)
 - [x] 55 Watchlist first in the morning email (M; [plan](../watchlist-email/plan.md); live after
   the owner approves storing the watchlist and applies its migration)
-- [ ] 54 Alert when a stock enters your screen (L)
+- [x] 54 Alert when a stock enters your screen (L; [plan](../filter-alerts/plan.md); live after the owner
+  approves storing the switched-on filters and applies migration `20261228140000`)
 - [x] 38 Mark notes and alerts on the chart (M; [plan](../chart-marks/plan.md); migration `20261228060000` not applied)
 
 ### 7. Upkeep

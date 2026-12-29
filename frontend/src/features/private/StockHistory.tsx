@@ -24,7 +24,7 @@ function useAlerts(symbol: string, sector: string, cutoff: string | undefined): 
     const done = (alerts: Alert[] | null) => {
       if (current) setLoaded((shown) => ({ symbol, alerts: alerts ?? (shown?.symbol === symbol ? shown.alerts : null) }));
     };
-    supabase.from("private_alert_log").select("subject, side, level, day").in("subject", [symbol, sector])
+    supabase.from("private_alert_log").select("*").in("subject", [symbol, sector])
       .order("day", { ascending: false }).limit(500).then(
         (result) => {
           // No such view: the alert log migration is not applied, so there is nothing to mark.

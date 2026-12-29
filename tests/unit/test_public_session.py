@@ -1346,8 +1346,16 @@ NTFY_TOPIC = "test-only-topic-0123456789abcdef"
 
 
 class AlertPublisher:
-    def __init__(self, due):
+    def __init__(self, due, matches=None):
         self.due, self.marked = due, []
+        self.matches, self.matched, self.asked = matches, [], 0
+
+    def due_filter_alerts(self):
+        self.asked += 1
+        return self.matches
+
+    def mark_filter_alerts(self, delivered):
+        self.matched.extend(delivered)
 
     def due_price_alerts(self, previous):
         self.previous = previous
@@ -1402,6 +1410,80 @@ def test_an_unusual_move_alert_compares_the_move_with_the_usual_one(change, way,
         f"AAA is at $104.20, {way} from the previous close, "
         f"{times} times its usual daily move of 2.00%."
     )
+
+
+def match(name, *symbols):
+    return {"side": "filter", "filter": name, "symbols": list(symbols), "day": "2026-12-28"}
+
+
+@pytest.mark.parametrize(
+    ("symbols", "words"),
+    [
+        (["AAA"], "AAA now matches"),
+        (["AAA", "BBB"], "AAA, BBB now match"),
+        ([f"A{n}" for n in range(10)], "A0, A1, A2, A3, A4, A5, A6, A7, A8, A9 now match"),
+        (
+            [f"A{n}" for n in range(12)],
+            "A0, A1, A2, A3, A4, A5, A6, A7, A8, A9 and 2 more now match",
+        ),
+    ],
+)
+def test_a_filter_alert_names_the_filter_and_at_most_ten_stocks(symbols, words):
+    message = module["alert_message"](match('Cheap "energy"', *symbols))
+
+    assert message == f'{words} your saved filter "Cheap "energy"".'
+
+
+def test_filter_matches_go_out_after_price_alerts_and_are_marked_apart():
+    publisher = AlertPublisher([alert("AAA")], [match("Cheap", "BBB")])
+    sent = []
+
+    result = module["send_price_alerts"](publisher, NTFY_TOPIC, lambda _t, text: sent.append(text))
+
+    assert sent == [
+        "AAA is at $101.50, at or above your $100.00.",
+        'BBB now matches your saved filter "Cheap".',
+    ]
+    assert publisher.marked == [alert("AAA")]
+    assert publisher.matched == [match("Cheap", "BBB")]
+    assert result == {"price_alerts": "sent", "sent": 2, "failed": 0}
+
+
+def test_a_failed_price_send_leaves_filter_matches_unasked():
+    publisher = AlertPublisher([alert("AAA")], [match("Cheap", "BBB")])
+
+    def sender(_topic, _message):
+        raise OSError
+
+    result = module["send_price_alerts"](publisher, NTFY_TOPIC, sender)
+
+    assert (publisher.asked, publisher.matched) == (0, [])
+    assert result == {"price_alerts": "sent", "sent": 0, "failed": 1}
+
+
+def test_only_delivered_filter_alerts_are_marked():
+    publisher = AlertPublisher([], [match("First", "AAA"), match("Second", "BBB")])
+    sent = []
+
+    def sender(_topic, message):
+        if sent:
+            raise OSError
+        sent.append(message)
+
+    result = module["send_price_alerts"](publisher, NTFY_TOPIC, sender)
+
+    assert publisher.matched == [match("First", "AAA")]
+    assert result == {"price_alerts": "sent", "sent": 1, "failed": 1}
+
+
+@pytest.mark.parametrize("matches", [None, []])
+def test_price_alerts_are_unchanged_without_filter_matches(matches):
+    publisher = AlertPublisher([alert("AAA")], matches)
+
+    result = module["send_price_alerts"](publisher, NTFY_TOPIC, lambda _t, _text: None)
+
+    assert result == {"price_alerts": "sent", "sent": 1, "failed": 0}
+    assert publisher.matched == []
 
 
 @pytest.mark.parametrize(("due", "outcome"), [([], "none"), (None, "unavailable")])

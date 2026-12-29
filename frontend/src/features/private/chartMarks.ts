@@ -14,6 +14,7 @@ const WORDS = {
   unusual: ({ level }: Alert) => `the price moved at least ${level} times its usual day.`,
   up: ({ subject }: Alert) => `the ${subject} sector rose past your sector percent.`,
   down: ({ subject }: Alert) => `the ${subject} sector fell past your sector percent.`,
+  filter: ({ filter }: Alert) => `it newly matched your saved filter "${filter}".`,
 };
 
 /** One delivered alert. `subject` is a ticker, or a sector for "up" and "down". */
@@ -22,6 +23,8 @@ export interface Alert {
   side: keyof typeof WORDS;
   level: number | null;
   day: string;
+  /** The saved filter's name, for "filter" only. */
+  filter?: string;
 }
 
 export interface Mark {
@@ -35,12 +38,14 @@ export function readAlertLog(rows: unknown): Alert[] | null {
   if (!Array.isArray(rows)) return null;
   const alerts: Alert[] = [];
   for (const row of rows as Record<string, unknown>[]) {
-    const { subject, side, level, day } = row ?? {};
-    const sector = side === "up" || side === "down";
+    const { subject, side, level, day, filter } = row ?? {};
+    const unlevelled = side === "up" || side === "down" || side === "filter";
     if (typeof subject !== "string" || typeof side !== "string" || !Object.hasOwn(WORDS, side) ||
-      !(sector ? level === null : typeof level === "number" && level > 0) ||
+      !(unlevelled ? level === null : typeof level === "number" && level > 0) ||
+      (side === "filter" && typeof filter !== "string") ||
       typeof day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(Date.parse(day))) return null;
-    alerts.push({ subject, side: side as Alert["side"], level: level as number | null, day });
+    const named = side === "filter" ? { filter: filter as string } : {};
+    alerts.push({ subject, side: side as Alert["side"], level: level as number | null, day, ...named });
   }
   return alerts;
 }

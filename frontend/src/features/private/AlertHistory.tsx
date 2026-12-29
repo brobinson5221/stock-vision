@@ -20,7 +20,7 @@ function useLog(cutoff: string | undefined): Alert[] | "off" | null | undefined 
     const done = (next: Alert[] | "off" | null) => {
       if (current) setLog((shown) => next ?? shown ?? null);
     };
-    supabase.from("private_alert_log").select("subject, side, level, day")
+    supabase.from("private_alert_log").select("*")
       .order("day", { ascending: false }).order("subject").limit(MOST).then(
         (result) => {
           const missing = result.error?.code === "PGRST205" || result.error?.code === "42P01";
@@ -74,7 +74,7 @@ export default function AlertHistory({ rows, splits, now, cutoff }: {
         {list.length === MOST && <p>Only the newest {MOST} alerts are shown.</p>}
         <ul aria-label="Alerts that went off">
           {outcomes({ alerts: list, days: days ?? [], rows, splits, now }).map(({ alert, next, fifth, latest }) => (
-            <li key={`${alert.day} ${alert.subject} ${alert.side} ${alert.level}`}>
+            <li key={`${alert.day} ${alert.subject} ${alert.side} ${alert.level} ${alert.filter}`}>
               <span><strong>{alert.subject}</strong> · {formatDay(alert.day)}. {alertText(alert)}</span>
               {days && <span className="alert-after">
                 <Since label="1 session later" after={next} />

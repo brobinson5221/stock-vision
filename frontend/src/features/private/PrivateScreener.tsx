@@ -10,6 +10,7 @@ import Screener, { type FetchPage } from "../screener/Screener";
 import AlertsPanel from "./AlertsPanel";
 import AlertHistory from "./AlertHistory";
 import EmailWatchlist from "./EmailWatchlist";
+import FilterAlerts from "./FilterAlerts";
 import CalmPanel from "./CalmPanel";
 import { baselineFor, CHANGE_SCREENS, changeNote, readBaselines, withChange, type Baselines } from "./changes";
 import { supabase } from "./client";
@@ -693,5 +694,6 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
         choice={plotChoice} onChoice={setPlotChoice} onOpen={(symbol) => setOpened({ symbol, view })} />
       : undefined)}
     baselineLabel={changeScreen?.baselineLabel} defaultSort={changeScreen && BIGGEST_FIRST} />
+    <FilterAlerts shown={view === "alerts" && !shown} />
   </>;
 }

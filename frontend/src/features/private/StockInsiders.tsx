@@ -6,8 +6,8 @@ import { supabase } from "./client";
 import { readInsiders, type Insiders } from "./insiders";
 import { easternDate, formatDay } from "./market";
 
-// Covers a long weekend; older than this means the daily fetch has stopped.
-const OLD_MS = 4 * 86_400_000;
+// Each stock is asked about once a week, two after a holiday on its weekday; older means the fetch stopped.
+const OLD_MS = 15 * 86_400_000;
 const count = new Intl.NumberFormat("en-US");
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const many = (amount: number, word: string, value: number) =>
@@ -60,7 +60,7 @@ export default function StockInsiders({ symbol, now }: { symbol: string; now: nu
           )}
           <p className={now - data.fetched > OLD_MS ? "freshness warning" : undefined}>
             From Finnhub, fetched {formatDay(easternDate(data.fetched))}.
-            {now - data.fetched > OLD_MS ? " This is old; the daily fetch may have stopped." : ""}
+            {now - data.fetched > OLD_MS ? " This is old; the fetch may have stopped." : ""}
           </p>
           <p>
             Insiders are officers, directors and owners of more than 10%. This list does not say which, or whether a
