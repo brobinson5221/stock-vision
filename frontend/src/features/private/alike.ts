@@ -28,7 +28,9 @@ function middle(values: number[]): number {
 
 /** `days` is oldest first, as readDailyCloses returns it. A missing session is skipped, never bridged. */
 export function dailyMoves(days: readonly Day[], splits: Splits | null | undefined, now: number): Moves[] {
-  const oldest = days.length ? addDays(days[days.length - 1].session_date, -SPAN_DAYS) : "";
+  // The list rolls forward with each fetch, even when no newer price has arrived.
+  const newest = [days[days.length - 1]?.session_date ?? "", splits?.fetched_at.slice(0, 10) ?? ""].sort()[1];
+  const oldest = newest ? addDays(newest, -SPAN_DAYS) : "";
   return days.slice(1).flatMap((day, index) => {
     const before = days[index];
     if (day.session_date < oldest || previousSession(day.session_date)?.date !== before.session_date ||
@@ -94,12 +96,14 @@ export function findAlike(
   }
   const matches: Alike[] = [];
   let compared = 0;
+  let most = 0;
   for (const other of among) {
     if (other === symbol) continue;
     const pairs = own.flatMap((day): [number, number][] => {
       const value = day.bySymbol.get(other);
       return value === undefined ? [] : [[day.bySymbol.get(symbol)!, value]];
     });
+    most = Math.max(most, pairs.length);
     if (pairs.length < MIN_MOVES) continue;
     compared += 1;
     const likeness = correlation(pairs);
@@ -108,7 +112,9 @@ export function findAlike(
     matches.push({ symbol: other, likeness, sameWay, days: pairs.length });
   }
   // An empty list must mean nothing moved alike, never that nothing could be checked.
-  if (!compared) return { reason: `No other stock has ${MIN_MOVES} daily moves on the same days as ${symbol}.` };
+  if (!compared) {
+    return { reason: `This needs ${MIN_MOVES} daily moves on the same days as ${symbol}; the most any other stock has is ${most}.` };
+  }
   matches.sort((a, b) => b.likeness - a.likeness || a.symbol.localeCompare(b.symbol));
   return { from: own[0].session_date, to: own[own.length - 1].session_date, days: own.length, matches: matches.slice(0, TOP) };
 }

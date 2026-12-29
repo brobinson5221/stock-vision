@@ -129,7 +129,11 @@ test("uses the days both stocks have, and needs thirty of them", () => {
   for (const day of all.slice(0, 15)) day.closes.delete("TWIN");
   assert.ok(!found(findAlike(all, "AAA", null, listed, LATER)).matches.some(({ symbol }) => symbol === "TWIN"));
   const alone = findAlike(days(40), "AAA", null, new Set(["AAA", "NEW"]), LATER);
-  assert.ok("reason" in alone && alone.reason.startsWith("No other stock"));
+  assert.ok("reason" in alone && alone.reason.endsWith("the most any other stock has is 0."));
+  const close = days(40);
+  for (const day of close.slice(0, 11)) day.closes.delete("TWIN");
+  const near = findAlike(close, "AAA", null, new Set(["AAA", "TWIN"]), LATER);
+  assert.ok("reason" in near && near.reason.endsWith("is 28."));
 });
 
 test("leaves out stocks that are no longer listed, and returns an empty list when nothing matches", () => {
@@ -155,4 +159,11 @@ test("leaves today out until the session has closed", () => {
   all[39] = { ...all[39], cutoff: new Date(close - 5 * 60_000).toISOString() };
   assert.equal(dailyMoves(all, null, close - 1).length, 38);
   assert.equal(dailyMoves(all, null, close).length, 39);
+});
+
+test("goes back no further than a newer split list reaches", () => {
+  const all = days(90);
+  const refreshed = { fetched_at: "2026-12-16T12:00:00Z", rows: [] };
+  assert.ok(dailyMoves(all, refreshed, LATER)[0].session_date >= "2026-09-19");
+  assert.ok(dailyMoves(all, null, LATER)[0].session_date < "2026-09-19");
 });
