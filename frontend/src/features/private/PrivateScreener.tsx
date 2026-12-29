@@ -673,7 +673,7 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
       : view === "screens" ? <StarterScreens rows={data.rows} baselines={baselines} snapshot={snapshot}
         hasFundamentals={fetched != null} />
       : view === "calm" ? <CalmPanel rows={data.rows} history={history} snapshot={snapshot} />
-      : view === "quiet" ? <QuietPanel rows={data.rows} cutoff={snapshot?.cutoff} />
+      : view === "quiet" ? <QuietPanel rows={data.rows} cutoff={snapshot?.cutoff} now={now} />
       : view === "score" ? <ScorePanel rows={data.rows} baselines={baselines} snapshot={snapshot}
         fundamentalsLoaded={data.fundamentals !== null && fundamentals !== undefined} />
       : view === "plot" ? <ScatterPanel rows={data.rows} baselines={baselines} snapshot={snapshot} volumes={volumes}

@@ -4,6 +4,8 @@ import { easternInstant, previousSession, sessionOn } from "../../src/features/p
 import { findQuiet, type RangeDay, readRanges } from "../../src/features/private/quiet.ts";
 
 type Range = [number, number, number];
+/** Well after every day used here. */
+const LATER = Date.parse("2026-12-20T12:00:00Z");
 
 /** The `count` full sessions up to and including `to`, newest first. */
 function fullDates(count: number, to = "2026-12-11"): string[] {
@@ -33,7 +35,7 @@ function days(stocks: Record<string, [recent: number, before: number]>, dates = 
 }
 
 function found(input: RangeDay[]) {
-  const result = findQuiet(input);
+  const result = findQuiet(input, LATER);
   assert.ok(!("stored" in result), "expected a list");
   return result;
 }
@@ -64,8 +66,8 @@ test("is not moved by a split between two days", () => {
 });
 
 test("needs fifteen full days", () => {
-  assert.deepEqual(findQuiet(days({ AAA: [1, 2] }, fullDates(14))), { stored: 14 });
-  assert.deepEqual(findQuiet([]), { stored: 0 });
+  assert.deepEqual(findQuiet(days({ AAA: [1, 2] }, fullDates(14)), LATER), { stored: 14 });
+  assert.deepEqual(findQuiet([], LATER), { stored: 0 });
   assert.equal(found(days({ AAA: [1, 2] })).ranked.length, 1);
 });
 
@@ -92,7 +94,7 @@ test("counts a day whose last sweep is one interval early, and not two", () => {
   input[0].cutoff = new Date(easternInstant("2026-12-11", 15, 55)).toISOString();
   assert.equal(found(input).to, "2026-12-11");
   input[0].cutoff = new Date(easternInstant("2026-12-11", 15, 50)).toISOString();
-  assert.deepEqual(findQuiet(input), { stored: 14 });
+  assert.deepEqual(findQuiet(input, LATER), { stored: 14 });
 });
 
 test("leaves out a stock without enough prices on every day", () => {
@@ -152,4 +154,16 @@ test("reads only the shape the view returns", () => {
     [{ ...good, ranges: { AAA: [0, 1, 13] } }], [{ ...good, ranges: { AAA: ["1", 2, 13] } }],
   ];
   for (const value of bad) assert.equal(readRanges(value), null, JSON.stringify(value));
+});
+
+test("does not count the last day before it has closed", () => {
+  const input = days({ AAA: [1, 2] }, fullDates(16));
+  input[0].cutoff = new Date(easternInstant("2026-12-11", 15, 55)).toISOString();
+  const at = (minute: number, hour = 15) => {
+    const result = findQuiet(input, easternInstant("2026-12-11", hour, minute));
+    assert.ok(!("stored" in result));
+    return result.to;
+  };
+  assert.equal(at(56), "2026-12-10");
+  assert.equal(at(0, 16), "2026-12-11");
 });

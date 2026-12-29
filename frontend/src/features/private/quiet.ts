@@ -65,15 +65,16 @@ function middle(values: number[]): number {
 }
 
 /** A full trading day, collected to its close. An early close has a shorter day, so a smaller range. */
-function fullDay({ session_date, cutoff, ranges }: RangeDay): boolean {
+function fullDay({ session_date, cutoff, ranges }: RangeDay, now: number): boolean {
   const session = sessionOn(session_date);
   return session !== null && session !== "unavailable" && session.close - session.open === FULL_DAY &&
-    Date.parse(cutoff) >= session.close - INTERVAL &&
+    // The 3:55 sweep is near enough to the close, but the day must be over.
+    now >= session.close && Date.parse(cutoff) >= session.close - INTERVAL &&
     Object.values(ranges).some(([, , prices]) => prices >= FEWEST);
 }
 
-export function findQuiet(days: readonly RangeDay[]): Quietness {
-  const full = days.filter(fullDay).sort((a, b) => b.session_date.localeCompare(a.session_date));
+export function findQuiet(days: readonly RangeDay[], now: number): Quietness {
+  const full = days.filter((day) => fullDay(day, now)).sort((a, b) => b.session_date.localeCompare(a.session_date));
   if (full.length < NEEDED) return { stored: full.length };
   const used = full.slice(0, NEEDED);
   const to = used[0].session_date;

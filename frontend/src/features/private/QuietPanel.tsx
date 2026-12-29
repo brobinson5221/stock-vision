@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import type { ScreenerRow } from "../screener/browse";
+import { barNote } from "../screener/StockTable";
 import { supabase } from "./client";
 import { formatDay } from "./market.ts";
 import { EARLIER, findQuiet, type RangeDay, readRanges, RECENT, SHRUNK } from "./quiet";
@@ -12,9 +13,10 @@ const percent = new Intl.NumberFormat("en-US", {
 const share = new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 0 });
 
 /** Replaces the main table with the stocks whose daily range has shrunk the most. */
-export default function QuietPanel({ rows, cutoff }: {
+export default function QuietPanel({ rows, cutoff, now }: {
   rows: readonly ScreenerRow[];
   cutoff: string | undefined;
+  now: number;
 }) {
   const [days, setDays] = useState<RangeDay[] | null>();
   const [attempt, setAttempt] = useState(0);
@@ -46,7 +48,7 @@ export default function QuietPanel({ rows, cutoff }: {
       </>
     );
   }
-  const found = findQuiet(days);
+  const found = findQuiet(days, now);
   if ("stored" in found) {
     return (
       <p role="status">
@@ -92,14 +94,17 @@ export default function QuietPanel({ rows, cutoff }: {
               </thead>
               <tbody>
                 {ranked.map(({ symbol, recent, earlier, ratio }) => {
-                  const price = bySymbol.get(symbol)?.price;
+                  const row = bySymbol.get(symbol);
                   return (
                     <tr key={symbol}>
                       <th scope="row">{symbol}</th>
                       <td className="numeric">{percent.format(recent)}</td>
                       <td className="numeric">{percent.format(earlier)}</td>
                       <td className="numeric">{share.format(ratio)}</td>
-                      <td className="numeric">{price == null ? "No price" : usd.format(price)}</td>
+                      <td className="numeric">
+                        {row?.price == null ? "No price" : usd.format(row.price)}
+                        {row?.older_bar && <span className="bar-time older-bar">{barNote(row)}</span>}
+                      </td>
                     </tr>
                   );
                 })}
