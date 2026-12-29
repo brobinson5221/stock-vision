@@ -10,7 +10,7 @@ const DATES = [
   "2026-12-11", "2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-21", "2026-12-22",
   "2026-12-23", "2026-12-24", "2026-12-28",
 ];
-const NOW = Date.parse("2026-12-28T20:00:00Z");
+const NOW = Date.parse("2026-12-28T22:00:00Z"); // 5 p.m. ET, after the close.
 const splits: Splits = { fetched_at: "2026-12-27T22:00:00Z", rows: [] };
 
 /** Days ending on the 28th from daily percents; the first close is 100. */
@@ -65,7 +65,8 @@ test("an outcome never uses the day of the move being judged", () => {
 
 test("days after the judged move change nothing, because the latest stored day is the one judged", () => {
   const all = days(THREE);
-  const earlier = result(all.slice(0, 14)); // Judged on the 13th change, a -3% drop.
+  // Judged on the 13th change, a -3% drop, that evening.
+  const earlier = result(all.slice(0, 14), splits, Date.parse("2026-12-18T22:00:00Z"));
   assert.equal(earlier.cases, 2);
   assert.deepEqual(earlier.after.map((after) => after.count), [2, 2, 2]);
 });
@@ -129,13 +130,20 @@ test("reports no earlier case rather than inventing one", () => {
   assert.equal(found.cases, 0);
 });
 
-test("closes older than the prices on screen are not judged", () => {
-  const found = afterMoves("AAA", days(THREE), splits, NOW, "2026-12-29T15:00:00Z");
-  assert.ok("reason" in found && /older than the prices on screen/.test(found.reason));
-  // The same instant, however it is written, and newer closes are current.
-  for (const shown of ["2026-12-28T16:00:00-05:00", "2026-12-28T15:00:00Z"]) {
-    assert.ok(!("reason" in afterMoves("AAA", days(THREE), splits, NOW, shown)));
-  }
+test("an old last day is not judged as the latest move", () => {
+  assert.match(reason(days(THREE).slice(0, -1)), /for Mon, Dec 28, 2026 aren’t stored/);
+  // Over the holiday weekend: before Monday's close, the 24th is still the latest finished session.
+  const during = afterMoves("AAA", days(THREE).slice(0, -1), splits, Date.parse("2026-12-28T17:00:00Z"));
+  assert.ok("reason" in during && /Dec 24, 2026, was under 2%/.test(during.reason));
+});
+
+test("the day is judged only once the market has closed", () => {
+  const last = days(THREE);
+  // The 3:55 sweep is stored, but it is 3:57: the 24th is still the last finished day.
+  last[last.length - 1] = { ...last[last.length - 1], cutoff: "2026-12-28T20:55:00Z" };
+  const during = afterMoves("AAA", last, splits, Date.parse("2026-12-28T20:57:00Z"));
+  assert.ok("reason" in during && /Dec 24, 2026, was under 2%/.test(during.reason));
+  assert.equal(result(last, splits, Date.parse("2026-12-28T21:00:00Z")).day, "2026-12-28");
 });
 
 test("moves exactly at the stated limits count", () => {
@@ -153,7 +161,7 @@ test("an open or cut-short session is never compared as a whole day", () => {
   const live = days(THREE);
   // 11 a.m. on the 28th, with a 10% jump so far: the 24th (an early close) stays the last finished day.
   live[live.length - 1] = { ...live[live.length - 1], cutoff: "2026-12-28T16:00:00Z", closes: new Map([["AAA", 500]]) };
-  assert.match(reason(live), /Dec 24, 2026, was under 2%/);
+  assert.match(reason(live, splits, Date.parse("2026-12-28T16:05:00Z")), /Dec 24, 2026, was under 2%/);
   // Collection stopped early two sessions before the judged one: it is a gap, not a close.
   const short = days(THREE);
   short[4] = { ...short[4], cutoff: `${short[4].session_date}T17:00:00Z` };

@@ -7,14 +7,13 @@ import type { Splits } from "./splits";
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
-export default function AfterMovesSection({ symbol, days, splits, now, shown }: {
+export default function AfterMovesSection({ symbol, days, splits, now }: {
   symbol: string;
   days: readonly Day[];
   splits: Splits | null | undefined;
   now: number;
-  shown: string | undefined;
 }) {
-  const result = afterMoves(symbol, days, splits, now, shown);
+  const result = afterMoves(symbol, days, splits, now);
   return (
     <section className="stock-chart" aria-label="After similar moves">
       <h4>After similar moves</h4>
