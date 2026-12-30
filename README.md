@@ -119,8 +119,8 @@ compares a few closes per sweep with Alpaca, and the private page marks a stock
 that differed; see the
 [price check runbook](tasks/provider-experiments.md#cross-check-prices-against-alpaca).
 
-A stock's page lists up to five stocks whose daily moves were most like it. It needs 30 stored daily moves and
-says so until then.
+A stock's page lists up to five stocks whose daily moves were most like it. It needs 30 stored daily moves and a current split list, and
+says so until it has both.
 A stock's page also shows what it did in the sessions after earlier jumps or drops like its latest one, from the
 stored daily closes; it needs the split list and says how many past cases it rests on.
 

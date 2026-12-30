@@ -4712,7 +4712,8 @@ test("lists the stocks that have behaved like the open one, or says there is too
     price *= 1 + Math.sin(at * 2.1) * 0.02;
     return { session_date, cutoff: `${session_date}T21:00:00Z`, closes: { AAPL: price, MSFT: price * 2, F1: 10, F2: 10 } };
   });
-  const fake = await fakeSupabase(page, { data: { snapshot, reference, days: [], closes: closes.slice(-3) } });
+  const splits = [{ fetched_at: "2026-12-11T12:00:00Z", rows: [] }];
+  const fake = await fakeSupabase(page, { data: { snapshot, reference, days: [], closes: closes.slice(-3), splits } });
   await openStock(page);
   const region = page.getByRole("region", { name: "Stocks that behave like AAPL" });
   await expect(region).toContainText("this needs 30 daily moves, and 2 are stored for AAPL.");
@@ -4723,16 +4724,22 @@ test("lists the stocks that have behaved like the open one, or says there is too
   await page.getByRole("table").getByRole("button", { name: "AAPL", exact: true }).click();
   await expect(region.getByRole("row", { name: /MSFT Microsoft Corp 1\.00 40 of 40 days/ })).toBeVisible();
   await expect(region).toContainText("It is not a forecast.");
-  await expect(region).toContainText("The stock split list is missing or old");
   await page.setViewportSize({ width: 320, height: 720 });
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 
-  fake.data.splits = [{ fetched_at: "2026-12-11T12:00:00Z", rows: [] }];
-  await page.reload();
-  await page.getByRole("table").getByRole("button", { name: "AAPL", exact: true }).click();
-  await expect(region.getByRole("table")).toBeVisible();
-  await expect(region).not.toContainText("split list");
+  // Without a current split list an unadjusted split could look like a likeness, so nothing is ranked.
+  for (const [stored, reason] of [
+    [[{ fetched_at: "2026-11-01T12:00:00Z", rows: [] }], "The stock split list is out of date"],
+    [undefined, "The stock split list isn’t available"],
+  ] as const) {
+    if (stored) fake.data.splits = [...stored];
+    else delete fake.data.splits;
+    await page.reload();
+    await page.getByRole("table").getByRole("button", { name: "AAPL", exact: true }).click();
+    await expect(region).toContainText(reason);
+    await expect(region.getByRole("table")).toHaveCount(0);
+  }
 });
 
 test("shows what followed similar moves with the case count, and says why when it can't", async ({ page }) => {

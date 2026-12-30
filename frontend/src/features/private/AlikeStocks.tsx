@@ -17,8 +17,12 @@ export default function AlikeStocks({ symbol, rows, days, splits, now }: {
   const names = useMemo(() => new Map(rows.map((row) => [row.symbol, row.name])), [rows]);
   // Sessions close on these boundaries, so the list is worked out again only when one can have closed.
   const slot = Math.floor(now / INTERVAL) * INTERVAL;
-  const found = useMemo(() => findAlike(days, symbol, splits, new Set(names.keys()), slot),
-    [days, symbol, splits, names, slot]);
+  // An unadjusted split would make a false likeness, so nothing is ranked without a current list.
+  const unchecked = !splits ? "isn’t available" : splitsAreOld(splits, now) ? "is out of date" : null;
+  const found = useMemo(() => unchecked
+    ? { reason: `The stock split list ${unchecked}, so likeness can’t be checked.` }
+    : findAlike(days, symbol, splits, new Set(names.keys()), slot),
+    [days, symbol, splits, names, slot, unchecked]);
   return (
     <section className="stock-chart" aria-label={`Stocks that behave like ${symbol}`}>
       <h4>Behaves most like {symbol}</h4>
@@ -45,8 +49,6 @@ export default function AlikeStocks({ symbol, rows, days, splits, now }: {
             stock that day. With this few days and this many stocks, some match by chance. It is not a forecast.
           </p>
         </>}
-      {!("reason" in found) && (!splits || splitsAreOld(splits, now)) &&
-        <p>The stock split list is missing or old, so a split in these days could distort this.</p>}
     </section>
   );
 }

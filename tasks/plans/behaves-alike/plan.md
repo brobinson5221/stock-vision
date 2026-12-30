@@ -23,7 +23,8 @@ On a stock's page, list the five stocks whose daily moves have been most like it
    that it needs 30. Only positive likeness is listed, at most five, with the number
    of days both moved the same side of the middle.
 6. A new section after "Daily history": likeness, same-way days, and plain notes that
-   few days make chance matches likely, and when the split list is missing or old.
+   few days make chance matches likely. Without a current split list nothing is
+   ranked, and the section says so.
 7. Tests (unit and browser), README, AGENTS.md review rule, screener instructions,
    ideas checklist.
 
