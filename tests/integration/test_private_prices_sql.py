@@ -2653,3 +2653,107 @@ def test_only_the_owner_with_mfa_switches_filters_and_nobody_else_runs_them(admi
     connection.close()
     run(OWNER, "DELETE FROM public.private_filter_alerts")
     assert run(OWNER, read) == []
+
+
+TYPICAL_MARKS = [5, *range(30, 361, 30), 385]  # Minutes after the open.
+NOON_MARK = TYPICAL_MARKS[5]
+
+
+def publish_day(connection, day, price, *, hours=6.5, skip=()):
+    """Publish one session's five-minute sweeps.
+
+    `price(symbol, minutes)` returns None for no bar, a price, or (price, minutes old).
+    """
+    opened = OPEN + timedelta(days=day)
+    session = publish_snapshot.Session(opened, opened + timedelta(hours=hours), "b" * 64)
+    for minutes in range(5, int(hours * 60) + 1, 5):
+        if minutes in skip:
+            continue
+        cutoff = opened + timedelta(minutes=minutes)
+        bars = {}
+        for symbol in ("AAPL", "MSFT"):
+            value = price(symbol, minutes)
+            close, age = value if isinstance(value, tuple) else (value, 0)
+            start = (cutoff - timedelta(minutes=age + 1)).isoformat()
+            bars[symbol] = None if value is None else {"bar_start": start, "close": close}
+        publish(connection, publish_snapshot.build_payload(bars, cutoff, 0, session))
+
+
+def typical(admin, symbol="AAPL"):
+    rows = admin.run(
+        "SELECT mark, days, move FROM public.private_typical_day"
+        " WHERE symbol = :symbol ORDER BY mark",
+        symbol=symbol,
+    )
+    return [(mark, days, float(move)) for mark, days, move in rows]
+
+
+def rising(step):
+    """Price 100 at 9:35, `step` more at each later mark, and junk in the other sweeps."""
+    return lambda _, minutes: (
+        100 + step * TYPICAL_MARKS.index(minutes) if minutes in TYPICAL_MARKS else 999.0
+    )
+
+
+def test_typical_day_averages_each_mark_from_the_first_price_over_full_days(admin):
+    with writer() as connection:
+        publish_day(connection, 0, rising(1.0))
+        # Ten times the price, so the average must be of percents, not of prices.
+        publish_day(connection, 1, lambda s, m: rising(3.0)(s, m) * 10)
+    expected = [(mark, 2, 2.0 * mark) for mark in range(14)]
+    assert typical(admin) == expected
+    assert typical(admin, "MSFT") == expected
+    assert typical(admin, "NONE") == []
+
+
+def test_typical_day_counts_a_day_only_when_it_is_full_and_has_every_price(admin):
+    def stale_at_noon(symbol, minutes):
+        value = rising(1.0)(symbol, minutes)
+        # Six minutes old is too old; MSFT stays fresh, so only AAPL loses the day.
+        return (value, 6) if symbol == "AAPL" and minutes == NOON_MARK else value
+
+    def missing_at_noon(symbol, minutes):
+        return None if symbol == "AAPL" and minutes == NOON_MARK else rising(1.0)(symbol, minutes)
+
+    with writer() as connection:
+        publish_day(connection, 0, rising(1.0), hours=3.5)  # An early close.
+        publish_day(connection, 1, stale_at_noon)
+        publish_day(connection, 2, missing_at_noon)
+        publish_day(connection, 3, rising(1.0), skip=(NOON_MARK,))  # A mark's sweep never ran.
+        publish_day(connection, 4, rising(1.0), skip=(5,))  # No 9:35 sweep.
+        publish_day(connection, 5, rising(1.0), skip=(385,))  # No 3:55 sweep.
+        # Counts for both: a bar five minutes old, and a missed sweep that is not a mark.
+        publish_day(
+            connection,
+            6,
+            lambda s, m: (rising(1.0)(s, m), 5) if m == NOON_MARK else rising(1.0)(s, m),
+            skip=(155,),
+        )
+        # Today, still trading.
+        publish_day(connection, 7, rising(5.0), skip=range(120, 391, 5))
+    assert typical(admin) == [(mark, 1, float(mark)) for mark in range(14)]
+    assert {days for _, days, _ in typical(admin, "MSFT")} == {3}  # Days 1, 2 and 6.
+
+
+def test_typical_day_shows_falls_and_is_read_by_the_owner_with_mfa_alone(admin):
+    with writer() as connection:
+        publish_day(connection, 0, rising(-0.5))
+    assert typical(admin)[-1] == (13, 1, -6.5)
+
+    def seen(role, claims):
+        admin.run("BEGIN")
+        try:
+            admin.run(f"SET LOCAL ROLE {role}")
+            admin.run("SELECT set_config('request.jwt.claims', :claims, true)", claims=claims)
+            return admin.run("SELECT count(*) FROM public.private_typical_day")[0][0]
+        finally:
+            admin.run("ROLLBACK")
+
+    def claims(user, aal):
+        return json.dumps({"sub": user, "aal": aal, "role": "authenticated"})
+
+    with pytest.raises(pg8000.exceptions.DatabaseError, match="permission denied"):
+        seen("anon", "{}")
+    assert seen("authenticated", claims(OWNER, "aal1")) == 0
+    assert seen("authenticated", claims(OTHER, "aal2")) == 0
+    assert seen("authenticated", claims(OWNER, "aal2")) == 2 * len(TYPICAL_MARKS)

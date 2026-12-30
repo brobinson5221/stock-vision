@@ -97,6 +97,10 @@ function extras() {
         open: first, close: last, high: Math.max(first, last) + 0.1, low: Math.min(first, last) - 0.1,
       };
     })),
+    // Twenty-five made-up full days: a strong open and a soft early afternoon.
+    private_typical_day: stocks.flatMap(({ symbol }, index) => index === MISSING ? []
+      : [0, 0.31, 0.42, 0.45, 0.4, 0.36, 0.33, 0.29, 0.18, 0.1, 0.06, 0.12, 0.17, 0.24]
+        .map((move, mark) => ({ symbol, mark, days: 25, move }))),
     private_companies: [{
       symbol: "SYN01", website: "https://example.test", industry: "Made-up machinery",
       description: "Synthetic Company 1 is a made-up maker of pretend parts.",

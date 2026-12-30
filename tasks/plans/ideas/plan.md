@@ -115,7 +115,7 @@ day its migration is applied.
 - [ ] 21 Sectors gaining strength over several weeks (M)
 - [ ] 22 Stocks that move together (M)
 - [ ] 23 Pairs that drifted apart (L; after 22)
-- [ ] 28 A stock's typical day (M)
+- [x] 28 A stock's typical day (M; [plan](../typical-day/plan.md), migration `20261229010000` not applied)
 - [ ] 29 Weekday patterns, with a warning when likely chance (M)
 - [ ] 25 What happened after a similar jump or drop (L)
 - [ ] 30 Compare two backtests (L; also PR 211)

@@ -577,6 +577,14 @@ With the owner's approval, outside market hours, apply
 adds only a view, so the stock page shows candles at once and the worker needs no
 change. To undo it, run `drop view public.private_day_candles;`.
 
+## Add the typical day
+
+With the owner's approval, outside market hours, apply
+`20261229010000_private_typical_day.sql` and record it in the hosted ledger. It
+adds only a view over the stored sweeps, so it needs no new storage and no worker
+change. The stock page draws a line once 20 full days are stored. To undo it, run
+`drop view public.private_typical_day;`.
+
 ## Load market cap and P/E from Finnhub
 
 `scripts/publish_fundamentals.py` updates `private_prices.fundamentals` once a
