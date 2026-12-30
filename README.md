@@ -258,6 +258,10 @@ the opening gaps or the unusual 5-minute moves at once, most lists first. It nam
 The "Week movers" view lists the 20 biggest gains and falls over the last stored sessions (five
 at most), from the first half-hour price of the oldest one to now, so it does not include the move
 into that session.
+"Month movers" and "Three-month movers" list the 20 biggest gains and falls since 30 and 90 calendar days
+back, from that day's last collected price, adjusted for stock splits but not for dividends or spin-offs.
+They rank nothing until the stored days reach that far back (at most five days short), or while the split
+list is missing or over four days old. No migration is needed beyond the daily closes and splits.
 The "Calm or jumpy" view lists the ten stocks that swing the most in a day and the ten that swing the
 least: each day's highest collected price over its lowest, averaged over up to five stored sessions. It
 uses the half-hour prices behind the price lines, and leaves out today until the session closes.

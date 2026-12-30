@@ -66,6 +66,7 @@ import StockSurprises from "./StockSurprises";
 import RowsButton from "../../RowsButton";
 import ThemeButton from "../../ThemeButton";
 import { formatVolume, readVolume } from "./volume";
+import MonthPanel from "./MonthPanel";
 import WeekPanel from "./WeekPanel";
 import StockPage from "./StockPage";
 import type { RowAction } from "../screener/StockTable";
@@ -97,6 +98,8 @@ const VIEWS = [
   { id: "earnings", label: "Earnings", note: "" },
   { id: "streaks", label: "Streaks", note: "" },
   { id: "week", label: "Week movers", note: "" },
+  { id: "month", label: "Month movers", note: "" },
+  { id: "quarter", label: "Three-month movers", note: "" },
   { id: "screens", label: "Starter screens", note: "" },
   { id: "calm", label: "Calm or jumpy", note: "" },
   { id: "score", label: "My score", note: "" },
@@ -684,6 +687,8 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
       : view === "earnings" ? <EarningsPanel rows={data.rows} now={now} reloaded={prices} />
       : view === "streaks" ? <StreaksPanel rows={data.rows} history={history} snapshot={snapshot} days={data.days} />
       : view === "week" ? <WeekPanel rows={data.rows} history={history} sessionDate={session} />
+      : view === "month" || view === "quarter" ? <MonthPanel rows={data.rows} splits={splits} sessionDate={session}
+        cutoff={snapshot?.cutoff} span={view === "month" ? 30 : 90} now={now} />
       : view === "screens" ? <StarterScreens rows={data.rows} baselines={baselines} snapshot={snapshot}
         hasFundamentals={fetched != null} />
       : view === "calm" ? <CalmPanel rows={data.rows} history={history} snapshot={snapshot} />
