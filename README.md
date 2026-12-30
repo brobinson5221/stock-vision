@@ -121,6 +121,8 @@ that differed; see the
 
 A stock's page lists up to five stocks whose daily moves were most like it. It needs 30 stored daily moves and
 says so until then.
+A stock's page also shows what it did in the sessions after earlier jumps or drops like its latest one, from the
+stored daily closes; it needs the split list and says how many past cases it rests on.
 
 The private page warns about stock splits from the last 90 days and the next 14,
 so a split does not read as a huge drop, and the recap emails restate prices

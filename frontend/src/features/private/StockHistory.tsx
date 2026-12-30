@@ -4,6 +4,7 @@ import type { ScreenerRow } from "../screener/browse";
 import type { JournalEntry } from "../screener/journal";
 import { useStored } from "../screener/useStored";
 import { cleanNoteDays, cleanNotes, NOTE_DAYS_KEY, NOTES_KEY } from "../screener/watchlist";
+import AfterMovesSection from "./AfterMovesSection";
 import AlikeStocks from "./AlikeStocks";
 import type { Day } from "./backtest";
 import { marksFor, readAlertLog, sessionAt, type Alert, type Mark } from "./chartMarks.ts";
@@ -48,6 +49,7 @@ export default function StockHistory({ symbol, sector, cutoff, journal, rows, sp
   symbol: string;
   sector: string;
   rows: readonly ScreenerRow[];
+  /** Null or undefined when the split list could not be read or was never loaded. */
   splits: Splits | null | undefined;
   now: number;
   /** The sweep of the prices on screen; a new one reads the closes and alerts again. */
@@ -113,6 +115,7 @@ export default function StockHistory({ symbol, sector, cutoff, journal, rows, sp
         </ul>
       )}
     </section>
+    {days && <AfterMovesSection symbol={symbol} days={days} splits={splits} now={now} />}
     {days && <AlikeStocks symbol={symbol} rows={rows} days={days} splits={splits} now={now} />}
   </>);
 }
