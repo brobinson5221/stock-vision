@@ -10,12 +10,10 @@ const percent = new Intl.NumberFormat("en-US", {
 const WIDTH = 600;
 const HEIGHT = 160;
 
-export default function TypicalDay({ symbol, session, lastSweep }: {
+export default function TypicalDay({ symbol, cutoff }: {
   symbol: string;
-  /** The session of the prices on screen: a new one may add a day. */
-  session: string | undefined;
-  /** True once the 3:55 PM prices are in, which makes today count. */
-  lastSweep: boolean;
+  /** The sweep on screen. A new one can add or drop a day, and retries a failed load. */
+  cutoff: string | undefined;
 }) {
   // Kept with its symbol, so one stock's answer never shows under another.
   const [loaded, setLoaded] = useState<{ symbol: string; day: Day | null }>();
@@ -31,7 +29,7 @@ export default function TypicalDay({ symbol, session, lastSweep }: {
     return () => {
       current = false;
     };
-  }, [symbol, session, lastSweep]);
+  }, [symbol, cutoff]);
 
   const day = loaded?.symbol === symbol ? loaded.day : undefined;
   return (

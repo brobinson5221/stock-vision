@@ -4120,14 +4120,14 @@ for (const [name, typical, message] of [
   });
 }
 
-test("an open stock page takes in today once the 3:55 prices arrive", async ({ page }) => {
-  const fake = await fakeSupabase(page, { data: { snapshot, reference, days: [], typical: typicalRows("AAPL", 19) } });
+test("an open stock page retries a failed typical day and takes in new prices", async ({ page }) => {
+  const fake = await fakeSupabase(page, { data: { snapshot, reference, days: [], typical: "broken" } });
   await open(page);
   await signIn(page);
   await enterCode(page);
   await page.getByRole("table").getByRole("button", { name: "AAPL", exact: true }).click();
   const section = page.getByRole("region", { name: "A typical day" });
-  await expect(section).toContainText("19 full days");
+  await expect(section).toContainText("unavailable right now");
 
   fake.data = { ...fake.data, typical: typicalRows("AAPL", 20), snapshot: { ...snapshot,
     cutoff: "2026-12-11T20:55:00Z", published_at: "2026-12-11T20:55:40Z",

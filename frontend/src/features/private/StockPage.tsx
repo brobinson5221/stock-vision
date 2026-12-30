@@ -13,7 +13,7 @@ import type { PrivateSnapshot } from "./data";
 import { dividendText, readDividends, type Dividends } from "./dividends.ts";
 import { peText, sectorPes } from "./peSector";
 import { change, line, type History } from "./history.ts";
-import { easternDate, formatDay, INTERVAL } from "./market.ts";
+import { easternDate, formatDay } from "./market.ts";
 import ResearchQuestions from "./ResearchQuestions";
 import StockHistory from "./StockHistory";
 import TypicalDay from "./TypicalDay";
@@ -156,8 +156,7 @@ export default function StockPage({ symbol, rows, snapshot, baselines, history, 
       <h3 ref={heading} tabIndex={-1}>{symbol} <span>{stock.name} · {stock.sector}</span></h3>
       {charts}
       <Candles symbol={symbol} session={snapshot?.session_date} cutoff={snapshot?.cutoff} />
-      <TypicalDay symbol={symbol} session={snapshot?.session_date}
-        lastSweep={!!snapshot && Date.parse(snapshot.session_close) - Date.parse(snapshot.cutoff) <= INTERVAL} />
+      <TypicalDay symbol={symbol} cutoff={snapshot?.cutoff} />
       <StockHistory symbol={symbol} sector={stock.sector} cutoff={snapshot?.cutoff} journal={journal.entries} />
       <dl>
         {numbers.map(([label, value]) => (
