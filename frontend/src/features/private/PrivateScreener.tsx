@@ -65,6 +65,7 @@ import AnalystRatings from "./AnalystRatings";
 import StockSurprises from "./StockSurprises";
 import RowsButton from "../../RowsButton";
 import ThemeButton from "../../ThemeButton";
+import SurgePanel from "./SurgePanel";
 import { formatVolume, readVolume } from "./volume";
 import WeekPanel from "./WeekPanel";
 import StockPage from "./StockPage";
@@ -89,6 +90,7 @@ const VIEWS = [
   { id: "time", label: "Time machine", note: "" },
   { id: "side", label: "Movers and watchlist", note: "" },
   { id: "gaps", label: "Gaps", note: "" },
+  { id: "surge", label: "Unusual volume", note: "" },
   { id: "diary", label: "Close diary", note: "" },
   { id: "journal", label: "Journal", note: "" },
   { id: "highs", label: "Highs & lows", note: "" },
@@ -666,6 +668,7 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
       : view === "today" ? <TodayPanel rows={data.rows} history={history} snapshot={snapshot} baselines={baselines} days={data.days}
         moves={moves} />
       : view === "gaps" ? <GapsPanel rows={data.rows} baselines={baselines} snapshot={snapshot} />
+      : view === "surge" ? <SurgePanel rows={data.rows} snapshot={snapshot} reloaded={prices} />
       : view === "sector" ? <SectorPage rows={data.rows} baselines={baselines} snapshot={snapshot} />
       : view === "crosses" ? <CrossesPanel rows={data.rows} snapshot={snapshot} />
       : view === "diary" ? <DiaryPanel />

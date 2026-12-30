@@ -304,6 +304,11 @@ The "Gaps" view lists the stocks that opened 2% or more above or below the previ
 last close, using the first and last collected prices. It needs `private_change_baselines` too, and shows no
 table when the previous session stopped early, today's first sweep is missing, or a day was skipped. A stock
 split shows as a large gap.
+The "Unusual volume" view lists the stocks that have traded at least twice their usual number of shares
+by this time of day, biggest first and 30 at most. Usual is the middle total at the same half hour over up
+to 20 earlier full trading days, and it needs 5 of them. It updates every half hour, and needs the
+`private_volume_marks` view
+([runbook](tasks/provider-experiments.md#add-the-unusual-volume-list)).
 The "Close diary" view lists a short written summary of each session: how many stocks rose and fell,
 the median move, and the three biggest rises and falls since the previous session's last collected price.
 The database writes it from the last stored prices, with no AI service

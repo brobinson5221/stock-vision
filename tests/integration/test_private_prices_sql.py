@@ -116,6 +116,7 @@ def admin(database):
     database.run(
         "TRUNCATE private_prices.snapshot, private_prices.collector_day,"
         " private_prices.fundamentals, private_prices.close_diary, private_prices.day_volume,"
+        " private_prices.volume_mark,"
         " private_prices.earnings, private_prices.news, private_prices.email_log,"
         " private_prices.price_doubt,"
         " private_prices.analyst_ratings,"
@@ -871,6 +872,38 @@ def test_volume_keeps_each_sessions_newest_totals(admin):
     assert found == [[OPEN.date(), {"AAPL": 900}]]
 
 
+def test_volume_marks_keep_the_first_total_after_each_half_hour(admin):
+    connection = writer()
+    query = (
+        "SELECT private_prices.publish_volume("
+        "CAST(:day AS date), CAST(:cutoff AS timestamptz), CAST(:volumes AS jsonb))"
+    )
+    old = OPEN.date() - timedelta(days=36)
+    admin.run(
+        "INSERT INTO private_prices.volume_mark VALUES (CAST(:day AS date), '10:00', now(), '{}')",
+        day=old.isoformat(),
+    )
+    # OPEN is 9:30 Eastern. 9:35 is before the first mark; 10:00 and 10:30 count, and so
+    # does a sweep a little late. 10:10 and 16:30 are not near a mark.
+    for minutes, shares in ((5, 1), (30, 2), (35, 3), (40, 4), (64, 5), (390, 6), (420, 7)):
+        publish(connection, payload(minutes))
+        cutoff = (OPEN + timedelta(minutes=minutes)).isoformat()
+        volumes = json.dumps({"AAPL": shares})
+        assert connection.run(query, day=DAY, cutoff=cutoff, volumes=volumes)[0][0] == "stored"
+    with pytest.raises(pg8000.exceptions.DatabaseError, match="permission denied"):
+        connection.run("SELECT * FROM private_prices.volume_mark")
+    connection.close()
+    found = admin.run(
+        "SELECT session_date, CAST(mark AS text), volumes FROM private_prices.volume_mark"
+        " ORDER BY 1, 2",
+    )
+    assert found == [
+        [OPEN.date(), "10:00:00", {"AAPL": 2}],
+        [OPEN.date(), "10:30:00", {"AAPL": 5}],
+        [OPEN.date(), "16:00:00", {"AAPL": 6}],
+    ]
+
+
 def test_price_doubts_follow_each_tickers_latest_check(admin):
     connection = writer()
     query = "SELECT private_prices.publish_price_check(CAST(:body AS jsonb))"
@@ -1387,6 +1420,11 @@ def test_only_the_owner_with_mfa_reads_private_rows(admin):  # noqa: PLR0915 -- 
     views += ("private_daily_closes",)
     views += ("private_move_baselines",)
     views += ("private_day_volume",)
+    admin.run(
+        "INSERT INTO private_prices.volume_mark VALUES (CAST(:day AS date), '10:00', now(), '{}')",
+        day=DAY,
+    )
+    views += ("private_volume_marks",)
     views += ("private_earnings", "private_dividends")
     views += ("private_news", "private_day_candles")
     views += ("private_filings", "private_insiders")
