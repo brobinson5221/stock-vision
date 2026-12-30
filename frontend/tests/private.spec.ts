@@ -4696,3 +4696,54 @@ test("keeps the other alerts when filter alerts have no migration yet", async ({
   await expect(filterSection(page).getByRole("checkbox")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Price alerts" })).toBeVisible();
 });
+
+// Sessions before the shown one, oldest first, with AAPL rising a dollar a day up to 189.
+const rsiCloses = (count: number, splitOn?: string) => Array.from({ length: count }, (_, index) => {
+  const day = new Date(Date.parse("2026-12-11T12:00:00Z") - (count - index) * 86_400_000).toISOString().slice(0, 10);
+  const close = 190 - (count - index);
+  // Stored as traded: before a 2-for-1 split the price was double.
+  return { session_date: day, cutoff: `${day}T21:00:00Z`, closes: { AAPL: splitOn && day < splitOn ? close * 2 : close, MSFT: 400 } };
+});
+const splitList = (rows: object[], fetched = "2026-12-10T22:00:00Z") => [{ fetched_at: fetched, rows }];
+
+async function openWith(page: Page, data: Partial<Fake["data"]>) {
+  const fake = await fakeSupabase(page, { data: { snapshot, reference, days: [], ...data } });
+  await open(page);
+  await signIn(page);
+  await page.getByLabel("6-digit code from your authenticator app").fill("123456");
+  await page.getByRole("button", { name: "Verify" }).click();
+  await expect(page.getByRole("table")).toBeVisible();
+  return fake;
+}
+
+test("shows RSI in plain words, adjusted for a split, and a dash for an old price", async ({ page }) => {
+  await openWith(page, {
+    closes: rsiCloses(20, "2026-12-01"),
+    splits: splitList([{ symbol: "AAPL", ex_date: "2026-12-01", old_rate: 1, new_rate: 2 }]),
+  });
+  const table = page.getByRole("table");
+  await expect(table.getByRole("columnheader", { name: "RSI (14 days)" })).toBeVisible();
+  await expect(table.getByRole("row", { name: /AAPL/ })).toContainText("100 overbought");
+  // MSFT's bar is over 5 minutes old.
+  await expect(table.getByRole("row", { name: /MSFT/ })).not.toContainText(/overbought|oversold/);
+  await expect(page.getByText("Not enough days yet for RSI", { exact: false })).toHaveCount(0);
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+});
+
+test("says when there are not yet enough saved days for RSI", async ({ page }) => {
+  await openWith(page, { closes: rsiCloses(3), splits: splitList([]) });
+  await expect(page.getByText("it needs 15 days of saved prices, and 4 are saved so far, counting today.", { exact: false })).toBeVisible();
+  await expect(page.getByRole("table").getByRole("row", { name: /AAPL/ })).not.toContainText(/overbought|oversold/);
+});
+
+for (const [name, data, note] of [
+  ["the saved prices cannot be read", { splits: splitList([]) }, "Saved daily prices are unavailable right now"],
+  ["no split list is stored", { closes: rsiCloses(20), splits: [] }, "needs a current stock split list"],
+  ["the split list is old", { closes: rsiCloses(20), splits: splitList([], "2026-12-01T00:00:00Z") }, "needs a current stock split list"],
+] as const) {
+  test(`has no RSI column when ${name}`, async ({ page }) => {
+    await openWith(page, data);
+    await expect(page.getByText(note, { exact: false })).toBeVisible();
+    await expect(page.getByRole("columnheader", { name: "RSI (14 days)" })).toHaveCount(0);
+  });
+}
