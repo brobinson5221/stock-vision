@@ -54,7 +54,9 @@ Cost: $0.
 - [x] Script tests with fake Wikipedia and Finnhub answers pass.
 - [x] Page tests: values, attribution, empty, failed view, unsafe link.
 - [x] Ruff, ty, pytest and frontend checks pass.
-- [ ] Owner: apply the migration, run the script once, see it on a stock page.
+- [x] Apply the migration and run the script once
+  ([deployment history](../../deployment-history.md), 2026-12-28).
+- [ ] Owner: see it on a stock page.
 
 ## Plan review
 
