@@ -48,6 +48,7 @@ import TimeMachine from "./TimeMachine";
 import TodayPanel from "./TodayPanel";
 import SectorPage from "./SectorPage";
 import SectorStrip from "./SectorStrip";
+import SectorTrendPanel from "./SectorTrendPanel";
 import SideBySide from "./SideBySide";
 import { relativeStrength, sectorMoves } from "./sectors";
 import Strength, { strengthText } from "./Strength";
@@ -104,6 +105,7 @@ const VIEWS = [
   { id: "calm", label: "Calm or jumpy", note: "" },
   { id: "score", label: "My score", note: "" },
   { id: "sector", label: "Sector", note: "" },
+  { id: "trend", label: "Sector trends", note: "" },
   { id: "crosses", label: "20-day average", note: "" },
   { id: "plot", label: "Scatter plot", note: "" },
   { id: "mystery", label: "Mystery chart", note: "" },
@@ -670,6 +672,7 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
         moves={moves} />
       : view === "gaps" ? <GapsPanel rows={data.rows} baselines={baselines} snapshot={snapshot} />
       : view === "sector" ? <SectorPage rows={data.rows} baselines={baselines} snapshot={snapshot} />
+      : view === "trend" ? <SectorTrendPanel rows={data.rows} session={snapshot?.session_date} cutoff={snapshot?.cutoff} splits={splits} />
       : view === "crosses" ? <CrossesPanel rows={data.rows} snapshot={snapshot} />
       : view === "diary" ? <DiaryPanel />
       : view === "dropped" ? <DroppedPanel rows={data.rows} watched={watched} />

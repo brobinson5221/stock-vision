@@ -882,6 +882,35 @@ test("follows the previous session's biggest moves, and names both days", async 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
+test("shows sectors speeding up or fading, and says when history is short", async ({ page }) => {
+  // The end, middle and start of two ten-session spans that end on December 11.
+  const closes = [["2026-11-12", 200, 400], ["2026-11-27", 200, 400], ["2026-12-11", 190, 420]].map(
+    ([date, aapl, msft]) => ({
+      session_date: date, cutoff: `${date}T21:00:00Z`, closes: { AAPL: aapl, MSFT: msft },
+    }));
+  const fake = await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [] } });
+  await open(page, "2026-12-11T21:03:00Z");
+  await signIn(page);
+  await openView(page, "Sector trends");
+  await expect(page.getByText("Stored daily prices are unavailable right now.")).toBeVisible();
+  fake.data.closes = closes.slice(1);
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByText("Not enough history yet.", { exact: false })).toBeVisible();
+  await expect(page.getByRole("table")).toHaveCount(0);
+
+  fake.data.closes = closes;
+  await page.reload();
+  await openView(page, "Sector trends");
+  await expect(page.getByRole("table", { name: "Sector trends" }).getByRole("row", { name: /^Information/ }))
+    .toContainText("0.00%0.00%0.00No change");
+  await expect(page.getByText("Stock split records are unavailable", { exact: false })).toBeVisible();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
 test("lists stocks up several sessions in a row, and says when it cannot", async ({ page }) => {
   const days = ["11", "10", "09", "08", "07"].map((day) => ({ session_date: `2026-12-${day}`, status: "collecting" }));
   const history = [{ symbol: "AAPL", session_date: "2026-12-11", today: [],

@@ -343,6 +343,9 @@ choices stay in this browser. It is your own ranking, not advice.
 The "Sector" view lists every stock of the sector you pick, ranked by its change since the previous session's last
 close, beside the sector's median change and each stock's gap from it in percentage points. Stocks without a
 current price or a last close are listed last.
+The "Sector trends" view compares each sector's median stock change over the latest 10 sessions with the 10
+before and says whether it is speeding up or fading. It reads `private_daily_closes`, restates stock splits from
+`private_splits`, and shows no numbers until the three days it compares from were collected to their close.
 The "Scatter plot" view draws one dot per stock, with P/E, change since the last close, price, market
 cap or volume on either axis, and says how many stocks are left out for a missing number. Clicking a
 dot opens that stock; from the keyboard, pick it in "Open a stock".
