@@ -73,8 +73,11 @@ function Cell({ column, stock, pinned }: {
       return <td className={number}>{companyFigure(column, stock[column])}</td>;
     case "market_cap": return usdOr(stock.market_cap, "Unavailable", compactUsd);
     case "from_high_pct":
-      return <td className={number}>{stock.from_high_pct == null ? "Unavailable"
-        : stock.from_high_pct === 0 ? "At high" : `${percent.format(stock.from_high_pct)}%`}</td>;
+    case "from_peak_pct": {
+      const below = stock[column];
+      return <td className={number}>{below == null ? "Unavailable"
+        : below === 0 ? "At high" : `${percent.format(below)}%`}</td>;
+    }
     case "pe_ratio":
       return <td className={number}>{stock.pe_ratio === null ? "Unavailable" : ratio.format(stock.pe_ratio)}</td>;
     case "dividend_yield":

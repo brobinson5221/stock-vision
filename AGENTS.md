@@ -85,6 +85,9 @@ formatting, and commit style to CI.
 - Flag a volume write that can fail or delay the price publish, or a page that shows
   one sweep's volume beside another's prices.
 
+- Flag a figure compared across stored days that a stock split can distort without restating it or
+  showing nothing (`features/private/peak.ts` does both).
+
 ### Shell-command hooks
 
 - In `scripts/agent_hooks.py`, check launcher forms such as

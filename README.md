@@ -213,6 +213,10 @@ The private page keeps company names and sectors in the browser for a quarter, a
 until a newer set is published, so a refresh does not download them again. Signing out clears them.
 Market cap shows in short form, such as $4.91T or $504.07B; sorting, filters, and CSV use the full number.
 "From 52-week high (%)" shows how far each price is below the daily fetched 52-week high; a price at or above it shows "At high".
+"From 90-day high (%)" is how far each price is below its highest daily close (the day's last collected price) of
+the past 90 days, restated across stock splits. It differs from the 52-week figure, which is Finnhub's highest
+price of the year. It shows nothing without a current split list (see the split warnings below) or for a stock with
+fewer than five saved days, and the page says while the store holds less than a full 90 days.
 When a number filter is on, "Just missed" under the table lists up to ten stocks that fail only
 that one filter, by 10% of its limit or less; search and sector still apply.
 "Saved filters" keeps the current search, sector, ranges, and sort under a name, up to 20, in this

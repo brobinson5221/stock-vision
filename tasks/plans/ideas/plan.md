@@ -105,7 +105,7 @@ The watchlist stays in the browser (see idea 47 below), so 44 is what protects i
 Needs PR 206. It keeps 90 days, about 63 sessions, and the store fills from the
 day its migration is applied.
 
-- [ ] 24 Drop from the peak in the past 90 days (S)
+- [x] 24 Drop from the peak in the past 90 days (S)
 - [x] 20 Month and three-month movers (S; 90 days is only just enough for three months)
 - [ ] 40 Sector calendar: sectors by day, colored by result (S)
 - [x] 62 Monthly recap (S; follow the weekend recap email, PR 212)
