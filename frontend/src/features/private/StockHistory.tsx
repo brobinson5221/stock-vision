@@ -6,7 +6,6 @@ import { useStored } from "../screener/useStored";
 import { cleanNoteDays, cleanNotes, NOTE_DAYS_KEY, NOTES_KEY } from "../screener/watchlist";
 import AfterMovesSection from "./AfterMovesSection";
 import AlikeStocks from "./AlikeStocks";
-import type { Day } from "./backtest";
 import { marksFor, readAlertLog, sessionAt, type Alert, type Mark } from "./chartMarks.ts";
 import { supabase } from "./client";
 import { change, line } from "./history.ts";
