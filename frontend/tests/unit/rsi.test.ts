@@ -85,7 +85,13 @@ test("gives no value without a current price or enough saved days", () => {
   assert.equal(rsiBySymbol(days(CLOSES.slice(0, 14)), [row(43.13)], SESSION, []).size, 1);
 });
 
-test("skips a day with no stored price for the stock", () => {
-  const gappy = days([...CLOSES.slice(0, 10), undefined, ...CLOSES.slice(10, -1)]);
-  assert.equal(rsiBySymbol(gappy, [row(43.13)], date(33), []).get("SYN"), expected);
+test("a stored day without the price starts the run again", () => {
+  const stored = (gap: number) => Array.from({ length: 20 }, (_, at) => ({
+    session_date: `2026-11-${String(at + 1).padStart(2, "0")}`, cutoff: "2026-11-01T21:00:00Z",
+    closes: new Map<string, number>(at === gap ? [] : [["A", 100 + at]]),
+  }));
+  const rows = [{ symbol: "A", price: 130, older_bar: false }] as ScreenerRow[];
+  // Fourteen stored prices after the gap, plus today's, make exactly fifteen.
+  assert.equal(rsiBySymbol(stored(5), rows, "2026-12-01", []).get("A"), 100);
+  assert.equal(rsiBySymbol(stored(6), rows, "2026-12-01", []).has("A"), false);
 });

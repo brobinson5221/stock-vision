@@ -24,8 +24,8 @@ beside the 10 before, so about two weeks against the two before.
    three are not needed.
 3. It reads the newest 22 rows of `private_daily_closes`, only while open. No
    migration and no new stored data.
-4. Without readable split records it still shows the medians, with a warning
-   that a split in these weeks is not adjusted.
+4. Without a current split list that reaches back far enough, it shows no
+   medians and says why.
 
 ## Acceptance
 

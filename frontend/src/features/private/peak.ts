@@ -15,6 +15,12 @@ export function earlierDays(days: readonly Day[], session: string): Day[] {
   return days.filter((day) => day.session_date < session && day.session_date >= from);
 }
 
+/** Whether the saved days go back to about the start of the 90 days. `earlier` is oldest first. */
+export function coversWindow(earlier: readonly Day[], session: string): boolean {
+  // Five days of slack for a window that opens on a weekend or holiday.
+  return earlier.length >= FULL_SESSIONS && Date.parse(earlier[0].session_date) <= Date.parse(session) - WINDOW_MS + 5 * 86_400_000;
+}
+
 /** Adds the percent below the high, zero or negative; a stock with too few closes keeps none. */
 export function withPeak<Row extends ScreenerRow>(
   rows: readonly Row[], days: readonly Day[], splits: Splits, session: string,

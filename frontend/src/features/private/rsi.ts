@@ -26,7 +26,8 @@ export function rsi(closes: readonly number[]): number | null {
 /**
  * Each priced stock's RSI: the earlier sessions' last prices, then the price on screen.
  * Prices from before a split are restated in today's shares.
- * shortcut: a day with no stored price is skipped, so one change then spans two days.
+ * A stored day without the stock's price starts the run again, so no change spans two days.
+ * shortcut: a session the collector missed entirely is not noticed.
  */
 export function rsiBySymbol(
   days: readonly Day[],
@@ -39,12 +40,15 @@ export function rsiBySymbol(
   for (const { symbol, price, older_bar } of rows) {
     if (price === null || older_bar) continue;
     const own = splits.filter((split) => split.symbol === symbol && split.ex_date <= session);
-    const closes = earlier.flatMap((day) => {
+    let closes: number[] = [];
+    for (const day of earlier) {
       const close = day.closes.get(symbol);
-      if (close === undefined) return [];
-      return [own.reduce((value, split) =>
-        split.ex_date > day.session_date ? (value * split.old_rate) / split.new_rate : value, close)];
-    });
+      if (close === undefined) closes = [];
+      else {
+        closes.push(own.reduce((value, split) =>
+          split.ex_date > day.session_date ? (value * split.old_rate) / split.new_rate : value, close));
+      }
+    }
     const value = rsi([...closes, price]);
     if (value !== null) values.set(symbol, value);
   }

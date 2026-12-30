@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Day } from "../../src/features/private/backtest.ts";
-import { earlierDays, withPeak } from "../../src/features/private/peak.ts";
+import { earlierDays, coversWindow, withPeak } from "../../src/features/private/peak.ts";
 import type { Splits } from "../../src/features/private/splits.ts";
 import { browseRows, type ScreenerRow } from "../../src/features/screener/browse.ts";
 
@@ -68,4 +68,15 @@ test("sorts a stock without a figure last, both ways", () => {
     { q: "", sector: "", sortBy: "from_peak_pct", sortDir, limit: 10, offset: 0, ranges: {} }).items.map((r) => r.symbol);
   assert.deepEqual(order("asc"), ["BBB", "CCC", "AAA"]);
   assert.deepEqual(order("desc"), ["CCC", "BBB", "AAA"]);
+});
+
+test("calls the window covered only when the saved days reach its start", () => {
+  const from = (first: string) => Array.from({ length: 58 }, (_, at) => ({
+    session_date: new Date(Date.parse(first) + at * 86_400_000).toISOString().slice(0, 10),
+    cutoff: `${first}T21:00:00Z`, closes: new Map<string, number>(),
+  }));
+  // 90 days before 2026-12-31 is 2026-10-02.
+  assert.equal(coversWindow(from("2026-10-07"), "2026-12-31"), true);
+  assert.equal(coversWindow(from("2026-10-08"), "2026-12-31"), false);
+  assert.equal(coversWindow(from("2026-10-02").slice(1), "2026-12-31"), false);
 });

@@ -888,7 +888,8 @@ test("shows sectors speeding up or fading, and says when history is short", asyn
     ([date, aapl, msft]) => ({
       session_date: date, cutoff: `${date}T21:00:00Z`, closes: { AAPL: aapl, MSFT: msft },
     }));
-  const fake = await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [] } });
+  const splits = [{ fetched_at: "2026-12-10T22:00:00Z", rows: [] }];
+  const fake = await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], splits } });
   await open(page, "2026-12-11T21:03:00Z");
   await signIn(page);
   await openView(page, "Sector trends");
@@ -903,12 +904,18 @@ test("shows sectors speeding up or fading, and says when history is short", asyn
   await openView(page, "Sector trends");
   await expect(page.getByRole("table", { name: "Sector trends" }).getByRole("row", { name: /^Information/ }))
     .toContainText("0.00%0.00%0.00No change");
-  await expect(page.getByText("Stock split records are unavailable", { exact: false })).toBeVisible();
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
 
   await page.setViewportSize({ width: 320, height: 720 });
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  // Without a split list nothing is ranked.
+  fake.data.splits = [];
+  await page.reload();
+  await openView(page, "Sector trends");
+  await expect(page.getByText("need a current stock split list", { exact: false })).toBeVisible();
+  await expect(page.getByRole("table")).toHaveCount(0);
 });
 
 test("lists stocks up several sessions in a row, and says when it cannot", async ({ page }) => {
@@ -4443,7 +4450,9 @@ test("opens on the lists and charts picked, in their order, and downloads only t
   await openView(page, "My page");
   await expect(page.getByText("Nothing picked yet.", { exact: false })).toBeVisible();
   const asked = (view: string) => fake.calls.filter((call) => call === `GET /rest/v1/${view}`).length;
-  const unpicked = ["private_close_diary", "private_earnings", "private_daily_closes", "private_hour_baseline", "private_opening_range"];
+  // The table's 90-day high and RSI read the saved closes once, whatever is picked.
+  await expect.poll(() => asked("private_daily_closes")).toBe(1);
+  const unpicked = ["private_close_diary", "private_earnings", "private_hour_baseline", "private_opening_range"];
   for (const view of unpicked) expect(asked(view), view).toBe(0);
 
   await page.getByRole("checkbox", { name: "Gaps", exact: true }).check();

@@ -39,9 +39,9 @@ import EarningsPanel from "./EarningsPanel";
 import EconomyPanel from "./EconomyPanel";
 import { datesWarning } from "./economy";
 import { readDailyCloses, type Day } from "./backtest";
-import { earlierDays, FULL_SESSIONS, MIN_SESSIONS, withPeak } from "./peak";
+import { coversWindow, earlierDays, MIN_SESSIONS, withPeak } from "./peak";
 import { RSI_PRICES, rsiBySymbol, rsiText } from "./rsi";
-import { readSplits, splitNotes, splitsAreOld, type Splits } from "./splits";
+import { readSplits, splitNotes, splitsAreOld, splitsCoverFrom, type Splits } from "./splits";
 import MarketPulse from "./MarketPulse";
 import ScatterPanel, { FIRST_CHOICE } from "./ScatterPanel";
 import { dailySymbol } from "./daily.ts";
@@ -328,8 +328,11 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
     () => (volumeRows === undefined ? undefined : readVolume(volumeRows, cutoff)),
     [volumeRows, cutoff],
   );
-  // The same saved closes as the 90-day high above.
-  const closeDays = peakDays;
+  // The same saved closes as the 90-day high above, no earlier than the split list covers.
+  const closeDays = useMemo(() => {
+    const from = splits ? splitsCoverFrom(splits) : "";
+    return peakDays && peakDays.filter((day) => day.session_date >= from);
+  }, [peakDays, splits]);
   // Without a current split list, a split would read as a crash, so there are no values.
   const splitRows = splits && !splitsAreOld(splits, now) ? splits.rows : undefined;
   const rsiValues = useMemo(
@@ -588,7 +591,8 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
   );
   const fundamentalsMissing = fundamentals !== undefined && !fetched;
   const dates = datesWarning(easternDate(now));
-  const peakCount = peakDays && peakSession ? earlierDays(peakDays, peakSession).length : undefined;
+  const peakEarlier = peakDays && peakSession ? earlierDays(peakDays, peakSession) : undefined;
+  const peakCount = peakEarlier?.length;
   const peakNote = peakDays === null ? "is unavailable right now: the saved daily prices could not be read."
     : splits === null ? "is unavailable: stock splits could not be checked."
     : splitsRead && !splits ? "is unavailable until a stock split list is stored."
@@ -596,7 +600,7 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
     : peakCount === undefined ? undefined
     : peakCount < MIN_SESSIONS
     ? `has not enough days yet: it needs ${MIN_SESSIONS} earlier trading days, and ${peakCount} ${peakCount === 1 ? "is" : "are"} saved.`
-    : peakCount < FULL_SESSIONS
+    : !coversWindow(peakEarlier!, peakSession!)
     ? `covers only ${peakCount} saved trading days so far, not yet a full 90 days.`
     : undefined;
   const sourceNote = (
@@ -715,7 +719,11 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
   return <>
     {bigBoard && <BigBoard rows={data.rows} baselines={baselines} snapshot={snapshot} freshness={freshness}
       unavailable={failedAt !== undefined} onClose={() => setBigBoard(false)} />}
-    <Screener addedColumns={ADDED_COLUMNS} fetchPage={fetchPage} sourceNote={sourceNote} onReload={reload} toolbar={<>{toolbar}{comparisonNote}
+    <Screener addedColumns={ADDED_COLUMNS} fetchPage={fetchPage} sourceNote={sourceNote} onReload={() => {
+      // Pressing Reload also reads the saved closes again, as after loading past days.
+      closesRead.current = undefined;
+      reload();
+    }} toolbar={<>{toolbar}{comparisonNote}
       <EmailWatchlist watchlist={watchlist} shown={view === "watchlist"} /></>}
     onSymbol={(symbol) => setOpened({ symbol, view })}
     board={view === "all" && !stock ? (sector, onSector) => <>
@@ -753,7 +761,7 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
         moves={moves} />
       : view === "gaps" ? <GapsPanel rows={data.rows} baselines={baselines} snapshot={snapshot} />
       : view === "sector" ? <SectorPage rows={data.rows} baselines={baselines} snapshot={snapshot} />
-      : view === "trend" ? <SectorTrendPanel rows={data.rows} session={snapshot?.session_date} cutoff={snapshot?.cutoff} splits={splits} />
+      : view === "trend" ? <SectorTrendPanel rows={data.rows} session={snapshot?.session_date} cutoff={snapshot?.cutoff} splits={splits} now={now} />
       : view === "crosses" ? <CrossesPanel rows={data.rows} snapshot={snapshot} />
       : view === "diary" ? <DiaryPanel />
       : view === "dropped" ? <DroppedPanel rows={data.rows} watched={watched} />

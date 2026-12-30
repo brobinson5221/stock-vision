@@ -216,7 +216,8 @@ Market cap shows in short form, such as $4.91T or $504.07B; sorting, filters, an
 "From 90-day high (%)" is how far each price is below its highest daily close (the day's last collected price) of
 the past 90 days, restated across stock splits. It differs from the 52-week figure, which is Finnhub's highest
 price of the year. It shows nothing without a current split list (see the split warnings below) or for a stock with
-fewer than five saved days, and the page says while the store holds less than a full 90 days.
+fewer than five saved days, and the page says while the saved days don't reach back a full 90. Press Reload
+after loading past days.
 When a number filter is on, "Just missed" under the table lists up to ten stocks that fail only
 that one filter, by 10% of its limit or less; search and sector still apply.
 "Saved filters" keeps the current search, sector, ranges, and sort under a name, up to 20, in this
@@ -349,7 +350,8 @@ close, beside the sector's median change and each stock's gap from it in percent
 current price or a last close are listed last.
 The "Sector trends" view compares each sector's median stock change over the latest 10 sessions with the 10
 before and says whether it is speeding up or fading. It reads `private_daily_closes`, restates stock splits from
-`private_splits`, and shows no numbers until the three days it compares from were collected to their close.
+`private_splits`, and shows no numbers without a current split list or until the three days it compares from
+were collected to their close.
 The "Scatter plot" view draws one dot per stock, with P/E, change since the last close, price, market
 cap or volume on either axis, and says how many stocks are left out for a missing number. Clicking a
 dot opens that stock; from the keyboard, pick it in "Open a stock".
@@ -395,7 +397,7 @@ comes from; pressing a column name still sorts.
 
 "RSI (14 days)" is a column for the relative strength index, marked overbought above 70 and oversold below
 30. It reads `private_daily_closes` and the stock split list, so it shows no column without a current list,
-and says so until 15 days are saved.
+and says so until 15 days are saved. A stored day without the stock's price starts its count again.
 
 The table also draws each stock's collected prices as two lines, today and the last five stored
 sessions, with the percent change from the first price. "Today's movers" and "Since last close" use real stored sweeps:

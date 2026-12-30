@@ -30,13 +30,15 @@ const splits = (...rows: [string, string, number, number][]): Splits => ({
   rows: rows.map(([symbol, ex_date, old_rate, new_rate]) => ({ symbol, ex_date, old_rate, new_rate })),
 });
 const NONE = splits();
-const found = (...args: Parameters<typeof sectorTrends>) => {
-  const result = sectorTrends(...args);
+const NOW = Date.parse("2027-01-28T23:00:00Z");
+type Args = [Parameters<typeof sectorTrends>[0], Parameters<typeof sectorTrends>[1], string, Splits | null | undefined];
+const found = (...args: Args) => {
+  const result = sectorTrends(...args, NOW);
   assert.ok("sectors" in result, "reason" in result ? result.reason : "");
   return result;
 };
-const reason = (...args: Parameters<typeof sectorTrends>) => {
-  const result = sectorTrends(...args);
+const reason = (...args: Args) => {
+  const result = sectorTrends(...args, NOW);
   assert.ok("reason" in result);
   return result.reason;
 };
@@ -98,8 +100,15 @@ test("restates a reverse split, and two splits together", () => {
   close(twice.sectors[0].earlier, 0);
 });
 
-test("still compares without split records", () => {
-  close(found([row("A")], days({ A: 100 }, { A: 25 }, { A: 25 }), END, undefined).sectors[0].earlier, -0.75);
+test("ranks nothing without a current split list that covers the weeks", () => {
+  const stored = days({ A: 100 }, { A: 25 }, { A: 25 });
+  assert.match(reason([row("A")], stored, END, undefined), /current stock split list/);
+  assert.match(reason([row("A")], stored, END, null), /current stock split list/);
+  assert.match(reason([row("A")], stored, END, { fetched_at: "2027-01-20T22:00:00Z", rows: [] }), /current stock split list/);
+  // A list fetched months after these weeks no longer reaches them.
+  const late = sectorTrends([row("A")], stored, END, { fetched_at: "2027-05-01T22:00:00Z", rows: [] },
+    Date.parse("2027-05-01T23:00:00Z"));
+  assert.ok("reason" in late && /does not reach back/.test(late.reason));
 });
 
 test("counts a stock only with all three prices, and needs half of a sector", () => {

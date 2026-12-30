@@ -4,7 +4,7 @@ import { median } from "../screener/compareMath.ts";
 import type { Day } from "./backtest.ts";
 import { UNCLASSIFIED } from "./data.ts";
 import { formatDay, INTERVAL, previousSession, sessionOn } from "./market.ts";
-import type { Splits } from "./splits.ts";
+import { splitsAreOld, splitsCoverFrom, type Splits } from "./splits.ts";
 
 export const SPAN = 10;
 
@@ -46,8 +46,12 @@ function back(date: string, count: number): string | undefined {
 
 /** `days` is oldest first, as readDailyCloses returns it. `shown` is the shown session's date. */
 export function sectorTrends(
-  rows: readonly ScreenerRow[], days: readonly Day[], shown: string, splits: Splits | null | undefined,
+  rows: readonly ScreenerRow[], days: readonly Day[], shown: string, splits: Splits | null | undefined, now: number,
 ): SectorTrends {
+  // Without a current list a 4-for-1 split would rank as a 75% fall.
+  if (!splits || splitsAreOld(splits, now)) {
+    return { reason: "Sector trends need a current stock split list, so they can’t be shown right now." };
+  }
   if (days.length === 0) return { reason: "No daily prices are stored yet." };
   const byDate = new Map(days.map((day) => [day.session_date, day]));
   // Only a day collected to its close has that session's last price.
@@ -67,6 +71,9 @@ export function sectorTrends(
         `needs prices from ${formatDay(start)}. Stored prices start ${formatDay(days[0].session_date)}.`,
     };
   }
+  if (start < splitsCoverFrom(splits)) {
+    return { reason: "Stock split data does not reach back far enough, so these weeks can’t be compared." };
+  }
   const [from, between, to] = [start, middle, end].map(full);
   if (!from || !between || !to) {
     const missing = [start, middle, end].filter((date) => !full(date)).map(formatDay);
@@ -75,7 +82,7 @@ export function sectorTrends(
 
   // What one share's earlier price is worth after the splits between the two days.
   const restated = (symbol: string, price: number, after: string, through: string) =>
-    (splits?.rows ?? []).reduce((value, split) =>
+    splits.rows.reduce((value, split) =>
       split.symbol === symbol && split.ex_date > after && split.ex_date <= through
         ? (value * split.old_rate) / split.new_rate : value, price);
 

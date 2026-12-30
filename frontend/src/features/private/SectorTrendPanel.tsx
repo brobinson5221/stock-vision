@@ -29,12 +29,13 @@ function TrendRow({ name, trend }: { name: string; trend: Trend }) {
 }
 
 /** Replaces the main table with which sectors are speeding up or fading over several weeks. */
-export default function SectorTrendPanel({ rows, session, cutoff, splits }: {
+export default function SectorTrendPanel({ rows, session, cutoff, splits, now }: {
   rows: readonly ScreenerRow[];
   session: string | undefined;
   /** A new sweep fetches the closes again. */
   cutoff: string | undefined;
   splits: Splits | null | undefined;
+  now: number;
 }) {
   const [days, setDays] = useState<Day[] | null>();
   const [attempt, setAttempt] = useState(0);
@@ -66,7 +67,7 @@ export default function SectorTrendPanel({ rows, session, cutoff, splits }: {
       </>
     );
   }
-  const found = sectorTrends(rows, days, session, splits);
+  const found = sectorTrends(rows, days, session, splits, now);
   if ("reason" in found) return <p role="status">{found.reason}</p>;
   const { start, middle, end, sectors, market } = found;
   return (
@@ -76,9 +77,6 @@ export default function SectorTrendPanel({ rows, session, cutoff, splits }: {
         that. “Speeding up” means the latest {SPAN} did better than the earlier ones, even if both fell. Prices
         are each day's last collected price, not official closes, and dividends are not counted.
       </p>
-      {!splits && <p className="freshness warning">
-        Stock split records are unavailable, so a split in these weeks is not adjusted.
-      </p>}
       <div className="table-scroll" tabIndex={0} role="region" aria-labelledby="sector-trend-title">
         <table aria-labelledby="sector-trend-title">
           <caption id="sector-trend-title">Sector trends</caption>

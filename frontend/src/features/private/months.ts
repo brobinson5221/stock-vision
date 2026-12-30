@@ -2,7 +2,7 @@
 import type { ScreenerRow } from "../screener/browse";
 import type { Day } from "./backtest";
 import { formatDay } from "./market.ts";
-import { splitsAreOld, type Splits } from "./splits.ts";
+import { splitsAreOld, splitsCoverFrom, type Splits } from "./splits.ts";
 import type { WeekMover } from "./week";
 
 const SHOWN = 20;
@@ -33,8 +33,7 @@ export function findPeriodMovers(
   const earlier = stored.filter((day) => day.session_date < sessionDate);
   const wanted = addDays(sessionDate, -span);
   const latest = addDays(wanted, SLACK_DAYS);
-  // A fetch lists splits from 90 days before it ran; one day of margin for its UTC timestamp.
-  const covered = addDays(splits.fetched_at.slice(0, 10), -91);
+  const covered = splitsCoverFrom(splits);
   const start = earlier.find((day) => day.session_date >= wanted && day.session_date >= covered);
   if (!start || start.session_date > latest) {
     if (earlier.some((day) => day.session_date >= wanted && day.session_date <= latest)) {
