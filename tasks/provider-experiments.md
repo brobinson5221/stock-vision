@@ -585,6 +585,14 @@ adds only a view over the stored sweeps, so it needs no new storage and no worke
 change. The stock page draws a line once 20 full days are stored. To undo it, run
 `drop view public.private_typical_day;`.
 
+## Add daily price ranges
+
+With the owner's approval, outside market hours, apply
+`20261229000000_private_daily_ranges.sql` and record it in the hosted ledger. It
+adds only a view, so the worker needs no change. The "Gone quiet" view lists
+nothing until 15 full trading days are stored. To undo it, run
+`drop view public.private_daily_ranges;`.
+
 ## Load market cap and P/E from Finnhub
 
 `scripts/publish_fundamentals.py` updates `private_prices.fundamentals` once a

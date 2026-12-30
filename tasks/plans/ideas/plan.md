@@ -111,7 +111,7 @@ day its migration is applied.
 - [x] 62 Monthly recap (S; follow the weekend recap email, PR 212)
 - [x] 19 Volume surge against the usual by that time of day (M; also PR 215)
 - [ ] 26 Overbought and oversold (RSI), in plain words (M)
-- [ ] 27 Quiet before a move: a shrinking daily range (M)
+- [x] 27 Quiet before a move: a shrinking daily range (M)
 - [ ] 21 Sectors gaining strength over several weeks (M)
 - [x] 22 Stocks that move together (M)
 - [ ] 23 Pairs that drifted apart (L; after 22)

@@ -49,7 +49,7 @@ const reference = [
 interface Fake {
   aal: "aal1" | "aal2";
   factors: object[];
-  data: { snapshot: object | null; reference: object[]; days: object[]; diary?: object[]; fundamentals?: object[]; history?: object[]; news?: { symbol: string }[]; moves?: object[]; closes?: object[]; volume?: object[]; earnings?: object[]; splits?: object[]; candles?: object[]; typical?: { symbol: string }[] | "broken"; dividends?: object; indexes?: object; range?: object[]; sweepDays?: object[]; emails?: object[]; doubts?: object[]; alertLog?: object[] | "broken"; filings?: { symbol: string }[]; surprises?: { symbol: string }[]; ratings?: { symbol: string }[]; insiders?: { symbol: string }[]; companies?: { symbol: string }[] };
+  data: { snapshot: object | null; reference: object[]; days: object[]; diary?: object[]; fundamentals?: object[]; history?: object[]; news?: { symbol: string }[]; moves?: object[]; closes?: object[]; volume?: object[]; earnings?: object[]; splits?: object[]; candles?: object[]; ranges?: object[]; typical?: { symbol: string }[] | "broken"; dividends?: object; indexes?: object; range?: object[]; sweepDays?: object[]; emails?: object[]; doubts?: object[]; alertLog?: object[] | "broken"; filings?: { symbol: string }[]; surprises?: { symbol: string }[]; ratings?: { symbol: string }[]; insiders?: { symbol: string }[]; companies?: { symbol: string }[] };
   storeDown: boolean;
   /** When set, snapshot requests wait for this before answering. */
   hold?: Promise<void>;
@@ -121,6 +121,9 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
       }
       if (view === "private_close_diary" && fake.data.diary) return json(route, fake.data.diary);
       if (view === "private_daily_closes" && fake.data.closes) return json(route, fake.data.closes);
+      if (view === "private_daily_ranges") {
+        return fake.data.ranges ? json(route, fake.data.ranges) : json(route, { message: "relation does not exist" }, 404);
+      }
       if (view === "private_hour_baseline" && fake.data.hour) return json(route, fake.data.hour);
       if (view === "private_opening_range" && fake.data.range) return json(route, fake.data.range);
       if (view === "private_price_doubts" && fake.data.doubts) return json(route, fake.data.doubts);
@@ -985,6 +988,39 @@ test("ranks the jumpiest and calmest stocks", async ({ page }) => {
   await expect(page.getByRole("table", { name: "Calmest" }).getByRole("row", { name: /AAPL/ }))
     .toContainText("1.00%");
   await expect(page.getByText("averaged over 1 session.", { exact: false })).toBeVisible();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test("lists stocks that have gone quiet, and says when it cannot", async ({ page }) => {
+  // The fifteen full trading days through December 11, newest first.
+  const dates = ["12-11", "12-10", "12-09", "12-08", "12-07", "12-04", "12-03", "12-02", "12-01", "11-30",
+    "11-25", "11-24", "11-23", "11-20", "11-19"].map((day) => `2026-${day}`);
+  const ranges = dates.map((session_date, age) => ({
+    session_date, cutoff: `${session_date}T21:00:00Z`,
+    ranges: { AAPL: [100, age < 5 ? 101 : 104, 13], MSFT: [100, 102, 13] },
+  }));
+  const fake = await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [] } });
+  // After the close of the newest day below.
+  await open(page, "2026-12-11T21:30:00Z");
+  await signIn(page);
+  await openView(page, "Gone quiet");
+  await expect(page.getByText("Stored price ranges are unavailable right now.")).toBeVisible();
+
+  fake.data = { ...fake.data, ranges: ranges.slice(0, 6) };
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByText("so it needs 15. Stored now: 6.", { exact: false })).toBeVisible();
+
+  fake.data = { ...fake.data, ranges };
+  await page.reload();
+  await openView(page, "Gone quiet");
+  const table = page.getByRole("table", { name: "Gone quiet (1)" });
+  await expect(table.getByRole("row", { name: /AAPL/ })).toContainText("1.00%4.00%25%$190.25");
+  await expect(table.getByRole("row", { name: /MSFT/ })).toHaveCount(0);
+  await expect(page.getByText("A quiet stretch does not mean a move is coming", { exact: false })).toBeVisible();
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
 
   await page.setViewportSize({ width: 320, height: 720 });
