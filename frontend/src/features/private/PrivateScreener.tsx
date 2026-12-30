@@ -620,6 +620,7 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
       week: history.bySymbol.get(shown),
     }}
     journal={journal}
+    splits={splits}
     now={now}
     reloaded={prices}
     onBack={stock ? () => {

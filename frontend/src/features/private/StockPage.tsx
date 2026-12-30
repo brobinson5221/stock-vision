@@ -15,6 +15,7 @@ import { peText, sectorPes } from "./peSector";
 import { change, line, type History } from "./history.ts";
 import { easternDate, formatDay } from "./market.ts";
 import ResearchQuestions from "./ResearchQuestions";
+import type { Splits } from "./splits";
 import StockHistory from "./StockHistory";
 import TypicalDay from "./TypicalDay";
 
@@ -67,7 +68,7 @@ function useDividends(reloaded: object | undefined): Dividends | false | null | 
   return dividends;
 }
 
-export default function StockPage({ symbol, rows, snapshot, baselines, history, journal, now, reloaded, onBack }: {
+export default function StockPage({ symbol, rows, snapshot, baselines, history, journal, splits, now, reloaded, onBack }: {
   symbol: string;
   rows: readonly ScreenerRow[];
   snapshot: PrivateSnapshot | null;
@@ -75,6 +76,7 @@ export default function StockPage({ symbol, rows, snapshot, baselines, history, 
   baselines: Baselines | null | undefined;
   history: { today: number[]; week: History | undefined } | null | undefined;
   journal: JournalStore;
+  splits: Splits | null | undefined;
   now: number;
   /** A new object after every page reload, which fetches the dividends again. */
   reloaded: object | undefined;
@@ -157,7 +159,8 @@ export default function StockPage({ symbol, rows, snapshot, baselines, history, 
       {charts}
       <Candles symbol={symbol} session={snapshot?.session_date} cutoff={snapshot?.cutoff} />
       <TypicalDay symbol={symbol} cutoff={snapshot?.cutoff} />
-      <StockHistory symbol={symbol} sector={stock.sector} cutoff={snapshot?.cutoff} journal={journal.entries} />
+      <StockHistory symbol={symbol} sector={stock.sector} cutoff={snapshot?.cutoff} journal={journal.entries}
+        rows={rows} splits={splits} now={now} />
       <dl>
         {numbers.map(([label, value]) => (
           <div key={label}><dt>{label}</dt><dd>{value}</dd></div>

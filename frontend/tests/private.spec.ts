@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { seriousAccessibilityProblems } from "./axe";
+import { previousSession } from "../src/features/private/market";
 import { openSection, openView } from "./menu";
 
 // The private build talks to this fake project; every request is answered here, never sent.
@@ -4664,4 +4665,36 @@ test("an open stock page retries a failed typical day and takes in new prices", 
     rows: snapshot.rows.map((row) => row.close === null ? row : { ...row, bar_end: "2026-12-11T20:55:00Z" }) } };
   await page.clock.fastForward("01:01");
   await expect(section).toContainText("Average of 20 full days");
+});
+
+test("lists the stocks that have behaved like the open one, or says there is too little history", async ({ page }) => {
+  // Made-up prices: MSFT moves exactly with AAPL, and two flat stocks hold the middle.
+  const dates = ["2026-12-10"];
+  while (dates.length < 41) dates.unshift(previousSession(dates[0])!.date);
+  let price = 100;
+  const closes = dates.map((session_date, at) => {
+    price *= 1 + Math.sin(at * 2.1) * 0.02;
+    return { session_date, cutoff: `${session_date}T21:00:00Z`, closes: { AAPL: price, MSFT: price * 2, F1: 10, F2: 10 } };
+  });
+  const fake = await fakeSupabase(page, { data: { snapshot, reference, days: [], closes: closes.slice(-3) } });
+  await openStock(page);
+  const region = page.getByRole("region", { name: "Stocks that behave like AAPL" });
+  await expect(region).toContainText("this needs 30 daily moves, and 2 are stored for AAPL.");
+  await expect(region.getByRole("table")).toHaveCount(0);
+
+  fake.data.closes = closes;
+  await page.reload();
+  await page.getByRole("table").getByRole("button", { name: "AAPL", exact: true }).click();
+  await expect(region.getByRole("row", { name: /MSFT Microsoft Corp 1\.00 40 of 40 days/ })).toBeVisible();
+  await expect(region).toContainText("It is not a forecast.");
+  await expect(region).toContainText("The stock split list is missing or old");
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  fake.data.splits = [{ fetched_at: "2026-12-11T12:00:00Z", rows: [] }];
+  await page.reload();
+  await page.getByRole("table").getByRole("button", { name: "AAPL", exact: true }).click();
+  await expect(region.getByRole("table")).toBeVisible();
+  await expect(region).not.toContainText("split list");
 });
