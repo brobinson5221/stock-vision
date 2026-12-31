@@ -110,7 +110,7 @@ day its migration is applied.
 - [ ] 40 Sector calendar: sectors by day, colored by result (S)
 - [x] 62 Monthly recap (S; follow the weekend recap email, PR 212)
 - [ ] 19 Volume surge against the usual by that time of day (M; also PR 215)
-- [ ] 26 Overbought and oversold (RSI), in plain words (M)
+- [x] 26 Overbought and oversold (RSI), in plain words (M)
 - [ ] 27 Quiet before a move: a shrinking daily range (M)
 - [x] 21 Sectors gaining strength over several weeks (M; [plan](../sector-trend/plan.md))
 - [ ] 22 Stocks that move together (M)
