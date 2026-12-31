@@ -37,9 +37,9 @@ export function groupLabel(name: string, names: readonly string[]) {
  * `known` lists the tickers the page can show; the count counts only those. Without it, the count is
  * the saved list's length.
  */
-export function useWatchlist(known?: readonly string[], extraViews: readonly ExtraView[] = []) {
+export function useWatchlist(known?: readonly string[], extraViews: readonly ExtraView[] = [], firstView = "all") {
   const [watchlist, setWatchlist] = useState(() => readWatchlist(browserStorage()));
-  const [view, setView] = useState("all");
+  const [view, setView] = useState(firstView);
   const [saveFailed, setSaveFailed] = useState(false);
   const [groups, updateGroups, groupSaveFailed] = useStored(GROUPS_KEY, cleanGroups);
   const [notes, updateNotes, noteSaveFailed] = useStored(NOTES_KEY, cleanNotes);

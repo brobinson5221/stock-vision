@@ -1,7 +1,8 @@
 # ruff: noqa: INP001 -- Standalone private job, run by the collector.
-"""Fetch the three index funds' day move from Alpaca. Never prints prices or keys."""
+"""Fetch the index, rate, oil and gold funds' day move from Alpaca. Never prints prices or keys."""
 
 import math
+from contextlib import suppress
 from datetime import date, datetime
 from http import HTTPStatus
 
@@ -11,6 +12,8 @@ URL = "https://data.alpaca.markets/v2/stocks/snapshots"
 SWITCH_ENV = "STOCK_VISION_INDEXES"
 # Funds that track the S&P 500, the Nasdaq-100 and the Dow, in the page's order.
 FUNDS = ("SPY", "QQQ", "DIA")
+# Funds standing in for long interest rates, oil and gold. Each may be missing on its own.
+OUTSIDE_FUNDS = ("TLT", "USO", "GLD")
 
 
 def to_row(symbol, snapshot):
@@ -38,18 +41,26 @@ def to_row(symbol, snapshot):
 
 
 def collect(client):
-    """Return a row for every fund, or None unless all of them were readable."""
+    """Return the funds' rows, or None unless every index fund was readable."""
     try:
         # The free plan answers for every exchange only 15 minutes late.
-        response = client.get(URL, params={"symbols": ",".join(FUNDS), "feed": "delayed_sip"})
+        response = client.get(
+            URL,
+            params={"symbols": ",".join(FUNDS + OUTSIDE_FUNDS), "feed": "delayed_sip"},
+        )
         if response.status_code in (HTTPStatus.UNAUTHORIZED, HTTPStatus.FORBIDDEN):
             message = "Alpaca refused the API key."
             raise PermissionError(message)
         response.raise_for_status()
         body = response.json()
-        return [to_row(symbol, body[symbol]) for symbol in FUNDS]
+        rows = [to_row(symbol, body[symbol]) for symbol in FUNDS]
     except httpx.HTTPError, ValueError, KeyError, TypeError:
         return None
+    for symbol in OUTSIDE_FUNDS:
+        # An unreadable outside fund is left out; it never costs the index funds.
+        with suppress(ValueError, KeyError, TypeError):
+            rows.append(to_row(symbol, body[symbol]))
+    return rows
 
 
 def run(key_id, secret, publisher):
@@ -64,4 +75,12 @@ def run(key_id, secret, publisher):
             rows = collect(client)
         except PermissionError:
             return "key_refused"
-    return publisher.publish_indexes(rows) if rows else "bad_answer"
+    if not rows:
+        return "bad_answer"
+    result = publisher.publish_indexes(rows)
+    # Until migration 20261228120000 is applied the database takes only the index funds.
+    if result == "rejected" and len(rows) > len(FUNDS):
+        result = publisher.publish_indexes(rows[: len(FUNDS)])
+        if result == "published":
+            return "published_without_outside"
+    return result

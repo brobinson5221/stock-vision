@@ -502,8 +502,18 @@ def send_notification(topic, message):
         pass
 
 
+FILTER_NAMED = 10
+
+
 def alert_message(alert):
-    """Word one reached level, percent move, unusual move or sector move."""
+    """Word one reached level, percent move, unusual move, sector move or saved filter match."""
+    if alert["side"] == "filter":
+        symbols = alert["symbols"]
+        listed = ", ".join(symbols[:FILTER_NAMED])
+        if len(symbols) > FILTER_NAMED:
+            listed += f" and {len(symbols) - FILTER_NAMED} more"
+        way = "matches" if len(symbols) == 1 else "match"
+        return f'{listed} now {way} your saved filter "{alert["filter"]}".'
     if alert["side"] == "sector":
         way = "down" if alert["change"] < 0 else "up"
         return (
@@ -527,12 +537,8 @@ def alert_message(alert):
     return f"{price}, at or {alert['side']} your ${alert['level']:,.2f}."
 
 
-def send_price_alerts(publisher, topic, sender=send_notification):
-    """Send each reached level once, and record only the ones that went out."""
-    today = datetime.now(ZoneInfo("America/New_York")).date()
-    due = publisher.due_price_alerts(previous_session(today))
-    if not due:
-        return {"price_alerts": "none" if due == [] else "unavailable"}
+def send_alerts(due, mark, topic, sender):
+    """Send each due notification, and record only the ones that went out."""
     delivered = []
     for alert in due:
         try:
@@ -541,8 +547,25 @@ def send_price_alerts(publisher, topic, sender=send_notification):
             break
         delivered.append(alert)
     if delivered:
-        publisher.mark_price_alerts(delivered)
-    return {"price_alerts": "sent", "sent": len(delivered), "failed": len(due) - len(delivered)}
+        mark(delivered)
+    return len(delivered), len(due) - len(delivered)
+
+
+def send_price_alerts(publisher, topic, sender=send_notification):
+    """Send price and sector alerts, then saved filter matches."""
+    today = datetime.now(ZoneInfo("America/New_York")).date()
+    due = publisher.due_price_alerts(previous_session(today))
+    if due is None:
+        return {"price_alerts": "unavailable"}
+    sent, failed = send_alerts(due, publisher.mark_price_alerts, topic, sender)
+    # Asked for after the marks, so the daily limit counts them. None until migrated.
+    matches = None if failed else publisher.due_filter_alerts()
+    if matches:
+        more, lost = send_alerts(matches, publisher.mark_filter_alerts, topic, sender)
+        sent, failed = sent + more, lost
+    if not due and not matches:
+        return {"price_alerts": "none"}
+    return {"price_alerts": "sent", "sent": sent, "failed": failed}
 
 
 def start_price_alerts(publisher, topic):
@@ -879,6 +902,23 @@ def load_surprises(publisher, day):
     emit({"surprises": result, "date": day.isoformat()})
 
 
+def load_insiders(publisher, day):
+    """Once after the close, fetch insiders' buys and sales if switched on.
+
+    Runs after load_fundamentals, which has already waited for the close.
+    """
+    key = (getenv(FINNHUB_ENV) or "").strip()
+    if publisher is None or not key or getenv("STOCK_VISION_INSIDERS") != "on":
+        return
+    try:
+        from publish_insiders import run  # noqa: PLC0415 -- Private only.
+
+        result = run(key, publisher, day, monotonic() + FUNDAMENTALS_SECONDS)
+    except Exception:  # noqa: BLE001 -- A fetch problem must never stop collection.
+        result = "error"  # Never log the exception: it may carry the key or DSN.
+    emit({"insiders": result, "date": day.isoformat()})
+
+
 def load_splits(publisher, day):
     """Once after the close, fetch recent and announced stock splits if switched on.
 
@@ -1066,6 +1106,7 @@ def run_market_days(path, manifest, selector="@pilot", publisher=None):
             load_news(publisher, day)
             load_filings(publisher, day)
             load_surprises(publisher, day)
+            load_insiders(publisher, day)
             load_splits(publisher, day)
             load_dividends(publisher, day)
             load_analyst_ratings(publisher, day)

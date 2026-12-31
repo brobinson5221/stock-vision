@@ -3,14 +3,28 @@
 import type { JournalEntry } from "../screener/journal.ts";
 import type { NoteDays } from "../screener/watchlist.ts";
 
-const SIDES = ["above", "below", "move", "unusual", "up", "down"] as const;
+const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+
+// Each kind of alert the log holds, in words. A new kind goes here, with its level's rule in
+// readAlertLog; the chart's marks and the alert history then both show it.
+const WORDS = {
+  above: ({ level }: Alert) => `the price was ${usd.format(level!)} or higher.`,
+  below: ({ level }: Alert) => `the price was ${usd.format(level!)} or lower.`,
+  move: ({ level }: Alert) => `the price moved ${level}% or more in a day.`,
+  unusual: ({ level }: Alert) => `the price moved at least ${level} times its usual day.`,
+  up: ({ subject }: Alert) => `the ${subject} sector rose past your sector percent.`,
+  down: ({ subject }: Alert) => `the ${subject} sector fell past your sector percent.`,
+  filter: ({ filter }: Alert) => `it newly matched your saved filter "${filter}".`,
+};
 
 /** One delivered alert. `subject` is a ticker, or a sector for "up" and "down". */
 export interface Alert {
   subject: string;
-  side: (typeof SIDES)[number];
+  side: keyof typeof WORDS;
   level: number | null;
   day: string;
+  /** The saved filter's name, for "filter" only. */
+  filter?: string;
 }
 
 export interface Mark {
@@ -19,31 +33,24 @@ export interface Mark {
   text: string;
 }
 
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
-
 /** Null on anything unexpected, so the page says the alert marks are unavailable. */
 export function readAlertLog(rows: unknown): Alert[] | null {
   if (!Array.isArray(rows)) return null;
   const alerts: Alert[] = [];
   for (const row of rows as Record<string, unknown>[]) {
-    const { subject, side, level, day } = row ?? {};
-    const sector = side === "up" || side === "down";
-    if (typeof subject !== "string" || !SIDES.includes(side as Alert["side"]) ||
-      !(sector ? level === null : typeof level === "number" && level > 0) ||
+    const { subject, side, level, day, filter } = row ?? {};
+    const unlevelled = side === "up" || side === "down" || side === "filter";
+    if (typeof subject !== "string" || typeof side !== "string" || !Object.hasOwn(WORDS, side) ||
+      !(unlevelled ? level === null : typeof level === "number" && level > 0) ||
+      (side === "filter" && typeof filter !== "string") ||
       typeof day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(Date.parse(day))) return null;
-    alerts.push({ subject, side: side as Alert["side"], level: level as number | null, day });
+    const named = side === "filter" ? { filter: filter as string } : {};
+    alerts.push({ subject, side: side as Alert["side"], level: level as number | null, day, ...named });
   }
   return alerts;
 }
 
-function alertText({ subject, side, level }: Alert): string {
-  if (side === "up" || side === "down") {
-    return `Alert: the ${subject} sector ${side === "up" ? "rose" : "fell"} past your sector percent.`;
-  }
-  if (side === "move") return `Alert: the price moved ${level}% or more in a day.`;
-  if (side === "unusual") return `Alert: the price moved at least ${level} times its usual day.`;
-  return `Alert: the price was ${usd.format(level!)} or ${side === "above" ? "higher" : "lower"}.`;
-}
+export const alertText = (alert: Alert): string => `Alert: ${WORDS[alert.side](alert)}`;
 
 /** Everything dated about one stock, newest first. */
 export function marksFor({ symbol, sector, journal, notes, noteDays, alerts }: {

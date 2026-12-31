@@ -65,6 +65,21 @@ test("reads the log, and refuses anything it does not understand", () => {
   ]) assert.equal(readAlertLog(bad), null, JSON.stringify(bad));
 });
 
+test("reads and words an unusual move and a saved filter match", () => {
+  const unusual = { subject: "AAA", side: "unusual", level: 3, day: "2026-12-04" };
+  const filter = { subject: "AAA", side: "filter", level: null, day: "2026-12-07", filter: "Cheap" };
+  // The view's other rows carry a null filter name, which is not kept.
+  const alerts = readAlertLog([{ ...unusual, filter: null }, filter]);
+  assert.deepEqual(alerts, [unusual, filter]);
+  assert.deepEqual(marksFor({ ...input, alerts: alerts! }).map((mark) => mark.text), [
+    'Alert: it newly matched your saved filter "Cheap".',
+    "Alert: the price moved at least 3 times its usual day.",
+  ]);
+  for (const bad of [{ ...filter, filter: null }, { ...filter, level: 1 }]) {
+    assert.equal(readAlertLog([bad]), null, JSON.stringify(bad));
+  }
+});
+
 test("a day sits on the last session on or before it", () => {
   const sessions = ["2026-12-04", "2026-12-07", "2026-12-08"];
   assert.equal(sessionAt(sessions, "2026-12-07"), 1);

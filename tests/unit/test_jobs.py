@@ -20,6 +20,7 @@ import publish_dividends  # noqa: E402
 import publish_earnings  # noqa: E402
 import publish_filings  # noqa: E402
 import publish_fundamentals  # noqa: E402
+import publish_insiders  # noqa: E402
 import publish_news  # noqa: E402
 import publish_snapshot  # noqa: E402
 import publish_splits  # noqa: E402
@@ -57,6 +58,7 @@ class Recorded:
         ("snapshot_symbols", ()),
         ("stale_analyst_symbols", (3,)),
         ("due_price_alerts", ()),
+        ("due_filter_alerts", ()),
     ],
 )
 def test_every_database_read_decodes_its_reply_or_says_nothing(method, args):
@@ -73,6 +75,7 @@ def test_every_database_read_decodes_its_reply_or_says_nothing(method, args):
         "publish_news",
         "publish_filings",
         "publish_surprises",
+        "publish_insiders",
         "publish_earnings",
         "publish_companies",
         "publish_dividends",
@@ -93,13 +96,13 @@ def test_alert_and_email_records_reach_the_database():
     assert "record_email" in stored.sql[1]
 
 
-JOBS = (publish_fundamentals, publish_news, publish_filings, publish_surprises)
+JOBS = (publish_fundamentals, publish_news, publish_filings, publish_surprises, publish_insiders)
 
 
 def prepare(monkeypatch, module, result):
     """Give a job's command made-up secrets and a fixed result from its run."""
     monkeypatch.setattr(publish_fundamentals, "getenv", lambda _name: SECRET)
-    if module in (publish_news, publish_filings, publish_surprises):
+    if module in (publish_news, publish_filings, publish_surprises, publish_insiders):
         monkeypatch.setattr(module, "secret", lambda *_: SECRET)
     monkeypatch.setattr(module, "connector", lambda *_: None)
 
@@ -147,6 +150,7 @@ def test_a_job_without_its_secrets_stops_before_connecting(monkeypatch, module):
         (publish_news, (DAY,)),
         (publish_filings, (DAY,)),
         (publish_surprises, ()),
+        (publish_insiders, (DAY,)),
         (publish_earnings, (DAY,)),
     ],
 )
@@ -167,7 +171,8 @@ def test_a_refused_or_broken_provider_writes_nothing(monkeypatch, module, extra,
                 for value in function.__defaults__
             )
             monkeypatch.setattr(function, "__defaults__", defaults)
-    publisher = SimpleNamespace(snapshot_symbols=lambda: ["AAA"])  # No publish method at all.
+    # Five, so a weekday's fifth is never empty. No publish method at all.
+    publisher = SimpleNamespace(snapshot_symbols=lambda: ["AAA", "BBB", "CCC", "DDD", "EEE"])
     assert module.run(SECRET, publisher, *extra) == word
     for empty in (None, []):
         publisher = SimpleNamespace(snapshot_symbols=lambda empty=empty: empty)
@@ -182,6 +187,7 @@ def test_a_refused_or_broken_provider_writes_nothing(monkeypatch, module, extra,
         ("load_news", publish_news, (DAY,)),
         ("load_filings", publish_filings, (DAY,)),
         ("load_surprises", publish_surprises, (DAY,)),
+        ("load_insiders", publish_insiders, (DAY,)),
         ("load_splits", publish_splits, (DAY,)),
         ("load_dividends", publish_dividends, (DAY,)),
     ],
@@ -199,6 +205,7 @@ def test_an_after_close_fetch_that_crashes_is_reported_without_its_message(
         "STOCK_VISION_NEWS",
         "STOCK_VISION_FILINGS",
         "STOCK_VISION_SURPRISES",
+        "STOCK_VISION_INSIDERS",
         "ALPACA_API_KEY_ID",
         "ALPACA_API_SECRET_KEY",
         "STOCK_VISION_SPLITS",

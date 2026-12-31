@@ -18,7 +18,10 @@ is the only copy. Update them here, in a PR, and nowhere else.
 | [two-row-menu/](two-row-menu/plan.md) | Two-row menu and tighter page (the B2 look) | Merged (PR #253) |
 | [percent-alerts/](percent-alerts/plan.md) | Percent move alerts (idea 56) | Live; first alert not yet seen |
 | [sector-alerts/](sector-alerts/plan.md) | Sector move alerts (idea 58) | Live; first alert not yet seen |
-| [chart-marks/](chart-marks/plan.md) | Note and alert marks on a stock's chart (idea 38) | Built; migration not applied |
+| [rates-oil-gold/](rates-oil-gold/plan.md) | Rate, oil and gold funds under the index strip (idea 75) | Built; migration not applied |
+| [chart-marks/](chart-marks/plan.md) | Note and alert marks on a stock's chart (idea 38) | Live |
+| [insider-trades/](insider-trades/plan.md) | Insider buying and selling (idea 71) | Built; migration not applied |
+| [alert-history/](alert-history/plan.md) | Every alert that went off, and what came next (idea 60) | Built; chart marks migration applied |
 
 S&P 500 snapshot files stay out of Git (ticker lists are private) and remain in
 the shared files folder.

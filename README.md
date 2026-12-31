@@ -129,7 +129,8 @@ dividend. It uses the same Alpaca keys, once the
 [two setup steps](tasks/provider-experiments.md#turn-on-dividend-dates) are done.
 
 The top of the private page shows what funds tracking the S&P 500, Nasdaq-100
-and Dow have done since the previous close, 15 minutes late. It uses the same
+and Dow have done since the previous close, 15 minutes late. A second row shows
+funds standing in for long interest rates (TLT), oil (USO) and gold (GLD). It uses the same
 Alpaca keys, once the
 [two setup steps](tasks/provider-experiments.md#turn-on-the-index-strip) are done.
 The
@@ -142,7 +143,10 @@ signs out. Only the page enforces the 7 days, so tick it on your own computer on
 The menu has two rows: a section (Market, My stocks, Daily, Practice, or Status), then that section's
 views. The data source, update times and column notes are under "Details" below the market line;
 warnings about stale or missing data stay on the page. A section's button shows how many reminders
-wait in it. The page keeps a
+wait in it.
+"My page" holds the lists and charts you tick under "Choose what's here"; "Move up" reorders them, and once
+something is picked the page opens there. The picks stay in the browser, and only picked lists download their data.
+The page keeps a
 watchlist of up to 200 tickers in the browser (stored elsewhere only if you add it to the morning email); use Watch on a row, then "My watchlist" (switching views returns to page one). In that view, type a group name on a row and
 use "Group" to show one group; group names stay in the browser too, and removing a stock drops its group.
 In "My watchlist", "Paste tickers" adds many at once, separated by commas, spaces, or new lines (BRK-B and BRK/B count as BRK.B); it names the
@@ -153,7 +157,7 @@ for the stock page's chart; a note written before that was added has no day unti
 The private "Removed" view lists the stocks taken off the watchlist with the price on screen when Remove was
 pressed, the price now, and the change since. It keeps the latest 200 in the browser, starting with removals
 made after it shipped, and watching a stock again takes it off the list.
-Open "Backup" to save the watchlist, groups, notes, target prices, look-again dates, research answers, saved filters, removed stocks, up or down picks, and decision journal to a
+Open "Backup" to save the watchlist, groups, notes, target prices, look-again dates, research answers, saved filters, removed stocks, up or down picks, opening page picks, and decision journal to a
 file, or restore them from one.
 A stock's page asks the same four research questions; the answers stay in the browser, watched or not.
 It also has a decision journal: say whether you like the stock and why, and 30 days later the "Journal" view asks
@@ -163,6 +167,9 @@ A stock's page also draws "Daily history", one point for each stored session, wi
 note (journal entries, look-back answers, and the watchlist note) and a triangle on the days an alert for the stock or
 its sector went off, and lists each one in words. Alert marks need migration `20261228060000_alert_log.sql`, applied
 by the owner. Price and percent alerts from before it show only on the last day each was sent.
+Under the price alerts, "Alert history" lists every alert that went off (the newest 500), with what the stock did
+1 and 5 sessions later and up to the latest finished session, measured from that day's last collected price. A sector
+alert shows its sector's middle stock. It uses the same migration.
 Restoring only adds what is missing: it never changes or removes what the browser already holds. The file
 is read in the browser and sent nowhere. Column layouts, score choices, and the theme are not in it.
 The "Alerts" view sets an "at or above" or "at or below" price on a watched ticker, or a percent move in a day, up
@@ -178,6 +185,13 @@ every stock on the watchlist, which stores those tickers. It needs migration `20
 applied by the owner; until then the box is hidden.
 The same view sets quiet hours (Eastern time) and the most alerts in a day, for all these alerts together. A held
 alert is sent at a later check only if it is still past its level; a held move only in the same session.
+The same view can switch on an alert for each saved filter: your phone is notified when a stock newly matches its
+search, sector and ranges over all stocks, whatever its sort. Only a switched-on filter is saved in private storage, with
+the stocks it matches, and the browser that switched it on keeps it in step when you save the filter again or delete it.
+Stocks that match at the first check after you switch it on are not sent. One alert lists all of a filter's new stocks and counts once against the daily
+limit; a stock alerts at most once a day for each filter, and must miss a range by more than 2% before it can count as
+new again. A held alert goes out later only in the same session. It needs migration
+`20261228140000_filter_alerts.sql`, applied by the owner; until then the view says filter alerts are unavailable.
 The "Note" field on the same row keeps one line of up to 100 characters per stock, also only in the browser;
 it goes into the CSV export, and removing the stock deletes it.
 Extra spaces in a group name are dropped, and a name that matches a built-in choice is listed with "(your group)".
@@ -273,6 +287,9 @@ full list on sec.gov.
 "Earnings against expectations" says whether the company usually beats or misses the expected profit per
 share, over its last four reported quarters, once
 [past earnings are turned on](tasks/provider-experiments.md#turn-on-past-earnings).
+
+"Insider buying and selling" totals the company insiders' buys and sales of the last 180 days and lists the
+five newest, once [insider trades are turned on](tasks/provider-experiments.md#turn-on-insider-trades).
 A line under the page shows how much of the free 500 MB database is used and where it should level off,
 once the `private_database_size` migration is applied.
 The "Time machine" view has a slider over the latest session in half hours. At each time it shows how
