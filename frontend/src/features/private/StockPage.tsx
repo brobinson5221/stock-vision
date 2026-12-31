@@ -3,7 +3,7 @@ import "./stockPage.css";
 import { useEffect, useRef, useState } from "react";
 import type { ScreenerRow } from "../screener/browse";
 import { percentBelow, rank, usablePe } from "../screener/compareMath";
-import { barNote, compactUsd } from "../screener/StockTable";
+import { barNote, companyFigure, compactUsd } from "../screener/StockTable";
 import Candles from "./Candles";
 import { JournalForm, type JournalStore } from "./Journal";
 import { Moved } from "./Moved";
@@ -15,6 +15,7 @@ import { peText, sectorPes } from "./peSector";
 import { change, line, type History } from "./history.ts";
 import { easternDate, formatDay } from "./market.ts";
 import ResearchQuestions from "./ResearchQuestions";
+import StockHistory from "./StockHistory";
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const ratio = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
@@ -131,6 +132,9 @@ export default function StockPage({ symbol, rows, snapshot, baselines, history, 
     ["P/E vs peers", peText(stock.pe_ratio, sectorPe)],
     ["P/E higher than, all stocks", above(rows)],
     ["P/E higher than, its sector", above(peers)],
+    ["Sales growth", companyFigure("revenue_growth", stock.revenue_growth)],
+    ["Profit margin", companyFigure("net_margin", stock.net_margin)],
+    ["Debt to equity", companyFigure("debt_to_equity", stock.debt_to_equity)],
     ["Next dividend", dividends === undefined ? "Loading…" : dividends === false ? "Unavailable"
       : dividends === null ? "Not loaded yet" : dividendText(dividends, symbol, now)],
   ] as const;
@@ -151,6 +155,7 @@ export default function StockPage({ symbol, rows, snapshot, baselines, history, 
       <h3 ref={heading} tabIndex={-1}>{symbol} <span>{stock.name} · {stock.sector}</span></h3>
       {charts}
       <Candles symbol={symbol} session={snapshot?.session_date} cutoff={snapshot?.cutoff} />
+      <StockHistory symbol={symbol} sector={stock.sector} cutoff={snapshot?.cutoff} journal={journal.entries} />
       <dl>
         {numbers.map(([label, value]) => (
           <div key={label}><dt>{label}</dt><dd>{value}</dd></div>

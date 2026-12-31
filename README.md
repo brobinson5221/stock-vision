@@ -31,7 +31,7 @@ to exercise snapshot publication and recovery. The screener shows the source,
 bar timestamp, and a stale label when a published snapshot has expired. The
 private page starts its warning with "Data is stale." when prices are older than
 the NYSE session calendar expects. A sweep's price requests overlap, at a fixed
-rate, to stay inside five minutes. Its market cap, P/E and dividend yield come from Finnhub,
+rate, to stay inside five minutes. Its market cap, P/E, dividend yield, sales growth, profit margin and debt to equity come from Finnhub,
 loaded by the hosted collector after each trading day's close (first on December 16); follow the
 [fundamentals runbook](tasks/provider-experiments.md#load-market-cap-and-pe-from-finnhub).
 See the
@@ -85,7 +85,10 @@ close with how many sweeps were stored each day, counts only ([plan](tasks/plans
 address must be your Resend account's own, and the `sweep_counts` migration must be applied first (the hosted
 project has it since December 14). The same two settings send a morning briefing at 8:30 AM ET on each trading day: the day's hours and
 the last stored session's advancers, decliners, and five largest moves each way. It needs the
-`morning_brief` migration; apply it before redeploying the collector. A sweep reaches private
+`morning_brief` migration; apply it before redeploying the collector. The briefing can list your watchlist's moves
+first: apply `20261228040000_email_watchlist.sql` outside market hours (after the splits migration), redeploy the
+private page, then tick "Show this watchlist first in my morning email" in "My watchlist" on one device. That stores
+the watchlist's tickers in your private storage, and only that device's list is used. A sweep reaches private
 storage about three minutes after its bar closes (four to five before December 17); the first real one did on December 14, when 76 of 77 sweeps were stored
 and the private page's stale label was checked. The same two settings also send a weekend recap after the
 week's last close: advancers, decliners, and the week's five largest moves each way. It needs the `weekend_recap`
@@ -117,6 +120,11 @@ across one. It uses the same Alpaca keys, once the
 Each stock's private page also says the last day to buy it to get its next
 dividend. It uses the same Alpaca keys, once the
 [two setup steps](tasks/provider-experiments.md#turn-on-dividend-dates) are done.
+
+The top of the private page shows what funds tracking the S&P 500, Nasdaq-100
+and Dow have done since the previous close, 15 minutes late. It uses the same
+Alpaca keys, once the
+[two setup steps](tasks/provider-experiments.md#turn-on-the-index-strip) are done.
 The
 [private screener page](tasks/provider-experiments.md#deploy-the-private-screener-page)
 does, after the owner signs in with a password and a TOTP code. Closing the tab
@@ -128,12 +136,13 @@ The menu has two rows: a section (Market, My stocks, Daily, Practice, or Status)
 views. The data source, update times and column notes are under "Details" below the market line;
 warnings about stale or missing data stay on the page. A section's button shows how many reminders
 wait in it. The page keeps a
-watchlist of up to 200 tickers in the browser only; use Watch on a row, then "My watchlist" (switching views returns to page one). In that view, type a group name on a row and
+watchlist of up to 200 tickers in the browser (stored elsewhere only if you add it to the morning email); use Watch on a row, then "My watchlist" (switching views returns to page one). In that view, type a group name on a row and
 use "Group" to show one group; group names stay in the browser too, and removing a stock drops its group.
 In "My watchlist", "Paste tickers" adds many at once, separated by commas, spaces, or new lines (BRK-B and BRK/B count as BRK.B); it names the
 ones the page has no price for and leaves them in the box.
 The "Note" field on the same row keeps one line of up to 100 characters per stock, also only in the browser;
-it goes into the CSV export, and removing the stock deletes it.
+it goes into the CSV export, and removing the stock deletes it. The day it was last written is kept beside it,
+for the stock page's chart; a note written before that was added has no day until you change it.
 The private "Removed" view lists the stocks taken off the watchlist with the price on screen when Remove was
 pressed, the price now, and the change since. It keeps the latest 200 in the browser, starting with removals
 made after it shipped, and watching a stock again takes it off the list.
@@ -143,6 +152,10 @@ A stock's page asks the same four research questions; the answers stay in the br
 It also has a decision journal: say whether you like the stock and why, and 30 days later the "Journal" view asks
 whether you still think so, showing the price then and now. If prices cannot load, the journal and backup still work. Entries stay in this browser, up to 300, and are part of
 the backup file. Nothing notifies you; the view's button shows how many are due.
+A stock's page also draws "Daily history", one point for each stored session, with a circle on the days you wrote a
+note (journal entries, look-back answers, and the watchlist note) and a triangle on the days an alert for the stock or
+its sector went off, and lists each one in words. Alert marks need migration `20261228060000_alert_log.sql`, applied
+by the owner. Price and percent alerts from before it show only on the last day each was sent.
 Restoring only adds what is missing: it never changes or removes what the browser already holds. The file
 is read in the browser and sent nowhere. Column layouts, score choices, and the theme are not in it.
 The "Alerts" view sets an "at or above" or "at or below" price on a watched ticker, or a percent move in a day, up

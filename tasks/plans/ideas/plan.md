@@ -145,9 +145,10 @@ when you start each one**.
 - [x] 58 Sector alert (S; [plan](../sector-alerts/plan.md), migration `20261228020000` not applied yet)
 - [ ] 60 Alert history, and what the stock did next (M)
 - [ ] 57 Unusual-move alert for watchlist stocks (M; reuse the flag from PR 202)
-- [ ] 55 Watchlist first in the morning email (M; PR 204)
+- [x] 55 Watchlist first in the morning email (M; [plan](../watchlist-email/plan.md); live after
+  the owner approves storing the watchlist and applies its migration)
 - [ ] 54 Alert when a stock enters your screen (L)
-- [ ] 38 Mark notes and alerts on the chart (M; needs 60's log, and notes from PR 205)
+- [x] 38 Mark notes and alerts on the chart (M; [plan](../chart-marks/plan.md); migration `20261228060000` not applied)
 
 ### 7. Upkeep
 
@@ -170,9 +171,13 @@ pre-market prices add to its work.
 - [x] 76 Faster price updates: many prices per request, if the source allows (L).
   Bars take one stock per request. Faster pacing is built and off; see
   [Shorten a sweep](../../provider-experiments.md#shorten-a-sweep).
-- [ ] 64 Index strip: S&P 500, Nasdaq and Dow funds across the top (S)
+- [x] 64 Index strip: S&P 500, Nasdaq and Dow funds across the top (S;
+  [plan](../index-strip/plan.md); live after the
+  [two setup steps](../../provider-experiments.md#turn-on-the-index-strip))
 - [ ] 65 A short list of extra stocks outside the S&P 500 (M; keep the list out of Git)
-- [ ] 63 Sales growth, profit margin and debt (M)
+- [x] 63 Sales growth, profit margin and debt (M;
+  [plan](../company-figures/plan.md); live after the
+  [setup step](../../provider-experiments.md#add-sales-growth-profit-margin-and-debt))
 - [x] 67 What the company does: description, website, industry (S). Website and
   industry from Finnhub, description from Wikipedia; sources and terms are in the
   [company details plan](../company-info/plan.md). Its migration was applied

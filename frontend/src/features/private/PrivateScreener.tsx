@@ -8,6 +8,7 @@ import MoversBoard from "../screener/MoversBoard";
 import Compare, { type Picks } from "../screener/Compare";
 import Screener, { type FetchPage } from "../screener/Screener";
 import AlertsPanel from "./AlertsPanel";
+import EmailWatchlist from "./EmailWatchlist";
 import CalmPanel from "./CalmPanel";
 import { baselineFor, CHANGE_SCREENS, changeNote, readBaselines, withChange, type Baselines } from "./changes";
 import { supabase } from "./client";
@@ -24,6 +25,7 @@ import GroupMoves from "./GroupMoves";
 import { peText, sectorPes } from "./peSector";
 import GuessPanel from "./GuessPanel";
 import HighsPanel from "./HighsPanel";
+import IndexStrip from "./IndexStrip";
 import { readMoves, type Moves } from "./moves";
 import RangeBar, { rangeText } from "./RangeBar";
 import LastMove, { moveText } from "./LastMove";
@@ -146,7 +148,8 @@ async function loadFundamentals(): Promise<unknown> {
   if (typeof stamp !== "string") return newest.data;
   const saved = savedFigures(stamp);
   if (readFundamentals(saved)) return saved;
-  const result = await supabase.from("private_fundamentals").select("symbol, market_cap, pe_ratio, eps, dividend_yield, week52_high, week52_low, fetched_at");
+  // Every column, so a database without the newest ones still shows the others.
+  const result = await supabase.from("private_fundamentals").select("*");
   if (result.error) return null;
   if (readFundamentals(result.data)) saveFigures(stamp, result.data, since);
   return result.data;
@@ -549,6 +552,7 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
           {signOut}
         </div>
       </header>
+      <IndexStrip now={now} reloaded={prices} />
       {freshnessWarns && freshnessNote}
       {(fundamentalsMissing || oldFundamentals) && <p className={oldFundamentals ? "freshness warning" : undefined}>
         {fundamentalsNote}{oldFundamentals ? " These values are old; the daily fetch may have stopped." : ""}
@@ -609,7 +613,8 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
   return <>
     {bigBoard && <BigBoard rows={data.rows} baselines={baselines} snapshot={snapshot} freshness={freshness}
       unavailable={failedAt !== undefined} onClose={() => setBigBoard(false)} />}
-    <Screener addedColumns={HIGH_COLUMNS} fetchPage={fetchPage} sourceNote={sourceNote} onReload={reload} toolbar={<>{toolbar}{comparisonNote}</>}
+    <Screener addedColumns={HIGH_COLUMNS} fetchPage={fetchPage} sourceNote={sourceNote} onReload={reload} toolbar={<>{toolbar}{comparisonNote}
+      <EmailWatchlist watchlist={watchlist} shown={view === "watchlist"} /></>}
     onSymbol={(symbol) => setOpened({ symbol, view })}
     board={view === "all" && !stock ? (sector, onSector) => <>
       <MarketPulse rows={data.rows} baselines={baselines} snapshot={snapshot} history={history} />

@@ -48,13 +48,15 @@ const reference = [
 interface Fake {
   aal: "aal1" | "aal2";
   factors: object[];
-  data: { snapshot: object | null; reference: object[]; days: object[]; diary?: object[]; fundamentals?: object[]; history?: object[]; news?: { symbol: string }[]; moves?: object[]; closes?: object[]; volume?: object[]; earnings?: object[]; splits?: object[]; candles?: object[]; dividends?: object; range?: object[]; sweepDays?: object[]; emails?: object[]; doubts?: object[]; filings?: { symbol: string }[]; companies?: { symbol: string }[] };
+  data: { snapshot: object | null; reference: object[]; days: object[]; diary?: object[]; fundamentals?: object[]; history?: object[]; news?: { symbol: string }[]; moves?: object[]; closes?: object[]; volume?: object[]; earnings?: object[]; splits?: object[]; candles?: object[]; dividends?: object; indexes?: object; range?: object[]; sweepDays?: object[]; emails?: object[]; doubts?: object[]; alertLog?: object[] | "broken"; filings?: { symbol: string }[]; companies?: { symbol: string }[] };
   storeDown: boolean;
   /** When set, snapshot requests wait for this before answering. */
   hold?: Promise<void>;
   holdFundamentals?: Promise<void>;
   alerts?: { symbol: string; above: number | null; below: number | null; move?: number | null }[];
   noMoveColumn?: boolean;
+  /** The morning email's stored list; left unset, the view answers like a project without the migration. */
+  email?: { device: string; symbols: string[] } | null;
   limits?: { quiet_start: string | null; quiet_end: string | null; daily_limit: number | null; sector_move?: number | null };
   calls: string[];
 }
@@ -146,9 +148,25 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
       }
       if (view === "private_earnings" && fake.data.earnings) return json(route, fake.data.earnings);
       if (view === "private_splits" && fake.data.splits) return json(route, fake.data.splits);
+      if (view === "private_indexes") {
+        // Left unset, the view answers like a project without the migration.
+        return fake.data.indexes ? json(route, fake.data.indexes)
+          : json(route, { code: "PGRST205", message: "relation does not exist" }, 404);
+      }
       if (view === "private_dividends") {
         // Left unset, the view answers like a project without the migration.
         return fake.data.dividends ? json(route, fake.data.dividends) : json(route, { message: "relation does not exist" }, 404);
+      }
+      if (view === "private_email_watchlist" && fake.email !== undefined) {
+        const mine = url.searchParams.get("device") === `eq.${fake.email?.device}`;
+        if (request.method() === "POST") fake.email = request.postDataJSON();
+        if (request.method() === "PATCH") {
+          if (!mine) return json(route, []);
+          fake.email = { ...fake.email!, ...request.postDataJSON() };
+          return json(route, [{ device: fake.email!.device }]);
+        }
+        if (request.method() === "DELETE" && mine) fake.email = null;
+        return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*" } });
       }
       if (view === "private_price_alerts" && fake.alerts) {
         if (request.method() === "GET") {
@@ -174,6 +192,12 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
         if (request.method() === "GET") return json(route, [fake.limits]);
         fake.limits = { ...fake.limits, ...request.postDataJSON() };
         return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*" } });
+      }
+      if (view === "private_alert_log") {
+        if (fake.data.alertLog === "broken") return json(route, { message: "unavailable" }, 500);
+        // Left unset, the view answers like a project without the migration.
+        if (!fake.data.alertLog) return json(route, { code: "PGRST205", message: "no such view" }, 404);
+        return json(route, fake.data.alertLog);
       }
       if (view === "private_day_candles") {
         return fake.data.candles
@@ -1101,7 +1125,7 @@ test("has no serious accessibility problems on the sign-in form or the prices ta
 
 test("shows market cap and P/E with their date, and keeps prices without them", async ({ page }) => {
   const fundamentals = [{ symbol: "AAPL", market_cap: 3_000_000_000_000, pe_ratio: 31.25, eps: -1.25, dividend_yield: 0.45,
-    week52_low: 150, week52_high: 200, fetched_at: "2026-12-10T22:00:00Z" }];
+    week52_low: 150, week52_high: 200, revenue_growth: -8.25, net_margin: 26.4, debt_to_equity: 1.45, fetched_at: "2026-12-10T22:00:00Z" }];
   const fake = await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], fundamentals } });
   await open(page);
   await signIn(page);
@@ -1110,6 +1134,13 @@ test("shows market cap and P/E with their date, and keeps prices without them", 
   await expect(apple).toContainText("31.25");
   await expect(apple).toContainText("0.45%");
   await expect(apple).toContainText("-$1.25");
+  for (const figure of ["-8.25%", "26.4%", "1.45"]) await expect(apple).toContainText(figure);
+  await page.getByRole("button", { name: "AAPL", exact: true }).click();
+  const numbers = page.locator(".stock-page dl");
+  await expect(numbers).toContainText("Sales growth-8.25%");
+  await expect(numbers).toContainText("Profit margin26.4%");
+  await expect(numbers).toContainText("Debt to equity1.45");
+  await page.reload();
   await expect(page.getByText("Market cap, P/E and dividend yield from Finnhub, fetched Thu, Dec 10, 2026.")).toBeVisible();
   // $190.25 between $150 and $200.
   await expect(apple.getByRole("img", { name: "AAPL price is 81% of the way up its range: 52-week low $150.00, high $200.00" })).toBeVisible();
@@ -1128,6 +1159,13 @@ test("shows market cap and P/E with their date, and keeps prices without them", 
   fake.data.fundamentals = [{ ...fundamentals[0], week52_high: 190, fetched_at: "2026-12-10T22:03:00Z" }];
   await page.reload();
   await expect(apple).toContainText("At high");
+
+  // A database without the newest columns still shows the older figures.
+  const { revenue_growth, net_margin, debt_to_equity, ...older } = fundamentals[0];
+  fake.data.fundamentals = [{ ...older, fetched_at: "2026-12-10T22:04:00Z" }];
+  await page.reload();
+  await expect(apple).toContainText("31.25");
+  for (const figure of [revenue_growth, net_margin, debt_to_equity]) await expect(apple).not.toContainText(String(figure));
 
   fake.data.fundamentals = undefined;
   await page.reload();
@@ -1789,7 +1827,7 @@ test("groups watched stocks, filters by group from page two, and keeps them afte
     page.waitForEvent("download"), page.getByRole("button", { name: "Export CSV" }).click(),
   ]);
   const saved = await readFile(await download.path(), "utf8");
-  expect(saved).toContain("P/E ratio,Dividend yield (%),Past-year profit per share (USD),From 52-week high (%),Bar ended,Today,5 days,P/E vs peers,Target price,Look again,Group,Note\r\n");
+  expect(saved).toContain("P/E ratio,Dividend yield (%),Past-year profit per share (USD),Sales growth (%),Profit margin (%),Debt to equity,From 52-week high (%),Bar ended,Today,5 days,P/E vs peers,Target price,Look again,Group,Note\r\n");
   expect(saved).toMatch(/\nDEMOA,.*,Core,\r\n/);
 
   // Enter on a row that leaves the shown group keeps focus in the watchlist controls.
@@ -1863,8 +1901,11 @@ test("keeps a note per watched stock, exports it, and drops it with the stock", 
   ]);
   expect(await readFile(await download.path(), "utf8")).toContain(`"'=waiting on earnings, then decide"\r\n`);
 
+  const dated = () => page.evaluate(() => localStorage.getItem("stock-vision:watchlist-note-days:v1"));
+  expect(await dated()).toMatch(/^\{"DEMOA":\{"day":"\d{4}-\d{2}-\d{2}","note":"=waiting on earnings, then decide"\}\}$/);
   await page.getByRole("button", { name: "Remove DEMOA from watchlist" }).click();
   expect(await page.evaluate(() => localStorage.getItem("stock-vision:watchlist-notes:v1"))).toBe("{}");
+  expect(await dated()).toBe("{}");
 });
 
 test("keeps a target price per watched stock and drops it with the stock", async ({ page }) => {
@@ -1924,7 +1965,7 @@ test("exports every row of the filtered, sorted view, not only the page shown", 
   expect(download.suggestedFilename()).toBe("stock-vision.csv");
   const lines = (await readFile(await download.path(), "utf8")).trimEnd().split("\r\n");
   expect(lines).toHaveLength(112);
-  expect(lines[0]).toBe("\uFEFFSymbol,Company,Sector,Price (USD),Market cap (USD),P/E ratio,Dividend yield (%),Past-year profit per share (USD),From 52-week high (%),Bar ended,Today,5 days,P/E vs peers");
+  expect(lines[0]).toBe("\uFEFFSymbol,Company,Sector,Price (USD),Market cap (USD),P/E ratio,Dividend yield (%),Past-year profit per share (USD),Sales growth (%),Profit margin (%),Debt to equity,From 52-week high (%),Bar ended,Today,5 days,P/E vs peers");
   // Every matching symbol, once each, in the sorted order.
   const matching = sampleStocks(110).filter(([, name]) => name === "Demo Alpha").map(([symbol]) => symbol as string);
   expect(lines.slice(1).map((line) => line.split(",")[0])).toEqual(matching.sort().reverse());
@@ -1998,7 +2039,7 @@ test("moves and pins columns by keyboard, per screen, and keeps them after reloa
   const pin = page.getByRole("button", { name: "Pin: P/E ratio" });
   await pin.press("Enter");
   await expect(pin).toBeFocused();
-  await expect(headers).toHaveText(["Symbol", "P/E ratio", "Price (USD)", "Today", "5 days", "Company", "Sector", "Market cap (USD)", "Dividend yield (%)", "Past-year profit per share (USD)", "From 52-week high (%)", "P/E vs peers", "Watchlist"]);
+  await expect(headers).toHaveText(["Symbol", "P/E ratio", "Price (USD)", "Today", "5 days", "Company", "Sector", "Market cap (USD)", "Dividend yield (%)", "Past-year profit per share (USD)", "Sales growth (%)", "Profit margin (%)", "Debt to equity", "From 52-week high (%)", "P/E vs peers", "Watchlist"]);
 
   // Pinned columns stay put when the table scrolls sideways.
   const pinned = page.locator("tbody tr").first().locator(".pinned").nth(1);
@@ -2017,7 +2058,7 @@ test("moves and pins columns by keyboard, per screen, and keeps them after reloa
   expect(await readFile(await download.path(), "utf8")).toContain("Symbol,P/E ratio,Price (USD),Company");
 
   await page.reload();
-  await expect(headers).toHaveText(["Symbol", "P/E ratio", "Price (USD)", "Today", "5 days", "Company", "Sector", "Market cap (USD)", "Dividend yield (%)", "Past-year profit per share (USD)", "From 52-week high (%)", "P/E vs peers", "Watchlist"]);
+  await expect(headers).toHaveText(["Symbol", "P/E ratio", "Price (USD)", "Today", "5 days", "Company", "Sector", "Market cap (USD)", "Dividend yield (%)", "Past-year profit per share (USD)", "Sales growth (%)", "Profit margin (%)", "Debt to equity", "From 52-week high (%)", "P/E vs peers", "Watchlist"]);
   await openView(page, "Today’s movers");
   await expect(headers.nth(1)).toHaveText("Change (%)");
 
@@ -3465,4 +3506,270 @@ test("marks a stock when the second price source disagreed today", async ({ page
   await expect(table.getByRole("row", { name: /AAPL/ })).toContainText("(second source differs)");
   await expect(table.getByRole("row", { name: /MSFT/ })).not.toContainText("second source differs");
   await expect(page.getByText(/only a few stocks are checked at a time/i)).toBeVisible();
+});
+
+const sessions = ["2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11"];
+const dailyCloses = sessions.map((session_date, day) => ({
+  session_date, cutoff: `${session_date}T21:00:00Z`, closes: { AAPL: 180 + day },
+}));
+
+async function openStock(page: Page, symbol = "AAPL") {
+  await open(page);
+  await signIn(page);
+  await enterCode(page);
+  await page.getByRole("table").getByRole("button", { name: symbol, exact: true }).click();
+  return page.getByRole("region", { name: "Daily history" });
+}
+
+test("marks the days with a note or an alert on a stock's daily chart", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("stock-vision:journal:v1", JSON.stringify([
+      { symbol: "AAPL", day: "2026-11-02", liked: true, why: "Old reason", price: 150 },
+      { symbol: "AAPL", day: "2026-12-09", liked: false, why: `${"long".repeat(60)} <b>`, price: 181 },
+      { symbol: "MSFT", day: "2026-12-09", liked: true, why: "Another stock", price: 400 },
+    ]));
+    localStorage.setItem("stock-vision:watchlist-notes:v1", JSON.stringify({ AAPL: "Watch the report" }));
+    // A Saturday after the last charted session still lands on it.
+    localStorage.setItem("stock-vision:watchlist-note-days:v1",
+      JSON.stringify({ AAPL: { day: "2026-12-12", note: "Watch the report" } }));
+  });
+  const alertLog = [
+    { subject: "AAPL", side: "above", level: 181, day: "2026-12-09" },
+    { subject: "AAPL", side: "move", level: 1, day: "2026-12-09" },
+    { subject: "Information Technology", side: "down", level: null, day: "2026-12-10" },
+    { subject: "MSFT", side: "below", level: 1, day: "2026-12-10" },
+  ];
+  await fakeSupabase(page, { data: { snapshot, reference, days: [], closes: dailyCloses, alertLog } });
+  const chart = await openStock(page);
+
+  await expect(chart.getByRole("img", { name: /^AAPL price over 4 stored sessions/ })).toBeVisible();
+  await expect(chart).toContainText("4 sessions, Tue, Dec 8, 2026 to Fri, Dec 11, 2026.");
+  const list = chart.getByRole("list", { name: "Notes and alerts for AAPL" }).getByRole("listitem");
+  await expect(list).toHaveCount(6);
+  await expect(list.nth(0)).toContainText("Sat, Dec 12, 2026: Watchlist note: Watch the report");
+  await expect(list.nth(1)).toContainText("Alert: the Information Technology sector fell past your sector percent.");
+  await expect(list.filter({ hasText: "Alert: the price was $181.00 or higher." })).toHaveCount(1);
+  await expect(list.filter({ hasText: "Alert: the price moved 1% or more in a day." })).toHaveCount(1);
+  await expect(list.filter({ hasText: "You disliked it: longlong" })).toContainText("<b>");
+  await expect(list.nth(5)).toContainText("You liked it: Old reason (before the chart starts)");
+  await expect(chart).not.toContainText("Another stock");
+  // One sign for each kind on each charted day: notes on the 9th and 11th, alerts on the 9th and 10th.
+  await expect(chart.locator(".mark.note")).toHaveCount(2);
+  await expect(chart.locator(".mark.alert")).toHaveCount(2);
+  const plot = (await chart.locator("svg").boundingBox())!;
+  const last = (await chart.locator(".mark.note").first().boundingBox())!;
+  expect(Math.abs(last.x + last.width / 2 - (plot.x + plot.width))).toBeLessThan(6);
+
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test("a note saved on the watchlist shows on that stock's chart", async ({ page }) => {
+  await fakeSupabase(page, { data: { snapshot, reference, days: [], closes: dailyCloses, alertLog: [] } });
+  const chart = await openStock(page);
+  await expect(chart).toContainText("No dated notes or alerts for this stock yet.");
+  await page.getByRole("button", { name: "Back to the list" }).click();
+  await page.getByRole("button", { name: "Watch AAPL" }).click();
+  await openView(page, "My watchlist (1)");
+  const note = page.getByRole("textbox", { name: "Note for AAPL" });
+  await note.fill("Fresh thought");
+  await note.press("Enter");
+  await page.getByRole("table").getByRole("button", { name: "AAPL", exact: true }).click();
+  // Dated on the viewer's own calendar (Tokyo here, already Saturday), and drawn on Friday.
+  await expect(chart.getByRole("listitem")).toHaveText(/Sat, Dec 12, 2026: Watchlist note: Fresh thought$/);
+  await expect(chart.locator(".mark.note")).toHaveCount(1);
+});
+
+test("without the alert log the chart still shows, and a failed read says so", async ({ page }) => {
+  const fake = await fakeSupabase(page, { data: { snapshot, reference, days: [], closes: dailyCloses } });
+  const chart = await openStock(page);
+  await expect(chart.getByRole("img")).toBeVisible();
+  await expect(chart).toContainText("No dated notes or alerts for this stock yet.");
+  await expect(chart.getByRole("alert")).toHaveCount(0);
+
+  fake.data.alertLog = "broken";
+  await page.getByRole("button", { name: "Back to the list" }).click();
+  await page.getByRole("table").getByRole("button", { name: "AAPL", exact: true }).click();
+  await expect(chart.getByRole("alert")).toHaveText("Alert marks are unavailable right now.");
+  await expect(chart.getByRole("img")).toBeVisible();
+});
+
+test("says so when there are too few or no daily prices, and still lists the marks", async ({ page }) => {
+  const alertLog = [{ subject: "AAPL", side: "above", level: 181, day: "2026-12-09" }];
+  const fake = await fakeSupabase(page, { data: { snapshot, reference, days: [], closes: dailyCloses.slice(0, 1), alertLog } });
+  const chart = await openStock(page);
+  await expect(chart).toContainText("Not enough daily prices to draw a line yet.");
+  await expect(chart.getByRole("listitem")).toHaveText(/Alert: the price was \$181\.00 or higher\.$/);
+
+  fake.data.closes = undefined;
+  await page.getByRole("button", { name: "Back to the list" }).click();
+  await page.getByRole("table").getByRole("button", { name: "AAPL", exact: true }).click();
+  await expect(chart).toContainText("Daily prices are unavailable right now.");
+  await expect(chart.getByRole("listitem")).toHaveCount(1);
+});
+
+const EMAIL_BOX = "Show this watchlist first in my morning email";
+
+async function openEmailBox(page: Page, email: Fake["email"]) {
+  const fake = await fakeSupabase(page, { aal: "aal2", email });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Watch AAPL" }).click();
+  await openSection(page, "My watchlist");
+  await openView(page, "My watchlist (1)");
+  return fake;
+}
+
+const writes = (fake: Fake) => fake.calls.filter((call) => call.endsWith("/private_email_watchlist"));
+
+test("sends the watchlist for the morning email only while the box is ticked", async ({ page }) => {
+  const fake = await openEmailBox(page, null);
+  const box = page.getByRole("checkbox", { name: EMAIL_BOX });
+  await expect(box).not.toBeChecked();
+  expect(writes(fake)).toEqual([]);
+
+  await box.check();
+  await expect.poll(() => fake.email?.symbols).toEqual(["AAPL"]);
+  await expect(box).toBeChecked();
+
+  // A stock watched from another view reaches the list too, also after a reload.
+  await openSection(page, "Market");
+  await page.getByRole("button", { name: "Watch MSFT" }).click();
+  await expect.poll(() => fake.email?.symbols).toEqual(["AAPL", "MSFT"]);
+  fake.email!.symbols = [];
+  await page.reload();
+  await expect.poll(() => fake.email?.symbols).toEqual(["AAPL", "MSFT"]);
+
+  await openSection(page, "My watchlist");
+  await openView(page, "My watchlist (2)");
+  await box.uncheck();
+  await expect.poll(() => fake.email).toBeNull();
+  await expect(box).not.toBeChecked();
+  const sent = writes(fake).length;
+  await page.getByRole("button", { name: "Remove MSFT from watchlist" }).click();
+  await expect(page.getByRole("button", { name: "My watchlist (1)" })).toBeVisible();
+  expect(writes(fake)).toHaveLength(sent);
+});
+
+test("leaves another device's email watchlist alone once it has taken over", async ({ page }) => {
+  const fake = await openEmailBox(page, null);
+  const box = page.getByRole("checkbox", { name: EMAIL_BOX });
+  await box.check();
+  await expect.poll(() => fake.email?.symbols).toEqual(["AAPL"]);
+
+  fake.email = { device: "another-device", symbols: ["MSFT"] };
+  await openSection(page, "Market");
+  await page.getByRole("button", { name: "Watch MSFT" }).click();
+  // Said from any view, not only from the watchlist.
+  await expect(page.getByRole("alert")).toHaveText("This device no longer supplies the morning email's watchlist.");
+  expect(fake.email).toEqual({ device: "another-device", symbols: ["MSFT"] });
+  await openSection(page, "My watchlist");
+  await openView(page, "My watchlist (2)");
+  await expect(box).not.toBeChecked();
+});
+
+test("keeps the email box off when the store can't take the list", async ({ page }) => {
+  // No migration yet: the view does not exist.
+  await openEmailBox(page, undefined);
+  const box = page.getByRole("checkbox", { name: EMAIL_BOX });
+  await box.click();
+  await expect(page.getByRole("alert")).toHaveText("The watchlist wasn't added to the morning email. Try again.");
+  await expect(box).not.toBeChecked();
+});
+
+test("says when a ticked watchlist couldn't be updated or removed, and retries", async ({ page }) => {
+  const fake = await openEmailBox(page, null);
+  const box = page.getByRole("checkbox", { name: EMAIL_BOX });
+  await box.check();
+  await expect.poll(() => fake.email?.symbols).toEqual(["AAPL"]);
+
+  fake.storeDown = true;
+  await openSection(page, "Market");
+  await page.getByRole("button", { name: "Watch MSFT" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "older watchlist" })).toBeVisible();
+  await openSection(page, "My watchlist");
+  await openView(page, "My watchlist (2)");
+  await box.click();
+  await expect(page.getByRole("alert").filter({ hasText: "wasn't removed" })).toBeVisible();
+  await expect(box).toBeChecked();
+
+  fake.storeDown = false;
+  await page.getByRole("button", { name: "Remove MSFT from watchlist" }).click();
+  await expect.poll(() => fake.email?.symbols).toEqual(["AAPL"]);
+  await expect(page.getByRole("alert").filter({ hasText: "older watchlist" })).toHaveCount(0);
+});
+
+const funds = (as_of: string, more: object = {}) => ({
+  rows: [["SPY", 101, 100], ["QQQ", 198, 200], ["DIA", 300, 300]].map(([symbol, price, previous]) =>
+    ({ symbol, price, previous, day: "2026-12-11", as_of, ...more })),
+});
+
+test("shows the index funds above every view, and ages them", async ({ page }) => {
+  const fake = await fakeSupabase(page, { data: { snapshot, reference, days: [], indexes: funds("2026-12-11T15:44:00+00:00") } });
+  await open(page);
+  await signIn(page);
+  await enterCode(page);
+  const strip = page.getByRole("region", { name: "Index funds" });
+  await expect(strip.getByRole("listitem")).toHaveText([
+    "S&P 500 SPY $101.00 ▲ +1.00%", "Nasdaq-100 QQQ $198.00 ▼ -1.00%", "Dow DIA $300.00 0.00%",
+  ]);
+  await expect(strip).toContainText("against the previous close, as of Fri, Dec 11, 2026 10:44 AM ET.");
+  await expect(strip).toContainText("From Alpaca, 15 minutes delayed.");
+  await expect(strip).not.toContainText("old");
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await openView(page, "Today");
+  await expect(strip).toBeVisible();
+
+  await page.setViewportSize({ width: 320, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  // The store stops answering: the figures stay, age with the clock, and say so.
+  fake.storeDown = true;
+  await page.clock.fastForward("40:00");
+  await expect(strip).toContainText("These are old; newer prices are due.");
+  await expect(strip.getByRole("listitem").first()).toContainText("$101.00");
+});
+
+test("says when a reload of the index funds cannot be read, and keeps the last ones", async ({ page }) => {
+  const fake = await fakeSupabase(page, { data: { snapshot, reference, days: [], indexes: funds("2026-12-11T15:44:00+00:00") } });
+  await open(page);
+  await signIn(page);
+  await enterCode(page);
+  const strip = page.getByRole("region", { name: "Index funds" });
+  await expect(strip).toBeVisible();
+  fake.data.indexes = { rows: "damaged" };
+  await page.clock.fastForward("01:01");
+  await expect(strip).toContainText("They could not be refreshed just now.");
+  await expect(strip.getByRole("listitem")).toHaveCount(3);
+});
+
+test("says the index funds are unavailable when the first read is damaged", async ({ page }) => {
+  await fakeSupabase(page, { data: { snapshot, reference, days: [], indexes: { rows: [] } } });
+  await open(page);
+  await signIn(page);
+  await enterCode(page);
+  await expect(page.getByText("Index funds are unavailable right now.")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Index funds" })).toHaveCount(0);
+});
+
+test("shows the closing figures as the close", async ({ page }) => {
+  await fakeSupabase(page, { data: { snapshot, reference, days: [], indexes: funds("2026-12-11T23:00:00+00:00") } });
+  // Friday evening; the fake sign-in ends at midnight UTC.
+  await open(page, "2026-12-11T23:30:00Z");
+  await signIn(page);
+  await enterCode(page);
+  const strip = page.getByRole("region", { name: "Index funds" });
+  await expect(strip).toContainText("at the close Fri, Dec 11, 2026.");
+  await expect(strip).not.toContainText("old");
+});
+
+test("has no strip before its migration", async ({ page }) => {
+  const fake = await fakeSupabase(page);
+  await open(page);
+  await signIn(page);
+  await enterCode(page);
+  await expect(page.getByRole("table")).toBeVisible();
+  await expect.poll(() => fake.calls.includes("GET /rest/v1/private_indexes")).toBe(true);
+  await expect(page.getByText(/Index funds/)).toHaveCount(0);
 });

@@ -23,7 +23,7 @@ with the publishable key after TOTP (`aal2`) and never through `/api`. Only
 the newest reload may update its data. Old
 prices warn with a message that starts "Data is stale." (`market.ts`), only when
 the NYSE calendar expects newer ones. Market cap,
-P/E, dividend yield, profit per share and the 52-week range bar come from the optional `private_fundamentals` view: a missing or invalid
+P/E, dividend yield, profit per share, sales growth, profit margin, debt to equity and the 52-week range bar come from the optional `private_fundamentals` view: a missing or invalid
 view hides those values, never the prices. A column only the private page has, such as "From 52-week high" (`data.ts` computes it), is passed to
 `Screener` as `addedColumns`; change screens leave it out. The
 change views read the optional `private_change_baselines` the same way, and use a
@@ -31,7 +31,9 @@ baseline only when its session fits the shown snapshot (`changes.ts`). The
 watchlist lives only in the browser's `localStorage`
 (`features/screener/useWatchlist.tsx`, `watchlist.ts`). Keep it out of Supabase, as with its
 groups, notes, target prices, look-again dates, research answers, and other browser settings (`useStored.ts`). Add new data the owner
-would not want to lose to `SECTIONS` in `backup.ts`; a restore only adds. The one exception is price alerts
+would not want to lose to `SECTIONS` in `backup.ts`; a restore only adds. The two exceptions are the watchlist's
+tickers, sent through `private_email_watchlist` only while one device has the morning-email box ticked
+(`features/private/EmailWatchlist.tsx`; never read back into a watchlist), and price alerts
 (`features/private/AlertsPanel.tsx`): the ticker, levels and percent move of each alert are stored through
 `private_price_alerts`, which only the owner can read or write; store nothing else there. Keep
 focus on a control when an edit removes its row, and keep the
@@ -61,6 +63,9 @@ so keep one rule for which stocks can be compared.
 The watchlist's group table (`GroupMoves.tsx`, arithmetic in `groupAverage.ts`) uses the same changes and median.
 The stock page (`features/private/StockPage.tsx`) also replaces the table through `panel`; it opens from the
 symbol button (`onSymbol`), reads only loaded data, and closes when the view is switched.
+`StockHistory.tsx` draws the stored daily closes with marks for the owner's dated notes (browser) and for delivered
+alerts from the optional `private_alert_log` view; its rules are in `chartMarks.ts`, and the list under the chart says
+every mark in words.
 `CompanyInfo.tsx` reads the opened ticker's row from the optional `private_companies` view, links only web
 addresses, and shows a description only with its `en.wikipedia.org` article link and licence.
 Under it, `StockNews.tsx` reads the opened ticker's row from the optional `private_news` view and links only `https`.

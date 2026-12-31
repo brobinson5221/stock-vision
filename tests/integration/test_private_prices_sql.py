@@ -13,6 +13,7 @@ import sys
 import threading
 from datetime import datetime, time, timedelta
 from decimal import Decimal
+from functools import partial
 from os import getenv
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -359,6 +360,109 @@ def test_writer_reads_the_morning_brief_moves(admin):
     admin.run("RESET ROLE")
 
 
+def run_as(admin, user, aal, sql, role="authenticated"):
+    """Run ``sql`` as PostgREST would for this signed-in user."""
+    claims = json.dumps({"sub": user, "aal": aal, "role": role})
+    admin.run("BEGIN")
+    try:
+        admin.run(f"SET LOCAL ROLE {role}")
+        admin.run("SELECT set_config('request.jwt.claims', :claims, true)", claims=claims)
+        rows = admin.run(sql)
+        admin.run("COMMIT")
+    except pg8000.exceptions.DatabaseError:
+        admin.run("ROLLBACK")
+        raise
+    return rows
+
+
+def test_the_brief_lists_the_watched_tickers_moves(admin):
+    admin.run(
+        "TRUNCATE private_prices.snapshot, private_prices.email_watchlist, private_prices.splits",
+    )
+    connection = writer()
+    opens = OPEN + timedelta(days=3)
+    later = publish_snapshot.Session(opens, opens.replace(hour=16), SESSION.universe_sha256)
+    for start, session, closes in (
+        (OPEN, SESSION, {"AAA": 100, "BBB": 100, "CCC": 100, "SPLT": 300}),
+        (opens, later, {"AAA": 110, "BBB": 90, "CCC": None, "SPLT": 101}),
+    ):
+        bars = {
+            symbol: close
+            and {"bar_start": (start + timedelta(minutes=4)).isoformat(), "close": close}
+            for symbol, close in closes.items()
+        }
+        priced = sum(close is not None for close in closes.values())
+        publish(
+            connection,
+            publish_snapshot.build_payload(bars, start + timedelta(minutes=5), priced, session),
+        )
+    day = (opens + timedelta(days=1)).date()
+    query = "SELECT private_prices.morning_brief(CAST(:day AS date))"
+    assert json.loads(connection.run(query, day=day)[0][0])["watch"] == []
+    admin.run(
+        "INSERT INTO private_prices.splits (rows) VALUES (jsonb_build_array(jsonb_build_object("
+        "'symbol', 'SPLT', 'ex_date', CAST(:day AS text), 'old_rate', 1, 'new_rate', 3)))",
+        day=opens.date().isoformat(),
+    )
+    admin.run(
+        "INSERT INTO private_prices.email_watchlist (device, symbols) VALUES "
+        "(gen_random_uuid(), ARRAY['BBB', 'ZZZ', 'CCC', 'SPLT', 'AAA', 'AAA'])",
+    )
+    moves = json.loads(connection.run(query, day=day)[0][0])
+    assert moves["watch"] == [
+        {"symbol": "AAA", "close": 110, "change": 10.0},
+        {"symbol": "SPLT", "close": 101, "change": 1.0},
+        {"symbol": "BBB", "close": 90, "change": -10.0},
+        {"symbol": "CCC", "close": None, "change": None},
+        {"symbol": "ZZZ", "close": None, "change": None},
+    ]
+    # The market lines restate the split too.
+    assert [move["symbol"] for move in moves["losers"]] == ["BBB"]
+    with pytest.raises(pg8000.exceptions.DatabaseError):
+        connection.run("SELECT * FROM private_prices.email_watchlist")
+    connection.close()
+
+
+def test_only_the_owner_with_mfa_stores_the_email_watchlist(admin):
+    as_user = partial(run_as, admin)
+    admin.run("TRUNCATE private_prices.email_watchlist")
+    mine, theirs = "3" * 8 + "-3333-3333-3333-" + "3" * 12, "4" * 8 + "-4444-4444-4444-" + "4" * 12
+    upsert = (
+        "INSERT INTO public.private_email_watchlist (id, device, symbols) "
+        "VALUES (true, '{device}', {symbols}) ON CONFLICT (id) DO UPDATE "
+        "SET device = excluded.device, symbols = excluded.symbols"
+    )
+    read = "SELECT device::text, symbols FROM public.private_email_watchlist"
+    as_user(OWNER, "aal2", upsert.format(device=mine, symbols="ARRAY['AAA', 'BRK.B']"))
+    # A second device takes over the one row, and the first one's update then matches nothing.
+    as_user(OWNER, "aal2", upsert.format(device=theirs, symbols="'{}'::text[]"))
+    update = (
+        "UPDATE public.private_email_watchlist SET symbols = ARRAY['CCC'] "  # noqa: S608
+        f"WHERE device = '{mine}' RETURNING device"
+    )
+    assert as_user(OWNER, "aal2", update) == []
+    assert as_user(OWNER, "aal2", read) == [[theirs, []]]
+    for user, level in ((OWNER, "aal1"), (OTHER, "aal2")):
+        assert as_user(user, level, read) == []
+        with pytest.raises(pg8000.exceptions.DatabaseError):
+            as_user(user, level, upsert.format(device=mine, symbols="ARRAY['AAA']"))
+        as_user(user, level, "DELETE FROM public.private_email_watchlist")
+    assert len(as_user(OWNER, "aal2", read)) == 1
+    many = "ARRAY(SELECT 'A' || n FROM generate_series(1, {}) AS n)"
+    as_user(OWNER, "aal2", upsert.format(device=mine, symbols=many.format(200)))
+    for bad in (
+        many.format(201),
+        "ARRAY['aaa']",
+        "ARRAY['AAA', NULL]",
+        "ARRAY['']",
+        "ARRAY['A;B']",
+    ):
+        with pytest.raises(pg8000.exceptions.DatabaseError):
+            as_user(OWNER, "aal2", upsert.format(device=mine, symbols=bad))
+    as_user(OWNER, "aal2", f"DELETE FROM public.private_email_watchlist WHERE device = '{mine}'")  # noqa: S608
+    assert as_user(OWNER, "aal2", read) == []
+
+
 def test_move_baselines_compare_the_latest_pair_with_earlier_ones(admin):
     connection = writer()
     # 9:40 to 9:45 moves 1%, 9:45 to 9:50 none; 10:00 is a missed sweep's gap; 10:05 moves 2%.
@@ -455,6 +559,41 @@ def fundamentals_row(symbol, **values: object):
         ("market_cap", "pe_ratio", "eps", "dividend_yield", "week52_high", "week52_low"),
     )
     return {"symbol": symbol} | empty | values
+
+
+def test_writer_stores_company_figures_and_still_takes_old_rows(admin):
+    connection = writer()
+    publish(connection, payload(5))
+    query = "SELECT private_prices.publish_fundamentals(CAST(:body AS jsonb))"
+    figures = {"revenue_growth": -12.5, "net_margin": 0, "debt_to_equity": 0}
+    body = [
+        fundamentals_row("AAPL", **figures),
+        fundamentals_row(
+            "MSFT",
+            **figures | {"revenue_growth": None, "net_margin": -300, "debt_to_equity": None},
+        ),
+    ]
+    assert connection.run(query, body=json.dumps(body))[0][0] == "published"
+    stored = "SELECT revenue_growth, net_margin, debt_to_equity FROM private_prices.fundamentals"
+    assert admin.run(stored + " ORDER BY symbol") == [[-12.5, 0, 0], [None, -300, None]]
+    row = fundamentals_row("AAPL", **figures)
+    for bad in (
+        [row | {"debt_to_equity": -1}],
+        [row | {"revenue_growth": "1"}],
+        [row | {"net_margin": True}],
+        [fundamentals_row("AAPL", revenue_growth=1)],
+        [fundamentals_row("AAPL", revenue_growth=1, net_margin=1)],
+        [fundamentals_row("AAPL") | {"a": 1, "b": 2, "c": 3}],
+        [row | {"extra": 1}],
+        ["AAPL"],
+    ):
+        with pytest.raises(pg8000.exceptions.DatabaseError, match="invalid") as error:
+            connection.run(query, body=json.dumps(bad))
+        assert "AAPL" not in str(error.value)
+    # A collector that has not redeployed sends the old seven fields.
+    assert connection.run(query, body=json.dumps([fundamentals_row("AAPL")]))[0][0] == "published"
+    assert admin.run(stored + " WHERE symbol = 'AAPL'") == [[None, None, None]]
+    connection.close()
 
 
 def test_a_sent_email_stays_sent(admin):
@@ -556,6 +695,47 @@ def test_writer_replaces_the_dividends(admin):
         connection.run("SELECT * FROM private_prices.dividends")
     connection.close()
     assert admin.run("SELECT rows FROM private_prices.dividends") == [[[row]]]
+
+
+def index_rows(**changes: object):
+    row = {"price": 101.5, "previous": 100, "day": DAY, "as_of": f"{DAY}T16:27:04+00:00"}
+    return [
+        {"symbol": symbol, **row, **(changes if symbol == "QQQ" else {})}
+        for symbol in ("SPY", "QQQ", "DIA")
+    ]
+
+
+def test_writer_replaces_the_index_funds(admin):
+    connection = writer()
+    query = "SELECT private_prices.publish_indexes(CAST(:body AS jsonb))"
+    assert connection.run(query, body=json.dumps(index_rows(price=90)))[0][0] == "published"
+    assert connection.run(query, body=json.dumps(index_rows()))[0][0] == "published"
+    good = index_rows()
+    for bad in (
+        None,
+        [],
+        {},
+        good[:2],
+        [*good, good[0]],
+        [good[0], good[0], good[2]],
+        [good[0], good[1], "DIA"],
+        index_rows(symbol="AAPL"),
+        index_rows(price=0),
+        index_rows(previous=-1),
+        index_rows(price="101"),
+        index_rows(previous=None),
+        index_rows(day="soon"),
+        index_rows(as_of="soon"),
+        index_rows(as_of=f"{DAY}T16:27:04"),
+        index_rows(extra=1),
+    ):
+        with pytest.raises(pg8000.exceptions.DatabaseError, match="invalid") as error:
+            connection.run(query, body=json.dumps(bad))
+        assert "AAPL" not in str(error.value)
+    with pytest.raises(pg8000.exceptions.DatabaseError, match="permission denied"):
+        connection.run("SELECT * FROM private_prices.indexes")
+    connection.close()
+    assert admin.run("SELECT rows FROM private_prices.indexes") == [[good]]
 
 
 def test_volume_keeps_each_sessions_newest_totals(admin):
@@ -965,6 +1145,7 @@ def test_only_the_owner_with_mfa_reads_private_rows(admin):
             "publish_dividends",
             [{"symbol": "AAPL", "ex_date": DAY, "payable_date": None, "rate": 1, "special": False}],
         ),
+        ("publish_indexes", index_rows()),
     ):
         connection.run(
             f"SELECT private_prices.{name}(CAST(:body AS jsonb))",
@@ -995,6 +1176,12 @@ def test_only_the_owner_with_mfa_reads_private_rows(admin):
     views += ("private_alert_settings",)
     views += ("private_price_doubts",)
     views += ("private_companies",)
+    admin.run(
+        "INSERT INTO private_prices.alert_log VALUES ('AAPL', 'above', 1, '2026-12-01')"
+        " ON CONFLICT DO NOTHING",
+    )
+    admin.run("TRUNCATE private_prices.sector_alert_sent")
+    views += ("private_alert_log", "private_indexes")
 
     def visible(role, claims, names=views):
         admin.run("BEGIN")
@@ -1025,21 +1212,10 @@ def test_only_the_owner_with_mfa_reads_private_rows(admin):
             admin.run("ROLLBACK")
 
 
-def test_owner_sets_levels_and_each_crossing_alerts_once(admin):  # noqa: PLR0915 -- One ordered story.
+def test_owner_sets_levels_and_each_crossing_alerts_once(admin):
     admin.run("TRUNCATE private_prices.price_alert")
 
-    def as_user(user, aal, sql, role="authenticated"):
-        claims = json.dumps({"sub": user, "aal": aal, "role": role})
-        admin.run("BEGIN")
-        try:
-            admin.run(f"SET LOCAL ROLE {role}")
-            admin.run("SELECT set_config('request.jwt.claims', :claims, true)", claims=claims)
-            rows = admin.run(sql)
-            admin.run("COMMIT")
-        except pg8000.exceptions.DatabaseError:
-            admin.run("ROLLBACK")
-            raise
-        return rows
+    as_user = partial(run_as, admin)
 
     # The statement PostgREST runs for the page's upsert.
     def upsert(above, user=OWNER, aal="aal2"):
@@ -1365,11 +1541,17 @@ def test_only_the_owner_sets_the_sector_move_and_only_the_writer_reads_sectors(a
     for sql in (
         "SELECT private_prices.due_price_alerts()",
         "SELECT private_prices.mark_price_alerts('[]')",
-        "SELECT * FROM private_prices.sector_alert_sent",
     ):
         for role in ("anon", "authenticated"):
             with pytest.raises(pg8000.exceptions.DatabaseError, match="permission denied"):
                 run(role, OWNER, sql)
+    # The owner reads sector sends through the alert log; other accounts see no rows.
+    sql = "SELECT * FROM private_prices.sector_alert_sent"
+    with pytest.raises(pg8000.exceptions.DatabaseError, match="permission denied"):
+        run("anon", OWNER, sql)
+    admin.run("INSERT INTO private_prices.sector_alert_sent VALUES ('Energy', 'up', '2026-12-11')")
+    assert run("authenticated", OTHER, sql) == []
+    admin.run("TRUNCATE private_prices.sector_alert_sent")
 
 
 def test_history_backup_restores_deleted_rows_without_changing_others(admin, tmp_path):
@@ -1454,6 +1636,20 @@ def damage(rng, value, depth=0):
                     "rate": 0.27,
                     "special": False,
                 },
+            ],
+        ),
+        (
+            "publish_indexes",
+            "indexes",
+            [
+                {
+                    "symbol": symbol,
+                    "price": 101.5,
+                    "previous": 100,
+                    "day": "2026-12-28",
+                    "as_of": "2026-12-28T16:27:04+00:00",
+                }
+                for symbol in ("SPY", "QQQ", "DIA")
             ],
         ),
     ],
@@ -1593,3 +1789,100 @@ def test_percent_moves_alert_once_a_session_against_the_previous_close(admin):  
     finally:
         root.close()
     connection.close()
+
+
+def _as_reader(admin, role, user, aal="aal2"):
+    claims = json.dumps({"sub": user, "aal": aal, "role": role})
+    admin.run("BEGIN")
+    try:
+        admin.run(f"SET LOCAL ROLE {role}")
+        admin.run("SELECT set_config('request.jwt.claims', :claims, true)", claims=claims)
+        return admin.run(
+            "SELECT subject, side, level, day::text FROM public.private_alert_log"
+            " ORDER BY subject, side, level, day",
+        )
+    finally:
+        admin.run("ROLLBACK")
+
+
+def test_delivered_price_and_percent_alerts_are_logged_once(admin):
+    admin.run("TRUNCATE private_prices.price_alert, private_prices.alert_log")
+    admin.run("TRUNCATE private_prices.sector_alert_sent")
+    admin.run(
+        "INSERT INTO private_prices.price_alert (symbol, above, below, move)"
+        " VALUES ('AAPL', 100, 90, 5)",
+    )
+    connection = writer()
+
+    def mark(side, level, day=DAY, symbol="AAPL"):
+        sent = json.dumps([{"symbol": symbol, "side": side, "level": level, "day": day}])
+        connection.run("SELECT private_prices.mark_price_alerts(CAST(:s AS jsonb))::text", s=sent)
+
+    def logged():
+        return _as_reader(admin, "authenticated", OWNER)
+
+    mark("above", 101)  # A level changed since the alert was due is not marked, or logged.
+    mark("above", 100, symbol="MSFT")
+    assert logged() == []
+    mark("above", 100)
+    mark("above", 100)
+    mark("below", 90)
+    mark("move", 5)
+    first = [["AAPL", "above", 100, DAY], ["AAPL", "below", 90, DAY], ["AAPL", "move", 5, DAY]]
+    assert logged() == first
+    # A changed level clears the sent day and logs nothing; the old alert stays in the log.
+    admin.run("UPDATE private_prices.price_alert SET above = 110, move = NULL")
+    assert logged() == first
+    mark("above", 110)
+    assert logged() == [first[0], ["AAPL", "above", 110, DAY], *first[1:]]
+    # Removing the alert keeps its history.
+    admin.run("DELETE FROM private_prices.price_alert")
+    assert len(logged()) == len(first) + 1
+    connection.close()
+
+
+def test_the_alert_log_shows_sector_alerts_to_the_owner_alone(admin):
+    admin.run("TRUNCATE private_prices.alert_log, private_prices.sector_alert_sent")
+    admin.run("INSERT INTO private_prices.sector_alert_sent VALUES ('Energy', 'down', :d)", d=DAY)
+    admin.run("INSERT INTO private_prices.alert_log VALUES ('AAPL', 'above', 100, :d)", d=DAY)
+    assert _as_reader(admin, "authenticated", OWNER) == [
+        ["AAPL", "above", 100, DAY],
+        ["Energy", "down", None, DAY],
+    ]
+    assert _as_reader(admin, "authenticated", OWNER, "aal1") == []
+    assert _as_reader(admin, "authenticated", OTHER) == []
+    for role in ("anon", "stock_vision_writer"):
+        with pytest.raises(pg8000.exceptions.DatabaseError, match="permission denied"):
+            _as_reader(admin, role, OWNER)
+    for statement in (
+        "DELETE FROM public.private_alert_log",
+        "INSERT INTO private_prices.alert_log VALUES ('AAPL', 'above', 1, '2026-12-11')",
+    ):
+        admin.run("BEGIN")
+        try:
+            admin.run("SET LOCAL ROLE authenticated")
+            with pytest.raises(pg8000.exceptions.DatabaseError):
+                admin.run(statement)
+        finally:
+            admin.run("ROLLBACK")
+    admin.run("TRUNCATE private_prices.alert_log, private_prices.sector_alert_sent")
+
+
+def test_the_alert_log_migration_keeps_the_last_alert_each_level_remembers(admin):
+    """The backfill's statement, run over rows that were sent before the log existed."""
+    text = (ROOT / "supabase/migrations/20261228060000_alert_log.sql").read_text(encoding="utf-8")
+    backfill = text[text.index("insert into private_prices.alert_log (") :]
+    backfill = backfill[: backfill.index(";")]
+    admin.run("TRUNCATE private_prices.price_alert, private_prices.alert_log")
+    admin.run(
+        "INSERT INTO private_prices.price_alert"
+        " (symbol, above, below, move, above_sent, move_sent)"
+        " VALUES ('AAPL', 100, 90, 5, '2026-12-01', '2026-12-02'),"
+        " ('MSFT', 100, NULL, NULL, NULL, NULL)",
+    )
+    admin.run(backfill)
+    assert _as_reader(admin, "authenticated", OWNER) == [
+        ["AAPL", "above", 100, "2026-12-01"],
+        ["AAPL", "move", 5, "2026-12-02"],
+    ]
+    admin.run("TRUNCATE private_prices.price_alert, private_prices.alert_log")

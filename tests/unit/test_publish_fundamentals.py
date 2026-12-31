@@ -96,3 +96,49 @@ def test_deadline_stops_the_fetch():
             clock=lambda: next(ticks),
         )
     assert rows is None
+
+
+GROWTH = "revenueGrowthTTMYoy"
+MARGIN = "netProfitMarginTTM"
+DEBT = "totalDebt/totalEquityQuarterly"
+
+
+@pytest.mark.parametrize(
+    ("name", "column", "value", "stored"),
+    [
+        (GROWTH, "revenue_growth", 12.5, 12.5),
+        (GROWTH, "revenue_growth", -100.0, -100.0),
+        (GROWTH, "revenue_growth", 0, 0),
+        (GROWTH, "revenue_growth", 4200.0, 4200.0),
+        (MARGIN, "net_margin", -350.0, -350.0),
+        (MARGIN, "net_margin", 0, 0),
+        (DEBT, "debt_to_equity", 1.4, 1.4),
+        (DEBT, "debt_to_equity", 0, 0),
+        (DEBT, "debt_to_equity", -0.01, None),
+        (DEBT, "debt_to_equity", -12.0, None),
+        (GROWTH, "revenue_growth", "12", None),
+        (MARGIN, "net_margin", True, None),
+        (MARGIN, "net_margin", float("nan"), None),
+        (DEBT, "debt_to_equity", float("inf"), None),
+        (GROWTH, "revenue_growth", 1e15, None),
+        (GROWTH, "revenue_growth", None, None),
+        (GROWTH, "revenue_growth", [], None),
+    ],
+)
+def test_growth_margin_and_debt_values(name, column, value, stored):
+    assert publish_fundamentals.to_row("AAA", {name: value})[column] == stored
+
+
+def test_missing_company_figures_are_null_and_never_block_a_publish():
+    rows = run(
+        lambda _request: httpx.Response(
+            200,
+            json={"metric": {"marketCapitalization": 1.0, "peTTM": 2.0}},
+        ),
+    )
+    assert rows is not None
+    assert [rows[0][key] for key in ("revenue_growth", "net_margin", "debt_to_equity")] == [
+        None,
+        None,
+        None,
+    ]

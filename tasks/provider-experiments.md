@@ -412,6 +412,25 @@ deleting the stored list. To undo the migration, run `drop view
 public.private_dividends; drop function private_prices.publish_dividends(jsonb);
 drop table private_prices.dividends;`.
 
+## Turn on the index strip
+
+`scripts/publish_indexes.py` stores what the SPY, QQQ and DIA funds have done since
+the previous close ([plan](plans/index-strip/plan.md)). It uses the same Alpaca
+keys as the [price check](#cross-check-prices-against-alpaca), makes one request
+after each passing sweep and one after the close, and is off until both steps are
+done, each with the owner's approval:
+
+1. Outside market hours, apply `20261228030000_private_indexes.sql` and record
+   it in the hosted ledger.
+2. Before 9:20 AM or after 4 PM ET, on the Hostless worker's private settings, set
+   `STOCK_VISION_INDEXES` to `on`.
+
+The worker logs `{"indexes": "published"}`; any other word means the stored figures
+were kept, and `key_refused` means Alpaca refused the keys. Remove the setting to
+stop it. If the owner closes the Alpaca account, its terms require deleting the
+stored figures. To undo the migration, run `drop view public.private_indexes; drop
+function private_prices.publish_indexes(jsonb); drop table private_prices.indexes;`.
+
 ## Turn on news headlines
 
 `scripts/publish_news.py` stores up to five headlines per stock after each close
@@ -499,7 +518,17 @@ clone, if set up:
 Unregister-ScheduledTask StockVisionFundamentals -Confirm:$false; Remove-Item -Recurse -Force "$HOME\stock-vision-fetch", "$HOME\stock-vision-fundamentals.log"
 ```
 
+### Add sales growth, profit margin and debt
+
+Apply `20261228050000_private_company_figures.sql` outside market hours, with the
+owner's approval, and record it in the hosted ledger. Do this **before** merging:
+the new script sends fields the old database function refuses, which would stop
+the whole daily load. Nothing else changes; the next run after a close fills the
+three columns.
+
 ### Run it on the owner's PC instead
+
+If you use the PC task, update its clone only after the migration.
 
 1. Apply `20261215000000_private_fundamentals.sql` outside market hours, with
    the owner's approval, and record it in the hosted ledger. Do this before
@@ -857,6 +886,14 @@ percent box. To roll back the database, run in one transaction: `due_price_alert
 `alter table private_prices.alert_settings drop column sector_move;` and then that view's `create view`, `revoke`
 and `grant` statements from `20261225090000_alert_limits.sql`. The page then stops offering the box, and the file
 can be applied again.
+
+Alert marks on a stock's chart need `20261228060000_alert_log.sql`, applied after the sector alerts file, with the
+owner's approval, outside market hours, and recorded in the hosted ledger. A trigger then logs each delivered price
+or percent alert; sector alerts were already kept. The collector needs no change. To roll back (do this before
+rolling back percent or sector alerts), run in one transaction: `drop view public.private_alert_log;
+drop trigger log_price_alert on private_prices.price_alert; drop function private_prices.log_price_alert();
+drop table private_prices.alert_log; drop policy owner_reads_sector_alert_sent on private_prices.sector_alert_sent;
+revoke select on private_prices.sector_alert_sent from authenticated;`.
 
 ## Back up and restore the history
 

@@ -71,6 +71,10 @@ function extras() {
     private_price_alerts: [{ symbol: "SYN01", above: 25, below: 18 }, { symbol: "SYN04", above: null, below: 120 }],
     private_alert_settings: [{ quiet_start: "22:00:00", quiet_end: "07:00:00", daily_limit: 5, sector_move: 2 }],
     private_splits: [],
+    private_alert_log: [
+      { subject: "SYN01", side: "above", level: 20, day: PREVIOUS },
+      { subject: "SYN01", side: "move", level: 5, day: PREVIOUS },
+    ],
     private_dividends: [{
       fetched_at: at(PREVIOUS, 17, 0),
       rows: [{ symbol: "SYN01", ex_date: "2026-12-21", payable_date: "2027-01-08", rate: 0.25, special: false }],
@@ -139,6 +143,11 @@ export function replayViews(now: number) {
   const hourAgo = snapshot(sweep > 12 ? SESSION : PREVIOUS, sweep > 12 ? sweep - 12 : SWEEPS);
   return {
     ...extras(),
+    private_indexes: [{
+      rows: [["SPY", 500.5, 498], ["QQQ", 420.25, 422.5], ["DIA", 390, 390]].map(([symbol, price, previous]) => ({
+        symbol, price, previous, day: latest.session_date, as_of: latest.cutoff,
+      })),
+    }],
     private_hour_baseline: [{ latest_cutoff: latest.cutoff, cutoff: hourAgo.cutoff, rows: hourAgo.rows }],
     private_opening_range: stocks.flatMap(({ symbol }, index) => {
       if (index === MISSING) return [];
@@ -182,6 +191,9 @@ export function replayViews(now: number) {
       dividend_yield: index % 7 === 3 ? null : (index % 12) / 2,
       week52_low: price(index, 0) * (0.7 + (index % 5) * 0.05), week52_high: price(index, 0) * (1.05 + (index % 7) * 0.05),
       eps: index % 9 === 4 ? -0.85 : 1.5 + (index % 12),
+      revenue_growth: index % 11 === 5 ? null : (index % 17) - 4,
+      net_margin: index % 9 === 4 ? -6.5 : 4 + (index % 26),
+      debt_to_equity: index % 13 === 6 ? null : (index % 16) / 5,
       fetched_at: new Date(easternInstant(PREVIOUS, 17, 0)).toISOString(),
     })),
     private_collector_days: [PREVIOUS, ...(now >= open ? [SESSION] : [])]

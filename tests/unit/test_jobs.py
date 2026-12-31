@@ -73,6 +73,7 @@ def test_every_database_read_decodes_its_reply_or_says_nothing(method, args):
         "publish_earnings",
         "publish_companies",
         "publish_dividends",
+        "publish_indexes",
     ],
 )
 def test_every_database_write_reports_a_result_word(method):

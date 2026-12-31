@@ -131,6 +131,7 @@ test("the biggest backup this page can make is still small enough to restore", (
     [JOURNAL]: symbols.slice(0, 300).map((symbol) => ({
       symbol, day: "2026-12-11", liked: false, why: wide(500), price: 123456.789, answer: wide(500), answered: "2027-01-10",
     })),
+    "stock-vision:watchlist-note-days:v1": each(200, { day: "2026-12-11", note: wide(100) }),
     "stock-vision:watchlist-dropped:v1": each(200, { day: "2026-12-11", price: 123456.789 }),
     "stock-vision:guesses:v1": Object.fromEntries(Array.from({ length: 2000 }, (_, index) =>
       [`${symbols[index % 800]} 2026-12-${11 + Math.floor(index / 800)}`, { up: false, change: -12.345678 }])),
@@ -139,4 +140,17 @@ test("the biggest backup this page can make is still small enough to restore", (
   assert.ok(Buffer.byteLength(text) < BACKUP_SIZE_LIMIT, `${Buffer.byteLength(text)} bytes`);
   const next = memory();
   assert.match(restoreBackup(next, text).message, /800 research answers, 200 removed stocks, 2000 up or down picks, 300 journal entries\./);
+});
+
+test("note dates are saved and restored with their notes", () => {
+  const key = "stock-vision:watchlist-note-days:v1";
+  const dated = { BBB: { day: "2026-12-11", note: "Check this" } };
+  const next = memory();
+  const { message } = restoreBackup(next, makeBackup(memory({ ...full, [key]: dated })).text);
+  assert.match(message, /1 note, 1 note date,/);
+  assert.deepEqual(next.read(key), dated);
+  // A date saved here is never replaced, and one for a stock that is not watched is left out.
+  const here = memory({ [WATCH]: ["BBB"], [NOTES]: { BBB: "Mine" }, [key]: { BBB: { day: "2026-12-01", note: "Mine" } } });
+  restoreBackup(here, file({ noteDays: { ...dated, QQQ: dated.BBB } }));
+  assert.deepEqual(here.read(key), { BBB: { day: "2026-12-01", note: "Mine" } });
 });

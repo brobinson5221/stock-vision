@@ -39,3 +39,9 @@ test("applies by the rules of the screen", () => {
   });
   assert.deepEqual([standard.sortBy, standard.sortDir], ["symbol", "asc"]);
 });
+
+test("a saved filter keeps a sort by a company figure", () => {
+  for (const sortBy of ["revenue_growth", "net_margin", "debt_to_equity"] as const) {
+    assert.equal(cleanFilters([entry("a", { sortBy })])[0].sortBy, sortBy);
+  }
+});

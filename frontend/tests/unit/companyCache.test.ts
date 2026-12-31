@@ -31,6 +31,9 @@ test("figures are kept only for the publish they came from, in the current shape
   assert.equal(cache.savedFigures("tuesday"), undefined);
   store.set("stock-vision:figures", JSON.stringify({ stamp: "monday", rows: ["old"] }));
   assert.equal(cache.savedFigures("monday"), undefined);
+  // Saved before sales growth, margin and debt were downloaded.
+  store.set("stock-vision:figures", JSON.stringify({ v: 2, stamp: "monday", rows: ["old"] }));
+  assert.equal(cache.savedFigures("monday"), undefined);
 });
 
 test("signing out clears both, and a load still running cannot save them again", () => {

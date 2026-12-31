@@ -11,6 +11,7 @@ import {
   cleanTargets, setTarget, TARGETS_KEY,
   cleanDates, DATES_KEY, isDue, localDay, setDate,
   addDropped, cleanDropped, DROPPED_KEY,
+  cleanNoteDays, NOTE_DAYS_KEY, setNoteDay,
 } from "./watchlist";
 
 /** An extra view button with a line explaining it, such as a sample change screen. */
@@ -31,7 +32,8 @@ export function groupLabel(name: string, names: readonly string[]) {
 
 /**
  * Watchlist state and controls for the screener.
- * Tickers stay in this browser's local storage; nothing here reaches a server.
+ * Tickers stay in this browser's local storage; nothing here reaches a server. EmailWatchlist sends
+ * them to private storage if the owner switches that on.
  * `known` lists the tickers the page can show; the count counts only those. Without it, the count is
  * the saved list's length.
  */
@@ -41,6 +43,7 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
   const [saveFailed, setSaveFailed] = useState(false);
   const [groups, updateGroups, groupSaveFailed] = useStored(GROUPS_KEY, cleanGroups);
   const [notes, updateNotes, noteSaveFailed] = useStored(NOTES_KEY, cleanNotes);
+  const [, updateNoteDays, noteDaySaveFailed] = useStored(NOTE_DAYS_KEY, cleanNoteDays);
   const [targets, updateTargets, targetSaveFailed] = useStored(TARGETS_KEY, cleanTargets);
   const [dates, updateDates, dateSaveFailed] = useStored(DATES_KEY, cleanDates);
   const [, updateDropped, droppedSaveFailed] = useStored(DROPPED_KEY, cleanDropped);
@@ -137,7 +140,7 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
         </>
       )}
       {(saveFailed || groupSaveFailed || noteSaveFailed || targetSaveFailed || dateSaveFailed ||
-        droppedSaveFailed) && (
+        droppedSaveFailed || noteDaySaveFailed) && (
         <p role="alert">This browser wouldn't save your watchlist. It will reset when you reload.</p>
       )}
     </div>
@@ -152,6 +155,7 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
           updateDropped((current) => addDropped(current, symbol, localDay(), price));
           updateGroups((current) => setGroup(current, symbol, ""));
           updateNotes((current) => setNote(current, symbol, ""));
+          updateNoteDays((current) => setNoteDay(current, symbol, "", ""));
           updateTargets((current) => setTarget(current, symbol, undefined));
           updateDates((current) => setDate(current, symbol, ""));
         }}>
@@ -177,7 +181,9 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
     render: ({ symbol }) => (
       <GroupInput note symbol={symbol} group={notes[symbol] ?? ""}
         onSave={(note) => {
-          if (stillWatched(symbol)) updateNotes((current) => setNote(current, symbol, note));
+          if (!stillWatched(symbol)) return;
+          updateNotes((current) => setNote(current, symbol, note));
+          updateNoteDays((current) => setNoteDay(current, symbol, localDay(), note));
         }} />
     ),
   };
