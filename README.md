@@ -218,6 +218,11 @@ The private page keeps company names and sectors in the browser for a quarter, a
 until a newer set is published, so a refresh does not download them again. Signing out clears them.
 Market cap shows in short form, such as $4.91T or $504.07B; sorting, filters, and CSV use the full number.
 "From 52-week high (%)" shows how far each price is below the daily fetched 52-week high; a price at or above it shows "At high".
+"From 90-day high (%)" is how far each price is below its highest daily close (the day's last collected price) of
+the past 90 days, restated across stock splits. It differs from the 52-week figure, which is Finnhub's highest
+price of the year. It shows nothing without a current split list (see the split warnings below) or for a stock with
+fewer than five saved days, and the page says while the saved days don't reach back a full 90. Press Reload
+after loading past days.
 When a number filter is on, "Just missed" under the table lists up to ten stocks that fail only
 that one filter, by 10% of its limit or less; search and sector still apply.
 "Saved filters" keeps the current search, sector, ranges, and sort under a name, up to 20, in this
@@ -263,6 +268,10 @@ the opening gaps or the unusual 5-minute moves at once, most lists first. It nam
 The "Week movers" view lists the 20 biggest gains and falls over the last stored sessions (five
 at most), from the first half-hour price of the oldest one to now, so it does not include the move
 into that session.
+"Month movers" and "Three-month movers" list the 20 biggest gains and falls since 30 and 90 calendar days
+back, from that day's last collected price, adjusted for stock splits but not for dividends or spin-offs.
+They rank nothing until the stored days reach that far back (at most five days short), or while the split
+list is missing or over four days old. No migration is needed beyond the daily closes and splits.
 The "Calm or jumpy" view lists the ten stocks that swing the most in a day and the ten that swing the
 least: each day's highest collected price over its lowest, averaged over up to five stored sessions. It
 uses the half-hour prices behind the price lines, and leaves out today until the session closes.
@@ -356,6 +365,10 @@ choices stay in this browser. It is your own ranking, not advice.
 The "Sector" view lists every stock of the sector you pick, ranked by its change since the previous session's last
 close, beside the sector's median change and each stock's gap from it in percentage points. Stocks without a
 current price or a last close are listed last.
+The "Sector trends" view compares each sector's median stock change over the latest 10 sessions with the 10
+before and says whether it is speeding up or fading. It reads `private_daily_closes`, restates stock splits from
+`private_splits`, and shows no numbers without a current split list or until the three days it compares from
+were collected to their close.
 The "Scatter plot" view draws one dot per stock, with P/E, change since the last close, price, market
 cap or volume on either axis, and says how many stocks are left out for a missing number. Clicking a
 dot opens that stock; from the keyboard, pick it in "Open a stock".
@@ -398,6 +411,10 @@ A "Last 5 min" column shows each stock's change between the last two sweeps, wit
 least 3 times that stock's usual 5-minute move over the last five stored sessions. It needs the
 `private_move_baselines` view ([runbook](tasks/provider-experiments.md#add-the-unusual-move-flags)). "About the columns", under the filters, says what each column on the screen is and where it
 comes from; pressing a column name still sorts.
+
+"RSI (14 days)" is a column for the relative strength index, marked overbought above 70 and oversold below
+30. It reads `private_daily_closes` and the stock split list, so it shows no column without a current list,
+and says so until 15 days are saved. A missed trading day, or a stored day without the stock's price, starts its count again.
 
 The table also draws each stock's collected prices as two lines, today and the last five stored
 sessions, with the percent change from the first price. "Today's movers" and "Since last close" use real stored sweeps:

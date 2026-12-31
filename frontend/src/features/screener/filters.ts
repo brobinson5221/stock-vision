@@ -8,7 +8,8 @@ export type SavedFilter = Pick<StockQuery, "q" | "sector" | "ranges" | "sortBy" 
 
 const sortKeys: readonly string[] =
   ["symbol", "name", "sector", "price", "market_cap", "pe_ratio", "dividend_yield", "eps",
-    "revenue_growth", "net_margin", "debt_to_equity", "change_pct", "baseline_price", "from_high_pct"];
+    "revenue_growth", "net_margin", "debt_to_equity", "change_pct", "baseline_price", "from_high_pct",
+    "from_peak_pct"];
 const bounds: readonly RangeBound[] =
   ["min_price", "max_price", "min_market_cap", "max_market_cap", "min_pe_ratio", "max_pe_ratio",
     "min_dividend_yield", "max_dividend_yield"];

@@ -8,7 +8,7 @@ const percent = new Intl.NumberFormat("en-US", {
   style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero",
 });
 
-function WeekTable({ id, title, empty, movers }: { id: string; title: string; empty: string; movers: WeekMover[] }) {
+export function WeekTable({ id, title, empty, movers }: { id: string; title: string; empty: string; movers: WeekMover[] }) {
   return (
     <div>
       <h3 id={id}>{title}</h3>

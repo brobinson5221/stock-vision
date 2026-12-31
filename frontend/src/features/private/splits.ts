@@ -42,6 +42,11 @@ export function splitNotes(splits: Splits, today: string): Map<string, string> {
   return notes;
 }
 
+/** The earliest stored day a fetched list is sure to cover: it looks 90 days back, plus one for its UTC time. */
+export function splitsCoverFrom(splits: Splits): string {
+  return new Date(Date.parse(splits.fetched_at) - 91 * 86_400_000).toISOString().slice(0, 10);
+}
+
 export function splitsAreOld(splits: Splits, now: number): boolean {
   return now - Date.parse(splits.fetched_at) > OLD_MS;
 }

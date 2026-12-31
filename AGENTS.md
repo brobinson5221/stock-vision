@@ -86,6 +86,8 @@ formatting, and commit style to CI.
   one sweep's volume beside another's prices.
 
 - Flag a likeness figure in `alike.ts` that counts a move across a split, a missing session, or a session that has not closed.
+- Flag a figure compared across stored days that a stock split can distort without restating it or
+  showing nothing (`features/private/peak.ts` does both).
 
 ### Shell-command hooks
 
@@ -100,6 +102,8 @@ formatting, and commit style to CI.
 - Flag a storage or heartbeat call that can delay or stop a sweep, publishing a
   sweep that did not pass, and exception text that can carry a URL or secret.
 - Flag reference SQL that lets an older file overwrite newer rows.
+- Flag a past-close load that can write after a refused or thin answer, change a loaded session, or
+  print a ticker or price.
 - Flag an earnings load that can store part of its window, or a date shown as confirmed.
 - Flag a split load that can replace the stored list after an answer it could not read in full, or a
   recap that restates a price for a split not between its two days.

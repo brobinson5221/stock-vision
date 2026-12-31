@@ -39,7 +39,10 @@ import CompanyInfo from "./CompanyInfo";
 import EarningsPanel from "./EarningsPanel";
 import EconomyPanel from "./EconomyPanel";
 import { datesWarning } from "./economy";
-import { readSplits, splitNotes, splitsAreOld, type Splits } from "./splits";
+import { readDailyCloses, type Day } from "./backtest";
+import { coversWindow, earlierDays, MIN_SESSIONS, withPeak } from "./peak";
+import { RSI_PRICES, rsiBySymbol, rsiText, unbrokenDays } from "./rsi";
+import { readSplits, splitNotes, splitsAreOld, splitsCoverFrom, type Splits } from "./splits";
 import MarketPulse from "./MarketPulse";
 import ScatterPanel, { FIRST_CHOICE } from "./ScatterPanel";
 import { dailySymbol } from "./daily.ts";
@@ -49,6 +52,7 @@ import TimeMachine from "./TimeMachine";
 import TodayPanel from "./TodayPanel";
 import SectorPage from "./SectorPage";
 import SectorStrip from "./SectorStrip";
+import SectorTrendPanel from "./SectorTrendPanel";
 import SideBySide from "./SideBySide";
 import { relativeStrength, sectorMoves } from "./sectors";
 import Strength, { strengthText } from "./Strength";
@@ -68,6 +72,7 @@ import RowsButton from "../../RowsButton";
 import ThemeButton from "../../ThemeButton";
 import SurgePanel from "./SurgePanel";
 import { formatVolume, readVolume } from "./volume";
+import MonthPanel from "./MonthPanel";
 import WeekPanel from "./WeekPanel";
 import StockPage from "./StockPage";
 import type { RowAction } from "../screener/StockTable";
@@ -100,11 +105,14 @@ const VIEWS = [
   { id: "earnings", label: "Earnings", note: "" },
   { id: "streaks", label: "Streaks", note: "" },
   { id: "week", label: "Week movers", note: "" },
+  { id: "month", label: "Month movers", note: "" },
+  { id: "quarter", label: "Three-month movers", note: "" },
   { id: "screens", label: "Starter screens", note: "" },
   { id: "calm", label: "Calm or jumpy", note: "" },
   { id: "quiet", label: "Gone quiet", note: "" },
   { id: "score", label: "My score", note: "" },
   { id: "sector", label: "Sector", note: "" },
+  { id: "trend", label: "Sector trends", note: "" },
   { id: "crosses", label: "20-day average", note: "" },
   { id: "plot", label: "Scatter plot", note: "" },
   { id: "mystery", label: "Mystery chart", note: "" },
@@ -115,6 +123,10 @@ const VIEWS = [
 ];
 const HIGH_COLUMNS = [{ key: "from_high_pct", label: "From 52-week high (%)", numeric: true,
   about: "How far the price is below its highest of the past 52 weeks. The high is from Finnhub and the price from Public.com." }] as const;
+// Listed after it in every layout saved before it existed.
+const PEAK_COLUMN = { key: "from_peak_pct", label: "From 90-day high (%)", numeric: true,
+  about: "How far the price is below its highest daily close of the past 90 days, restated for stock splits (from Alpaca). Each day counts its last collected price from Public.com, not its intraday high. It is a shorter and different measure than From 52-week high, which uses Finnhub's highest price of the year. A stock needs 5 saved days; one with gaps is compared over the days it has." } as const;
+const ADDED_COLUMNS = [...HIGH_COLUMNS, PEAK_COLUMN] as const;
 const BIGGEST_FIRST = { sortBy: "change_pct", sortDir: "desc" } as const;
 
 async function fetchReference(): Promise<ReferenceRow[]> {
@@ -179,15 +191,47 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
   const [doubts, setDoubts] = useState<unknown>();
   // Optional too. Undefined while loading or when none are stored, null when the view could not be read.
   const [splits, setSplits] = useState<Splits | null>();
+  const [splitsRead, setSplitsRead] = useState(false);
+  // Every stored session's closes, null when unreadable. Earlier days do not change during a
+  // session, so they are read once per session.
+  const [closes, setCloses] = useState<{ session: string; days: Day[] | null }>();
+  const closesRead = useRef<string>(undefined);
+  // Raised by Reload, which also drops a read still on its way.
+  const [closesAsked, setClosesAsked] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   const today = easternDate(now);
   const splitText = useMemo(() => (splits ? splitNotes(splits, today) : undefined), [splits, today]);
+  const peakSession = prices?.snapshot?.session_date;
+  const peakDays = closes && closes.session === peakSession ? closes.days : undefined;
+  // Without a current split list a split would read as a huge fall, so there is no figure.
+  const peakSplits = splits && !splitsAreOld(splits, now) ? splits : undefined;
+  useEffect(() => {
+    const asked = `${peakSession} ${closesAsked}`;
+    if (!peakSession || closesRead.current === asked) return;
+    let current = true;
+    const done = (days: Day[] | null) => {
+      if (!current) return;
+      // A failed read is tried again at the next reload.
+      if (days) closesRead.current = asked;
+      setCloses({ session: peakSession, days });
+    };
+    supabase.from("private_daily_closes").select("session_date, cutoff, closes").then(
+      (result) => done(result.error ? null : readDailyCloses(result.data)),
+      () => done(null),
+    );
+    return () => {
+      current = false;
+    };
+  }, [peakSession, prices, closesAsked]);
   const data = useMemo(() => {
-    const merged = prices && withDoubts(withFundamentals(prices, fundamentals === undefined ? [] : fundamentals), doubts);
+    let merged = prices && withDoubts(withFundamentals(prices, fundamentals === undefined ? [] : fundamentals), doubts);
+    if (merged && peakSession && peakDays && peakSplits) {
+      merged = { ...merged, rows: withPeak(merged.rows, peakDays, peakSplits, peakSession) };
+    }
     return merged && splitText?.size
       ? { ...merged, rows: merged.rows.map((row) => ({ ...row, split_note: splitText.get(row.symbol) })) }
       : merged;
-  }, [prices, fundamentals, doubts, splitText]);
+  }, [prices, fundamentals, doubts, splitText, peakSession, peakDays, peakSplits]);
   // Optional too. Undefined while loading, null when the view could not be read.
   const [baselines, setBaselines] = useState<Baselines | null>();
   // Optional as well. Undefined while loading, null when the view could not be read.
@@ -291,6 +335,19 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
     () => (volumeRows === undefined ? undefined : readVolume(volumeRows, cutoff)),
     [volumeRows, cutoff],
   );
+  // The same saved closes as the 90-day high above, no earlier than the split list covers.
+  const closeDays = useMemo(() => {
+    const from = splits ? splitsCoverFrom(splits) : "";
+    return peakDays && peakDays.filter((day) => day.session_date >= from);
+  }, [peakDays, splits]);
+  // Without a current split list, a split would read as a crash, so there are no values.
+  const splitRows = splits && !splitsAreOld(splits, now) ? splits.rows : undefined;
+  const rsiValues = useMemo(
+    () => (closeDays && splitRows && prices && session ? rsiBySymbol(closeDays, prices.rows, session, splitRows) : undefined),
+    [closeDays, splitRows, prices, session],
+  );
+  // Saved sessions plus the one on screen.
+  const savedDays = closeDays && session ? unbrokenDays(closeDays, session).length + 1 : 0;
   const ranges = useMemo(() => {
     const rows = data?.fundamentals?.rows;
     return rows && [...rows.values()].some((row) => row.week52_high !== null && row.week52_low !== null) ? rows : undefined;
@@ -339,6 +396,19 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
         ),
       },
       // No stored range means no column.
+      ...(rsiValues ? [{
+        header: "RSI (14 days)",
+        about: "The relative strength index, from 0 to 100: how large the recent rises were next to the recent falls. Above 70 is often called overbought (up a lot lately) and below 30 oversold (down a lot). It describes past prices and is not advice. It uses each saved session's last price and the price shown, adjusted for stock splits, and can differ from charts that use more history. Worked out from Public.com prices and Alpaca's split list.",
+        afterPrice: true,
+        text: ({ symbol }) => {
+          const value = rsiValues.get(symbol);
+          return value === undefined ? "" : rsiText(value);
+        },
+        render: ({ symbol }) => {
+          const value = rsiValues.get(symbol);
+          return value === undefined ? "—" : rsiText(value);
+        },
+      } satisfies RowAction] : []),
       ...(ranges ? [{
         header: "52-week range",
         about: "Where the price sits between the stock's 52-week low (0%) and high (100%). Both ends are from Finnhub.",
@@ -368,7 +438,7 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
       } satisfies RowAction] : []),
       ...rowActions,
     ];
-  }, [history, session, moves, cutoff, strength, ranges, volumes, middles, rowActions]);
+  }, [history, session, moves, cutoff, strength, ranges, volumes, middles, rsiValues, rowActions]);
 
   const reload = useCallback(() => {
     // Only the newest reload may update the page, so a slow older response can't
@@ -416,9 +486,12 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
         if (id !== latestReload.current) return;
         const next = result.error ? undefined : readSplits(result.data);
         setSplits(next === undefined ? null : next ?? undefined);
+        setSplitsRead(true);
       },
       () => {
-        if (id === latestReload.current) setSplits(null);
+        if (id !== latestReload.current) return;
+        setSplits(null);
+        setSplitsRead(true);
       },
     );
     supabase.from("private_change_baselines").select("screen, session_date, cutoff, rows").then(
@@ -525,6 +598,18 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
   );
   const fundamentalsMissing = fundamentals !== undefined && !fetched;
   const dates = datesWarning(easternDate(now));
+  const peakEarlier = peakDays && peakSession ? earlierDays(peakDays, peakSession, peakSplits) : undefined;
+  const peakCount = peakEarlier?.length;
+  const peakNote = peakDays === null ? "is unavailable right now: the saved daily prices could not be read."
+    : splits === null ? "is unavailable: stock splits could not be checked."
+    : splitsRead && !splits ? "is unavailable until a stock split list is stored."
+    : splits && !peakSplits ? "is unavailable while the stock split list is old."
+    : peakCount === undefined ? undefined
+    : peakCount < MIN_SESSIONS
+    ? `has not enough days yet: it needs ${MIN_SESSIONS} earlier trading days, and ${peakCount} ${peakCount === 1 ? "is" : "are"} saved.`
+    : !coversWindow(peakEarlier!, peakSession!)
+    ? `covers only ${peakCount} saved trading days so far, not yet a full 90 days.`
+    : undefined;
   const sourceNote = (
     <div className="private-source">
       <header className="app-header">
@@ -586,15 +671,23 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
       {/* Above every view, because any of them can compare prices across a split. */}
       {splitText && splitText.size > 0 && data.rows.some((row) => row.split_note) && <p className="freshness warning">
         Stock splits: {data.rows.filter((row) => row.split_note).map((row) => `${row.symbol} ${row.split_note}`).join("; ")}.
-        Price changes across a split are not adjusted, so it can look like a huge drop or jump. From Alpaca.
+        Price changes across a split are not adjusted, so it can look like a huge drop or jump; only “From 90-day high” is
+        restated. From Alpaca.
       </p>}
       {splits && splitsAreOld(splits, now) && <p className="freshness warning">
         The stock split list is old; a newer split may be missing.
       </p>}
       {splits === null && <p>Stock split warnings are unavailable right now.</p>}
       {dates && <p className="freshness warning">{dates}</p>}
+      {peakNote && (view === "all" || view === "watchlist") && !stock && <p>“From 90-day high” {peakNote}</p>}
       {history === null && <p>Price lines are unavailable right now.</p>}
       {volumes === null && <p>Volume is unavailable right now.</p>}
+      {closeDays === null && <p>Saved daily prices are unavailable right now, so there is no RSI column.</p>}
+      {closeDays && !splitRows && <p>RSI (overbought and oversold) needs a current stock split list, so there is no RSI column.</p>}
+      {rsiValues && savedDays < RSI_PRICES && <p>
+        Not enough days yet for RSI (overbought and oversold): it needs {RSI_PRICES} days of saved prices, and{" "}
+        {savedDays} {savedDays === 1 ? "is" : "are"} saved so far, counting today.
+      </p>}
       {volumes && volumes.size === 0 && <p>Volume has not been collected for this snapshot.</p>}
       {baselines !== undefined && snapshot && !sinceClose && <p>Relative strength is unavailable right now.</p>}
       {moves === null && <p>Unusual-move flags are unavailable right now.</p>}
@@ -634,7 +727,11 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
   return <>
     {bigBoard && <BigBoard rows={data.rows} baselines={baselines} snapshot={snapshot} freshness={freshness}
       unavailable={failedAt !== undefined} onClose={() => setBigBoard(false)} />}
-    <Screener addedColumns={HIGH_COLUMNS} fetchPage={fetchPage} sourceNote={sourceNote} onReload={reload} toolbar={<>{toolbar}{comparisonNote}
+    <Screener addedColumns={ADDED_COLUMNS} fetchPage={fetchPage} sourceNote={sourceNote} onReload={() => {
+      // Pressing Reload also reads the saved closes again, as after loading past days.
+      setClosesAsked((count) => count + 1);
+      reload();
+    }} toolbar={<>{toolbar}{comparisonNote}
       <EmailWatchlist watchlist={watchlist} shown={view === "watchlist"} /></>}
     onSymbol={(symbol) => setOpened({ symbol, view })}
     board={view === "all" && !stock ? (sector, onSector) => <>
@@ -673,6 +770,7 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
       : view === "gaps" ? <GapsPanel rows={data.rows} baselines={baselines} snapshot={snapshot} />
       : view === "surge" ? <SurgePanel rows={data.rows} snapshot={snapshot} reloaded={prices} />
       : view === "sector" ? <SectorPage rows={data.rows} baselines={baselines} snapshot={snapshot} />
+      : view === "trend" ? <SectorTrendPanel rows={data.rows} session={snapshot?.session_date} cutoff={snapshot?.cutoff} splits={splits} now={now} />
       : view === "crosses" ? <CrossesPanel rows={data.rows} snapshot={snapshot} />
       : view === "diary" ? <DiaryPanel />
       : view === "dropped" ? <DroppedPanel rows={data.rows} watched={watched} />
@@ -690,6 +788,8 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
       : view === "earnings" ? <EarningsPanel rows={data.rows} now={now} reloaded={prices} />
       : view === "streaks" ? <StreaksPanel rows={data.rows} history={history} snapshot={snapshot} days={data.days} />
       : view === "week" ? <WeekPanel rows={data.rows} history={history} sessionDate={session} />
+      : view === "month" || view === "quarter" ? <MonthPanel rows={data.rows} splits={splits} sessionDate={session}
+        cutoff={snapshot?.cutoff} span={view === "month" ? 30 : 90} now={now} />
       : view === "screens" ? <StarterScreens rows={data.rows} baselines={baselines} snapshot={snapshot}
         hasFundamentals={fetched != null} />
       : view === "calm" ? <CalmPanel rows={data.rows} history={history} snapshot={snapshot} />

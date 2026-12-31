@@ -44,6 +44,8 @@ together with the cases in `tests/fixtures/browse_cases.json`. Keep
 `features/private/nyse_calendar.json` equal to the collector's calendar. The market line
 (`describeMarket` in `market.ts`) shows times in the viewer's zone; freshness labels stay Eastern. Follow
 the [private page runbook](../../tasks/provider-experiments.md#deploy-the-private-screener-page).
+"From 90-day high" (`features/private/peak.ts`) restates earlier closes across splits and shows no
+figure without a current split list, so stored past prices must stay unadjusted.
 The hosted private page is the Vercel Hobby project `stock-vision-private-site`;
 record each change to it in the deployment history. It builds only from `main`
 (`git.deploymentEnabled` in its `vercel.json`), so branches that carry that rule get no previews. A branch started before it
@@ -117,6 +119,9 @@ The private "Up or down" view (`GuessPanel.tsx`, rules in `guesses.ts`) takes pi
 not opened, scores only sessions whose closing sweep is stored, and keeps the picks in the browser.
 The private "Sector" view (`features/private/SectorPage.tsx`, ranking in `sectorRanking.ts`) takes its changes and
 median from `sectorMoves`, the heat strip's rule.
+The private "Sector trends" view (`SectorTrendPanel.tsx`, rules in `sectorTrend.ts`) takes each stock's change
+over two spans of 10 NYSE sessions from `private_daily_closes`, restates splits, and uses the heat strip's median
+and half-coverage rule. Never shorten a span to fit the history stored.
 The private "Scatter plot" view (`ScatterPanel.tsx`, scales in `scatter.ts`) reads only loaded data. A stock
 missing either number is left out and counted, never drawn at zero.
 The "P/E vs peers" column and the stock page's P/E lines (`peSector.ts`) count only positive P/Es,
