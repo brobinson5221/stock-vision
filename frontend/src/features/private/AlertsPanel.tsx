@@ -309,9 +309,11 @@ export default function AlertsPanel({ watched }: { watched: readonly string[] })
         </form>
       )}
       {levels && unusualMoves && watched.length > 0 && (
-        <button type="button" aria-disabled={busy} onClick={watchAll}>
-          Alert on unusual moves for my whole watchlist
-        </button>
+        <p>
+          <button type="button" aria-disabled={busy} onClick={watchAll}>
+            Alert on unusual moves for my whole watchlist
+          </button>
+        </p>
       )}
       <p className="note" role="status">{note}</p>
       {levels && levels.length === 0 && <p>No alerts are set.</p>}
