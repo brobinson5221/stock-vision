@@ -56,7 +56,7 @@ Finnhub free plan, `GET /stock/earnings`, with the key already used for
   thresholds, 429, 403, no secret or ticker in output.
 - [x] Page tests: verdicts, empty, not loaded, unreadable, old.
 - [x] Ruff, ty, pytest and frontend checks pass.
-- [ ] Owner: apply the migration and set `STOCK_VISION_SURPRISES` to `on`.
+- [x] Owner: apply the migration and set `STOCK_VISION_SURPRISES` to `on`.
 
 ## Review
 
