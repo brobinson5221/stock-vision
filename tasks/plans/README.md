@@ -16,8 +16,8 @@ is the only copy. Update them here, in a PR, and nowhere else.
 | [review-fixes/](review-fixes/plan.md) | Review follow-ups from PRs 134, 143, 151, 154, and 156 | Merged (PR #181) |
 | [class-share-prices/](class-share-prices/plan.md) | Price class-share tickers (found by the data-quality record) | Merged and confirmed (PR #193) |
 | [two-row-menu/](two-row-menu/plan.md) | Two-row menu and tighter page (the B2 look) | Merged (PR #253) |
-| [percent-alerts/](percent-alerts/plan.md) | Percent move alerts (idea 56) | Built; migration not applied |
-| [sector-alerts/](sector-alerts/plan.md) | Sector move alerts (idea 58) | Built; migration not applied |
+| [percent-alerts/](percent-alerts/plan.md) | Percent move alerts (idea 56) | Live; first alert not yet seen |
+| [sector-alerts/](sector-alerts/plan.md) | Sector move alerts (idea 58) | Live; first alert not yet seen |
 | [chart-marks/](chart-marks/plan.md) | Note and alert marks on a stock's chart (idea 38) | Built; migration not applied |
 
 S&P 500 snapshot files stay out of Git (ticker lists are private) and remain in
