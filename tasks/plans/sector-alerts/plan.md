@@ -32,4 +32,5 @@ Built on percent alerts (`claude/feat/percent-move-alerts`, idea 56).
 4. Tests: SQL, the message, and browser.
 5. README, runbook, tick idea 58.
 
-Not live until the owner approves applying the migrations and the collector redeploys.
+Both migrations were applied on December 30 ([deployment history](../../deployment-history.md)). A first alert on the
+owner's phone is still to be seen.
