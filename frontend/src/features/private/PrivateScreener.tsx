@@ -40,7 +40,7 @@ import EconomyPanel from "./EconomyPanel";
 import { datesWarning } from "./economy";
 import { readDailyCloses, type Day } from "./backtest";
 import { coversWindow, earlierDays, MIN_SESSIONS, withPeak } from "./peak";
-import { RSI_PRICES, rsiBySymbol, rsiText } from "./rsi";
+import { RSI_PRICES, rsiBySymbol, rsiText, unbrokenDays } from "./rsi";
 import { readSplits, splitNotes, splitsAreOld, splitsCoverFrom, type Splits } from "./splits";
 import MarketPulse from "./MarketPulse";
 import ScatterPanel, { FIRST_CHOICE } from "./ScatterPanel";
@@ -192,6 +192,8 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
   // session, so they are read once per session.
   const [closes, setCloses] = useState<{ session: string; days: Day[] | null }>();
   const closesRead = useRef<string>(undefined);
+  // Raised by Reload, which also drops a read still on its way.
+  const [closesAsked, setClosesAsked] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   const today = easternDate(now);
   const splitText = useMemo(() => (splits ? splitNotes(splits, today) : undefined), [splits, today]);
@@ -200,12 +202,13 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
   // Without a current split list a split would read as a huge fall, so there is no figure.
   const peakSplits = splits && !splitsAreOld(splits, now) ? splits : undefined;
   useEffect(() => {
-    if (!peakSession || closesRead.current === peakSession) return;
+    const asked = `${peakSession} ${closesAsked}`;
+    if (!peakSession || closesRead.current === asked) return;
     let current = true;
     const done = (days: Day[] | null) => {
       if (!current) return;
       // A failed read is tried again at the next reload.
-      if (days) closesRead.current = peakSession;
+      if (days) closesRead.current = asked;
       setCloses({ session: peakSession, days });
     };
     supabase.from("private_daily_closes").select("session_date, cutoff, closes").then(
@@ -215,7 +218,7 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
     return () => {
       current = false;
     };
-  }, [peakSession, prices]);
+  }, [peakSession, prices, closesAsked]);
   const data = useMemo(() => {
     let merged = prices && withDoubts(withFundamentals(prices, fundamentals === undefined ? [] : fundamentals), doubts);
     if (merged && peakSession && peakDays && peakSplits) {
@@ -340,7 +343,7 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
     [closeDays, splitRows, prices, session],
   );
   // Saved sessions plus the one on screen.
-  const savedDays = closeDays && session ? closeDays.filter((day) => day.session_date < session).length + 1 : 0;
+  const savedDays = closeDays && session ? unbrokenDays(closeDays, session).length + 1 : 0;
   const ranges = useMemo(() => {
     const rows = data?.fundamentals?.rows;
     return rows && [...rows.values()].some((row) => row.week52_high !== null && row.week52_low !== null) ? rows : undefined;
@@ -591,7 +594,7 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
   );
   const fundamentalsMissing = fundamentals !== undefined && !fetched;
   const dates = datesWarning(easternDate(now));
-  const peakEarlier = peakDays && peakSession ? earlierDays(peakDays, peakSession) : undefined;
+  const peakEarlier = peakDays && peakSession ? earlierDays(peakDays, peakSession, peakSplits) : undefined;
   const peakCount = peakEarlier?.length;
   const peakNote = peakDays === null ? "is unavailable right now: the saved daily prices could not be read."
     : splits === null ? "is unavailable: stock splits could not be checked."
@@ -721,7 +724,7 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
       unavailable={failedAt !== undefined} onClose={() => setBigBoard(false)} />}
     <Screener addedColumns={ADDED_COLUMNS} fetchPage={fetchPage} sourceNote={sourceNote} onReload={() => {
       // Pressing Reload also reads the saved closes again, as after loading past days.
-      closesRead.current = undefined;
+      setClosesAsked((count) => count + 1);
       reload();
     }} toolbar={<>{toolbar}{comparisonNote}
       <EmailWatchlist watchlist={watchlist} shown={view === "watchlist"} /></>}

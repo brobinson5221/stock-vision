@@ -80,3 +80,13 @@ test("calls the window covered only when the saved days reach its start", () => 
   assert.equal(coversWindow(from("2026-10-08"), "2026-12-31"), false);
   assert.equal(coversWindow(from("2026-10-02").slice(1), "2026-12-31"), false);
 });
+
+test("leaves out days older than the split list covers", () => {
+  // A list fetched on the 28th covers from 2026-09-28; one fetched after a stale price covers less.
+  const late = { ...splits(), fetched_at: "2027-03-21T00:00:00Z" };
+  const days = [day("2026-12-19", { AAA: 900 }), ...week(100, 100, 100, 100, 100).map((item, at) => day(`2026-12-2${at}`, Object.fromEntries(item.closes)))];
+  assert.deepEqual(earlierDays(days, SESSION, late).map((item) => item.session_date),
+    ["2026-12-20", "2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24"]);
+  assert.equal(below(100, days, late), 0);
+  assert.equal(below(100, days), -88.8889);
+});

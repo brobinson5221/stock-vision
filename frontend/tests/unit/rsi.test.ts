@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { Day } from "../../src/features/private/backtest.ts";
-import { rsi, rsiBySymbol, rsiText } from "../../src/features/private/rsi.ts";
+import { rsi, rsiBySymbol, rsiText, unbrokenDays } from "../../src/features/private/rsi.ts";
 import type { ScreenerRow } from "../../src/features/screener/browse.ts";
 
 // The 14-day example StockCharts ChartSchool publishes (QQQQ, Dec 2009 to Feb 2010).
@@ -81,8 +81,8 @@ test("ignores a split still to come and another stock's split", () => {
 test("gives no value without a current price or enough saved days", () => {
   assert.equal(rsiBySymbol(earlier, [row(null)], SESSION, []).size, 0);
   assert.equal(rsiBySymbol(earlier, [row(43.13, { older_bar: true })], SESSION, []).size, 0);
-  assert.equal(rsiBySymbol(days(CLOSES.slice(0, 13)), [row(43.13)], SESSION, []).size, 0);
-  assert.equal(rsiBySymbol(days(CLOSES.slice(0, 14)), [row(43.13)], SESSION, []).size, 1);
+  assert.equal(rsiBySymbol(days(CLOSES.slice(0, 13)), [row(43.13)], date(13), []).size, 0);
+  assert.equal(rsiBySymbol(days(CLOSES.slice(0, 14)), [row(43.13)], date(14), []).size, 1);
 });
 
 test("a stored day without the price starts the run again", () => {
@@ -92,6 +92,23 @@ test("a stored day without the price starts the run again", () => {
   }));
   const rows = [{ symbol: "A", price: 130, older_bar: false }] as ScreenerRow[];
   // Fourteen stored prices after the gap, plus today's, make exactly fifteen.
-  assert.equal(rsiBySymbol(stored(5), rows, "2026-12-01", []).get("A"), 100);
-  assert.equal(rsiBySymbol(stored(6), rows, "2026-12-01", []).has("A"), false);
+  assert.equal(rsiBySymbol(stored(5), rows, "2026-11-21", []).get("A"), 100);
+  assert.equal(rsiBySymbol(stored(6), rows, "2026-11-21", []).has("A"), false);
+});
+
+test("a trading session missing from the saved days starts the run again", () => {
+  // Weekdays of June 2026 (June 19 is a market holiday), ending the day before July 1.
+  const sessions = Array.from({ length: 30 }, (_, at) => new Date(Date.UTC(2026, 5, 1 + at)))
+    .filter((when) => when.getUTCDay() % 6 !== 0 && when.getUTCDate() !== 19)
+    .map((when) => when.toISOString().slice(0, 10));
+  const stored = (dates: string[]): Day[] => dates.map((session_date, at) => ({
+    session_date, cutoff: `${session_date}T21:00:00Z`, closes: new Map([["SYN", 100 + at]]),
+  }));
+  const rows = [row(200)];
+  const value = (dates: string[]) => rsiBySymbol(stored(dates), rows, "2026-07-01", []).get("SYN");
+  assert.equal(value(sessions), 100);
+  // A session missed in the last fourteen leaves too short a run, and so does a missing newest day.
+  assert.equal(value(sessions.filter((date) => date !== "2026-06-22")), undefined);
+  assert.equal(value(sessions.slice(0, -1)), undefined);
+  assert.equal(unbrokenDays(stored(sessions.filter((date) => date !== "2026-06-22")), "2026-07-01").length, 6);
 });

@@ -397,9 +397,9 @@ comes from; pressing a column name still sorts.
 
 "RSI (14 days)" is a column for the relative strength index, marked overbought above 70 and oversold below
 30. It reads `private_daily_closes` and the stock split list, so it shows no column without a current list,
-and says so until 15 days are saved. A stored day without the stock's price starts its count again.
+and says so until 15 days are saved. A missed trading day, or a stored day without the stock's price, starts its count again.
 
-The table also draws each stock's collected prices as two lines, today and the last five stored
+and says so until 15 days are saved. A missed trading day, or a stored day without the stock's price, starts its count again.
 sessions, with the percent change from the first price. "Today's movers" and "Since last close" use real stored sweeps:
 "today" starts from the first collected price (about 9:35 AM ET) and "last close" is the previous session's
 last collected price, so neither is the official figure, and a stock split shows as a false move until the

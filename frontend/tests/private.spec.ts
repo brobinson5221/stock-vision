@@ -4756,3 +4756,26 @@ for (const [name, data, note] of [
     await expect(page.getByRole("columnheader", { name: "RSI (14 days)" })).toHaveCount(0);
   });
 }
+
+test("Reload reads the saved closes again even if the older read ends first", async ({ page }) => {
+  const fake = await fakeSupabase(page, { aal: "aal2" });
+  let reads = 0;
+  let releaseCloses = () => {};
+  const held = new Promise<void>((resolve) => { releaseCloses = resolve; });
+  await page.route("**/rest/v1/private_daily_closes*", async (route) => {
+    reads += 1;
+    if (reads === 1) await held;
+    await route.fulfill({ json: [] });
+  });
+  await open(page);
+  await signIn(page);
+  await expect.poll(() => reads).toBe(1);
+
+  let releaseSnapshot = () => {};
+  fake.hold = new Promise((resolve) => { releaseSnapshot = resolve; });
+  await page.getByRole("button", { name: "Reload stocks" }).click();
+  releaseCloses();
+  await page.clock.runFor(1000);
+  releaseSnapshot();
+  await expect.poll(() => reads).toBeGreaterThan(1);
+});

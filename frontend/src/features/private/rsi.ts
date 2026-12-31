@@ -1,6 +1,7 @@
 // The relative strength index (Wilder, 14 sessions) from the stored daily closes.
 import type { ScreenerRow } from "../screener/browse.ts";
 import type { Day } from "./backtest.ts";
+import { previousSession } from "./market.ts";
 import type { Splits } from "./splits.ts";
 
 const PERIOD = 14;
@@ -23,11 +24,22 @@ export function rsi(closes: readonly number[]): number | null {
   return gain + loss === 0 ? 50 : (100 * gain) / (gain + loss);
 }
 
+/** The latest stored days before `session` with no trading session missing up to it, oldest first. */
+export function unbrokenDays(days: readonly Day[], session: string): Day[] {
+  const run: Day[] = [];
+  let next = session;
+  for (const day of days.filter((item) => item.session_date < session).reverse()) {
+    if ((previousSession(next)?.date ?? "") > day.session_date) break;
+    run.unshift(day);
+    next = day.session_date;
+  }
+  return run;
+}
+
 /**
  * Each priced stock's RSI: the earlier sessions' last prices, then the price on screen.
  * Prices from before a split are restated in today's shares.
- * A stored day without the stock's price starts the run again, so no change spans two days.
- * shortcut: a session the collector missed entirely is not noticed.
+ * A missing session, or a stored day without the stock's price, starts the run again, so no change spans two days.
  */
 export function rsiBySymbol(
   days: readonly Day[],
@@ -35,7 +47,7 @@ export function rsiBySymbol(
   session: string,
   splits: Splits["rows"],
 ): Map<string, number> {
-  const earlier = days.filter((day) => day.session_date < session);
+  const earlier = unbrokenDays(days, session);
   const values = new Map<string, number>();
   for (const { symbol, price, older_bar } of rows) {
     if (price === null || older_bar) continue;

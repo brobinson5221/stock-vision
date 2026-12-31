@@ -1,7 +1,7 @@
 // How far each price is below its highest daily close of the past 90 days, across stock splits.
 import type { ScreenerRow } from "../screener/browse";
 import type { Day } from "./backtest";
-import type { Splits } from "./splits";
+import { splitsCoverFrom, type Splits } from "./splits.ts";
 
 /** Fewer earlier closes than this and a "90-day high" would mislead. */
 export const MIN_SESSIONS = 5;
@@ -9,9 +9,11 @@ export const MIN_SESSIONS = 5;
 export const FULL_SESSIONS = 58;
 const WINDOW_MS = 90 * 86_400_000;
 
-/** The stored sessions before the shown one, within 90 days of it. */
-export function earlierDays(days: readonly Day[], session: string): Day[] {
-  const from = new Date(Date.parse(session) - WINDOW_MS).toISOString().slice(0, 10);
+/** The stored sessions before the shown one, within 90 days of it and no earlier than the split list covers. */
+export function earlierDays(days: readonly Day[], session: string, splits?: Splits): Day[] {
+  const window = new Date(Date.parse(session) - WINDOW_MS).toISOString().slice(0, 10);
+  const covered = splits ? splitsCoverFrom(splits) : "";
+  const from = covered > window ? covered : window;
   return days.filter((day) => day.session_date < session && day.session_date >= from);
 }
 
@@ -25,7 +27,7 @@ export function coversWindow(earlier: readonly Day[], session: string): boolean 
 export function withPeak<Row extends ScreenerRow>(
   rows: readonly Row[], days: readonly Day[], splits: Splits, session: string,
 ): Row[] {
-  const earlier = earlierDays(days, session);
+  const earlier = earlierDays(days, session, splits);
   return rows.map((row) => {
     const own = splits.rows.filter((split) => split.symbol === row.symbol && split.ex_date <= session);
     const closes = earlier.flatMap((day) => {
