@@ -14,15 +14,17 @@ const money = new Intl.NumberFormat("en-US", {
 });
 
 /** One block per stock, grouped by sector. The number is always shown, so colour is never the only signal. */
-export default function StockBlocks({ rows, baselines, history, snapshot, sector }: {
+export default function StockBlocks({ rows, baselines, history, snapshot, sector, startOpen = false }: {
   rows: readonly ScreenerRow[];
   baselines: Baselines | null | undefined;
   history: Histories | null | undefined;
   snapshot: PrivateSnapshot | null;
   /** The pressed sector block, or "" for every sector. */
   sector: string;
+  /** Picked for "My page", so shown without a press. */
+  startOpen?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startOpen);
   const [measure, setMeasure] = useState<Measure>("close");
   const { move } = MEASURES.find(({ id }) => id === measure)!;
   const values = open ? measureValues(measure, rows, baselines, history, snapshot) : new Map<string, number>();
@@ -40,7 +42,7 @@ export default function StockBlocks({ rows, baselines, history, snapshot, sector
     : value > 0 ? "up" : value < 0 ? "down" : undefined;
 
   return (
-    <details className="stock-blocks" onToggle={(event) => setOpen(event.currentTarget.open)}>
+    <details className="stock-blocks" open={startOpen || undefined} onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary>Stock blocks</summary>
       {open && <>
         <label>

@@ -70,6 +70,7 @@ function extras() {
     private_daily_closes: dailyCloses(),
     private_price_alerts: [{ symbol: "SYN01", above: 25, below: 18 }, { symbol: "SYN04", above: null, below: 120, unusual: true }],
     private_alert_settings: [{ quiet_start: "22:00:00", quiet_end: "07:00:00", daily_limit: 5, sector_move: 2 }],
+    private_filter_alerts: [],
     private_splits: [],
     private_alert_log: [
       { subject: "SYN01", side: "above", level: 20, day: PREVIOUS },
@@ -128,6 +129,14 @@ function extras() {
         form, filed: PREVIOUS, url: `https://www.sec.gov/made-up/${index}`,
       })),
     }],
+    private_insiders: [{
+      symbol: "SYN01",
+      fetched_at: at(PREVIOUS, 17, 0),
+      items: (["buy", "sale"] as const).map((kind, index) => ({
+        name: `Made Up Director ${index + 1}`, kind, date: PREVIOUS, filed: PREVIOUS, shares: 100, price: 12.5,
+      })),
+      totals: { buys: 1, bought: 1250, sales: 1, sold: 1250 },
+    }],
     private_database_size: [{ bytes: 60 * 1024 * 1024, snapshot_bytes: 3 * 1024 * 1024, sessions: 22 }],
     private_emails: [
       { report: "morning_brief", session_date: SESSION, sent: true, recorded_at: at(SESSION, 8, 30) },
@@ -156,7 +165,7 @@ export function replayViews(now: number) {
   return {
     ...extras(),
     private_indexes: [{
-      rows: [["SPY", 500.5, 498], ["QQQ", 420.25, 422.5], ["DIA", 390, 390]].map(([symbol, price, previous]) => ({
+      rows: [["SPY", 500.5, 498], ["QQQ", 420.25, 422.5], ["DIA", 390, 390], ["TLT", 80.1, 79.9], ["USO", 130, 132], ["GLD", 300.5, 298]].map(([symbol, price, previous]) => ({
         symbol, price, previous, day: latest.session_date, as_of: latest.cutoff,
       })),
     }],

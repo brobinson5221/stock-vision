@@ -66,6 +66,9 @@ symbol button (`onSymbol`), reads only loaded data, and closes when the view is 
 `StockHistory.tsx` draws the stored daily closes with marks for the owner's dated notes (browser) and for delivered
 alerts from the optional `private_alert_log` view; its rules are in `chartMarks.ts`, and the list under the chart says
 every mark in words.
+"Alert history" (`AlertHistory.tsx`, rules in `alertOutcomes.ts`) sits under the price alerts, reads the same log and
+daily closes, and shows a move only between stored, finished sessions, restated across a stored split. A new kind of
+alert needs its words in `chartMarks.ts` and its rows in the log.
 `CompanyInfo.tsx` reads the opened ticker's row from the optional `private_companies` view, links only web
 addresses, and shows a description only with its `en.wikipedia.org` article link and licence.
 `AnalystRatings.tsx` reads the opened ticker's row from the optional `private_analyst_ratings` view.
@@ -73,6 +76,8 @@ Under it, `StockNews.tsx` reads the opened ticker's row from the optional `priva
 `StockFilings.tsx` does the same with `private_filings` and links only `https://www.sec.gov/`.
 `StockSurprises.tsx` reads `private_surprises`, compares each quarter's figures rounded to the cent, and
 says "usually" only with three or more quarters on one side.
+`StockInsiders.tsx` does the same with `private_insiders` (read by `insiders.ts`): totals, then the newest
+buys and sales.
 `Candles.tsx` reads the opened ticker's half hours from the optional `private_day_candles` view and draws only
 those from the session on screen; rising candles are hollow and falling ones filled.
 The private "Time machine" view (`TimeMachine.tsx`, rules in `rewind.ts`) reads one slot of
@@ -86,6 +91,9 @@ compares the day's first sweep and the shown price with the last close, through 
 "Steady climbers" (`steady.ts`) needs an hour of five-minute prices that end at the shown price.
 "On more than one list" (`signals.ts`) asks each list's own rules, counts one fact once (a new high is not also
 "near the high"), and names a list it could not work out; add a new list there too.
+The private "My page" view (`features/private/HomePanel.tsx`, picks in `home.ts`) shows the picked blocks and
+is the opening view once one is picked. Every "Today" list is offered by itself; add one line to `BLOCKS` for a
+new view that fits. A block fetches only when picked.
 The "Close diary" view (`features/private/DiaryPanel.tsx`) reads `private_close_diary`, one sentence
 summary per session that a database trigger writes from the last stored sweeps.
 The private "Highs & lows" view (`features/private/HighsPanel.tsx`, rules in `highs.ts`) reads the same price

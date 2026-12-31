@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "./client";
-import { indexesAreOld, readIndexes, type Indexes } from "./indexes";
+import { indexesAreOld, readIndexes, type Fund, type Indexes } from "./indexes";
 import "./indexStrip.css";
 import { easternDate, formatDay, formatTime } from "./market";
 
@@ -11,7 +11,26 @@ const percent = new Intl.NumberFormat("en-US", {
   minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero",
 });
 
-/** The market's backdrop: what the index funds have done since the previous close. */
+function FundList({ funds, label }: { funds: Fund[]; label?: string }) {
+  return (
+    <ul aria-label={label}>
+      {funds.map(({ symbol, name, price, change }) => {
+        // Judged by the shown figure, so a rounded zero has no arrow or colour.
+        const shown = Math.round(change * 100);
+        return (
+          <li key={symbol}>
+            <span>{name} <small>{symbol}</small></span> <b>{money.format(price)}</b>{" "}
+            <span className={shown > 0 ? "gain" : shown < 0 ? "loss" : undefined}>
+              {shown !== 0 && <span aria-hidden="true">{shown > 0 ? "▲ " : "▼ "}</span>}{percent.format(change)}%
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** The market's backdrop: what the index, rate, oil and gold funds have done since the previous close. */
 export default function IndexStrip({ now, reloaded }: {
   now: number;
   /** A new object after every page reload, which fetches the funds again. */
@@ -43,31 +62,25 @@ export default function IndexStrip({ now, reloaded }: {
   }, [reloaded]);
 
   if (!indexes) return failed ? <p>Index funds are unavailable right now.</p> : null;
-  const { funds, asOf, atClose } = indexes;
+  const { funds, outside, asOf, atClose } = indexes;
   const old = indexesAreOld(asOf, now);
   const day = formatDay(easternDate(asOf));
   return (
     <section className="index-strip" aria-label="Index funds">
-      <ul>
-        {funds.map(({ symbol, name, price, change }) => {
-          // Judged by the shown figure, so a rounded zero has no arrow or colour.
-          const shown = Math.round(change * 100);
-          return (
-            <li key={symbol}>
-              <span>{name} <small>{symbol}</small></span> <b>{money.format(price)}</b>{" "}
-              <span className={shown > 0 ? "gain" : shown < 0 ? "loss" : undefined}>
-                {shown !== 0 && <span aria-hidden="true">{shown > 0 ? "▲ " : "▼ "}</span>}{percent.format(change)}%
-              </span>
-            </li>
-          );
-        })}
-      </ul>
+      <FundList funds={funds} />
+      {outside.length > 0 && <FundList funds={outside} label="Rate, oil and gold funds" />}
       <p className={old || failed ? "freshness warning" : undefined}>
-        Funds that track each index, against the previous close,{" "}
+        Fund prices against the previous close,{" "}
         {atClose ? `at the close ${day}` : `as of ${day} ${formatTime(asOf)}`}. From Alpaca, 15 minutes delayed.
         {old ? " These are old; newer prices are due." : ""}
         {failed ? " They could not be refreshed just now." : ""}
       </p>
+      {outside.length > 0 && (
+        <p>
+          Rates, oil and gold are shown through funds, not the rate or the commodity price itself. TLT holds long
+          Treasury bonds, so it falls when long-term interest rates rise. USO holds oil futures. GLD holds gold.
+        </p>
+      )}
     </section>
   );
 }

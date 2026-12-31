@@ -18,6 +18,9 @@ export default function SavedFilters({ query, onApply }: {
     setTimeout(() => setNote(message), 50);
   }
 
+  // Storage events reach only other tabs, and filter alerts in this one read the same list.
+  const tell = () => window.dispatchEvent(new StorageEvent("storage", { key: FILTERS_KEY }));
+
   function save() {
     const entry = name.trim();
     if (!entry) {
@@ -36,6 +39,7 @@ export default function SavedFilters({ query, onApply }: {
       announce(`You have ${FILTER_LIMIT} saved filters. Delete one first.`);
       return;
     }
+    if (stored) tell();
     setName("");
     announce(stored ? `Saved ${entry}.` : `${entry} is kept for this visit only.`);
   }
@@ -66,6 +70,7 @@ export default function SavedFilters({ query, onApply }: {
               </button>
               <button type="button" aria-label={`Delete: ${saved.name}`} onClick={() => {
                 const stored = update((current) => current.filter((other) => other.name !== saved.name));
+                if (stored) tell();
                 announce(stored ? `Deleted ${saved.name}.` : `${saved.name} is deleted for this visit only.`);
                 nameInput.current?.focus(); // The pressed button goes with its row.
               }}>

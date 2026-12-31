@@ -1,4 +1,5 @@
 // A backup file of what this browser saves. Restoring only adds: nothing saved here is changed or removed.
+import { cleanHome, HOME_KEY, HOME_LIMIT } from "../private/home.ts";
 import { cleanGuesses, GUESS_LIMIT, GUESSES_KEY } from "../private/guesses.ts";
 import { cleanFilters, FILTER_LIMIT, FILTERS_KEY } from "./filters.ts";
 import { cleanJournal, entryId, JOURNAL_KEY, JOURNAL_LIMIT, withAnswer, type JournalEntry } from "./journal.ts";
@@ -66,6 +67,10 @@ const SECTIONS: readonly Section[] = [
   {
     name: "guesses", noun: ["up or down pick", "up or down picks"], key: GUESSES_KEY, limit: GUESS_LIMIT, list: false,
     entries: (value) => Object.entries(cleanGuesses(value)), stored: Object.fromEntries,
+  },
+  {
+    name: "home", noun: ["opening page pick", "opening page picks"], key: HOME_KEY, limit: HOME_LIMIT, list: true,
+    entries: (value) => cleanHome(value).map((id) => [id, id]), stored: values,
   },
   {
     name: "journal", noun: ["journal entry", "journal entries"], key: JOURNAL_KEY, limit: JOURNAL_LIMIT, list: true,

@@ -425,11 +425,24 @@ done, each with the owner's approval:
 2. Before 9:20 AM or after 4 PM ET, on the Hostless worker's private settings, set
    `STOCK_VISION_INDEXES` to `on`.
 
-The worker logs `{"indexes": "published"}`; any other word means the stored figures
+The worker logs `{"indexes": "published"}` (or `published_without_outside`, see
+[the rate, oil and gold funds](#add-the-rate-oil-and-gold-funds)); any other word means the stored figures
 were kept, and `key_refused` means Alpaca refused the keys. Remove the setting to
 stop it. If the owner closes the Alpaca account, its terms require deleting the
 stored figures. To undo the migration, run `drop view public.private_indexes; drop
 function private_prices.publish_indexes(jsonb); drop table private_prices.indexes;`.
+
+## Add the rate, oil and gold funds
+
+The same request also asks for TLT (long Treasury bonds), USO (oil) and GLD (gold)
+([plan](plans/rates-oil-gold/plan.md)), with no new setting. Once the
+[index strip](#turn-on-the-index-strip) is on, one step is left, with the owner's
+approval: outside market hours, apply `20261228120000_private_outside_funds.sql`
+and record it in the hosted ledger. Until then the worker logs
+`{"indexes": "published_without_outside"}` and stores the index funds as before.
+To undo it, run the `create function private_prices.publish_indexes` statement
+from `20261228030000_private_indexes.sql` again as `create or replace function`,
+under the role steps the newer migration uses.
 
 ## Turn on news headlines
 
@@ -514,6 +527,29 @@ owner's PC (about ten minutes). The worker logs
 quarters were kept. Remove the setting to stop it. To undo the migration, run
 `drop view public.private_surprises; drop function
 private_prices.publish_surprises(jsonb); drop table private_prices.surprises;`.
+
+## Turn on insider trades
+
+`scripts/publish_insiders.py` stores, per stock, the totals of insiders' buys and
+sales over 180 days and the five newest, after each close
+([plan](plans/insider-trades/plan.md)). It uses the same Finnhub key and terms as
+the fundamentals below, asks the SEC for nothing, asks for a fifth of the list each
+weekday (about two more minutes), and is off until both steps are done, each with the owner's
+approval:
+
+1. Outside market hours, apply `20261228110000_private_insiders.sql` and record
+   it in the hosted ledger.
+2. After 4 PM ET, on the Hostless worker's private settings, set
+   `STOCK_VISION_INSIDERS` to `on`. The change redeploys the worker, which
+   fetches right away if the market has closed.
+
+The worker fills every stock within five trading days. To fill them at once, run
+`uv run --locked python scripts/publish_insiders.py --ca <certificate>` on the
+owner's PC (about eleven minutes). The worker logs
+`{"insiders": "published", "date": "..."}`; any other word means
+the stored trades were kept. Remove the setting to stop it. To undo the
+migration, run `drop view public.private_insiders; drop function
+private_prices.publish_insiders(jsonb); drop table private_prices.insiders;`.
 
 ## Add company details
 
@@ -954,6 +990,17 @@ drop constraint price_alert_check, drop column unusual, drop column unusual_sent
 check (above is not null or below is not null or move is not null);` and then that view's `create view` statement
 from `20261228010000_percent_alerts.sql` with `create view` for `create or replace view`, and the `revoke` and
 `grant` statements for it from `20261224221500_price_alerts.sql`.
+
+Saved filter alerts need `20261228140000_filter_alerts.sql`, applied after the alert log and unusual-move files, with the owner's
+approval (it stores each switched-on filter and the stocks it matches), outside market hours, and recorded in the
+hosted ledger. It adds its own tables and functions, and adds its sends to the past alerts list, so it and the collector can go in
+either order: a collector without the new code never calls it, and new code without the file sends the other alerts as
+before. Then tick a filter under "Alerts". Matches are counted in the `price_alerts` record. To switch them off, untick
+each filter. To remove them: create `public.private_alert_log` again as `20261228060000_alert_log.sql` does (drop it first,
+then grant it again), `drop table private_prices.filter_alert_log; drop view public.private_filter_alerts; drop function private_prices.due_filter_alerts();
+drop function private_prices.mark_filter_alerts(jsonb); drop function private_prices.judge_filters();
+drop table private_prices.filter_match, private_prices.filter_alert;
+drop function private_prices.reseed_filter_alert();`.
 
 ## Back up and restore the history
 
