@@ -105,14 +105,14 @@ The watchlist stays in the browser (see idea 47 below), so 44 is what protects i
 Needs PR 206. It keeps 90 days, about 63 sessions, and the store fills from the
 day its migration is applied.
 
-- [ ] 24 Drop from the peak in the past 90 days (S)
-- [ ] 20 Month and three-month movers (S; 90 days is only just enough for three months)
+- [x] 24 Drop from the peak in the past 90 days (S)
+- [x] 20 Month and three-month movers (S; 90 days is only just enough for three months)
 - [ ] 40 Sector calendar: sectors by day, colored by result (S)
 - [x] 62 Monthly recap (S; follow the weekend recap email, PR 212)
 - [ ] 19 Volume surge against the usual by that time of day (M; also PR 215)
-- [ ] 26 Overbought and oversold (RSI), in plain words (M)
+- [x] 26 Overbought and oversold (RSI), in plain words (M)
 - [ ] 27 Quiet before a move: a shrinking daily range (M)
-- [ ] 21 Sectors gaining strength over several weeks (M)
+- [x] 21 Sectors gaining strength over several weeks (M; [plan](../sector-trend/plan.md))
 - [ ] 22 Stocks that move together (M)
 - [ ] 23 Pairs that drifted apart (L; after 22)
 - [ ] 28 A stock's typical day (M)

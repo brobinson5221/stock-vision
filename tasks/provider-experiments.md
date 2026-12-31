@@ -392,6 +392,26 @@ the earlier `weekend_recap` and `monthly_recap` definitions again (as
 private_prices.publish_splits(jsonb); drop function
 private_prices.split_factor(text, date, date); drop table private_prices.splits;`.
 
+## Load past closes
+
+`scripts/load_past_closes.py` fills the daily history with the 63 sessions before
+today, from [Alpaca's free Basic plan](#cross-check-prices-against-alpaca). Its
+terms allow personal, non-commercial use, and require deleting the data within 5
+business days if the account is closed. Prices are stored as traded, like the
+collector's. It uses today's stock list, and reads the database through the
+Supabase CLI login on the PC. It asks for the Alpaca keys unless
+`ALPACA_API_KEY_ID` and `ALPACA_API_SECRET_KEY` are set.
+
+1. Dry run, which writes nothing and prints counts only:
+   `uv run --locked python scripts/load_past_closes.py --remote <project ref>`
+2. With the owner's approval, outside market hours, apply
+   `20261228160000_past_closes.sql` and record it in the hosted ledger.
+3. With the owner's approval, run the same command with `--write`. Running it
+   again adds only sessions that are not loaded.
+
+To undo, run the earlier `private_daily_closes` definition as
+`create or replace view`, then `drop table private_prices.past_close;`.
+
 ## Turn on dividend dates
 
 `scripts/publish_dividends.py` stores announced cash dividends after each close

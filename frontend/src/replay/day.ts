@@ -71,7 +71,7 @@ function extras() {
     private_price_alerts: [{ symbol: "SYN01", above: 25, below: 18 }, { symbol: "SYN04", above: null, below: 120, unusual: true }],
     private_alert_settings: [{ quiet_start: "22:00:00", quiet_end: "07:00:00", daily_limit: 5, sector_move: 2 }],
     private_filter_alerts: [],
-    private_splits: [],
+    private_splits: [{ fetched_at: at(PREVIOUS, 17, 0), rows: [] }],
     private_alert_log: [
       { subject: "SYN01", side: "above", level: 20, day: PREVIOUS },
       { subject: "SYN01", side: "move", level: 5, day: PREVIOUS },

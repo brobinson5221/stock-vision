@@ -20,7 +20,7 @@ const columns = [
 ] as const;
 
 /** A column only one build has; its label stays out of the other build. */
-export interface AddedColumn { key: "from_high_pct"; label: string; numeric: true; about: string }
+export interface AddedColumn { key: "from_high_pct" | "from_peak_pct"; label: string; numeric: true; about: string }
 
 /** The change screens drop the fundamentals and added columns, and put the change next to the symbol so a phone shows it. */
 export function tableColumns(baselineLabel?: string, added: readonly AddedColumn[] = []) {

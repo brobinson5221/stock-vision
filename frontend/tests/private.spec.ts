@@ -882,6 +882,42 @@ test("follows the previous session's biggest moves, and names both days", async 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
+test("shows sectors speeding up or fading, and says when history is short", async ({ page }) => {
+  // The end, middle and start of two ten-session spans that end on December 11.
+  const closes = [["2026-11-12", 200, 400], ["2026-11-27", 200, 400], ["2026-12-11", 190, 420]].map(
+    ([date, aapl, msft]) => ({
+      session_date: date, cutoff: `${date}T21:00:00Z`, closes: { AAPL: aapl, MSFT: msft },
+    }));
+  const splits = [{ fetched_at: "2026-12-10T22:00:00Z", rows: [] }];
+  const fake = await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], splits } });
+  await open(page, "2026-12-11T21:03:00Z");
+  await signIn(page);
+  await openView(page, "Sector trends");
+  await expect(page.getByText("Stored daily prices are unavailable right now.")).toBeVisible();
+  fake.data.closes = closes.slice(1);
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByText("Not enough history yet.", { exact: false })).toBeVisible();
+  await expect(page.getByRole("table")).toHaveCount(0);
+
+  fake.data.closes = closes;
+  await page.reload();
+  await openView(page, "Sector trends");
+  await expect(page.getByRole("table", { name: "Sector trends" }).getByRole("row", { name: /^Information/ }))
+    .toContainText("0.00%0.00%0.00No change");
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  // Without a split list nothing is ranked.
+  fake.data.splits = [];
+  await page.reload();
+  await openView(page, "Sector trends");
+  await expect(page.getByText("need a current stock split list", { exact: false })).toBeVisible();
+  await expect(page.getByRole("table")).toHaveCount(0);
+});
+
 test("lists stocks up several sessions in a row, and says when it cannot", async ({ page }) => {
   const days = ["11", "10", "09", "08", "07"].map((day) => ({ session_date: `2026-12-${day}`, status: "collecting" }));
   const history = [{ symbol: "AAPL", session_date: "2026-12-11", today: [],
@@ -970,6 +1006,78 @@ test("warns about a split above every view and under its symbol, and says when t
   await page.setViewportSize({ width: 320, height: 720 });
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test("shows how far each price is below its 90-day high across a split, and says when it cannot", async ({ page }) => {
+  const closes = (count: number) => ["04", "07", "08", "09", "10"].slice(0, count).map((day, index) => ({
+    session_date: `2026-12-${day}`, cutoff: `2026-12-${day}T21:00:00Z`,
+    // AAPL's first close is from before a 4-for-1 split; MSFT is above every earlier close.
+    closes: { AAPL: index === 0 ? 1000 : 200, MSFT: 400 },
+  }));
+  const list = (fetched_at: string) =>
+    [{ fetched_at, rows: [{ symbol: "AAPL", ex_date: "2026-12-07", old_rate: 1, new_rate: 4 }] }];
+  const fake = await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [] } });
+  await open(page);
+  await signIn(page);
+  const note = page.getByText(/^“From 90-day high” /);
+  const apple = page.getByRole("row", { name: /^AAPL/ });
+  await expect(note).toHaveText("“From 90-day high” is unavailable right now: the saved daily prices could not be read.");
+
+  fake.data.closes = closes(5);
+  await page.reload();
+  await expect(note).toHaveText("“From 90-day high” is unavailable: stock splits could not be checked.");
+
+  fake.data.splits = [];
+  await page.reload();
+  await expect(note).toHaveText("“From 90-day high” is unavailable until a stock split list is stored.");
+
+  fake.data.splits = list("2026-12-01T22:00:00Z");
+  await page.reload();
+  await expect(note).toHaveText("“From 90-day high” is unavailable while the stock split list is old.");
+  await expect(apple).not.toContainText("-23.90%");
+
+  fake.data.splits = list("2026-12-10T22:00:00Z");
+  fake.data.closes = closes(4);
+  await page.reload();
+  await expect(note).toHaveText(
+    "“From 90-day high” has not enough days yet: it needs 5 earlier trading days, and 4 are saved.");
+
+  fake.data.closes = closes(5);
+  await page.reload();
+  await expect(note).toHaveText("“From 90-day high” covers only 5 saved trading days so far, not yet a full 90 days.");
+  // 190.25 against a high of 250, which the split turned 1000 into.
+  await expect(apple).toContainText("-23.90%");
+  await expect(page.getByRole("row", { name: /^MSFT/ })).toContainText("At high");
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test("reads the closes again after a failure and for a new session, without a page reload", async ({ page }) => {
+  const closes = (high: number) => ["04", "07", "08", "09", "10"].map((day) => ({
+    session_date: `2026-12-${day}`, cutoff: `2026-12-${day}T21:00:00Z`, closes: { AAPL: high },
+  }));
+  const splits = [{ fetched_at: "2026-12-11T12:00:00Z", rows: [] }];
+  const fake = await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], splits } });
+  await open(page);
+  await signIn(page);
+  const apple = page.getByRole("row", { name: /^AAPL/ });
+  await expect(page.getByText("the saved daily prices could not be read.")).toBeVisible();
+
+  // The sweep on screen stays the same.
+  fake.data.closes = closes(250);
+  await page.clock.runFor(61_000);
+  await expect(apple).toContainText("-23.90%");
+
+  // The next session: Friday's close now counts, and the new high comes with it.
+  fake.data.closes = [...closes(250), { session_date: "2026-12-11", cutoff: "2026-12-11T21:00:00Z", closes: { AAPL: 380.5 } }];
+  fake.data.snapshot = {
+    ...snapshot, session_date: "2026-12-14", session_open: "2026-12-14T14:30:00Z",
+    session_close: "2026-12-14T21:00:00Z", cutoff: "2026-12-14T16:00:00Z", published_at: "2026-12-14T16:00:40Z",
+    rows: snapshot.rows.map((row) => row.bar_end === null ? row : { ...row, bar_end: "2026-12-14T16:00:00Z" }),
+  };
+  await page.clock.runFor(61_000);
+  await expect(apple).toContainText("-50.00%");
 });
 
 test("ranks stocks by the owner's own score, and keeps the choices", async ({ page }) => {
@@ -2086,7 +2194,7 @@ test("groups watched stocks, filters by group from page two, and keeps them afte
     page.waitForEvent("download"), page.getByRole("button", { name: "Export CSV" }).click(),
   ]);
   const saved = await readFile(await download.path(), "utf8");
-  expect(saved).toContain("P/E ratio,Dividend yield (%),Past-year profit per share (USD),Sales growth (%),Profit margin (%),Debt to equity,From 52-week high (%),Bar ended,Today,5 days,P/E vs peers,Target price,Look again,Group,Note\r\n");
+  expect(saved).toContain("P/E ratio,Dividend yield (%),Past-year profit per share (USD),Sales growth (%),Profit margin (%),Debt to equity,From 52-week high (%),From 90-day high (%),Bar ended,Today,5 days,P/E vs peers,Target price,Look again,Group,Note\r\n");
   expect(saved).toMatch(/\nDEMOA,.*,Core,\r\n/);
 
   // Enter on a row that leaves the shown group keeps focus in the watchlist controls.
@@ -2224,7 +2332,7 @@ test("exports every row of the filtered, sorted view, not only the page shown", 
   expect(download.suggestedFilename()).toBe("stock-vision.csv");
   const lines = (await readFile(await download.path(), "utf8")).trimEnd().split("\r\n");
   expect(lines).toHaveLength(112);
-  expect(lines[0]).toBe("\uFEFFSymbol,Company,Sector,Price (USD),Market cap (USD),P/E ratio,Dividend yield (%),Past-year profit per share (USD),Sales growth (%),Profit margin (%),Debt to equity,From 52-week high (%),Bar ended,Today,5 days,P/E vs peers");
+  expect(lines[0]).toBe("\uFEFFSymbol,Company,Sector,Price (USD),Market cap (USD),P/E ratio,Dividend yield (%),Past-year profit per share (USD),Sales growth (%),Profit margin (%),Debt to equity,From 52-week high (%),From 90-day high (%),Bar ended,Today,5 days,P/E vs peers");
   // Every matching symbol, once each, in the sorted order.
   const matching = sampleStocks(110).filter(([, name]) => name === "Demo Alpha").map(([symbol]) => symbol as string);
   expect(lines.slice(1).map((line) => line.split(",")[0])).toEqual(matching.sort().reverse());
@@ -2298,7 +2406,7 @@ test("moves and pins columns by keyboard, per screen, and keeps them after reloa
   const pin = page.getByRole("button", { name: "Pin: P/E ratio" });
   await pin.press("Enter");
   await expect(pin).toBeFocused();
-  await expect(headers).toHaveText(["Symbol", "P/E ratio", "Price (USD)", "Today", "5 days", "Company", "Sector", "Market cap (USD)", "Dividend yield (%)", "Past-year profit per share (USD)", "Sales growth (%)", "Profit margin (%)", "Debt to equity", "From 52-week high (%)", "P/E vs peers", "Watchlist"]);
+  await expect(headers).toHaveText(["Symbol", "P/E ratio", "Price (USD)", "Today", "5 days", "Company", "Sector", "Market cap (USD)", "Dividend yield (%)", "Past-year profit per share (USD)", "Sales growth (%)", "Profit margin (%)", "Debt to equity", "From 52-week high (%)", "From 90-day high (%)", "P/E vs peers", "Watchlist"]);
 
   // Pinned columns stay put when the table scrolls sideways.
   const pinned = page.locator("tbody tr").first().locator(".pinned").nth(1);
@@ -2317,7 +2425,7 @@ test("moves and pins columns by keyboard, per screen, and keeps them after reloa
   expect(await readFile(await download.path(), "utf8")).toContain("Symbol,P/E ratio,Price (USD),Company");
 
   await page.reload();
-  await expect(headers).toHaveText(["Symbol", "P/E ratio", "Price (USD)", "Today", "5 days", "Company", "Sector", "Market cap (USD)", "Dividend yield (%)", "Past-year profit per share (USD)", "Sales growth (%)", "Profit margin (%)", "Debt to equity", "From 52-week high (%)", "P/E vs peers", "Watchlist"]);
+  await expect(headers).toHaveText(["Symbol", "P/E ratio", "Price (USD)", "Today", "5 days", "Company", "Sector", "Market cap (USD)", "Dividend yield (%)", "Past-year profit per share (USD)", "Sales growth (%)", "Profit margin (%)", "Debt to equity", "From 52-week high (%)", "From 90-day high (%)", "P/E vs peers", "Watchlist"]);
   await openView(page, "Today’s movers");
   await expect(headers.nth(1)).toHaveText("Change (%)");
 
@@ -2978,6 +3086,58 @@ test("ranks the moves over the stored sessions", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test("ranks the moves over one and three months, restated for splits", async ({ page }) => {
+  const stored = (session_date: string, closes: Record<string, number>) =>
+    ({ session_date, cutoff: `${session_date}T21:00:00Z`, closes });
+  const closes = [stored("2026-09-14", { AAPL: 95.125, MSFT: 300 }), stored("2026-11-11", { AAPL: 152.2, MSFT: 2000 })];
+  const splits = {
+    fetched_at: "2026-12-11T09:00:00Z", rows: [{ symbol: "MSFT", ex_date: "2026-12-01", old_rate: 1, new_rate: 4 }],
+  };
+  await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], closes, splits } });
+  await open(page);
+  await signIn(page);
+  await openView(page, "Month movers");
+  const gains = page.getByRole("table", { name: "Biggest gains" });
+  const falls = page.getByRole("table", { name: "Biggest falls" });
+  await expect(page.getByText("since Wed, Nov 11, 2026", { exact: false })).toBeVisible();
+  await expect(gains.getByRole("row", { name: /AAPL/ })).toContainText("$152.20$190.25+25.00%");
+  // 2000 before a 4-for-1 split is 500 in today's shares; unadjusted it would read -79.48%.
+  await expect(falls.getByRole("row", { name: /MSFT/ })).toContainText(/\$500\.00\$410\.50.*-17\.90%/);
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await openView(page, "Three-month movers");
+  await expect(page.getByText("since Mon, Sep 14, 2026", { exact: false })).toBeVisible();
+  await expect(gains.getByRole("row", { name: /AAPL/ })).toContainText("$95.13$190.25+100.00%");
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test("says when a month of prices is not stored yet", async ({ page }) => {
+  const closes = [{ session_date: "2026-12-09", cutoff: "2026-12-09T21:00:00Z", closes: { AAPL: 150 } }];
+  const splits = { fetched_at: "2026-12-11T09:00:00Z", rows: [] };
+  await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], closes, splits } });
+  await open(page);
+  await signIn(page);
+  await openView(page, "Month movers");
+  await expect(page.getByText("Not enough stored days yet", { exact: false })).toContainText("stored days start Wed, Dec 9, 2026");
+  await expect(page.getByRole("table", { name: "Biggest gains" })).toHaveCount(0);
+});
+
+test("ranks no month movers without split data, and retries the stored prices", async ({ page }) => {
+  // No closes in the fake, so the first load of them fails.
+  const data: Fake["data"] = { snapshot, reference, days: [] };
+  await fakeSupabase(page, { aal: "aal2", data });
+  await open(page);
+  await signIn(page);
+  await openView(page, "Month movers");
+  await expect(page.getByText("Stored daily prices are unavailable right now.")).toBeVisible();
+  data.closes = [{ session_date: "2026-11-11", cutoff: "2026-11-11T21:00:00Z", closes: { AAPL: 150 } }];
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByText("so these moves can’t be checked", { exact: false })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Biggest gains" })).toHaveCount(0);
 });
 
 test("lists each starter screen's matches under its rule", async ({ page }) => {
@@ -4290,7 +4450,9 @@ test("opens on the lists and charts picked, in their order, and downloads only t
   await openView(page, "My page");
   await expect(page.getByText("Nothing picked yet.", { exact: false })).toBeVisible();
   const asked = (view: string) => fake.calls.filter((call) => call === `GET /rest/v1/${view}`).length;
-  const unpicked = ["private_close_diary", "private_earnings", "private_daily_closes", "private_hour_baseline", "private_opening_range"];
+  // The table's 90-day high and RSI read the saved closes once, whatever is picked.
+  await expect.poll(() => asked("private_daily_closes")).toBe(1);
+  const unpicked = ["private_close_diary", "private_earnings", "private_hour_baseline", "private_opening_range"];
   for (const view of unpicked) expect(asked(view), view).toBe(0);
 
   await page.getByRole("checkbox", { name: "Gaps", exact: true }).check();
@@ -4542,4 +4704,78 @@ test("keeps the other alerts when filter alerts have no migration yet", async ({
   await expect(filterSection(page).getByRole("alert")).toHaveText("Saved filter alerts are unavailable right now.");
   await expect(filterSection(page).getByRole("checkbox")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Price alerts" })).toBeVisible();
+});
+
+// Sessions before the shown one, oldest first, with AAPL rising a dollar a day up to 189.
+const rsiCloses = (count: number, splitOn?: string) => Array.from({ length: count }, (_, index) => {
+  const day = new Date(Date.parse("2026-12-11T12:00:00Z") - (count - index) * 86_400_000).toISOString().slice(0, 10);
+  const close = 190 - (count - index);
+  // Stored as traded: before a 2-for-1 split the price was double.
+  return { session_date: day, cutoff: `${day}T21:00:00Z`, closes: { AAPL: splitOn && day < splitOn ? close * 2 : close, MSFT: 400 } };
+});
+const splitList = (rows: object[], fetched = "2026-12-10T22:00:00Z") => [{ fetched_at: fetched, rows }];
+
+async function openWith(page: Page, data: Partial<Fake["data"]>) {
+  const fake = await fakeSupabase(page, { data: { snapshot, reference, days: [], ...data } });
+  await open(page);
+  await signIn(page);
+  await page.getByLabel("6-digit code from your authenticator app").fill("123456");
+  await page.getByRole("button", { name: "Verify" }).click();
+  await expect(page.getByRole("table")).toBeVisible();
+  return fake;
+}
+
+test("shows RSI in plain words, adjusted for a split, and a dash for an old price", async ({ page }) => {
+  await openWith(page, {
+    closes: rsiCloses(20, "2026-12-01"),
+    splits: splitList([{ symbol: "AAPL", ex_date: "2026-12-01", old_rate: 1, new_rate: 2 }]),
+  });
+  const table = page.getByRole("table");
+  await expect(table.getByRole("columnheader", { name: "RSI (14 days)" })).toBeVisible();
+  await expect(table.getByRole("row", { name: /AAPL/ })).toContainText("100 overbought");
+  // MSFT's bar is over 5 minutes old.
+  await expect(table.getByRole("row", { name: /MSFT/ })).not.toContainText(/overbought|oversold/);
+  await expect(page.getByText("Not enough days yet for RSI", { exact: false })).toHaveCount(0);
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+});
+
+test("says when there are not yet enough saved days for RSI", async ({ page }) => {
+  await openWith(page, { closes: rsiCloses(3), splits: splitList([]) });
+  await expect(page.getByText("it needs 15 days of saved prices, and 4 are saved so far, counting today.", { exact: false })).toBeVisible();
+  await expect(page.getByRole("table").getByRole("row", { name: /AAPL/ })).not.toContainText(/overbought|oversold/);
+});
+
+for (const [name, data, note] of [
+  ["the saved prices cannot be read", { splits: splitList([]) }, "Saved daily prices are unavailable right now"],
+  ["no split list is stored", { closes: rsiCloses(20), splits: [] }, "needs a current stock split list"],
+  ["the split list is old", { closes: rsiCloses(20), splits: splitList([], "2026-12-01T00:00:00Z") }, "needs a current stock split list"],
+] as const) {
+  test(`has no RSI column when ${name}`, async ({ page }) => {
+    await openWith(page, data);
+    await expect(page.getByText(note, { exact: false })).toBeVisible();
+    await expect(page.getByRole("columnheader", { name: "RSI (14 days)" })).toHaveCount(0);
+  });
+}
+
+test("Reload reads the saved closes again even if the older read ends first", async ({ page }) => {
+  const fake = await fakeSupabase(page, { aal: "aal2" });
+  let reads = 0;
+  let releaseCloses = () => {};
+  const held = new Promise<void>((resolve) => { releaseCloses = resolve; });
+  await page.route("**/rest/v1/private_daily_closes*", async (route) => {
+    reads += 1;
+    if (reads === 1) await held;
+    await route.fulfill({ json: [] });
+  });
+  await open(page);
+  await signIn(page);
+  await expect.poll(() => reads).toBe(1);
+
+  let releaseSnapshot = () => {};
+  fake.hold = new Promise((resolve) => { releaseSnapshot = resolve; });
+  await page.getByRole("button", { name: "Reload stocks" }).click();
+  releaseCloses();
+  await page.clock.runFor(1000);
+  releaseSnapshot();
+  await expect.poll(() => reads).toBeGreaterThan(1);
 });
