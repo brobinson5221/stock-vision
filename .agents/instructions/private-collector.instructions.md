@@ -40,8 +40,8 @@ offline log reconciliation.
 With `STOCK_VISION_NTFY_TOPIC` set, each published sweep checks the owner's price levels and percent moves from a thread nobody
 waits for, through `due_price_alerts`, and records only delivered ones through `mark_price_alerts`. The topic is a
 secret; never log it, a ticker, a price, or an exception text.
-Sector alerts come from and are recorded by those same two calls.
-A trigger (migration `20261228060000`) logs each recorded price or percent alert for the stock page's chart.
+Sector and unusual-move alerts come from and are recorded by those same two calls.
+A trigger (migration `20261228060000`) logs each recorded price, percent or unusual-move alert for the stock page's chart.
 Prepare the private S&P 500 trial file with `scripts/prepare_sp500.py`.
 Use the pinned date and checksum in the provider runbook. Verify malformed
 equity rows and output write failures leave the destination untouched.
@@ -133,9 +133,14 @@ on the worker, after each trading day's close, while the private
 `publish_company_info.py` is run by hand, never by the collector
 ([steps](../../tasks/provider-experiments.md#add-company-details)).
 The writer may also run `snapshot_symbols`, `publish_fundamentals`,
-`publish_earnings`, `publish_news`, `publish_filings` and `publish_companies`, and still reads no table. `publish_earnings.py` runs after
+`publish_earnings`, `publish_news`, `publish_filings`, `publish_surprises` and `publish_companies`, and still reads no table. `publish_earnings.py` runs after
 the fundamentals fetch only while `STOCK_VISION_EARNINGS` is `on`
 ([steps](../../tasks/provider-experiments.md#turn-on-earnings-dates)). `publish_news.py` does the same while `STOCK_VISION_NEWS` is `on`
 ([steps](../../tasks/provider-experiments.md#turn-on-news-headlines)), and `publish_filings.py` while
-`STOCK_VISION_FILINGS` is `on` ([steps](../../tasks/provider-experiments.md#turn-on-sec-filings)). Finnhub data is personal use only: keep it out of Git, logs, and
+`STOCK_VISION_FILINGS` is `on` ([steps](../../tasks/provider-experiments.md#turn-on-sec-filings)). `publish_surprises.py` runs while
+`STOCK_VISION_SURPRISES` is `on` and asks for a fifth of the list each weekday
+([steps](../../tasks/provider-experiments.md#turn-on-past-earnings)).
+`publish_analyst_ratings.py`, while `STOCK_VISION_ANALYSTS` is `on`, asks about the 100 stocks fetched
+longest ago, through `stale_analyst_symbols` and `publish_analyst_ratings`
+([steps](../../tasks/provider-experiments.md#turn-on-analyst-ratings)). Finnhub data is personal use only: keep it out of Git, logs, and
 any build.

@@ -32,6 +32,8 @@ import LastMove, { moveText } from "./LastMove";
 import StockBlocks from "./StockBlocks";
 import CompanyInfo from "./CompanyInfo";
 import EarningsPanel from "./EarningsPanel";
+import EconomyPanel from "./EconomyPanel";
+import { datesWarning } from "./economy";
 import { readSplits, splitNotes, splitsAreOld, type Splits } from "./splits";
 import MarketPulse from "./MarketPulse";
 import ScatterPanel, { FIRST_CHOICE } from "./ScatterPanel";
@@ -54,6 +56,8 @@ import OverlayChart from "./OverlayChart";
 import Sparkline, { changeText } from "./Sparkline";
 import StockFilings from "./StockFilings";
 import StockNews from "./StockNews";
+import AnalystRatings from "./AnalystRatings";
+import StockSurprises from "./StockSurprises";
 import RowsButton from "../../RowsButton";
 import ThemeButton from "../../ThemeButton";
 import { formatVolume, readVolume } from "./volume";
@@ -96,6 +100,7 @@ const VIEWS = [
   { id: "mystery", label: "Mystery chart", note: "" },
   { id: "daily", label: "Stock of the day", note: "" },
   { id: "guess", label: "Up or down", note: "" },
+  { id: "economy", label: "Economic calendar", note: "" },
   { id: "status", label: "Status", note: "" },
 ];
 const HIGH_COLUMNS = [{ key: "from_high_pct", label: "From 52-week high (%)", numeric: true,
@@ -506,6 +511,7 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
     </p>
   );
   const fundamentalsMissing = fundamentals !== undefined && !fetched;
+  const dates = datesWarning(easternDate(now));
   const sourceNote = (
     <div className="private-source">
       <header className="app-header">
@@ -573,6 +579,7 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
         The stock split list is old; a newer split may be missing.
       </p>}
       {splits === null && <p>Stock split warnings are unavailable right now.</p>}
+      {dates && <p className="freshness warning">{dates}</p>}
       {history === null && <p>Price lines are unavailable right now.</p>}
       {volumes === null && <p>Volume is unavailable right now.</p>}
       {volumes && volumes.size === 0 && <p>Volume has not been collected for this snapshot.</p>}
@@ -632,7 +639,8 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
         Stock of the day, {formatDay(easternDate(now))}: one company to learn about. It changes at midnight
         Eastern time, and every company gets a turn before any repeats unless the list changes. It is not a recommendation.
       </p>}
-      {stockPage}<CompanyInfo symbol={shown} /><StockNews symbol={shown} now={now} />
+      {stockPage}<CompanyInfo symbol={shown} /><AnalystRatings symbol={shown} now={now} /><StockNews symbol={shown} now={now} />
+      <StockSurprises symbol={shown} now={now} />
       <StockFilings symbol={shown} now={now} />
     </>) || (view === "compare" ? <Compare rows={data.rows} picks={picks} onPick={setPicks}
       chart={(first) => <OverlayChart rows={data.rows} first={first} extras={extraPicks} onExtras={setExtraPicks}
@@ -656,6 +664,7 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
       : view === "highs" ? <HighsPanel rows={data.rows} history={history} snapshot={snapshot} />
       : view === "backtest" ? <BacktestPanel rows={data.rows} cutoff={snapshot?.cutoff} />
       : view === "alerts" ? <AlertsPanel watched={watchlist} />
+      : view === "economy" ? <EconomyPanel now={now} />
       : view === "earnings" ? <EarningsPanel rows={data.rows} now={now} reloaded={prices} />
       : view === "streaks" ? <StreaksPanel rows={data.rows} history={history} snapshot={snapshot} days={data.days} />
       : view === "week" ? <WeekPanel rows={data.rows} history={history} sessionDate={session} />

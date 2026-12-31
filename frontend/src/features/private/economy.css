@@ -1,0 +1,12 @@
+.economy ul { margin-block: 0.25rem 0.75rem; padding-inline-start: 1.25rem; }
+.economy-months { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.economy-months h4 { margin: 0; min-inline-size: 10rem; text-align: center; }
+.economy-months button[aria-disabled="true"] { color: var(--off-text); border-color: var(--off-border); cursor: default; }
+.economy table { max-inline-size: 36rem; min-inline-size: 0; table-layout: fixed; margin-block: 0.5rem; }
+.economy th, .economy td { padding: 0.25rem; vertical-align: top; }
+.economy thead { position: static; }
+.economy thead th { padding: 0.25rem; }
+.economy td { border: 1px solid var(--divider); block-size: 3.5rem; }
+.economy td[aria-current="date"] { border: 2px solid var(--accent); }
+.economy td span { display: block; font-size: 0.75rem; color: var(--muted); }
+.economy td strong { display: block; }

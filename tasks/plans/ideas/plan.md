@@ -144,7 +144,7 @@ when you start each one**.
 - [x] 56 Alert on a percent move (S; [plan](../percent-alerts/plan.md), migration `20261228010000` not applied yet)
 - [x] 58 Sector alert (S; [plan](../sector-alerts/plan.md), migration `20261228020000` not applied yet)
 - [ ] 60 Alert history, and what the stock did next (M)
-- [ ] 57 Unusual-move alert for watchlist stocks (M; reuse the flag from PR 202)
+- [x] 57 Unusual-move alert for watchlist stocks (M; [plan](../unusual-alert/plan.md), migration `20261228100000` not applied yet)
 - [x] 55 Watchlist first in the morning email (M; [plan](../watchlist-email/plan.md); live after
   the owner approves storing the watchlist and applies its migration)
 - [ ] 54 Alert when a stock enters your screen (L)
@@ -188,9 +188,11 @@ pre-market prices add to its work.
   [two setup steps](../../provider-experiments.md#turn-on-dividend-dates))
 - [x] 70 Stock split warnings (M; [plan](../split-warnings/plan.md); live after the
   [two setup steps](../../provider-experiments.md#turn-on-stock-split-warnings))
-- [ ] 68 Big economic days: Fed, inflation and jobs reports (M)
-- [ ] 73 Past earnings surprises (M)
-- [ ] 72 Analyst ratings (M)
+- [x] 68 Big economic days: Fed, inflation and jobs reports (M)
+- [x] 73 Past earnings surprises (M; [plan](../earnings-surprises/plan.md); live
+  after the [two setup steps](../../provider-experiments.md#turn-on-past-earnings))
+- [x] 72 Analyst ratings (M; [plan](../analyst-ratings/plan.md); live after the
+  [two setup steps](../../provider-experiments.md#turn-on-analyst-ratings))
 - [ ] 71 Insider buying and selling (M)
 - [ ] 75 Rates, oil and gold (M)
 - [ ] 74 Prices before the open (L)

@@ -21,7 +21,7 @@ function token(aal: "aal1" | "aal2") {
 function session(aal: "aal1" | "aal2", factors: object[]) {
   return {
     access_token: token(aal), token_type: "bearer", expires_in: 3600,
-    expires_at: Math.floor(Date.parse("2026-12-12T00:00:00Z") / 1000), refresh_token: `refresh-${aal}`,
+    expires_at: Math.floor(Date.parse("2030-01-01T00:00:00Z") / 1000), refresh_token: `refresh-${aal}`,
     user: { id: OWNER, aud: "authenticated", role: "authenticated", email: "owner@example.test", factors },
   };
 }
@@ -48,15 +48,16 @@ const reference = [
 interface Fake {
   aal: "aal1" | "aal2";
   factors: object[];
-  data: { snapshot: object | null; reference: object[]; days: object[]; diary?: object[]; fundamentals?: object[]; history?: object[]; news?: { symbol: string }[]; moves?: object[]; closes?: object[]; volume?: object[]; earnings?: object[]; splits?: object[]; candles?: object[]; dividends?: object; indexes?: object; range?: object[]; sweepDays?: object[]; emails?: object[]; doubts?: object[]; alertLog?: object[] | "broken"; filings?: { symbol: string }[]; companies?: { symbol: string }[] };
+  data: { snapshot: object | null; reference: object[]; days: object[]; diary?: object[]; fundamentals?: object[]; history?: object[]; news?: { symbol: string }[]; moves?: object[]; closes?: object[]; volume?: object[]; earnings?: object[]; splits?: object[]; candles?: object[]; dividends?: object; indexes?: object; range?: object[]; sweepDays?: object[]; emails?: object[]; doubts?: object[]; alertLog?: object[] | "broken"; filings?: { symbol: string }[]; surprises?: { symbol: string }[]; ratings?: { symbol: string }[]; companies?: { symbol: string }[] };
   storeDown: boolean;
   /** When set, snapshot requests wait for this before answering. */
   hold?: Promise<void>;
   holdFundamentals?: Promise<void>;
-  alerts?: { symbol: string; above: number | null; below: number | null; move?: number | null }[];
+  alerts?: { symbol: string; above: number | null; below: number | null; move?: number | null; unusual?: boolean }[];
   noMoveColumn?: boolean;
   /** The morning email's stored list; left unset, the view answers like a project without the migration. */
   email?: { device: string; symbols: string[] } | null;
+  noUnusualColumn?: boolean;
   limits?: { quiet_start: string | null; quiet_end: string | null; daily_limit: number | null; sector_move?: number | null };
   calls: string[];
 }
@@ -134,6 +135,10 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
           ? json(route, fake.data.baselines)
           : json(route, { message: "relation does not exist" }, 404);
       }
+      if (view === "private_surprises" && fake.data.surprises) {
+        const wanted = new URL(route.request().url()).searchParams.get("symbol");
+        return json(route, fake.data.surprises.filter((row) => `eq.${row.symbol}` === wanted));
+      }
       if (view === "private_filings" && fake.data.filings) {
         const wanted = url.searchParams.get("symbol");
         return json(route, fake.data.filings.filter((row) => `eq.${row.symbol}` === wanted));
@@ -141,6 +146,10 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
       if (view === "private_companies" && fake.data.companies) {
         const wanted = url.searchParams.get("symbol");
         return json(route, fake.data.companies.filter((row) => `eq.${row.symbol}` === wanted));
+      }
+      if (view === "private_analyst_ratings" && fake.data.ratings) {
+        const wanted = url.searchParams.get("symbol");
+        return json(route, fake.data.ratings.filter((row) => `eq.${row.symbol}` === wanted));
       }
       if (view === "private_news" && fake.data.news) {
         const wanted = url.searchParams.get("symbol");
@@ -170,7 +179,8 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
       }
       if (view === "private_price_alerts" && fake.alerts) {
         if (request.method() === "GET") {
-          if (fake.noMoveColumn && url.searchParams.get("select")?.includes("move")) {
+          const select = url.searchParams.get("select") ?? "";
+          if ((fake.noMoveColumn && select.includes("move")) || (fake.noUnusualColumn && select.includes("unusual"))) {
             return route.fulfill({
               status: 400, contentType: "application/json", headers: { "access-control-allow-origin": "*" },
               body: JSON.stringify({ code: "42703", message: "column does not exist" }),
@@ -178,11 +188,17 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
           }
           return json(route, fake.alerts);
         }
-        const gone = request.method() === "POST"
-          ? (request.postDataJSON() as { symbol: string }).symbol
-          : url.searchParams.get("symbol")?.replace("eq.", "");
-        fake.alerts = fake.alerts.filter((alert) => alert.symbol !== gone);
-        if (request.method() === "POST") fake.alerts.push(request.postDataJSON());
+        if (request.method() === "POST") {
+          // An upsert changes only the columns it sends.
+          for (const sent of [request.postDataJSON()].flat() as NonNullable<typeof fake.alerts>) {
+            const old = fake.alerts.find((alert) => alert.symbol === sent.symbol);
+            if (old) Object.assign(old, sent);
+            else fake.alerts.push({ above: null, below: null, ...sent });
+          }
+        } else {
+          const gone = url.searchParams.get("symbol")?.replace("eq.", "");
+          fake.alerts = fake.alerts.filter((alert) => alert.symbol !== gone);
+        }
         return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*" } });
       }
       if (view === "private_database_size") {
@@ -1494,6 +1510,70 @@ test("says on a stock's page when to own it for the next dividend", async ({ pag
   await expect(numbers).toContainText("Next dividendUnavailable");
 });
 
+test("shows how many analysts say buy, hold or sell, and how that changed", async ({ page }) => {
+  const month = (period: string, buy: number, hold: number, sell: number) => ({ period, buy, hold, sell });
+  const ratings = [
+    { symbol: "AAPL", fetched_at: "2026-12-10T21:30:00Z",
+      months: [month("2026-09-01", 10, 8, 2), month("2026-12-01", 15, 4, 1), month("bad", 1, 1, 1)] },
+    { symbol: "MSFT", fetched_at: "2026-09-01T21:30:00Z", months: [month("2026-09-01", 1, 0, 0)] },
+  ];
+  await fakeSupabase(page, { data: { snapshot, reference, days: [], ratings } });
+  await open(page);
+  await signIn(page);
+  await enterCode(page);
+
+  const table = page.getByRole("table").first();
+  await table.getByRole("button", { name: "AAPL", exact: true }).click();
+  const section = page.getByRole("region", { name: "Analyst ratings" });
+  await expect(section).toContainText("Of 20 analyst ratings in December 2026, 15 are buy, 4 hold and 1 sell.");
+  await expect(section).toContainText("A larger share says buy than in September 2026: 75% now, 50% then.");
+  await expect(section.getByRole("row")).toHaveCount(3);
+  await expect(section.getByRole("row").nth(1)).toContainText("December 2026");
+  await expect(section).toContainText("Counts from Finnhub, checked Thu, Dec 10, 2026. Not advice.");
+  await expect(section).not.toContainText("These are old");
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  await page.getByRole("button", { name: "Back to the list" }).click();
+  await table.getByRole("button", { name: "MSFT", exact: true }).click();
+  await expect(section).toContainText("Of 1 analyst rating in September 2026, 1 is buy, 0 hold and 0 sell.");
+  await expect(section).not.toContainText("share");
+  await expect(section).toContainText("These are old; newer counts have not arrived.");
+});
+
+test("says when analyst ratings are missing or cannot be read", async ({ page }) => {
+  const ratings = [{ symbol: "AAPL", fetched_at: "2026-12-10T21:30:00Z", months: [] }];
+  await fakeSupabase(page, { data: { snapshot, reference, days: [], ratings } });
+  await open(page);
+  await signIn(page);
+  await enterCode(page);
+
+  const table = page.getByRole("table");
+  await table.getByRole("button", { name: "AAPL", exact: true }).click();
+  const section = page.getByRole("region", { name: "Analyst ratings" });
+  await expect(section).toContainText("Finnhub lists no analyst ratings for this stock.");
+  await page.getByRole("button", { name: "Back to the list" }).click();
+  await table.getByRole("button", { name: "MSFT", exact: true }).click();
+  await expect(section).toContainText("Analyst ratings have not been loaded yet.");
+});
+
+test("keeps the stock page when the ratings view is not there yet", async ({ page }) => {
+  await fakeSupabase(page, { data: { snapshot, reference, days: [] } });
+  await page.route("**/rest/v1/private_analyst_ratings**", (route) => route.fulfill({
+    status: 404, contentType: "application/json", headers: { "access-control-allow-origin": "*" },
+    body: JSON.stringify({ message: "relation does not exist" }),
+  }));
+  await open(page);
+  await signIn(page);
+  await enterCode(page);
+
+  await page.getByRole("table").getByRole("button", { name: "AAPL", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Analyst ratings" }))
+    .toContainText("Analyst ratings are unavailable right now.");
+  await expect(page.getByRole("heading", { name: "News" })).toBeVisible();
+});
+
 test("lists a stock's stored headlines, and says when there are none", async ({ page }) => {
   const story = { headline: "Made-up story about Apple", source: "Example Wire",
     url: "https://example.test/apple", published_at: "2026-12-10T15:00:00Z" };
@@ -1520,6 +1600,109 @@ test("lists a stock's stored headlines, and says when there are none", async ({ 
   await page.getByRole("button", { name: "Back to the list" }).click();
   await table.getByRole("button", { name: "MSFT", exact: true }).click();
   await expect(section).toContainText("Headlines have not been loaded yet.");
+});
+
+const quarters = (...pairs: unknown[][]) => pairs.map(([actual, estimate], at) => ({
+  period: `2026-0${9 - at}-28`, actual, estimate,
+}));
+
+test("says whether a company usually beats or misses expected earnings", async ({ page }) => {
+  const fetched_at = "2026-12-11T12:00:00Z";
+  const surprises = [
+    { symbol: "AAPL", fetched_at, items: quarters([1.5, 1.2], [1.4, 1.3], [1.3, 1.25], [1.004, 1.0049]) },
+    { symbol: "MSFT", fetched_at: "2026-11-01T12:00:00Z", items: quarters([-0.5, -0.2], [0, 0.1], [1, 2]) },
+    { symbol: "ZZZZ", fetched_at, items: quarters([2, 1], [2, 1], [1, 2], [1, 2]) },
+  ];
+  await fakeSupabase(page, { data: { snapshot, reference, days: [], surprises } });
+  await open(page);
+  await signIn(page);
+  await enterCode(page);
+
+  const table = page.getByRole("table");
+  const section = page.getByRole("region", { name: "Earnings against expectations" });
+  const show = async (symbol: string) => {
+    await table.getByRole("button", { name: symbol, exact: true }).click();
+  };
+  const back = () => page.getByRole("button", { name: "Back to the list" }).click();
+
+  await show("AAPL");
+  await expect(section).toContainText("Usually beats: above the expected profit in 3 of the last 4 reported quarters.");
+  await expect(section.getByRole("listitem")).toHaveCount(4);
+  await expect(section.getByRole("listitem").first()).toContainText("Beat: $1.50 a share, $1.20 expected");
+  await expect(section.getByRole("listitem").last()).toContainText("Met: $1.00 a share, $1.00 expected");
+  await expect(section).not.toContainText("This is old");
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  await back();
+  await show("MSFT");
+  await expect(section).toContainText("Usually misses: below the expected profit in 3 of the last 3 reported quarters.");
+  await expect(section.getByRole("listitem").first()).toContainText("Missed: −$0.50 a share, −$0.20 expected");
+  await expect(section).toContainText("This is old; the weekly refresh may have stopped.");
+
+  await back();
+  await show("ZZZZ");
+  await expect(section).toContainText("Mixed record: above it in 2 and below it in 2 of the last 4 reported quarters.");
+});
+
+test("gives no verdict on thin, missing or unreadable past earnings", async ({ page }) => {
+  const fetched_at = "2026-12-11T12:00:00Z";
+  const surprises = [
+    { symbol: "AAPL", fetched_at, items: [...quarters([2, 1]), { period: "soon", actual: 1, estimate: 1 }, null] },
+    { symbol: "MSFT", fetched_at, items: [] },
+    { symbol: "ZZZZ", fetched_at: "soon", items: [] },
+  ];
+  await fakeSupabase(page, { data: { snapshot, reference, days: [], surprises } });
+  await open(page);
+  await signIn(page);
+  await enterCode(page);
+
+  const section = page.getByRole("region", { name: "Earnings against expectations" });
+  for (const [symbol, text] of [
+    ["AAPL", "Too few quarters to say what is usual: above it in 1 and below it in 0 of the last 1 reported quarter."],
+    ["MSFT", "No past quarters with an expected figure were found at the last fetch."],
+    ["ZZZZ", "Past earnings are unavailable right now."],
+  ]) {
+    await page.getByRole("table").getByRole("button", { name: symbol, exact: true }).click();
+    await expect(section).toContainText(text);
+    await page.getByRole("button", { name: "Back to the list" }).click();
+  }
+});
+
+test("calls nothing usual without three quarters on one side", async ({ page }) => {
+  const fetched_at = "2026-12-11T12:00:00Z";
+  const surprises = [
+    { symbol: "AAPL", fetched_at, items: quarters([2, 1], [2, 1], [1, 1]) },
+    { symbol: "MSFT", fetched_at, items: quarters([2, 1], [2, 1]) },
+    { symbol: "ZZZZ", fetched_at, items: quarters([1, 1], [1, 1], [1, 1], [1, 1]) },
+  ];
+  await fakeSupabase(page, { data: { snapshot, reference, days: [], surprises } });
+  await open(page);
+  await signIn(page);
+  await enterCode(page);
+
+  const section = page.getByRole("region", { name: "Earnings against expectations" });
+  for (const [symbol, text] of [
+    ["AAPL", "Mixed record: above it in 2 and below it in 0 of the last 3 reported quarters."],
+    ["MSFT", "Too few quarters to say what is usual: above it in 2 and below it in 0 of the last 2 reported quarters."],
+    ["ZZZZ", "Mixed record: above it in 0 and below it in 0 of the last 4 reported quarters."],
+  ]) {
+    await page.getByRole("table").getByRole("button", { name: symbol, exact: true }).click();
+    await expect(section).toContainText(text);
+    await expect(section).not.toContainText("Usually");
+    await page.getByRole("button", { name: "Back to the list" }).click();
+  }
+});
+
+test("says when past earnings have not been loaded for a stock", async ({ page }) => {
+  await fakeSupabase(page, { data: { snapshot, reference, days: [], surprises: [] } });
+  await open(page);
+  await signIn(page);
+  await enterCode(page);
+  await page.getByRole("table").getByRole("button", { name: "AAPL", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Earnings against expectations" }))
+    .toContainText("Past earnings have not been loaded yet.");
 });
 
 test("lists a stock's SEC filings and always links to the full list", async ({ page }) => {
@@ -2531,11 +2714,11 @@ test("sets and removes a price alert on a ticker", async ({ page }) => {
   await expect(panel.getByRole("listitem")).toHaveText(["MSFT at or below $400.00Remove"]);
   await panel.getByLabel("Ticker").selectOption("AAPL");
   await panel.getByRole("button", { name: "Save alert" }).click();
-  await expect(panel.getByText("Enter a price or a percent above 0.")).toBeVisible();
+  await expect(panel.getByText("Enter a price or a percent above 0, or tick the unusual-move box.")).toBeVisible();
   await panel.getByLabel("At or above (USD)").fill("200");
   await panel.getByRole("button", { name: "Save alert" }).click();
   await expect(panel.getByText("Alert saved for AAPL.")).toBeVisible();
-  expect(fake.alerts).toContainEqual({ symbol: "AAPL", above: 200, below: null, move: null });
+  expect(fake.alerts).toContainEqual({ symbol: "AAPL", above: 200, below: null, move: null, unusual: false });
   for (const bad of ["0", "-4", "1000", "four"]) {
     await panel.getByLabel("Or a move in a day (%)").fill(bad);
     await panel.getByRole("button", { name: "Save alert" }).click();
@@ -2545,7 +2728,7 @@ test("sets and removes a price alert on a ticker", async ({ page }) => {
   await panel.getByLabel("Or a move in a day (%)").fill("4.5");
   await panel.getByRole("button", { name: "Save alert" }).click();
   await expect(panel.getByText("Alert saved for AAPL.")).toBeVisible();
-  expect(fake.alerts).toContainEqual({ symbol: "AAPL", above: null, below: null, move: 4.5 });
+  expect(fake.alerts).toContainEqual({ symbol: "AAPL", above: null, below: null, move: 4.5, unusual: false });
   await panel.getByLabel("At or above (USD)").fill("200");
   await panel.getByLabel("Or a move in a day (%)").fill("");
   await panel.getByRole("button", { name: "Save alert" }).click();
@@ -2572,6 +2755,66 @@ test("keeps price levels working before the percent column exists", async ({ pag
   await panel.getByRole("button", { name: "Save alert" }).click();
   await expect(panel.getByText("Alert saved for MSFT.")).toBeVisible();
   expect(fake.alerts).toEqual([{ symbol: "MSFT", above: 500, below: 400 }]);
+});
+
+test("switches on unusual-move alerts for one ticker and for the whole watchlist", async ({ page }) => {
+  const fake = await fakeSupabase(page, { aal: "aal2", alerts: [{ symbol: "MSFT", above: null, below: 400 }] });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Watch AAPL" }).click();
+  await page.getByRole("button", { name: "Watch MSFT" }).click();
+  await openView(page, "Alerts");
+
+  const panel = page.getByRole("region", { name: "Price alerts" });
+  const box = panel.getByLabel("Or a move far bigger than usual");
+  await panel.getByLabel("Ticker").selectOption("AAPL");
+  await expect(box).not.toBeChecked();
+  await box.check();
+  await panel.getByRole("button", { name: "Save alert" }).click();
+  await expect(panel.getByText("Alert saved for AAPL.")).toBeVisible();
+  expect(fake.alerts).toContainEqual({ symbol: "AAPL", above: null, below: null, move: null, unusual: true });
+  await expect(panel.getByRole("listitem").first()).toContainText("AAPL a move far bigger than usual");
+
+  // Unticked with nothing else set is not an alert.
+  await box.uncheck();
+  await panel.getByRole("button", { name: "Save alert" }).click();
+  await expect(panel.getByText("Enter a price or a percent above 0, or tick the unusual-move box.")).toBeVisible();
+
+  await panel.getByLabel("Ticker").selectOption("MSFT");
+  await expect(box).not.toBeChecked();
+  await panel.getByRole("button", { name: "Alert on unusual moves for my whole watchlist" }).click();
+  await expect(panel.getByText("Unusual-move alerts are on for your watchlist.")).toBeVisible();
+  // The level set before is kept, and the open form shows the new tick, so saving keeps it.
+  expect(fake.alerts?.find((row) => row.symbol === "MSFT")).toEqual(
+    { symbol: "MSFT", above: null, below: 400, unusual: true });
+  await expect(box).toBeChecked();
+  await expect(panel.getByRole("listitem")).toHaveText([
+    "AAPL a move far bigger than usualRemove",
+    "MSFT at or below $400.00 or a move far bigger than usualRemove",
+  ]);
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  await panel.getByRole("button", { name: "Remove alert for MSFT" }).click();
+  await expect(box).not.toBeChecked();
+});
+
+test("keeps percent alerts working before the unusual-move column exists", async ({ page }) => {
+  const fake = await fakeSupabase(page, { aal: "aal2", noUnusualColumn: true, alerts: [{ symbol: "MSFT", above: null, below: 400 }] });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Watch AAPL" }).click();
+  await openView(page, "Alerts");
+
+  const panel = page.getByRole("region", { name: "Price alerts" });
+  await panel.getByLabel("Ticker").selectOption("AAPL");
+  await expect(panel.getByLabel("Or a move far bigger than usual")).toHaveCount(0);
+  await expect(panel.getByRole("button", { name: "Alert on unusual moves for my whole watchlist" })).toHaveCount(0);
+  await panel.getByLabel("Or a move in a day (%)").fill("3");
+  await panel.getByRole("button", { name: "Save alert" }).click();
+  await expect(panel.getByText("Alert saved for AAPL.")).toBeVisible();
+  expect(fake.alerts).toContainEqual({ symbol: "AAPL", above: null, below: null, move: 3 });
 });
 
 test("sets quiet hours and a daily alert limit", async ({ page }) => {
@@ -3772,4 +4015,56 @@ test("has no strip before its migration", async ({ page }) => {
   await expect(page.getByRole("table")).toBeVisible();
   await expect.poll(() => fake.calls.includes("GET /rest/v1/private_indexes")).toBe(true);
   await expect(page.getByText(/Index funds/)).toHaveCount(0);
+});
+
+test("shows the Fed, inflation and jobs days a month at a time", async ({ page }) => {
+  await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [] } });
+  // The viewer is in Tokyo, where it is already January 8; the calendar keeps Eastern days.
+  await open(page, "2027-01-07T16:00:00Z");
+  await signIn(page);
+  await openView(page, "Economic calendar");
+  const coming = page.getByRole("region", { name: "Fed, inflation and jobs days" }).getByRole("listitem");
+  await expect(coming).toHaveText([
+    /Jan 8, 2027: Jobs report, 8:30 AM ET$/, /Jan 13, 2027: Inflation report \(CPI\), 8:30 AM ET$/,
+    /Jan 27, 2027: Fed rate decision, 2:00 PM ET$/, /Feb 5, 2027: Jobs report/,
+  ]);
+  const month = page.getByRole("table", { name: "January 2027" });
+  await expect(month.getByRole("cell", { name: "8 Jobs" })).toBeVisible();
+  await expect(month.locator('[aria-current="date"]')).toHaveText("7 today");
+
+  const previous = page.getByRole("button", { name: "Previous month" });
+  await expect(previous).toHaveAttribute("aria-disabled", "true");
+  const next = page.getByRole("button", { name: "Next month" });
+  await next.focus();
+  for (let step = 0; step < 11; step += 1) await page.keyboard.press("Enter");
+  await expect(page.getByRole("table", { name: "December 2027" })).toBeVisible();
+  await expect(next).toHaveAttribute("aria-disabled", "true");
+  await expect(next).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("table", { name: "December 2027" })).toBeVisible();
+  await expect(page.getByText(/The saved Fed, inflation and jobs dates/)).toHaveCount(0);
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  for (const theme of ["dark", "light"]) {
+    if (theme === "light") await page.getByRole("button", { name: "Light theme" }).click();
+    expect(await seriousAccessibilityProblems(page)).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    const table = page.getByRole("table", { name: "December 2027" });
+    expect(await table.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+  }
+});
+
+test("says on every view when the saved big days are ending, and draws no month once they have", async ({ page }) => {
+  await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [] } });
+  await open(page, "2027-12-13T16:00:00Z");
+  await signIn(page);
+  await expect(page.getByText(/dates end Fri, Dec 31, 2027/)).toBeVisible();
+  await openView(page, "Economic calendar");
+  await expect(page.getByText("No more saved dates.")).toBeVisible();
+
+  await page.clock.setSystemTime("2028-01-03T16:00:00Z");
+  await page.clock.runFor(61_000);
+  await expect(page.getByText(/ran out after Fri, Dec 31, 2027/).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Next month" })).toHaveCount(0);
+  await expect(page.getByRole("table", { name: /2027/ })).toHaveCount(0);
 });

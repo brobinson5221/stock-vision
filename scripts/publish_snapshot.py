@@ -216,6 +216,22 @@ class Publisher:
         )
         return result.get("result") or result.get("reason", "failed")
 
+    def stale_analyst_symbols(self, wanted):
+        """Return the tickers whose analyst counts are oldest, or None if unavailable."""
+        result = self._call(
+            "SELECT private_prices.stale_analyst_symbols(CAST(:wanted AS integer))",
+            wanted=str(wanted),
+        )
+        return json.loads(result["result"]) if "result" in result else None
+
+    def publish_analyst_ratings(self, rows):
+        """Store the answered symbols' analyst counts; return 'published' or a failure reason."""
+        result = self._call(
+            "SELECT private_prices.publish_analyst_ratings(CAST(:payload AS jsonb))",
+            payload=json.dumps(rows, allow_nan=False),
+        )
+        return result.get("result") or result.get("reason", "failed")
+
     def publish_news(self, rows):
         """Store the answered symbols' headlines; return 'published' or a failure reason."""
         result = self._call(
@@ -228,6 +244,14 @@ class Publisher:
         """Store the answered symbols' filings; return 'published' or a failure reason."""
         result = self._call(
             "SELECT private_prices.publish_filings(CAST(:payload AS jsonb))",
+            payload=json.dumps(rows, allow_nan=False),
+        )
+        return result.get("result") or result.get("reason", "failed")
+
+    def publish_surprises(self, rows):
+        """Store the asked symbols' past quarters; return 'published' or a failure reason."""
+        result = self._call(
+            "SELECT private_prices.publish_surprises(CAST(:payload AS jsonb))",
             payload=json.dumps(rows, allow_nan=False),
         )
         return result.get("result") or result.get("reason", "failed")

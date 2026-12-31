@@ -449,6 +449,31 @@ stored headlines were kept. Remove the setting to stop it. To undo the
 migration, run `drop view public.private_news; drop function
 private_prices.publish_news(jsonb); drop table private_prices.news;`.
 
+## Turn on analyst ratings
+
+`scripts/publish_analyst_ratings.py` stores each stock's buy, hold and sell
+counts ([plan and terms](plans/analyst-ratings/plan.md)). It uses the same
+Finnhub key as the fundamentals below. After each close the worker asks about the
+100 stocks fetched longest ago, about two minutes, so the first full list takes
+six trading days. It is off until the first two steps are done, each with the
+owner's approval:
+
+1. Outside market hours, apply `20261228090000_private_analyst_ratings.sql` and
+   record it in the hosted ledger.
+2. After 4 PM ET, on the Hostless worker's private settings, set
+   `STOCK_VISION_ANALYSTS` to `on`. The change redeploys the worker, which fetches
+   right away if the market has closed.
+3. Optional, to fill every stock at once (about nine minutes, on your PC):
+   `uv run python scripts/publish_analyst_ratings.py`.
+
+The worker logs `{"analysts": "published", "date": "..."}`; any other word means
+the stored counts were kept (`no_tickers` also means the migration is missing).
+Remove the setting to stop it. To undo the migration, run
+`drop view public.private_analyst_ratings; drop function
+private_prices.publish_analyst_ratings(jsonb); drop function
+private_prices.stale_analyst_symbols(integer); drop table
+private_prices.analyst_ratings;`.
+
 ## Turn on SEC filings
 
 `scripts/publish_filings.py` stores up to five annual, quarterly and current
@@ -467,6 +492,28 @@ The worker logs `{"filings": "published", "date": "..."}`; any other word means
 the stored filings were kept. Remove the setting to stop it. To undo the
 migration, run `drop view public.private_filings; drop function
 private_prices.publish_filings(jsonb); drop table private_prices.filings;`.
+
+## Turn on past earnings
+
+`scripts/publish_surprises.py` stores each stock's last four quarters of expected
+and actual profit per share ([plan](plans/earnings-surprises/plan.md)). It uses
+the same Finnhub key and terms as the fundamentals. The worker asks for a fifth
+of the list after each close (about two more minutes), and is off until both
+steps are done, each with the owner's approval:
+
+1. Outside market hours, apply `20261228080000_private_surprises.sql` and record
+   it in the hosted ledger.
+2. After 4 PM ET, on the Hostless worker's private settings, set
+   `STOCK_VISION_SURPRISES` to `on`. The change redeploys the worker, which
+   fetches right away if the market has closed.
+
+The worker fills every stock within five trading days. To fill them at once, run
+`uv run --locked python scripts/publish_surprises.py --ca <certificate>` on the
+owner's PC (about ten minutes). The worker logs
+`{"surprises": "published", "date": "..."}`; any other word means the stored
+quarters were kept. Remove the setting to stop it. To undo the migration, run
+`drop view public.private_surprises; drop function
+private_prices.publish_surprises(jsonb); drop table private_prices.surprises;`.
 
 ## Add company details
 
@@ -894,6 +941,19 @@ rolling back percent or sector alerts), run in one transaction: `drop view publi
 drop trigger log_price_alert on private_prices.price_alert; drop function private_prices.log_price_alert();
 drop table private_prices.alert_log; drop policy owner_reads_sector_alert_sent on private_prices.sector_alert_sent;
 revoke select on private_prices.sector_alert_sent from authenticated;`.
+
+Unusual-move alerts need `20261228100000_unusual_alerts.sql`, applied after the files above and after the collector
+runs the code that words this alert, with the owner's approval, outside market hours, and recorded in the hosted
+ledger. Then tick the box in "Alerts". A ticker says nothing until 11 sessions with a fresh closing price are stored.
+To switch one off, untick it and save, or remove the alert if nothing else is set. To roll back the database, run in one transaction: `due_price_alerts`
+and `mark_price_alerts` from `20261228020000_sector_alerts.sql` again, between the same role lines that file uses;
+`drop function private_prices.usual_moves(date);`; `delete from private_prices.alert_log where side = 'unusual';` and the
+`log_price_alert` function from `20261228060000_alert_log.sql` again with `create or replace`; `delete from private_prices.price_alert where above is null and
+below is null and move is null;`; `drop view public.private_price_alerts;`; `alter table private_prices.price_alert
+drop constraint price_alert_check, drop column unusual, drop column unusual_sent, add constraint price_alert_check
+check (above is not null or below is not null or move is not null);` and then that view's `create view` statement
+from `20261228010000_percent_alerts.sql` with `create view` for `create or replace view`, and the `revoke` and
+`grant` statements for it from `20261224221500_price_alerts.sql`.
 
 ## Back up and restore the history
 

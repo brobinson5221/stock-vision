@@ -503,7 +503,7 @@ def send_notification(topic, message):
 
 
 def alert_message(alert):
-    """Word one reached level, percent move or sector move."""
+    """Word one reached level, percent move, unusual move or sector move."""
     if alert["side"] == "sector":
         way = "down" if alert["change"] < 0 else "up"
         return (
@@ -516,6 +516,13 @@ def alert_message(alert):
         return (
             f"{price}, {way} {abs(alert['change']):.2f}% from the previous close "
             f"(your alert: {alert['level']:g}%)."
+        )
+    if alert["side"] == "unusual":
+        way = "down" if alert["change"] < 0 else "up"
+        times = abs(alert["change"]) / alert["level"]
+        return (
+            f"{price}, {way} {abs(alert['change']):.2f}% from the previous close, "
+            f"{times:.1f} times its usual daily move of {alert['level']:.2f}%."
         )
     return f"{price}, at or {alert['side']} your ${alert['level']:,.2f}."
 
@@ -855,6 +862,23 @@ def load_filings(publisher, day):
     emit({"filings": result, "date": day.isoformat()})
 
 
+def load_surprises(publisher, day):
+    """Once after the close, fetch a fifth of the stocks' past earnings if switched on.
+
+    Runs after load_fundamentals, which has already waited for the close.
+    """
+    key = (getenv(FINNHUB_ENV) or "").strip()
+    if publisher is None or not key or getenv("STOCK_VISION_SURPRISES") != "on":
+        return
+    try:
+        from publish_surprises import run  # noqa: PLC0415 -- Private only.
+
+        result = run(key, publisher, day, monotonic() + FUNDAMENTALS_SECONDS)
+    except Exception:  # noqa: BLE001 -- A fetch problem must never stop collection.
+        result = "error"  # Never log the exception: it may carry the key or DSN.
+    emit({"surprises": result, "date": day.isoformat()})
+
+
 def load_splits(publisher, day):
     """Once after the close, fetch recent and announced stock splits if switched on.
 
@@ -887,6 +911,23 @@ def load_dividends(publisher, day):
     except Exception:  # noqa: BLE001 -- A fetch problem must never stop collection.
         result = "error"  # Never log the exception: it may carry a key or DSN.
     emit({"dividends": result, "date": day.isoformat()})
+
+
+def load_analyst_ratings(publisher, day):
+    """Once after the close, refresh some stocks' analyst counts if switched on.
+
+    Runs after load_fundamentals, which has already waited for the close.
+    """
+    key = (getenv(FINNHUB_ENV) or "").strip()
+    if publisher is None or not key or getenv("STOCK_VISION_ANALYSTS") != "on":
+        return
+    try:
+        from publish_analyst_ratings import PER_DAY, run  # noqa: PLC0415 -- Private only.
+
+        result = run(key, publisher, PER_DAY, monotonic() + FUNDAMENTALS_SECONDS)
+    except Exception:  # noqa: BLE001 -- A fetch problem must never stop collection.
+        result = "error"  # Never log the exception: it may carry the key or DSN.
+    emit({"analysts": result, "date": day.isoformat()})
 
 
 def send_weekend_recap(publisher, day, closed, deadline, eastern):
@@ -1024,8 +1065,10 @@ def run_market_days(path, manifest, selector="@pilot", publisher=None):
             load_earnings(publisher, day)
             load_news(publisher, day)
             load_filings(publisher, day)
+            load_surprises(publisher, day)
             load_splits(publisher, day)
             load_dividends(publisher, day)
+            load_analyst_ratings(publisher, day)
             send_weekend_recap(publisher, day, session[1], next_day, eastern)
             send_monthly_recap(publisher, day, session[1], next_day, eastern)
         while (delay := (next_day - now()).total_seconds()) > 0:

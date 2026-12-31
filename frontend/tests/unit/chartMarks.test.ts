@@ -38,7 +38,7 @@ test("takes this stock's alerts and its sector's, and nobody else's", () => {
   const marks = marksFor({
     ...input,
     alerts: [
-      alert("AAA", "above", 250), alert("AAA", "below", 90.5), alert("AAA", "move", 5),
+      alert("AAA", "above", 250), alert("AAA", "below", 90.5), alert("AAA", "move", 5), alert("AAA", "unusual", 3),
       alert("Energy", "up", null), alert("Energy", "down", null),
       alert("BBB", "above", 1), alert("Utilities", "up", null),
     ],
@@ -47,6 +47,7 @@ test("takes this stock's alerts and its sector's, and nobody else's", () => {
     "Alert: the price was $250.00 or higher.",
     "Alert: the price was $90.50 or lower.",
     "Alert: the price moved 5% or more in a day.",
+    "Alert: the price moved at least 3 times its usual day.",
     "Alert: the Energy sector rose past your sector percent.",
     "Alert: the Energy sector fell past your sector percent.",
   ]);

@@ -34,8 +34,8 @@ groups, notes, target prices, look-again dates, research answers, and other brow
 would not want to lose to `SECTIONS` in `backup.ts`; a restore only adds. The two exceptions are the watchlist's
 tickers, sent through `private_email_watchlist` only while one device has the morning-email box ticked
 (`features/private/EmailWatchlist.tsx`; never read back into a watchlist), and price alerts
-(`features/private/AlertsPanel.tsx`): the ticker, levels and percent move of each alert are stored through
-`private_price_alerts`, which only the owner can read or write; store nothing else there. Keep
+(`features/private/AlertsPanel.tsx`): the ticker, levels, percent move and unusual-move mark of each alert are stored through
+`private_price_alerts`, which only the owner can read or write; store nothing else there. Its watchlist button stores each watched ticker, on the owner's press only. Keep
 focus on a control when an edit removes its row, and keep the
 page reset (`resetKey`) when the view switches. Keep
 `private-site/vercel.json` free of rewrites and its CSP in step with
@@ -68,8 +68,11 @@ alerts from the optional `private_alert_log` view; its rules are in `chartMarks.
 every mark in words.
 `CompanyInfo.tsx` reads the opened ticker's row from the optional `private_companies` view, links only web
 addresses, and shows a description only with its `en.wikipedia.org` article link and licence.
+`AnalystRatings.tsx` reads the opened ticker's row from the optional `private_analyst_ratings` view.
 Under it, `StockNews.tsx` reads the opened ticker's row from the optional `private_news` view and links only `https`.
 `StockFilings.tsx` does the same with `private_filings` and links only `https://www.sec.gov/`.
+`StockSurprises.tsx` reads `private_surprises`, compares each quarter's figures rounded to the cent, and
+says "usually" only with three or more quarters on one side.
 `Candles.tsx` reads the opened ticker's half hours from the optional `private_day_candles` view and draws only
 those from the session on screen; rising candles are hollow and falling ones filled.
 The private "Time machine" view (`TimeMachine.tsx`, rules in `rewind.ts`) reads one slot of
@@ -125,6 +128,9 @@ company pays nothing, and its words never call a payout safe.
 The private "Removed" view (`features/private/DroppedPanel.tsx`) compares each removed stock's price now with
 the one `useWatchlist` saved when Remove was pressed. It never shows a change since a stock was added: the
 owner declined that.
+The "Economic calendar" view (`features/private/EconomyPanel.tsx`, dates and rules in `economy.ts`) holds
+hand-typed official dates. Type only dates read on the Federal Reserve's or BLS's own pages, and never move
+`LAST_DAY` past them.
 The decision journal (`features/screener/journal.ts`, form and "Journal" view in `features/private/Journal.tsx`)
 keeps what the owner wrote in this browser and never drops an entry to make room.
 The "second source differs" mark (`withDoubts` in `data.ts`) reads `private_price_doubts` and shows only a

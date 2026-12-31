@@ -3,7 +3,7 @@
 import type { JournalEntry } from "../screener/journal.ts";
 import type { NoteDays } from "../screener/watchlist.ts";
 
-const SIDES = ["above", "below", "move", "up", "down"] as const;
+const SIDES = ["above", "below", "move", "unusual", "up", "down"] as const;
 
 /** One delivered alert. `subject` is a ticker, or a sector for "up" and "down". */
 export interface Alert {
@@ -41,6 +41,7 @@ function alertText({ subject, side, level }: Alert): string {
     return `Alert: the ${subject} sector ${side === "up" ? "rose" : "fell"} past your sector percent.`;
   }
   if (side === "move") return `Alert: the price moved ${level}% or more in a day.`;
+  if (side === "unusual") return `Alert: the price moved at least ${level} times its usual day.`;
   return `Alert: the price was ${usd.format(level!)} or ${side === "above" ? "higher" : "lower"}.`;
 }
 

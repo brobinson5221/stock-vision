@@ -68,7 +68,7 @@ function extras() {
   const at = (date: string, hour: number, minute: number) => new Date(easternInstant(date, hour, minute)).toISOString();
   return {
     private_daily_closes: dailyCloses(),
-    private_price_alerts: [{ symbol: "SYN01", above: 25, below: 18 }, { symbol: "SYN04", above: null, below: 120 }],
+    private_price_alerts: [{ symbol: "SYN01", above: 25, below: 18 }, { symbol: "SYN04", above: null, below: 120, unusual: true }],
     private_alert_settings: [{ quiet_start: "22:00:00", quiet_end: "07:00:00", daily_limit: 5, sector_move: 2 }],
     private_splits: [],
     private_alert_log: [
@@ -101,6 +101,11 @@ function extras() {
       description: "Synthetic Company 1 is a made-up maker of pretend parts.",
       article: "https://en.wikipedia.org/wiki/Example", fetched_at: at(PREVIOUS, 17, 0),
     }],
+    private_analyst_ratings: [{
+      symbol: "SYN01", fetched_at: at(PREVIOUS, 17, 0),
+      months: [["2026-12-01", 8, 3, 1], ["2026-11-01", 7, 4, 1], ["2026-10-01", 6, 4, 2], ["2026-09-01", 5, 5, 2]]
+        .map(([period, buy, hold, sell]) => ({ period, buy, hold, sell })),
+    }],
     private_news: [{
       symbol: "SYN01",
       fetched_at: at(PREVIOUS, 17, 0),
@@ -108,6 +113,13 @@ function extras() {
         headline: `Synthetic Company 1 ${story}`, source: "Made-up Wire",
         url: `https://example.test/${index}`, published_at: at(PREVIOUS, 9 + index, 0),
       })),
+    }],
+    private_surprises: [{
+      symbol: "SYN01",
+      fetched_at: at(PREVIOUS, 17, 0),
+      items: [["2026-09-30", 1.32], ["2026-06-30", 1.2], ["2026-03-31", 1.1], ["2025-12-31", 1.4]].map(
+        ([period, actual]) => ({ period, actual, estimate: 1.2 }),
+      ),
     }],
     private_filings: [{
       symbol: "SYN01",

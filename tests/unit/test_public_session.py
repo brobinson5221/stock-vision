@@ -1229,6 +1229,39 @@ def test_filings_run_only_when_switched_on_and_never_raises(
 
 
 @pytest.mark.parametrize(
+    ("switch", "outcome", "logged"),
+    [
+        ("", "published", None),
+        ("on", "published", "published"),
+        ("on", RuntimeError, "error"),
+    ],
+)
+def test_surprises_run_only_when_switched_on_and_never_raises(
+    monkeypatch,
+    capsys,
+    switch,
+    outcome,
+    logged,
+):
+    def run(_key, _publisher, day, deadline):
+        assert day == OPEN.date()
+        assert deadline
+        if outcome is RuntimeError:
+            raise RuntimeError(switch)
+        return outcome
+
+    monkeypatch.setitem(sys.modules, "publish_surprises", SimpleNamespace(run=run))
+    monkeypatch.setenv("FINNHUB_API_KEY", "k")
+    monkeypatch.setenv("STOCK_VISION_SURPRISES", switch)
+
+    module["load_surprises"](RecordingPublisher(), OPEN.date())
+
+    records = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    expected = [] if logged is None else [{"surprises": logged, "date": str(OPEN.date())}]
+    assert records == expected
+
+
+@pytest.mark.parametrize(
     ("started", "result", "pings"),
     [
         pytest.param("2026-12-25T08:00", 0, ("10:00", "15:55", 72), id="holiday"),
@@ -1327,6 +1360,19 @@ def test_a_move_alert_names_its_direction_and_percent(change, way):
     assert sent == [f"AAA is at $104.20, {way} from the previous close (your alert: 4%)."]
 
 
+@pytest.mark.parametrize(
+    ("change", "way", "times"),
+    [(6.0, "up 6.00%", "3.0"), (-9.5, "down 9.50%", "4.8")],
+)
+def test_an_unusual_move_alert_compares_the_move_with_the_usual_one(change, way, times):
+    due = {**alert("AAA", "unusual"), "level": 2.0, "close": 104.2, "change": change}
+
+    assert module["alert_message"](due) == (
+        f"AAA is at $104.20, {way} from the previous close, "
+        f"{times} times its usual daily move of 2.00%."
+    )
+
+
 @pytest.mark.parametrize(("due", "outcome"), [([], "none"), (None, "unavailable")])
 def test_price_alerts_with_nothing_due_send_nothing(due, outcome):
     result = module["send_price_alerts"](AlertPublisher(due), NTFY_TOPIC, pytest.fail)
@@ -1398,3 +1444,41 @@ def test_pilot_checks_alerts_only_after_stored_prices(monkeypatch, tmp_path, pub
     )
 
     assert len(checked) == calls
+
+
+@pytest.mark.parametrize(
+    ("settings", "outcome", "logged"),
+    [
+        (("", "k"), "published", None),
+        (("on", ""), "published", None),
+        (("on", "k"), "published", "published"),
+        (("on", "k"), RuntimeError, "error"),
+    ],
+)
+def test_analyst_ratings_run_only_when_switched_on_and_never_raise(
+    monkeypatch,
+    capsys,
+    settings,
+    outcome,
+    logged,
+):
+    switch, key = settings
+    shares = []
+
+    def run(_key, _publisher, wanted, _deadline):
+        shares.append(wanted)
+        if outcome is RuntimeError:
+            raise RuntimeError(key)
+        return outcome
+
+    fake = SimpleNamespace(run=run, PER_DAY=7)
+    monkeypatch.setitem(sys.modules, "publish_analyst_ratings", fake)
+    monkeypatch.setenv("FINNHUB_API_KEY", key)
+    monkeypatch.setenv("STOCK_VISION_ANALYSTS", switch)
+
+    module["load_analyst_ratings"](RecordingPublisher(), OPEN.date())
+
+    records = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    expected = [] if logged is None else [{"analysts": logged, "date": str(OPEN.date())}]
+    assert records == expected
+    assert shares == ([] if logged is None else [7])

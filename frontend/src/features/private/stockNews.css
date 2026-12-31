@@ -5,3 +5,8 @@
 .stock-news span, .stock-news > p { font-size: 0.8125rem; color: var(--muted); }
 .stock-news > p { margin-block: 0.5rem 0; }
 .stock-news > p.warning { color: var(--warning); }
+.stock-news table { min-inline-size: 0; inline-size: min(100%, 24rem); font-size: 0.875rem; }
+.stock-news thead { position: static; }
+.stock-news :is(th, td) { padding-inline: 0.5rem; white-space: normal; }
+.stock-news :is(td, thead th) { text-align: end; }
+.stock-news thead th:first-child { text-align: start; }
