@@ -30,4 +30,4 @@ stay in the browser.
 
 ## Not included
 
-Filter alerts do not show as chart marks or in alert history.
+Delivered filter alerts are logged, so they show as chart marks and in alert history.
