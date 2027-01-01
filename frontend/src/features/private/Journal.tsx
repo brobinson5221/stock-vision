@@ -8,8 +8,7 @@ import {
 } from "../screener/journal";
 import { formatDay } from "./market";
 import { Moved } from "./Moved";
-
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+import { usd } from "../screener/format";
 
 export interface JournalStore {
   entries: JournalEntry[];

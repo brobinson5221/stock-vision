@@ -3,8 +3,8 @@ import { barNote } from "../screener/StockTable";
 import { dayState, findFinishes, type FinishList } from "./finishes";
 import { formatDay, formatTime } from "./market";
 import type { TodayProps } from "./TodayPanel";
+import { usd } from "../screener/format";
 
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const percent = new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 0 });
 
 function Table({ id, title, empty, list }: { id: string; title: string; empty: string; list: FinishList }) {

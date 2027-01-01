@@ -1,8 +1,8 @@
 import { againstSector, MINIMUM_MOVE, type Group } from "./againstSector";
 import { formatDay, formatTime } from "./market";
 import type { TodayProps } from "./TodayPanel";
+import { usd } from "../screener/format";
 
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const percent = new Intl.NumberFormat("en-US", {
   minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero",
 });

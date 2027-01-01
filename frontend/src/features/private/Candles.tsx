@@ -2,8 +2,8 @@
 import { useEffect, useState } from "react";
 import { chart, readCandles, type Candle } from "./candleMath.ts";
 import { supabase } from "./client";
+import { usd } from "../screener/format";
 
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const time = new Intl.DateTimeFormat("en-US", {
   timeZone: "America/New_York", hour: "numeric", minute: "2-digit",
 });

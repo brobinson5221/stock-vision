@@ -89,6 +89,9 @@ formatting, and commit style to CI.
 - Flag a figure compared across stored days that a stock split can distort without restating it or
   showing nothing (`features/private/peak.ts` does both).
 
+- Dollar, signed-percent and gain/loss formats live in `features/screener/format.ts`,
+  and a view loads stored closes with `useViewCloses`. Flag a new copy.
+
 ### Shell-command hooks
 
 - In `scripts/agent_hooks.py`, check launcher forms such as

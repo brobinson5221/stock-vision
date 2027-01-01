@@ -5,8 +5,8 @@ import type { Baselines } from "./changes";
 import { UNCLASSIFIED, type PrivateSnapshot } from "./data";
 import { formatDay, formatTime } from "./market";
 import { rankSector } from "./sectorRanking";
+import { usd } from "../screener/format";
 
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const signed = new Intl.NumberFormat("en-US", {
   minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero",
 });

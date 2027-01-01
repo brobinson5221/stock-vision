@@ -1502,6 +1502,18 @@ test("draws the compared stocks and one more from the same start", async ({ page
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
+test("retries the price chart when the stored prices cannot be read", async ({ page }) => {
+  const fake = await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [] } });
+  await open(page);
+  await signIn(page);
+  await openView(page, "Compare");
+  await expect(page.getByText("Stored daily prices are unavailable right now.")).toBeVisible();
+  fake.data.closes = [["2026-12-09", 180, 400], ["2026-12-10", 189, 396]]
+    .map(([date, AAPL, MSFT]) => ({ session_date: date, cutoff: `${date}T21:00:00Z`, closes: { AAPL, MSFT } }));
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("table", { name: "Change of each stock on the chart" })).toBeVisible();
+});
+
 test("the time machine slides back to an earlier half hour and returns to the latest", async ({ page }) => {
   const baselines = [{ screen: "close", session_date: "2026-12-10", cutoff: "2026-12-10T21:00:00Z",
     rows: [{ symbol: "AAPL", close: 200, bar_end: "2026-12-10T21:00:00Z" }, { symbol: "MSFT", close: 400, bar_end: "2026-12-10T21:00:00Z" }] }];
@@ -3299,6 +3311,17 @@ test("lists 20-day average crossings only once 20 sessions are stored", async ({
   await page.setViewportSize({ width: 320, height: 720 });
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test("retries the crossing list when the stored prices cannot be read", async ({ page }) => {
+  const fake = await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [] } });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "20-day average" }).click();
+  await expect(page.getByText("Stored daily prices are unavailable right now.")).toBeVisible();
+  fake.data.closes = [];
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByText("Stored now: 0.", { exact: false })).toBeVisible();
 });
 
 test("lists stocks moving against their sector", async ({ page }) => {

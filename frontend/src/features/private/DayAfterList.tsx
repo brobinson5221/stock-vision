@@ -5,13 +5,7 @@ import { supabase } from "./client";
 import { findDayAfter, type DayAfter } from "./dayAfter";
 import { formatDay } from "./market";
 import type { TodayProps } from "./TodayPanel";
-
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
-const percent = new Intl.NumberFormat("en-US", {
-  style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero",
-});
-
-const tone = (value: number) => (value > 0 ? "gain" : value < 0 ? "loss" : "");
+import { usd, percent, tone } from "../screener/format";
 
 function MoveTable({ id, title, empty, stocks }: { id: string; title: string; empty: string; stocks: DayAfter[] }) {
   return (

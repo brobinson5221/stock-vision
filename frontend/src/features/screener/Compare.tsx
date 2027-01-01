@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 import { barSpan, capPosition, median, PE_BINS, PE_TOP, peBin, pePosition, percentBelow, rank, usablePe } from "./compareMath";
 import type { ScreenerRow } from "./browse";
 import { barNote, compactUsd as big } from "./StockTable";
+import { usd } from "./format";
 
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const ratio = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 
 export type Picks = readonly [string, string];

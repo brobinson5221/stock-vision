@@ -605,6 +605,9 @@ Pressing the same one again clears it.
 The line above the data source says whether the market is open, closed, or closing early, and how long
 until that changes, with the time in your own time zone. It follows the NYSE calendar, not trading halts.
 
+Views share their number formats (`features/screener/format.ts`) and their
+stored-price loader (`features/private/useCloses.ts`); change those there.
+
 ## Replay a market day
 
 To try the private screener while the market is closed, run:

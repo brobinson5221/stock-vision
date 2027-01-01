@@ -2,11 +2,7 @@ import type { ScreenerRow } from "../screener/browse";
 import { barNote } from "../screener/StockTable";
 import type { Histories } from "./history";
 import { findWeekMovers, type WeekMover } from "./week";
-
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
-const percent = new Intl.NumberFormat("en-US", {
-  style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero",
-});
+import { usd, percent } from "../screener/format";
 
 export function WeekTable({ id, title, empty, movers }: { id: string; title: string; empty: string; movers: WeekMover[] }) {
   return (

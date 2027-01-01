@@ -21,3 +21,30 @@ export function useCloses(cutoff: string | undefined): Day[] | null | undefined 
   }, [cutoff]);
   return days;
 }
+
+/** The same closes for a view of its own: a failed load says so and can be tried again. */
+export function useViewCloses(cutoff: string | undefined, newest?: number) {
+  const [days, setDays] = useState<Day[] | null>();
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let current = true;
+    const done = (next: Day[] | null) => {
+      if (current) setDays(next);
+    };
+    const closes = supabase.from("private_daily_closes").select("session_date, cutoff, closes");
+    (newest === undefined ? closes : closes.order("session_date", { ascending: false }).limit(newest)).then(
+      (result) => done(result.error ? null : readDailyCloses(result.data)),
+      () => done(null),
+    );
+    return () => {
+      current = false;
+    };
+  }, [cutoff, attempt, newest]);
+  return {
+    days,
+    retry: () => {
+      setDays(undefined);
+      setAttempt(attempt + 1);
+    },
+  };
+}

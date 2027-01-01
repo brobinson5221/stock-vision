@@ -1,19 +1,14 @@
-import { useEffect, useState } from "react";
 import type { ScreenerRow } from "../screener/browse";
-import { readDailyCloses, type Day } from "./backtest";
-import { supabase } from "./client";
 import { formatDay } from "./market";
 import { SPAN, sectorTrends, type Trend } from "./sectorTrend";
 import type { Splits } from "./splits";
+import { percent, tone } from "../screener/format";
+import ClosesUnavailable from "./ClosesUnavailable";
+import { useViewCloses } from "./useCloses";
 
-const percent = new Intl.NumberFormat("en-US", {
-  style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero",
-});
 const points = new Intl.NumberFormat("en-US", {
   minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero",
 });
-
-const tone = (value: number) => (value > 0 ? "gain" : value < 0 ? "loss" : "");
 
 function TrendRow({ name, trend }: { name: string; trend: Trend }) {
   const { earlier, latest, difference } = trend;
@@ -37,36 +32,12 @@ export default function SectorTrendPanel({ rows, session, cutoff, splits, now }:
   splits: Splits | null | undefined;
   now: number;
 }) {
-  const [days, setDays] = useState<Day[] | null>();
-  const [attempt, setAttempt] = useState(0);
-
-  useEffect(() => {
-    let current = true;
-    const done = (next: Day[] | null) => {
-      if (current) setDays(next);
-    };
-    // The shown session, which may be unfinished, and the 21 before it.
-    supabase.from("private_daily_closes").select("session_date, cutoff, closes")
-      .order("session_date", { ascending: false }).limit(2 * SPAN + 2)
-      .then((result) => done(result.error ? null : readDailyCloses(result.data)), () => done(null));
-    return () => {
-      current = false;
-    };
-  }, [cutoff, attempt]);
+  // The shown session, which may be unfinished, and the 21 before it.
+  const { days, retry } = useViewCloses(cutoff, 2 * SPAN + 2);
 
   if (!session) return <p role="status">No private snapshot has been published yet.</p>;
   if (days === undefined) return <p role="status">Loading stored prices…</p>;
-  if (days === null) {
-    return (
-      <>
-        <p role="status">Stored daily prices are unavailable right now.</p>
-        <button type="button" onClick={() => {
-          setDays(undefined);
-          setAttempt(attempt + 1);
-        }}>Try again</button>
-      </>
-    );
-  }
+  if (days === null) return <ClosesUnavailable retry={retry} />;
   const found = sectorTrends(rows, days, session, splits, now);
   if ("reason" in found) return <p role="status">{found.reason}</p>;
   const { start, middle, end, sectors, market } = found;

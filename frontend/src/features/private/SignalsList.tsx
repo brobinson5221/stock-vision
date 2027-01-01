@@ -7,8 +7,7 @@ import { formatDay, formatTime } from "./market";
 import { readOpeningRange, type OpeningRange } from "./openingRange";
 import { findSignals, type SignalInputs } from "./signals";
 import type { TodayProps } from "./TodayPanel";
-
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+import { usd } from "../screener/format";
 
 interface Read {
   cutoff: string;

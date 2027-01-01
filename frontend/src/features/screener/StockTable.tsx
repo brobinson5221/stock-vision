@@ -2,8 +2,8 @@ import { Fragment, useLayoutEffect, useRef, type ReactNode } from "react";
 import type { StockSort } from "./api";
 import type { ScreenerRow } from "./browse";
 import type { Column } from "./csv";
+import { usd } from "./format";
 
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 /** Large amounts such as market cap: $4.91T, $504.07B. Display only; sort, filters and CSV use the number. */
 export const compactUsd = new Intl.NumberFormat("en-US", {
   style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 2,

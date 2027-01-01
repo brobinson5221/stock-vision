@@ -5,11 +5,7 @@ import type { PrivateSnapshot } from "./data";
 import { findHighs, type Extreme } from "./highs";
 import type { Histories } from "./history";
 import { formatDay, formatTime } from "./market";
-
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
-const percent = new Intl.NumberFormat("en-US", {
-  style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero",
-});
+import { usd, percent } from "../screener/format";
 
 function ExtremeTable({ id, title, before, stocks }: {
   id: string;
