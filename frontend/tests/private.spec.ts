@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { seriousAccessibilityProblems } from "./axe";
+import { previousSession } from "../src/features/private/market";
 import { openSection, openView } from "./menu";
 
 // The private build talks to this fake project; every request is answered here, never sent.
@@ -48,7 +49,7 @@ const reference = [
 interface Fake {
   aal: "aal1" | "aal2";
   factors: object[];
-  data: { snapshot: object | null; reference: object[]; days: object[]; diary?: object[]; fundamentals?: object[]; history?: object[]; news?: { symbol: string }[]; moves?: object[]; closes?: object[]; volume?: object[]; earnings?: object[]; splits?: object[]; candles?: object[]; dividends?: object; indexes?: object; range?: object[]; sweepDays?: object[]; emails?: object[]; doubts?: object[]; alertLog?: object[] | "broken"; filings?: { symbol: string }[]; surprises?: { symbol: string }[]; ratings?: { symbol: string }[]; insiders?: { symbol: string }[]; companies?: { symbol: string }[] };
+  data: { snapshot: object | null; reference: object[]; days: object[]; diary?: object[]; fundamentals?: object[]; history?: object[]; news?: { symbol: string }[]; moves?: object[]; closes?: object[]; volume?: object[]; earnings?: object[]; splits?: object[]; candles?: object[]; ranges?: object[]; typical?: { symbol: string }[] | "broken"; dividends?: object; indexes?: object; range?: object[]; sweepDays?: object[]; emails?: object[]; doubts?: object[]; alertLog?: object[] | "broken"; filings?: { symbol: string }[]; surprises?: { symbol: string }[]; ratings?: { symbol: string }[]; insiders?: { symbol: string }[]; companies?: { symbol: string }[] };
   storeDown: boolean;
   /** When set, snapshot requests wait for this before answering. */
   hold?: Promise<void>;
@@ -120,9 +121,20 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
       }
       if (view === "private_close_diary" && fake.data.diary) return json(route, fake.data.diary);
       if (view === "private_daily_closes" && fake.data.closes) return json(route, fake.data.closes);
+      if (view === "private_daily_ranges") {
+        return fake.data.ranges ? json(route, fake.data.ranges) : json(route, { message: "relation does not exist" }, 404);
+      }
       if (view === "private_hour_baseline" && fake.data.hour) return json(route, fake.data.hour);
       if (view === "private_opening_range" && fake.data.range) return json(route, fake.data.range);
       if (view === "private_price_doubts" && fake.data.doubts) return json(route, fake.data.doubts);
+      if (view === "private_volume_marks" && fake.data.volumeMarks) {
+        const mark = url.searchParams.get("mark")?.slice(3);
+        const day = url.searchParams.get("session_date");
+        const before = url.searchParams.get("cutoff")?.slice(4);
+        return json(route, fake.data.volumeMarks.filter((row) =>
+          (!mark || row.mark === mark) && (!day?.startsWith("eq.") || row.session_date === day.slice(3)) &&
+          (!before || Date.parse(row.cutoff) <= Date.parse(before))));
+      }
       if (view === "private_day_volume") {
         return fake.data.volume ? json(route, fake.data.volume) : json(route, { message: "relation does not exist" }, 404);
       }
@@ -237,6 +249,13 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
         // Left unset, the view answers like a project without the migration.
         if (!fake.data.alertLog) return json(route, { code: "PGRST205", message: "no such view" }, 404);
         return json(route, fake.data.alertLog);
+      }
+      if (view === "private_typical_day") {
+        if (fake.data.typical === "broken") return json(route, { message: "unavailable" }, 500);
+        const wanted = url.searchParams.get("symbol");
+        return fake.data.typical
+          ? json(route, fake.data.typical.filter((row) => `eq.${row.symbol}` === wanted))
+          : json(route, { message: "relation does not exist" }, 404);
       }
       if (view === "private_day_candles") {
         return fake.data.candles
@@ -623,6 +642,53 @@ test("lists opening gaps, and withholds them after an early stop", async ({ page
   await expect(page.getByRole("table")).toHaveCount(0);
 });
 
+test("lists unusual volume, and says when it cannot", async ({ page }) => {
+  // Newest day first, as the page asks for them.
+  const marks = ["2026-12-11", "2026-12-10", "2026-12-09", "2026-12-08", "2026-12-07", "2026-12-04"].map((day, at) => ({
+    session_date: day, mark: "11:00:00", cutoff: `${day}T16:00:00Z`,
+    volumes: at ? { AAPL: 1_000_000, MSFT: 1_000_000 } : { AAPL: 3_500_000, MSFT: 1_500_000 },
+  }));
+  // A total from after the shown sweep, which the page must not use yet.
+  const later = { session_date: "2026-12-11", mark: "11:30:00", cutoff: "2026-12-11T16:30:00Z",
+    volumes: { AAPL: 9_000_000, MSFT: 9_000_000 } };
+  const data = { snapshot, reference, days: [], volumeMarks: [later, ...marks] };
+  const fake = await fakeSupabase(page, { aal: "aal2", data });
+  await open(page);
+  await signIn(page);
+  await openView(page, "Unusual volume");
+  const table = page.getByRole("table", { name: "Unusual volume (1)" });
+  await expect(table.getByRole("row", { name: /AAPL/ })).toContainText("3.5M1M3.5×");
+  await expect(table.getByRole("row", { name: /MSFT/ })).toHaveCount(0);
+  await expect(page.getByText(/by 11:00 AM .* over up to 5 earlier full trading days/)).toBeVisible();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.setViewportSize({ width: 1280, height: 720 });
+
+  // A failed read is tried again by the next minute's reload, with the same snapshot.
+  fake.data = { ...fake.data, volumeMarks: undefined };
+  await page.clock.fastForward("01:01");
+  await expect(page.getByText("Unusual volume is unavailable right now.")).toBeVisible();
+  fake.data = { ...fake.data, volumeMarks: marks };
+  await page.clock.fastForward("01:01");
+  await expect(table).toBeVisible();
+
+  const states: [typeof marks | undefined, string][] = [
+    [marks.slice(0, 5), "Not enough days yet: 4 of the 5"],
+    [marks.slice(1), "No half-hour volume total is stored for this day yet."],
+    [undefined, "Unusual volume is unavailable right now."],
+  ];
+  for (const [volumeMarks, message] of states) {
+    fake.data = { ...fake.data, volumeMarks };
+    await openView(page, "All stocks");
+    await openView(page, "Unusual volume");
+    await expect(page.getByText(message, { exact: false })).toBeVisible();
+    await expect(page.getByRole("table")).toHaveCount(0);
+  }
+});
+
 test("lists the close diary newest first, and says when it cannot", async ({ page }) => {
   const diary = [
     { session_date: "2026-12-10", summary: "At 4:00 PM ET, 2 of 3 stocks were up." },
@@ -958,6 +1024,39 @@ test("ranks the jumpiest and calmest stocks", async ({ page }) => {
   await expect(page.getByRole("table", { name: "Calmest" }).getByRole("row", { name: /AAPL/ }))
     .toContainText("1.00%");
   await expect(page.getByText("averaged over 1 session.", { exact: false })).toBeVisible();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test("lists stocks that have gone quiet, and says when it cannot", async ({ page }) => {
+  // The fifteen full trading days through December 11, newest first.
+  const dates = ["12-11", "12-10", "12-09", "12-08", "12-07", "12-04", "12-03", "12-02", "12-01", "11-30",
+    "11-25", "11-24", "11-23", "11-20", "11-19"].map((day) => `2026-${day}`);
+  const ranges = dates.map((session_date, age) => ({
+    session_date, cutoff: `${session_date}T21:00:00Z`,
+    ranges: { AAPL: [100, age < 5 ? 101 : 104, 13], MSFT: [100, 102, 13] },
+  }));
+  const fake = await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [] } });
+  // After the close of the newest day below.
+  await open(page, "2026-12-11T21:30:00Z");
+  await signIn(page);
+  await openView(page, "Gone quiet");
+  await expect(page.getByText("Stored price ranges are unavailable right now.")).toBeVisible();
+
+  fake.data = { ...fake.data, ranges: ranges.slice(0, 6) };
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByText("so it needs 15. Stored now: 6.", { exact: false })).toBeVisible();
+
+  fake.data = { ...fake.data, ranges };
+  await page.reload();
+  await openView(page, "Gone quiet");
+  const table = page.getByRole("table", { name: "Gone quiet (1)" });
+  await expect(table.getByRole("row", { name: /AAPL/ })).toContainText("1.00%4.00%25%$190.25");
+  await expect(table.getByRole("row", { name: /MSFT/ })).toHaveCount(0);
+  await expect(page.getByText("A quiet stretch does not mean a move is coming", { exact: false })).toBeVisible();
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
 
   await page.setViewportSize({ width: 320, height: 720 });
@@ -4704,6 +4803,135 @@ test("keeps the other alerts when filter alerts have no migration yet", async ({
   await expect(filterSection(page).getByRole("alert")).toHaveText("Saved filter alerts are unavailable right now.");
   await expect(filterSection(page).getByRole("checkbox")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Price alerts" })).toBeVisible();
+});
+
+const typicalRows = (symbol: string, days: number) =>
+  [0, 0.5, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.2, 0.2, 0.2, 0.3]
+    .map((move, mark) => ({ symbol, mark, days, move }));
+
+async function openTypical(page: Page, typical: NonNullable<Fake["data"]["typical"]> | undefined) {
+  await fakeSupabase(page, { data: { snapshot, reference, days: [], typical } });
+  await open(page);
+  await signIn(page);
+  await enterCode(page);
+  await page.getByRole("table").getByRole("button", { name: "AAPL", exact: true }).click();
+  return page.getByRole("region", { name: "A typical day" });
+}
+
+test("a stock's page shows its typical day with the days it rests on", async ({ page }) => {
+  // Another stock's rows must not show here.
+  const section = await openTypical(page, [...typicalRows("AAPL", 20), ...typicalRows("MSFT", 40)]);
+  await expect(section.getByRole("img", { name: "AAPL average day: +0.30% from 9:35 AM to 3:55 PM" })).toBeVisible();
+  await expect(section).toContainText("Average of 20 full days");
+  await expect(section).toContainText("Strongest stretch 9:35 to 10:00 (+0.50 points), weakest 2:00 to 2:30 (-0.40 points)");
+  await expect(section).toContainText("can easily be chance");
+  await section.getByText("Figures for each time").click();
+  await expect(section.getByRole("row", { name: "3:55 +0.30%" })).toBeVisible();
+  await expect(section.getByRole("row")).toHaveCount(15);
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+for (const [name, typical, message] of [
+  ["too few days", typicalRows("AAPL", 19), "Not enough days yet: 19 full days stored, and an average needs 20."],
+  ["one day", typicalRows("AAPL", 1), "Not enough days yet: 1 full day stored"],
+  ["no days", [], "Not enough days yet: 0 full days stored"],
+  ["no view", undefined, "The typical day is unavailable right now."],
+  ["a failed request", "broken", "The typical day is unavailable right now."],
+  ["half an answer", typicalRows("AAPL", 25).slice(0, 7), "The typical day is unavailable right now."],
+] as const) {
+  test(`the typical day with ${name} says so and draws nothing`, async ({ page }) => {
+    const section = await openTypical(page, typical as Parameters<typeof openTypical>[1]);
+    await expect(section).toContainText(message);
+    await expect(section.getByRole("img")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Back to the list" })).toBeVisible();
+  });
+}
+
+test("an open stock page retries a failed typical day and takes in new prices", async ({ page }) => {
+  const fake = await fakeSupabase(page, { data: { snapshot, reference, days: [], typical: "broken" } });
+  await open(page);
+  await signIn(page);
+  await enterCode(page);
+  await page.getByRole("table").getByRole("button", { name: "AAPL", exact: true }).click();
+  const section = page.getByRole("region", { name: "A typical day" });
+  await expect(section).toContainText("unavailable right now");
+
+  fake.data = { ...fake.data, typical: typicalRows("AAPL", 20), snapshot: { ...snapshot,
+    cutoff: "2026-12-11T20:55:00Z", published_at: "2026-12-11T20:55:40Z",
+    rows: snapshot.rows.map((row) => row.close === null ? row : { ...row, bar_end: "2026-12-11T20:55:00Z" }) } };
+  await page.clock.fastForward("01:01");
+  await expect(section).toContainText("Average of 20 full days");
+});
+
+test("lists the stocks that have behaved like the open one, or says there is too little history", async ({ page }) => {
+  // Made-up prices: MSFT moves exactly with AAPL, and two flat stocks hold the middle.
+  const dates = ["2026-12-10"];
+  while (dates.length < 41) dates.unshift(previousSession(dates[0])!.date);
+  let price = 100;
+  const closes = dates.map((session_date, at) => {
+    price *= 1 + Math.sin(at * 2.1) * 0.02;
+    return { session_date, cutoff: `${session_date}T21:00:00Z`, closes: { AAPL: price, MSFT: price * 2, F1: 10, F2: 10 } };
+  });
+  const splits = [{ fetched_at: "2026-12-11T12:00:00Z", rows: [] }];
+  const fake = await fakeSupabase(page, { data: { snapshot, reference, days: [], closes: closes.slice(-3), splits } });
+  await openStock(page);
+  const region = page.getByRole("region", { name: "Stocks that behave like AAPL" });
+  await expect(region).toContainText("this needs 30 daily moves, and 2 are stored for AAPL.");
+  await expect(region.getByRole("table")).toHaveCount(0);
+
+  fake.data.closes = closes;
+  await page.reload();
+  await page.getByRole("table").getByRole("button", { name: "AAPL", exact: true }).click();
+  await expect(region.getByRole("row", { name: /MSFT Microsoft Corp 1\.00 40 of 40 days/ })).toBeVisible();
+  await expect(region).toContainText("It is not a forecast.");
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  // Without a current split list an unadjusted split could look like a likeness, so nothing is ranked.
+  for (const [stored, reason] of [
+    [[{ fetched_at: "2026-11-01T12:00:00Z", rows: [] }], "The stock split list is out of date"],
+    [undefined, "The stock split list isn’t available"],
+  ] as const) {
+    if (stored) fake.data.splits = [...stored];
+    else delete fake.data.splits;
+    await page.reload();
+    await page.getByRole("table").getByRole("button", { name: "AAPL", exact: true }).click();
+    await expect(region).toContainText(reason);
+    await expect(region.getByRole("table")).toHaveCount(0);
+  }
+});
+
+test("shows what followed similar moves with the case count, and says why when it can't", async ({ page }) => {
+  // Drops of 3% followed by +1%, +1% and +1%, then another 3% drop on the latest day.
+  // The page's clock is mid-session on December 11, so the 10th is the last finished day.
+  const dates = ["2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-07", "2026-12-08",
+    "2026-12-09", "2026-12-10"];
+  let close = 100;
+  const closes = [0, -3, 1, -3, 1, -3, 1, 0, -3].map((move, day) => {
+    close *= 1 + move / 100;
+    return { session_date: dates[day], cutoff: `${dates[day]}T21:00:00Z`, closes: { AAPL: close } };
+  });
+  const splits = [{ fetched_at: "2026-12-10T22:00:00Z", rows: [] }];
+  const fake = await fakeSupabase(page, { data: { snapshot, reference, days: [], closes, splits } });
+  await openStock(page);
+  const section = page.getByRole("region", { name: "After similar moves" });
+  await expect(section).toContainText("Last finished day, Thu, Dec 10, 2026: ▼ -3.00%. A similar day fell between 2% and 4.5%.");
+  await expect(section).toContainText("Found 3 earlier cases in 7 earlier daily changes");
+  const later = section.getByRole("listitem");
+  await expect(later.nth(0)).toContainText("1 session later: 3 cases, 3 rose, 0 fell.");
+  await expect(later.nth(2)).toContainText("5 sessions later: 1 case, too few to summarize");
+  await expect(section).toContainText("not a forecast");
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  delete fake.data.splits;
+  await page.reload();
+  await page.getByRole("table").getByRole("button", { name: "AAPL", exact: true }).click();
+  await expect(section).toContainText("The stock split list isn’t available");
 });
 
 // Sessions before the shown one, oldest first, with AAPL rising a dollar a day up to 189.

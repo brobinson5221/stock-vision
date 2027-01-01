@@ -597,6 +597,22 @@ With the owner's approval, outside market hours, apply
 adds only a view, so the stock page shows candles at once and the worker needs no
 change. To undo it, run `drop view public.private_day_candles;`.
 
+## Add the typical day
+
+With the owner's approval, outside market hours, apply
+`20261229010000_private_typical_day.sql` and record it in the hosted ledger. It
+adds only a view over the stored sweeps, so it needs no new storage and no worker
+change. The stock page draws a line once 20 full days are stored. To undo it, run
+`drop view public.private_typical_day;`.
+
+## Add daily price ranges
+
+With the owner's approval, outside market hours, apply
+`20261229000000_private_daily_ranges.sql` and record it in the hosted ledger. It
+adds only a view, so the worker needs no change. The "Gone quiet" view lists
+nothing until 15 full trading days are stored. To undo it, run
+`drop view public.private_daily_ranges;`.
+
 ## Load market cap and P/E from Finnhub
 
 `scripts/publish_fundamentals.py` updates `private_prices.fundamentals` once a
@@ -882,6 +898,25 @@ collector is redeployed every row shows a dash, and before the migration it logs
 
 To roll back, run `drop view public.private_day_volume;` and redeploy the
 previous collector revision.
+
+## Add the unusual volume list
+
+The private page's "Unusual volume" view reads `private_volume_marks`: each
+stock's shares traded as of each half hour, kept 35 days. A trigger on the
+volume table copies them, so the collector is unchanged. Until the view exists
+the page says the list is unavailable. The history starts when this is applied,
+so the list is empty until 5 full trading days have passed.
+
+1. With the owner's approval, outside market hours, apply
+   `20261228210000_private_volume_marks.sql`, after the volume table's migration,
+   and record it in the hosted ledger.
+2. Build and deploy the private page.
+3. After the next sweep on or just after a half hour, confirm one row per mark,
+   and after the close confirm sweep times are unchanged. Record the result in
+   the [deployment history](deployment-history.md).
+
+To roll back, run `drop trigger keep_volume_mark on private_prices.day_volume;`
+and `drop view public.private_volume_marks;`.
 
 ## Add the change views
 

@@ -1,13 +1,17 @@
 // The stored sessions of one stock, with marks for the owner's notes and the alerts that went off.
 import { useEffect, useState } from "react";
+import type { ScreenerRow } from "../screener/browse";
 import type { JournalEntry } from "../screener/journal";
 import { useStored } from "../screener/useStored";
 import { cleanNoteDays, cleanNotes, NOTE_DAYS_KEY, NOTES_KEY } from "../screener/watchlist";
+import AfterMovesSection from "./AfterMovesSection";
+import AlikeStocks from "./AlikeStocks";
 import { marksFor, readAlertLog, sessionAt, type Alert, type Mark } from "./chartMarks.ts";
 import { supabase } from "./client";
 import { change, line } from "./history.ts";
 import { formatDay } from "./market.ts";
 import { Moved } from "./Moved";
+import type { Splits } from "./splits";
 import { useCloses } from "./useCloses";
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
@@ -40,9 +44,13 @@ function useAlerts(symbol: string, sector: string, cutoff: string | undefined): 
   return loaded?.symbol === symbol ? loaded.alerts : undefined;
 }
 
-export default function StockHistory({ symbol, sector, cutoff, journal }: {
+export default function StockHistory({ symbol, sector, cutoff, journal, rows, splits, now }: {
   symbol: string;
   sector: string;
+  rows: readonly ScreenerRow[];
+  /** Null or undefined when the split list could not be read or was never loaded. */
+  splits: Splits | null | undefined;
+  now: number;
   /** The sweep of the prices on screen; a new one reads the closes and alerts again. */
   cutoff: string | undefined;
   journal: readonly JournalEntry[];
@@ -67,7 +75,7 @@ export default function StockHistory({ symbol, sector, cutoff, journal }: {
     const index = sessionAt(sessions, day);
     if (index >= 0) signs.set(`${kind} ${index}`, { kind, x: at[index][0], y: at[index][1] });
   }
-  return (
+  return (<>
     <section className="stock-chart" aria-label="Daily history">
       <h4>Daily history{drawn && <> <Moved percent={moved} /></>}</h4>
       {days === undefined ? <p role="status">Loading daily prices…</p>
@@ -106,5 +114,7 @@ export default function StockHistory({ symbol, sector, cutoff, journal }: {
         </ul>
       )}
     </section>
-  );
+    {days && <AfterMovesSection symbol={symbol} days={days} splits={splits} now={now} />}
+    {days && <AlikeStocks symbol={symbol} rows={rows} days={days} splits={splits} now={now} />}
+  </>);
 }

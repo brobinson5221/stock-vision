@@ -71,6 +71,9 @@ every mark in words.
 "Alert history" (`AlertHistory.tsx`, rules in `alertOutcomes.ts`) sits under the price alerts, reads the same log and
 daily closes, and shows a move only between stored, finished sessions, restated across a stored split. A new kind of
 alert needs its words in `chartMarks.ts` and its rows in the log.
+"After similar moves" (`AfterMovesSection.tsx`, rules in `afterMoves.ts`) reads the same daily closes, restates
+them for splits, compares finished sessions only, uses no session older than the split list reaches, and counts no outcome that reaches the
+move being judged. It always says how many cases it rests on and never calls them a forecast.
 `CompanyInfo.tsx` reads the opened ticker's row from the optional `private_companies` view, links only web
 addresses, and shows a description only with its `en.wikipedia.org` article link and licence.
 `AnalystRatings.tsx` reads the opened ticker's row from the optional `private_analyst_ratings` view.
@@ -129,11 +132,21 @@ The private sparkline columns read `private_price_history` (`features/private/hi
 load on their own so they never hold back prices, and reload only for a new snapshot.
 "Since last visit" compares with the prices kept in the browser from the last visit (`features/private/visit.ts`,
 saved through `useStored`); it needs no view.
+On the stock page, `AlikeStocks.tsx` (rules in `alike.ts`) lists up to five stocks whose daily moves were most like
+the shown one's, from the same `private_daily_closes` answer. A move counts only between two consecutive sessions both
+collected to their close, never across a listed split, and only within the 88 days the split list reaches. Each is taken
+against that day's middle move. Fewer than 30 shared moves, or a missing or old split list, shows the reason instead of a list.
+
 The private "Backtest" view (`BacktestPanel.tsx`, rules in `backtest.ts`) reads `private_daily_closes`
 only while open. A screen may use nothing that was unknown on the picked day, and the result always
 says how many sessions it covers.
+The private "Gone quiet" view (`QuietPanel.tsx`, rules in `quiet.ts`) reads `private_daily_ranges`: half-hour
+prices, never the exchange's high and low. Compare only full days collected to the close, never fill a
+missing day, and never say a move will follow.
 The Volume column reads `private_day_volume` (`features/private/volume.ts`) and shows totals
 only when their cutoff is the shown snapshot's.
+The "Unusual volume" view (`features/private/surge.ts`) compares a stock only with the same half hour on
+earlier full trading days, never with fewer than five of them, and never counts an early-close day as usual.
 The private "20-day average" view (`features/private/crosses.ts`) reads the same daily closes and lists
 nothing until 20 sessions in a row are stored; never average fewer.
 "Dividend payers" in the starter screens (`screens.ts`) leaves out an unavailable yield without saying the

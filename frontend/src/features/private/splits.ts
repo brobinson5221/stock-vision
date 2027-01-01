@@ -24,6 +24,12 @@ export function readSplits(value: unknown): Splits | null | undefined {
   return valid ? { fetched_at, rows: rows as Splits["rows"] } : undefined;
 }
 
+/** What one share's price on `after` is multiplied by to compare it with one on `through`; as the SQL's split_factor. */
+export function splitFactor(splits: Splits, symbol: string, after: string, through: string): number {
+  return splits.rows.reduce((factor, row) =>
+    row.symbol === symbol && row.ex_date > after && row.ex_date <= through ? factor * (row.old_rate / row.new_rate) : factor, 1);
+}
+
 /** Each stock's wording, such as "4-for-1 split Dec 8"; `today` is an Eastern date. */
 export function splitNotes(splits: Splits, today: string): Map<string, string> {
   const notes = new Map<string, string>();

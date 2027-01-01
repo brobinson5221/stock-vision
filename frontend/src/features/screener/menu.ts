@@ -1,6 +1,6 @@
 /** The main menu's sections, each listing view ids in the order shown. */
 export const MENU: readonly { label: string; ids: readonly string[] }[] = [
-  { label: "Market", ids: ["all", "home", "movers", "close", "week", "month", "quarter", "sector", "trend", "gaps", "highs", "crosses", "streaks", "calm", "plot", "time"] },
+  { label: "Market", ids: ["all", "home", "movers", "close", "week", "month", "quarter", "sector", "trend", "gaps", "surge", "highs", "crosses", "streaks", "calm", "quiet", "plot", "time"] },
   { label: "My stocks", ids: ["watchlist", "side", "visit", "compare", "alerts", "earnings", "journal", "dropped"] },
   { label: "Daily", ids: ["today", "diary", "daily", "economy"] },
   { label: "Practice", ids: ["backtest", "score", "mystery", "screens", "guess"] },

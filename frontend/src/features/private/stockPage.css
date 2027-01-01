@@ -12,6 +12,7 @@
 .stock-chart .day { stroke: var(--border); }
 .stock-chart .first { stroke: var(--muted); stroke-dasharray: 3 3; }
 .stock-chart p, .stock-note { margin-block: 0.25rem; font-size: 0.8125rem; color: var(--muted); }
+.stock-chart table { min-inline-size: 0; inline-size: auto; font-size: 0.875rem; }
 .stock-page dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0.5rem; }
 .stock-page dl > div { padding: 0.5rem 0.75rem; background: var(--surface); }
 .stock-page dt { font-size: 0.8125rem; color: var(--muted); }

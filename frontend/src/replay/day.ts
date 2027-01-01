@@ -1,5 +1,5 @@
 // The synthetic trading day behind replay mode. Every symbol, name and price is made up.
-import { easternInstant } from "../features/private/market.ts";
+import { easternInstant, previousSession, sessionOn } from "../features/private/market.ts";
 
 export const SESSION = "2026-12-11";
 const PREVIOUS = "2026-12-10";
@@ -63,11 +63,30 @@ function dailyCloses() {
   }));
 }
 
+/** Fifteen full days of made-up ranges; every ninth stock has calmed down lately. */
+function dailyRanges() {
+  const dates: string[] = [];
+  for (let at: string | undefined = PREVIOUS; at && dates.length < 15; at = previousSession(at)?.date) {
+    if (sessionOn(at) !== null && at !== "2026-11-27") dates.push(at);
+  }
+  return dates.map((session_date, age) => ({
+    session_date,
+    cutoff: new Date(easternInstant(session_date, 16, 0)).toISOString(),
+    ranges: Object.fromEntries(stocks.flatMap(({ symbol }, index) => {
+      if (index === MISSING) return [];
+      const low = price(index, 0);
+      const swing = (0.01 + (index % 5) * 0.004) * (age < 5 && index % 9 === 0 ? 0.3 + index / 200 : 1);
+      return [[symbol, [low, Math.round(low * (1 + swing) * 100) / 100, 13]]];
+    })),
+  }));
+}
+
 /** The pages beyond the price table: made up, and the same at every instant. */
 function extras() {
   const at = (date: string, hour: number, minute: number) => new Date(easternInstant(date, hour, minute)).toISOString();
   return {
     private_daily_closes: dailyCloses(),
+    private_daily_ranges: dailyRanges(),
     private_price_alerts: [{ symbol: "SYN01", above: 25, below: 18 }, { symbol: "SYN04", above: null, below: 120, unusual: true }],
     private_alert_settings: [{ quiet_start: "22:00:00", quiet_end: "07:00:00", daily_limit: 5, sector_move: 2 }],
     private_filter_alerts: [],
@@ -97,6 +116,10 @@ function extras() {
         open: first, close: last, high: Math.max(first, last) + 0.1, low: Math.min(first, last) - 0.1,
       };
     })),
+    // Twenty-five made-up full days: a strong open and a soft early afternoon.
+    private_typical_day: stocks.flatMap(({ symbol }, index) => index === MISSING ? []
+      : [0, 0.31, 0.42, 0.45, 0.4, 0.36, 0.33, 0.29, 0.18, 0.1, 0.06, 0.12, 0.17, 0.24]
+        .map((move, mark) => ({ symbol, mark, days: 25, move }))),
     private_companies: [{
       symbol: "SYN01", website: "https://example.test", industry: "Made-up machinery",
       description: "Synthetic Company 1 is a made-up maker of pretend parts.",
@@ -144,6 +167,30 @@ function extras() {
     ],
     private_sweep_days: dailyCloses().slice(-5).map(({ session_date }, day) => ({ session_date, stored: 77 - day % 2 })),
   };
+}
+
+/** Half-hour volume totals: the last earlier sessions, then the latest one up to its newest sweep, newest first. */
+function volumeMarks(latestDate: string, latestCutoff: string) {
+  const earlier = dailyCloses().slice(-8).map(({ session_date }) => session_date);
+  const dates = latestDate === SESSION ? [...earlier, SESSION] : earlier;
+  return dates.reverse().flatMap((session_date) => {
+    const marks = [];
+    for (let at = easternInstant(session_date, 16, 0); at >= easternInstant(session_date, 10, 0); at -= 30 * MINUTE) {
+      if (session_date === latestDate && at > Date.parse(latestCutoff)) continue;
+      // A sweep the outage skipped stores nothing.
+      if (session_date === SESSION && at >= OUTAGE[0] && at < OUTAGE[1]) continue;
+      const elapsed = (at - easternInstant(session_date, 9, 30)) / SWEEP;
+      marks.push({
+        session_date,
+        mark: new Date(at).toLocaleTimeString("en-GB", { timeZone: "America/New_York" }),
+        cutoff: new Date(at).toISOString(),
+        // Two made-up stocks trade far more than usual on the latest day.
+        volumes: Object.fromEntries(stocks.flatMap(({ symbol }, index) => index === MISSING ? []
+          : [[symbol, (index + 1) * 1000 * elapsed * (session_date === latestDate && index % 29 === 3 ? 4 - (index % 2) : 1)]])),
+      });
+    }
+    return marks;
+  });
 }
 
 /** What the owner-only views would return at a simulated instant. */
@@ -200,6 +247,7 @@ export function replayViews(now: number) {
       summary: "At 4:00 PM ET, 31 of 59 stocks were up, 27 down and 1 unchanged since Wed Dec 9, 4:00 PM ET. "
         + "The median move was +0.12%. Biggest rises: SYN04 +2.10%. Biggest falls: SYN11 -1.80%.",
     }],
+    private_volume_marks: volumeMarks(latest.session_date, latest.cutoff),
     private_day_volume: [{
       cutoff: latest.cutoff,
       volumes: Object.fromEntries(stocks.flatMap(({ symbol }, index) =>

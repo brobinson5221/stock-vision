@@ -119,6 +119,11 @@ compares a few closes per sweep with Alpaca, and the private page marks a stock
 that differed; see the
 [price check runbook](tasks/provider-experiments.md#cross-check-prices-against-alpaca).
 
+A stock's page lists up to five stocks whose daily moves were most like it. It needs 30 stored daily moves and a current split list, and
+says so until it has both.
+A stock's page also shows what it did in the sessions after earlier jumps or drops like its latest one, from the
+stored daily closes; it needs the split list and says how many past cases it rests on.
+
 The private page warns about stock splits from the last 90 days and the next 14,
 so a split does not read as a huge drop, and the recap emails restate prices
 across one. It uses the same Alpaca keys, once the
@@ -270,6 +275,9 @@ list is missing or over four days old. No migration is needed beyond the daily c
 The "Calm or jumpy" view lists the ten stocks that swing the most in a day and the ten that swing the
 least: each day's highest collected price over its lowest, averaged over up to five stored sessions. It
 uses the half-hour prices behind the price lines, and leaves out today until the session closes.
+The "Gone quiet" view lists stocks whose daily range has shrunk: the middle day of the last five full
+trading days against the middle day of the ten before. It needs 15 full days and the `private_daily_ranges`
+view ([how to add it](tasks/provider-experiments.md#add-daily-price-ranges)).
 The table's "52-week range" column marks where each price sits between its 52-week low and high, with
 the position as a percentage. Both ends come from the daily Finnhub fetch, so a newer price past either end
 shows as 0% or 100%.
@@ -283,6 +291,10 @@ already loaded, and "Back to the list" returns to the same view.
 Above the numbers, "Half-hour candles" draws the latest session from the collected five-minute prices,
 not the exchange's figures: a hollow candle rose and a filled one fell. It needs the
 `private_day_candles` view ([how to add it](tasks/provider-experiments.md#add-half-hour-candles)).
+"A typical day" averages how far the price sat from its 9:35 price at each half hour and at 3:55 PM,
+over the stored full days (early closes are left out), with how many days that is. It shows nothing
+until there are 20, and needs the `private_typical_day` view
+([how to add it](tasks/provider-experiments.md#add-the-typical-day)).
 "About" says what the company does, with its industry and website. The text is shortened from Wikipedia
 under CC BY-SA 4.0 and the rest comes from Finnhub
 ([setup](tasks/provider-experiments.md#add-company-details)).
@@ -309,6 +321,11 @@ The "Gaps" view lists the stocks that opened 2% or more above or below the previ
 last close, using the first and last collected prices. It needs `private_change_baselines` too, and shows no
 table when the previous session stopped early, today's first sweep is missing, or a day was skipped. A stock
 split shows as a large gap.
+The "Unusual volume" view lists the stocks that have traded at least twice their usual number of shares
+by this time of day, biggest first and 30 at most. Usual is the middle total at the same half hour over up
+to 20 earlier full trading days, and it needs 5 of them. It updates every half hour, and needs the
+`private_volume_marks` view
+([runbook](tasks/provider-experiments.md#add-the-unusual-volume-list)).
 The "Close diary" view lists a short written summary of each session: how many stocks rose and fell,
 the median move, and the three biggest rises and falls since the previous session's last collected price.
 The database writes it from the last stored prices, with no AI service

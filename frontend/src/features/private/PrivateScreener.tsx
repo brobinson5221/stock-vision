@@ -12,6 +12,7 @@ import AlertHistory from "./AlertHistory";
 import EmailWatchlist from "./EmailWatchlist";
 import FilterAlerts from "./FilterAlerts";
 import CalmPanel from "./CalmPanel";
+import QuietPanel from "./QuietPanel";
 import { baselineFor, CHANGE_SCREENS, changeNote, readBaselines, withChange, type Baselines } from "./changes";
 import { supabase } from "./client";
 import { cacheGeneration, saveCompanies, savedCompanies, savedFigures, saveFigures } from "./companyCache";
@@ -69,6 +70,7 @@ import AnalystRatings from "./AnalystRatings";
 import StockSurprises from "./StockSurprises";
 import RowsButton from "../../RowsButton";
 import ThemeButton from "../../ThemeButton";
+import SurgePanel from "./SurgePanel";
 import { formatVolume, readVolume } from "./volume";
 import MonthPanel from "./MonthPanel";
 import WeekPanel from "./WeekPanel";
@@ -94,6 +96,7 @@ const VIEWS = [
   { id: "time", label: "Time machine", note: "" },
   { id: "side", label: "Movers and watchlist", note: "" },
   { id: "gaps", label: "Gaps", note: "" },
+  { id: "surge", label: "Unusual volume", note: "" },
   { id: "diary", label: "Close diary", note: "" },
   { id: "journal", label: "Journal", note: "" },
   { id: "highs", label: "Highs & lows", note: "" },
@@ -106,6 +109,7 @@ const VIEWS = [
   { id: "quarter", label: "Three-month movers", note: "" },
   { id: "screens", label: "Starter screens", note: "" },
   { id: "calm", label: "Calm or jumpy", note: "" },
+  { id: "quiet", label: "Gone quiet", note: "" },
   { id: "score", label: "My score", note: "" },
   { id: "sector", label: "Sector", note: "" },
   { id: "trend", label: "Sector trends", note: "" },
@@ -711,6 +715,7 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
       week: history.bySymbol.get(shown),
     }}
     journal={journal}
+    splits={splits}
     now={now}
     reloaded={prices}
     onBack={stock ? () => {
@@ -763,6 +768,7 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
       : view === "today" ? <TodayPanel rows={data.rows} history={history} snapshot={snapshot} baselines={baselines} days={data.days}
         moves={moves} />
       : view === "gaps" ? <GapsPanel rows={data.rows} baselines={baselines} snapshot={snapshot} />
+      : view === "surge" ? <SurgePanel rows={data.rows} snapshot={snapshot} reloaded={prices} />
       : view === "sector" ? <SectorPage rows={data.rows} baselines={baselines} snapshot={snapshot} />
       : view === "trend" ? <SectorTrendPanel rows={data.rows} session={snapshot?.session_date} cutoff={snapshot?.cutoff} splits={splits} now={now} />
       : view === "crosses" ? <CrossesPanel rows={data.rows} snapshot={snapshot} />
@@ -787,6 +793,7 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
       : view === "screens" ? <StarterScreens rows={data.rows} baselines={baselines} snapshot={snapshot}
         hasFundamentals={fetched != null} />
       : view === "calm" ? <CalmPanel rows={data.rows} history={history} snapshot={snapshot} />
+      : view === "quiet" ? <QuietPanel rows={data.rows} cutoff={snapshot?.cutoff} now={now} />
       : view === "score" ? <ScorePanel rows={data.rows} baselines={baselines} snapshot={snapshot}
         fundamentalsLoaded={data.fundamentals !== null && fundamentals !== undefined} />
       : view === "plot" ? <ScatterPanel rows={data.rows} baselines={baselines} snapshot={snapshot} volumes={volumes}
