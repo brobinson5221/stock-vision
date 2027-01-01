@@ -51,12 +51,12 @@ def to_row(symbol, metric):
     return row
 
 
-def fetch(client, symbol, sleep):
-    """Return the symbol's metrics, or None if Finnhub did not answer."""
+def get_json(client, url, params, sleep, key=None):
+    """Return a Finnhub answer, or its ``key``, trying twice; None if it did not answer."""
     for attempt in range(2):
         sleep(PAUSE)
         try:
-            response = client.get(URL, params={"symbol": symbol, "metric": "all"})
+            response = client.get(url, params=params)
             if response.status_code in (HTTPStatus.UNAUTHORIZED, HTTPStatus.FORBIDDEN):
                 message = "Finnhub refused the API key."
                 raise PermissionError(message)
@@ -64,11 +64,16 @@ def fetch(client, symbol, sleep):
                 sleep(60)
                 continue
             response.raise_for_status()
-            metric = response.json()["metric"]
+            return response.json() if key is None else response.json()[key]
         except httpx.HTTPError, ValueError, KeyError, TypeError:
             continue
-        return metric if isinstance(metric, dict) else None
     return None
+
+
+def fetch(client, symbol, sleep):
+    """Return the symbol's metrics, or None if Finnhub did not answer."""
+    metric = get_json(client, URL, {"symbol": symbol, "metric": "all"}, sleep, "metric")
+    return metric if isinstance(metric, dict) else None
 
 
 def collect(client, symbols, sleep=time.sleep, deadline=None, clock=time.monotonic):
@@ -118,25 +123,30 @@ def run(key, publisher, deadline=None):
     return "too_little_data" if rows is None else publisher.publish_fundamentals(rows)
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def command(doc, messages, run, *args, **options: object):
+    """Run a publish job by hand: read the secrets, publish, return the exit code."""
+    parser = argparse.ArgumentParser(description=doc)
     parser.add_argument("--ca", help="Supabase root certificate file")
-    args = parser.parse_args()
+    ca = parser.parse_args().ca
     key = secret(KEY_ENV, "stock-vision.finnhub.io", "finnhub-api")
     dsn = secret(DSN_ENV, "stock-vision.supabase", "writer-dsn")
     if not key or not dsn:
         parser.error("Save the Finnhub key and writer connection string first (see the runbook).")
     try:
-        result = run(key, Publisher(connector(dsn, args.ca)))
+        result = run(key, Publisher(connector(dsn, ca)), *args, **options)
     except OSError, ValueError:
         # Never echo exception text: it can carry the connection string.
         print("Check the certificate file and connection string.", file=sys.stderr)
         return 1
-    if result in MESSAGES:
-        print(MESSAGES[result], file=sys.stderr)
+    if result in messages:
+        print(messages[result], file=sys.stderr)
         return 1
     print(json.dumps({"publish": result}))
     return int(result != "published")
+
+
+def main():
+    return command(__doc__, MESSAGES, run)
 
 
 if __name__ == "__main__":

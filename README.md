@@ -505,6 +505,9 @@ skills for interactive browser debugging, Dependabot, refactor
 planning, and repairing references after file moves. It also has Supabase's two
 agent skills for Supabase and Postgres work.
 
+The hand-run Finnhub jobs in `scripts/` take their request retries and command
+line from `publish_fundamentals.py`, so change those there.
+
 Start a branch from updated `main` using `<agent>/<type>/<description>`, where
 `<agent>` is `codex` or `claude`, for example `codex/feat/sample-screener` or
 `claude/docs/share-agent-guidelines`. Descriptions use lowercase letters and digits

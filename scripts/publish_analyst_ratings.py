@@ -1,16 +1,12 @@
 # ruff: noqa: INP001 -- Standalone private job, run by the collector or by hand.
 """Fetch Finnhub analyst recommendation counts into the owner-only table. Prints counts only."""
 
-import argparse
 import json
-import sys
 import time
 from datetime import date
-from http import HTTPStatus
 
 import httpx
-from publish_fundamentals import KEY_ENV, PAUSE, secret
-from publish_snapshot import DSN_ENV, Publisher, connector
+from publish_fundamentals import command, get_json
 
 URL = "https://finnhub.io/api/v1/stock/recommendation"
 PER_DAY = 100  # The collector's share: the whole list about once a week.
@@ -45,25 +41,11 @@ def to_month(entry):
 
 def fetch(client, symbol, sleep):
     """Return the symbol's newest months, or None if Finnhub did not answer."""
-    for attempt in range(2):
-        sleep(PAUSE)
-        try:
-            response = client.get(URL, params={"symbol": symbol})
-            if response.status_code in (HTTPStatus.UNAUTHORIZED, HTTPStatus.FORBIDDEN):
-                message = "Finnhub refused the API key."
-                raise PermissionError(message)
-            if response.status_code == HTTPStatus.TOO_MANY_REQUESTS and attempt == 0:
-                sleep(60)
-                continue
-            response.raise_for_status()
-            entries = response.json()
-        except httpx.HTTPError, ValueError:
-            continue
-        if not isinstance(entries, list):
-            return None
-        months = {month["period"]: month for entry in entries if (month := to_month(entry))}
-        return [months[period] for period in sorted(months, reverse=True)[:KEEP]]
-    return None
+    entries = get_json(client, URL, {"symbol": symbol}, sleep)
+    if not isinstance(entries, list):
+        return None
+    months = {month["period"]: month for entry in entries if (month := to_month(entry))}
+    return [months[period] for period in sorted(months, reverse=True)[:KEEP]]
 
 
 def collect(client, symbols, sleep=time.sleep, deadline=None):
@@ -103,24 +85,7 @@ def run(key, publisher, wanted=PER_DAY, deadline=None):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--ca", help="Supabase root certificate file")
-    args = parser.parse_args()
-    key = secret(KEY_ENV, "stock-vision.finnhub.io", "finnhub-api")
-    dsn = secret(DSN_ENV, "stock-vision.supabase", "writer-dsn")
-    if not key or not dsn:
-        parser.error("Save the Finnhub key and writer connection string first (see the runbook).")
-    try:
-        result = run(key, Publisher(connector(dsn, args.ca)), EVERY)
-    except OSError, ValueError:
-        # Never echo exception text: it can carry the connection string.
-        print("Check the certificate file and connection string.", file=sys.stderr)
-        return 1
-    if result in MESSAGES:
-        print(MESSAGES[result], file=sys.stderr)
-        return 1
-    print(json.dumps({"publish": result}))
-    return int(result != "published")
+    return command(__doc__, MESSAGES, run, EVERY)
 
 
 if __name__ == "__main__":

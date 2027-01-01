@@ -8,6 +8,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 import publish_analyst_ratings as job
+import publish_fundamentals
 
 THROTTLE_WAIT = 60
 
@@ -170,8 +171,8 @@ def test_a_run_by_hand_takes_every_ticker_and_exits_nonzero_unless_published(
     result,
     status,
 ):
-    monkeypatch.setattr(job, "secret", lambda *_: "made-up-secret")
-    monkeypatch.setattr(job, "connector", lambda *_: None)
+    monkeypatch.setattr(publish_fundamentals, "secret", lambda *_: "made-up-secret")
+    monkeypatch.setattr(publish_fundamentals, "connector", lambda *_: None)
     wanted = []
 
     def fake(_key, _publisher, number):
@@ -188,7 +189,7 @@ def test_a_run_by_hand_takes_every_ticker_and_exits_nonzero_unless_published(
 
 
 def test_a_run_by_hand_without_its_secrets_stops_before_connecting(monkeypatch):
-    monkeypatch.setattr(job, "secret", lambda *_: None)
+    monkeypatch.setattr(publish_fundamentals, "secret", lambda *_: None)
     monkeypatch.setattr("sys.argv", ["job"])
     with pytest.raises(SystemExit, match="2"):
         job.main()

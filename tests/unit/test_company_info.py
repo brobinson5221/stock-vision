@@ -10,6 +10,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 import publish_company_info as job
+import publish_fundamentals
 
 SECRET = "made-up-secret-value"
 
@@ -163,8 +164,8 @@ def test_the_job_exits_nonzero_unless_it_published(monkeypatch, capsys, result, 
             raise result
         return result
 
-    monkeypatch.setattr(job, "secret", lambda *_: SECRET)
-    monkeypatch.setattr(job, "connector", lambda *_: None)
+    monkeypatch.setattr(publish_fundamentals, "secret", lambda *_: SECRET)
+    monkeypatch.setattr(publish_fundamentals, "connector", lambda *_: None)
     monkeypatch.setattr(job, "run", run)
     monkeypatch.setattr("sys.argv", ["job"])
     assert job.main() == status
