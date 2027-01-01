@@ -38,7 +38,7 @@ minutes for it; keep that fetch out of the sweep counts, publication, and heartb
 Record any owner acceptance separately from the automated verdict and
 offline log reconciliation.
 Phone alerts were removed in January 2027; their database objects remain, unused
-([runbook](../../tasks/provider-experiments.md#phone-alerts-removed)).
+([runbook](../../tasks/provider-experiments.md#turn-on-price-alerts)).
 Prepare the private S&P 500 trial file with `scripts/prepare_sp500.py`.
 Use the pinned date and checksum in the provider runbook. Verify malformed
 equity rows and output write failures leave the destination untouched.
