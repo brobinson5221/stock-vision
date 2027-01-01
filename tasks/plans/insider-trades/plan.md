@@ -70,7 +70,8 @@ Seen on 2026-12-28:
 - [x] Page tests: totals, entries, empty, not loaded, unreadable, old, bad rows,
   narrow screen, accessibility.
 - [x] Ruff, ty, zizmor, pytest, pre-commit and frontend checks pass.
-- [ ] Owner: apply the migration and set `STOCK_VISION_INSIDERS` to `on`.
+- [x] Owner: approve the migration (applied December 30, [history](../../deployment-history.md)).
+- [ ] Owner: set `STOCK_VISION_INSIDERS` to `on`.
 
 ## Review
 
