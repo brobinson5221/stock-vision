@@ -22,7 +22,7 @@ is the only copy. Update them here, in a PR, and nowhere else.
 | [chart-marks/](chart-marks/plan.md) | Note and alert marks on a stock's chart (idea 38) | Live |
 | [insider-trades/](insider-trades/plan.md) | Insider buying and selling (idea 71) | Built; migration not applied |
 | [alert-history/](alert-history/plan.md) | Every alert that went off, and what came next (idea 60) | Built; chart marks migration applied |
-| [behaves-alike/](behaves-alike/plan.md) | Stocks that behave like one (idea 22) | Built; not merged |
+| [behaves-alike/](behaves-alike/plan.md) | Stocks that behave like one (idea 22) | Merged (PR #265) |
 
 S&P 500 snapshot files stay out of Git (ticker lists are private) and remain in
 the shared files folder.
