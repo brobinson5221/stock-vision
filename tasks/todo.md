@@ -155,15 +155,12 @@ Approved on December 24, to build when the owner has time; the boxes are in the
 
 ## Task: PR 263 review follow-ups
 
-- [ ] A retried `mark_filter_alerts` or `mark_price_alerts` (the reply was lost after
-  the commit) counts the same delivery twice against the daily limit.
+Phone alerts were removed in January 2027, so their two follow-ups were dropped.
+
 - [ ] A failed reload of the daily closes keeps the older prices without saying so.
 - [ ] Two tabs editing one switched-on filter: a delayed older write can replace the
   newer criteria.
 - [ ] "My page" blocks wait for the matching price history, so after a rejected history
   read they show the previous sweep's prices until the next publish.
-- [ ] Reload does not retry a failed alert history or daily closes read when the
-  snapshot is unchanged.
-- [ ] A browser that can read but not write local storage can switch a filter alert on
-  and then not recognize it as its own.
+- [ ] Reload does not retry a failed daily closes read when the snapshot is unchanged.
 - [ ] "Sector strip" picked without "Stock blocks" offers a sector filter that changes nothing.

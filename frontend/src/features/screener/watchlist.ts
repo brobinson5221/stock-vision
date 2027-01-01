@@ -138,7 +138,7 @@ export function setNoteDay(days: NoteDays, symbol: string, day: string, note: st
   return cleanNoteDays({ ...rest, [symbol]: { day, note } });
 }
 
-// The price each watched stock would be acted at. Browser only, unlike price alerts.
+// The price each watched stock would be acted at. Browser only.
 export const TARGETS_KEY = "stock-vision:watchlist-targets:v1";
 export const TARGET_TOP = 1_000_000_000;
 export type Targets = Record<string, number>;

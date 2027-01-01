@@ -1858,15 +1858,6 @@ def test_a_ticker_move_needs_fresh_bars_now_and_at_the_previous_close(admin, sec
     assert sectors.due((110,) * 6, stale=("BBB",)) == [("CCC", "move")]
 
 
-def test_the_publisher_names_the_session_before_in_the_same_statement(sectors):
-    sectors.yesterday()
-    sectors.due((110,) * 6, send=False)
-    publisher = publish_snapshot.Publisher(lambda _timeout: writer())
-    day = (CLOSE - timedelta(days=1)).date().isoformat()
-    assert [item["sector"] for item in publisher.due_price_alerts(day)] == ["Energy", "Utilities"]
-    assert publisher.due_price_alerts("") == []
-
-
 def test_no_sector_alert_when_the_session_before_was_not_stored(sectors):
     sectors.yesterday(at=CLOSE - timedelta(days=2, minutes=5))
     assert sectors.due((110,) * 6) == []
@@ -2759,17 +2750,6 @@ def test_marking_a_filter_that_was_switched_off_meanwhile_is_harmless(admin, fil
     connection.run("SELECT private_prices.mark_filter_alerts(CAST(:s AS jsonb))::text", s=text)
     connection.close()
     assert admin.run("SELECT sent_count FROM private_prices.alert_settings") == [[1]]
-
-
-def test_the_publisher_reads_and_marks_filter_alerts(filters):
-    filters.switch_on("Cheap", max_price=100)
-    assert filters.due({"AAA": 110}) == {}
-    filters.store({"AAA": 90}, OPEN)
-    publisher = publish_snapshot.Publisher(lambda _timeout: writer())
-    due = publisher.due_filter_alerts()
-    assert [(item["filter"], item["symbols"]) for item in due] == [("Cheap", ["AAA"])]
-    publisher.mark_filter_alerts(due)
-    assert publisher.due_filter_alerts() == []
 
 
 @pytest.mark.usefixtures("filters")

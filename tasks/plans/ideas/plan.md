@@ -125,6 +125,8 @@ day its migration is applied.
 
 ### 6. Alerts and emails
 
+Phone alerts (ideas 54 and 56 to 60, and the alert marks of 38) were removed from the app in January 2027.
+
 The owner said no to keeping the watchlist on the server for every device (47).
 PR 217 stores only the tickers you set an alert on, with their price levels.
 These ideas would store more, so **get the owner's OK for the extra storage
