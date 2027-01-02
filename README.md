@@ -169,34 +169,9 @@ It also has a decision journal: say whether you like the stock and why, and 30 d
 whether you still think so, showing the price then and now. If prices cannot load, the journal and backup still work. Entries stay in this browser, up to 300, and are part of
 the backup file. Nothing notifies you; the view's button shows how many are due.
 A stock's page also draws "Daily history", one point for each stored session, with a circle on the days you wrote a
-note (journal entries, look-back answers, and the watchlist note) and a triangle on the days an alert for the stock or
-its sector went off, and lists each one in words. Alert marks need migration `20261228060000_alert_log.sql`, applied
-by the owner. Price and percent alerts from before it show only on the last day each was sent.
-Under the price alerts, "Alert history" lists every alert that went off (the newest 500), with what the stock did
-1 and 5 sessions later and up to the latest finished session, measured from that day's last collected price. A sector
-alert shows its sector's middle stock. It uses the same migration.
+note (journal entries, look-back answers, and the watchlist note), and lists each one in words.
 Restoring only adds what is missing: it never changes or removes what the browser already holds. The file
 is read in the browser and sent nowhere. Column layouts, score choices, and the theme are not in it.
-The "Alerts" view sets an "at or above" or "at or below" price on a watched ticker, or a percent move in a day, up
-or down from the previous session's last stored price. Those alone are stored in
-private storage, and the collector sends a phone notification through ntfy.sh when a stored price reaches one, once
-you [turn alerts on](tasks/provider-experiments.md#turn-on-price-alerts).
-The same view sets one percent for sector alerts: you are notified when a sector's middle stock has moved that far up
-or down from the previous close, once a day for each sector and direction. It needs migration
-`20261228020000_sector_alerts.sql`, applied by the owner; until then the view says sector alerts are unavailable.
-It can also alert on an unusual move: a stock's day move at least 3 times its usual one (the median of its last 20
-stored daily moves; at least 10 are needed). Tick the box for one ticker, or press the button to switch it on for
-every stock on the watchlist, which stores those tickers. It needs migration `20261228100000_unusual_alerts.sql`,
-applied by the owner; until then the box is hidden.
-The same view sets quiet hours (Eastern time) and the most alerts in a day, for all these alerts together. A held
-alert is sent at a later check only if it is still past its level; a held move only in the same session.
-The same view can switch on an alert for each saved filter: your phone is notified when a stock newly matches its
-search, sector and ranges over all stocks, whatever its sort. Only a switched-on filter is saved in private storage, with
-the stocks it matches, and the browser that switched it on keeps it in step when you save the filter again or delete it.
-Stocks that match at the first check after you switch it on are not sent. One alert lists all of a filter's new stocks and counts once against the daily
-limit; a stock alerts at most once a day for each filter, and must miss a range by more than 2% before it can count as
-new again. A held alert goes out later only in the same session. It needs migration
-`20261228140000_filter_alerts.sql`, applied by the owner; until then the view says filter alerts are unavailable.
 The "Note" field on the same row keeps one line of up to 100 characters per stock, also only in the browser;
 it goes into the CSV export, and removing the stock deletes it.
 Extra spaces in a group name are dropped, and a name that matches a built-in choice is listed with "(your group)".
@@ -228,7 +203,7 @@ that one filter, by 10% of its limit or less; search and sector still apply.
 "Saved filters" keeps the current search, sector, ranges, and sort under a name, up to 20, in this
 browser. Applying one on a change screen drops the market cap, P/E and dividend yield ranges.
 In "My watchlist" you can give a stock a target price, and the row shows how far the price is above
-or below it. Targets stay in this browser and never notify you; price alerts do that.
+or below it. Targets stay in this browser and never notify you.
 In "My watchlist" you can also give a stock a "Look again" date. On that day, by your device's calendar,
 and until you change it, the stock is listed first and marked Due, and the "My watchlist" button counts it.
 "Export CSV" saves every row of the current view with its filters and sort (up to 2,000), with raw

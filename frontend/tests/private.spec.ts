@@ -49,21 +49,14 @@ const reference = [
 interface Fake {
   aal: "aal1" | "aal2";
   factors: object[];
-  data: { snapshot: object | null; reference: object[]; days: object[]; diary?: object[]; fundamentals?: object[]; history?: object[]; news?: { symbol: string }[]; moves?: object[]; closes?: object[]; volume?: object[]; earnings?: object[]; splits?: object[]; candles?: object[]; ranges?: object[]; typical?: { symbol: string }[] | "broken"; dividends?: object; indexes?: object; range?: object[]; sweepDays?: object[]; emails?: object[]; doubts?: object[]; alertLog?: object[] | "broken"; filings?: { symbol: string }[]; surprises?: { symbol: string }[]; ratings?: { symbol: string }[]; insiders?: { symbol: string }[]; companies?: { symbol: string }[] };
+  data: { snapshot: object | null; reference: object[]; days: object[]; diary?: object[]; fundamentals?: object[]; history?: object[]; news?: { symbol: string }[]; moves?: object[]; closes?: object[]; volume?: object[]; earnings?: object[]; splits?: object[]; candles?: object[]; ranges?: object[]; typical?: { symbol: string }[] | "broken"; dividends?: object; indexes?: object; range?: object[]; sweepDays?: object[]; emails?: object[]; doubts?: object[]; filings?: { symbol: string }[]; surprises?: { symbol: string }[]; ratings?: { symbol: string }[]; insiders?: { symbol: string }[]; companies?: { symbol: string }[] };
   storeDown: boolean;
   /** When set, snapshot requests wait for this before answering. */
   hold?: Promise<void>;
   holdFundamentals?: Promise<void>;
-  alerts?: { symbol: string; above: number | null; below: number | null; move?: number | null; unusual?: boolean }[];
-  noMoveColumn?: boolean;
   /** The morning email's stored list; left unset, the view answers like a project without the migration. */
   email?: { device: string; symbols: string[] } | null;
-  noUnusualColumn?: boolean;
-  limits?: { quiet_start: string | null; quiet_end: string | null; daily_limit: number | null; sector_move?: number | null };
   calls: string[];
-  /** Unset, the view answers like a project without the migration. */
-  filterAlerts?: Record<string, unknown>[];
-  filterWritesFail?: boolean;
 }
 
 async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake> {
@@ -196,59 +189,8 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
         if (request.method() === "DELETE" && mine) fake.email = null;
         return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*" } });
       }
-      if (view === "private_filter_alerts") {
-        if (!fake.filterAlerts) return json(route, { code: "PGRST205", message: "no such view" }, 404);
-        if (request.method() === "GET") return json(route, fake.filterAlerts);
-        if (fake.filterWritesFail) return json(route, { message: "unavailable" }, 500);
-        const chosen = (row: Record<string, unknown>) => ["name", "device"].every((key) =>
-          !url.searchParams.has(key) || url.searchParams.get(key) === `eq.${row[key]}`);
-        if (request.method() === "POST") {
-          const next = request.postDataJSON() as Record<string, unknown>;
-          fake.filterAlerts = [...fake.filterAlerts.filter((row) => row.name !== next.name), next];
-        } else if (request.method() === "PATCH") {
-          fake.filterAlerts = fake.filterAlerts.map((row) => chosen(row) ? { ...row, ...request.postDataJSON() } : row);
-        } else if (request.method() === "DELETE") {
-          fake.filterAlerts = fake.filterAlerts.filter((row) => !chosen(row));
-        }
-        return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*" } });
-      }
-      if (view === "private_price_alerts" && fake.alerts) {
-        if (request.method() === "GET") {
-          const select = url.searchParams.get("select") ?? "";
-          if ((fake.noMoveColumn && select.includes("move")) || (fake.noUnusualColumn && select.includes("unusual"))) {
-            return route.fulfill({
-              status: 400, contentType: "application/json", headers: { "access-control-allow-origin": "*" },
-              body: JSON.stringify({ code: "42703", message: "column does not exist" }),
-            });
-          }
-          return json(route, fake.alerts);
-        }
-        if (request.method() === "POST") {
-          // An upsert changes only the columns it sends.
-          for (const sent of [request.postDataJSON()].flat() as NonNullable<typeof fake.alerts>) {
-            const old = fake.alerts.find((alert) => alert.symbol === sent.symbol);
-            if (old) Object.assign(old, sent);
-            else fake.alerts.push({ above: null, below: null, ...sent });
-          }
-        } else {
-          const gone = url.searchParams.get("symbol")?.replace("eq.", "");
-          fake.alerts = fake.alerts.filter((alert) => alert.symbol !== gone);
-        }
-        return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*" } });
-      }
       if (view === "private_database_size") {
         return json(route, [{ bytes: 61 * 1024 * 1024, snapshot_bytes: 1024 * 1024, sessions: 1 }]);
-      }
-      if (view === "private_alert_settings" && fake.limits) {
-        if (request.method() === "GET") return json(route, [fake.limits]);
-        fake.limits = { ...fake.limits, ...request.postDataJSON() };
-        return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*" } });
-      }
-      if (view === "private_alert_log") {
-        if (fake.data.alertLog === "broken") return json(route, { message: "unavailable" }, 500);
-        // Left unset, the view answers like a project without the migration.
-        if (!fake.data.alertLog) return json(route, { code: "PGRST205", message: "no such view" }, 404);
-        return json(route, fake.data.alertLog);
       }
       if (view === "private_typical_day") {
         if (fake.data.typical === "broken") return json(route, { message: "unavailable" }, 500);
@@ -2986,186 +2928,6 @@ test("shows the session's volume beside the price, and a dash without one", asyn
   await expect(table.getByRole("columnheader", { name: "Volume" })).toHaveCount(0);
 });
 
-test("sets and removes a price alert on a ticker", async ({ page }) => {
-  const fake = await fakeSupabase(page, { aal: "aal2", alerts: [{ symbol: "MSFT", above: null, below: 400 }] });
-  await open(page);
-  await signIn(page);
-  await page.getByRole("button", { name: "Watch AAPL" }).click();
-  await openView(page, "Alerts");
-
-  const panel = page.getByRole("region", { name: "Price alerts" });
-  await expect(panel.getByRole("listitem")).toHaveText(["MSFT at or below $400.00Remove"]);
-  await panel.getByLabel("Ticker").selectOption("AAPL");
-  await panel.getByRole("button", { name: "Save alert" }).click();
-  await expect(panel.getByText("Enter a price or a percent above 0, or tick the unusual-move box.")).toBeVisible();
-  await panel.getByLabel("At or above (USD)").fill("200");
-  await panel.getByRole("button", { name: "Save alert" }).click();
-  await expect(panel.getByText("Alert saved for AAPL.")).toBeVisible();
-  expect(fake.alerts).toContainEqual({ symbol: "AAPL", above: 200, below: null, move: null, unusual: false });
-  for (const bad of ["0", "-4", "1000", "four"]) {
-    await panel.getByLabel("Or a move in a day (%)").fill(bad);
-    await panel.getByRole("button", { name: "Save alert" }).click();
-    await expect(panel.getByText("Enter a percent above 0 and below 1000, or leave it empty.")).toBeVisible();
-  }
-  await panel.getByLabel("At or above (USD)").fill("");
-  await panel.getByLabel("Or a move in a day (%)").fill("4.5");
-  await panel.getByRole("button", { name: "Save alert" }).click();
-  await expect(panel.getByText("Alert saved for AAPL.")).toBeVisible();
-  expect(fake.alerts).toContainEqual({ symbol: "AAPL", above: null, below: null, move: 4.5, unusual: false });
-  await panel.getByLabel("At or above (USD)").fill("200");
-  await panel.getByLabel("Or a move in a day (%)").fill("");
-  await panel.getByRole("button", { name: "Save alert" }).click();
-  expect(await seriousAccessibilityProblems(page)).toEqual([]);
-  await page.setViewportSize({ width: 320, height: 720 });
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
-
-  await panel.getByRole("button", { name: "Remove alert for MSFT" }).click();
-  await expect(panel.getByRole("listitem")).toHaveText(["AAPL at or above $200.00Remove"]);
-  await expect(panel.getByLabel("Ticker")).toBeFocused();
-});
-
-test("keeps price levels working before the percent column exists", async ({ page }) => {
-  const fake = await fakeSupabase(page, { aal: "aal2", noMoveColumn: true, alerts: [{ symbol: "MSFT", above: null, below: 400 }] });
-  await open(page);
-  await signIn(page);
-  await openView(page, "Alerts");
-
-  const panel = page.getByRole("region", { name: "Price alerts" });
-  await expect(panel.getByRole("listitem")).toHaveText(["MSFT at or below $400.00Remove"]);
-  await panel.getByLabel("Ticker").selectOption("MSFT");
-  await expect(panel.getByLabel("Or a move in a day (%)")).toHaveCount(0);
-  await panel.getByLabel("At or above (USD)").fill("500");
-  await panel.getByRole("button", { name: "Save alert" }).click();
-  await expect(panel.getByText("Alert saved for MSFT.")).toBeVisible();
-  expect(fake.alerts).toEqual([{ symbol: "MSFT", above: 500, below: 400 }]);
-});
-
-test("switches on unusual-move alerts for one ticker and for the whole watchlist", async ({ page }) => {
-  const fake = await fakeSupabase(page, { aal: "aal2", alerts: [{ symbol: "MSFT", above: null, below: 400 }] });
-  await open(page);
-  await signIn(page);
-  await page.getByRole("button", { name: "Watch AAPL" }).click();
-  await page.getByRole("button", { name: "Watch MSFT" }).click();
-  await openView(page, "Alerts");
-
-  const panel = page.getByRole("region", { name: "Price alerts" });
-  const box = panel.getByLabel("Or a move far bigger than usual");
-  await panel.getByLabel("Ticker").selectOption("AAPL");
-  await expect(box).not.toBeChecked();
-  await box.check();
-  await panel.getByRole("button", { name: "Save alert" }).click();
-  await expect(panel.getByText("Alert saved for AAPL.")).toBeVisible();
-  expect(fake.alerts).toContainEqual({ symbol: "AAPL", above: null, below: null, move: null, unusual: true });
-  await expect(panel.getByRole("listitem").first()).toContainText("AAPL a move far bigger than usual");
-
-  // Unticked with nothing else set is not an alert.
-  await box.uncheck();
-  await panel.getByRole("button", { name: "Save alert" }).click();
-  await expect(panel.getByText("Enter a price or a percent above 0, or tick the unusual-move box.")).toBeVisible();
-
-  await panel.getByLabel("Ticker").selectOption("MSFT");
-  await expect(box).not.toBeChecked();
-  await panel.getByRole("button", { name: "Alert on unusual moves for my whole watchlist" }).click();
-  await expect(panel.getByText("Unusual-move alerts are on for your watchlist.")).toBeVisible();
-  // The level set before is kept, and the open form shows the new tick, so saving keeps it.
-  expect(fake.alerts?.find((row) => row.symbol === "MSFT")).toEqual(
-    { symbol: "MSFT", above: null, below: 400, unusual: true });
-  await expect(box).toBeChecked();
-  await expect(panel.getByRole("listitem")).toHaveText([
-    "AAPL a move far bigger than usualRemove",
-    "MSFT at or below $400.00 or a move far bigger than usualRemove",
-  ]);
-  expect(await seriousAccessibilityProblems(page)).toEqual([]);
-  await page.setViewportSize({ width: 320, height: 720 });
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
-
-  await panel.getByRole("button", { name: "Remove alert for MSFT" }).click();
-  await expect(box).not.toBeChecked();
-});
-
-test("keeps percent alerts working before the unusual-move column exists", async ({ page }) => {
-  const fake = await fakeSupabase(page, { aal: "aal2", noUnusualColumn: true, alerts: [{ symbol: "MSFT", above: null, below: 400 }] });
-  await open(page);
-  await signIn(page);
-  await page.getByRole("button", { name: "Watch AAPL" }).click();
-  await openView(page, "Alerts");
-
-  const panel = page.getByRole("region", { name: "Price alerts" });
-  await panel.getByLabel("Ticker").selectOption("AAPL");
-  await expect(panel.getByLabel("Or a move far bigger than usual")).toHaveCount(0);
-  await expect(panel.getByRole("button", { name: "Alert on unusual moves for my whole watchlist" })).toHaveCount(0);
-  await panel.getByLabel("Or a move in a day (%)").fill("3");
-  await panel.getByRole("button", { name: "Save alert" }).click();
-  await expect(panel.getByText("Alert saved for AAPL.")).toBeVisible();
-  expect(fake.alerts).toContainEqual({ symbol: "AAPL", above: null, below: null, move: 3 });
-});
-
-test("sets quiet hours and a daily alert limit", async ({ page }) => {
-  const fake = await fakeSupabase(page, {
-    aal: "aal2", alerts: [], limits: { quiet_start: null, quiet_end: null, daily_limit: null },
-  });
-  await open(page);
-  await signIn(page);
-  await openView(page, "Alerts");
-
-  const note = page.getByRole("status").filter({ hasText: /quiet|limit|number/i });
-  await page.getByLabel("Quiet from (Eastern)").fill("12:00");
-  await page.getByRole("button", { name: "Save limits" }).click();
-  await expect(note).toHaveText("Enter two different quiet times, or leave both empty.");
-  await page.getByLabel("Quiet until (Eastern)").fill("13:00");
-  await page.getByLabel("Most alerts a day").fill("5");
-  await page.getByRole("button", { name: "Save limits" }).click();
-  await expect(note).toHaveText("Alert limits saved.");
-  expect(fake.limits).toEqual({ quiet_start: "12:00", quiet_end: "13:00", daily_limit: 5 });
-  expect(await seriousAccessibilityProblems(page)).toEqual([]);
-});
-
-test("sets and clears the sector alert", async ({ page }) => {
-  const fake = await fakeSupabase(page, {
-    aal: "aal2", alerts: [], limits: { quiet_start: null, quiet_end: null, daily_limit: 5, sector_move: null },
-  });
-  await open(page);
-  await signIn(page);
-  await openView(page, "Alerts");
-
-  const box = page.getByLabel("Sector move (percent)");
-  const save = page.getByRole("button", { name: "Save sector alert" });
-  const note = page.getByRole("status").filter({ hasText: /sector|percent/i });
-  await expect(box).toHaveValue("");
-  for (const bad of ["0", "-2", "51", "two", "2%", "Infinity"]) {
-    await box.fill(bad);
-    await save.click();
-    await expect(note).toHaveText("Enter a percent above 0, up to 50, or leave it empty.");
-  }
-  expect(fake.limits?.sector_move).toBeNull();
-  await box.fill(" 2.5 ");
-  await save.click();
-  await expect(note).toHaveText("Sector alert saved.");
-  // The other limits are left alone.
-  expect(fake.limits).toEqual({ quiet_start: null, quiet_end: null, daily_limit: 5, sector_move: 2.5 });
-  expect(await seriousAccessibilityProblems(page)).toEqual([]);
-  await page.setViewportSize({ width: 320, height: 720 });
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
-  await box.fill("");
-  await save.click();
-  await expect(note).toHaveText("Sector alerts are off.");
-  expect(fake.limits?.sector_move).toBeNull();
-});
-
-test("keeps the other alert limits when the sector alert cannot be read", async ({ page }) => {
-  // The settings as they are before this migration: no sector column.
-  await fakeSupabase(page, {
-    aal: "aal2", alerts: [], limits: { quiet_start: null, quiet_end: null, daily_limit: 5 },
-  });
-  await open(page);
-  await signIn(page);
-  await openView(page, "Alerts");
-
-  await expect(page.getByText("Sector alerts are unavailable right now.")).toBeVisible();
-  await expect(page.getByLabel("Most alerts a day")).toHaveValue("5");
-  await expect(page.getByLabel("Sector move (percent)")).toHaveCount(0);
-});
-
 test("ranks the moves over the stored sessions", async ({ page }) => {
   const stored = (symbol: string, from: number) => ({
     symbol, session_date: "2026-12-11", today: [], week: [from, from], week_days: [5, 1],
@@ -4099,7 +3861,7 @@ async function openStock(page: Page, symbol = "AAPL") {
   return page.getByRole("region", { name: "Daily history" });
 }
 
-test("marks the days with a note or an alert on a stock's daily chart", async ({ page }) => {
+test("marks the days with a note on a stock's daily chart", async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem("stock-vision:journal:v1", JSON.stringify([
       { symbol: "AAPL", day: "2026-11-02", liked: true, why: "Old reason", price: 150 },
@@ -4111,31 +3873,21 @@ test("marks the days with a note or an alert on a stock's daily chart", async ({
     localStorage.setItem("stock-vision:watchlist-note-days:v1",
       JSON.stringify({ AAPL: { day: "2026-12-12", note: "Watch the report" } }));
   });
-  const alertLog = [
-    { subject: "AAPL", side: "above", level: 181, day: "2026-12-09" },
-    { subject: "AAPL", side: "move", level: 1, day: "2026-12-09" },
-    { subject: "Information Technology", side: "down", level: null, day: "2026-12-10" },
-    { subject: "MSFT", side: "below", level: 1, day: "2026-12-10" },
-  ];
-  await fakeSupabase(page, { data: { snapshot, reference, days: [], closes: dailyCloses, alertLog } });
+  await fakeSupabase(page, { data: { snapshot, reference, days: [], closes: dailyCloses } });
   const chart = await openStock(page);
 
   await expect(chart.getByRole("img", { name: /^AAPL price over 4 stored sessions/ })).toBeVisible();
   await expect(chart).toContainText("4 sessions, Tue, Dec 8, 2026 to Fri, Dec 11, 2026.");
-  const list = chart.getByRole("list", { name: "Notes and alerts for AAPL" }).getByRole("listitem");
-  await expect(list).toHaveCount(6);
+  const list = chart.getByRole("list", { name: "Notes for AAPL" }).getByRole("listitem");
+  await expect(list).toHaveCount(3);
   await expect(list.nth(0)).toContainText("Sat, Dec 12, 2026: Watchlist note: Watch the report");
-  await expect(list.nth(1)).toContainText("Alert: the Information Technology sector fell past your sector percent.");
-  await expect(list.filter({ hasText: "Alert: the price was $181.00 or higher." })).toHaveCount(1);
-  await expect(list.filter({ hasText: "Alert: the price moved 1% or more in a day." })).toHaveCount(1);
   await expect(list.filter({ hasText: "You disliked it: longlong" })).toContainText("<b>");
-  await expect(list.nth(5)).toContainText("You liked it: Old reason (before the chart starts)");
+  await expect(list.nth(2)).toContainText("You liked it: Old reason (before the chart starts)");
   await expect(chart).not.toContainText("Another stock");
-  // One sign for each kind on each charted day: notes on the 9th and 11th, alerts on the 9th and 10th.
-  await expect(chart.locator(".mark.note")).toHaveCount(2);
-  await expect(chart.locator(".mark.alert")).toHaveCount(2);
+  // One sign on each charted day: the notes on the 9th and the 11th.
+  await expect(chart.locator(".mark")).toHaveCount(2);
   const plot = (await chart.locator("svg").boundingBox())!;
-  const last = (await chart.locator(".mark.note").first().boundingBox())!;
+  const last = (await chart.locator(".mark").first().boundingBox())!;
   expect(Math.abs(last.x + last.width / 2 - (plot.x + plot.width))).toBeLessThan(6);
 
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
@@ -4144,9 +3896,9 @@ test("marks the days with a note or an alert on a stock's daily chart", async ({
 });
 
 test("a note saved on the watchlist shows on that stock's chart", async ({ page }) => {
-  await fakeSupabase(page, { data: { snapshot, reference, days: [], closes: dailyCloses, alertLog: [] } });
+  await fakeSupabase(page, { data: { snapshot, reference, days: [], closes: dailyCloses } });
   const chart = await openStock(page);
-  await expect(chart).toContainText("No dated notes or alerts for this stock yet.");
+  await expect(chart).toContainText("No dated notes for this stock yet.");
   await page.getByRole("button", { name: "Back to the list" }).click();
   await page.getByRole("button", { name: "Watch AAPL" }).click();
   await openView(page, "My watchlist (1)");
@@ -4156,29 +3908,16 @@ test("a note saved on the watchlist shows on that stock's chart", async ({ page 
   await page.getByRole("table").getByRole("button", { name: "AAPL", exact: true }).click();
   // Dated on the viewer's own calendar (Tokyo here, already Saturday), and drawn on Friday.
   await expect(chart.getByRole("listitem")).toHaveText(/Sat, Dec 12, 2026: Watchlist note: Fresh thought$/);
-  await expect(chart.locator(".mark.note")).toHaveCount(1);
-});
-
-test("without the alert log the chart still shows, and a failed read says so", async ({ page }) => {
-  const fake = await fakeSupabase(page, { data: { snapshot, reference, days: [], closes: dailyCloses } });
-  const chart = await openStock(page);
-  await expect(chart.getByRole("img")).toBeVisible();
-  await expect(chart).toContainText("No dated notes or alerts for this stock yet.");
-  await expect(chart.getByRole("alert")).toHaveCount(0);
-
-  fake.data.alertLog = "broken";
-  await page.getByRole("button", { name: "Back to the list" }).click();
-  await page.getByRole("table").getByRole("button", { name: "AAPL", exact: true }).click();
-  await expect(chart.getByRole("alert")).toHaveText("Alert marks are unavailable right now.");
-  await expect(chart.getByRole("img")).toBeVisible();
+  await expect(chart.locator(".mark")).toHaveCount(1);
 });
 
 test("says so when there are too few or no daily prices, and still lists the marks", async ({ page }) => {
-  const alertLog = [{ subject: "AAPL", side: "above", level: 181, day: "2026-12-09" }];
-  const fake = await fakeSupabase(page, { data: { snapshot, reference, days: [], closes: dailyCloses.slice(0, 1), alertLog } });
+  await page.addInitScript(() => localStorage.setItem("stock-vision:journal:v1",
+    JSON.stringify([{ symbol: "AAPL", day: "2026-12-09", liked: true, why: "Cheap", price: 181 }])));
+  const fake = await fakeSupabase(page, { data: { snapshot, reference, days: [], closes: dailyCloses.slice(0, 1) } });
   const chart = await openStock(page);
   await expect(chart).toContainText("Not enough daily prices to draw a line yet.");
-  await expect(chart.getByRole("listitem")).toHaveText(/Alert: the price was \$181\.00 or higher\.$/);
+  await expect(chart.getByRole("listitem")).toHaveText(/You liked it: Cheap$/);
 
   fake.data.closes = undefined;
   await page.getByRole("button", { name: "Back to the list" }).click();
@@ -4428,106 +4167,6 @@ test("says on every view when the saved big days are ending, and draws no month 
   await expect(page.getByRole("table", { name: /2027/ })).toHaveCount(0);
 });
 
-async function openHistory(page: Page, time?: string) {
-  await open(page, time);
-  await signIn(page);
-  await enterCode(page);
-  await openView(page, "Alerts");
-  return page.getByRole("region", { name: "Alert history" });
-}
-
-// Friday Dec 4, then every session to Friday Dec 11.
-const historyCloses = ["2026-12-04", "2026-12-07", ...sessions].map((session_date, day) => ({
-  session_date, cutoff: `${session_date}T21:00:00Z`, closes: { AAPL: 100 + day * 10, MSFT: 200 - day * 10 },
-}));
-const historyLog = [
-  { subject: "AAPL", side: "move", level: 2, day: "2026-12-11" },
-  { subject: "Information Technology", side: "down", level: null, day: "2026-12-04" },
-  { subject: "AAPL", side: "above", level: 100, day: "2026-12-04" },
-  { subject: "ZZZZ", side: "below", level: 1, day: "2026-12-04" },
-];
-const historyData = { snapshot, reference, days: [], closes: historyCloses, alertLog: historyLog, splits: [] };
-
-test("lists every alert that went off with what the stock or sector did next", async ({ page }) => {
-  await fakeSupabase(page, { data: historyData });
-  // Friday after the close.
-  const history = await openHistory(page, "2026-12-11T21:30:00Z");
-  const items = history.getByRole("list", { name: "Alerts that went off" }).getByRole("listitem");
-  await expect(items).toHaveCount(4);
-  await expect(items.nth(0)).toContainText("AAPL · Fri, Dec 11, 2026. Alert: the price moved 2% or more in a day.");
-  await expect(items.nth(0)).toContainText("1 session later: not yet");
-  await expect(items.nth(0)).toContainText("Latest stored price: not yet");
-  // AAPL rose 10% and MSFT fell 5%: the sector's middle is 2.50%.
-  await expect(items.nth(1)).toContainText("Alert: the Information Technology sector fell past your sector percent.");
-  await expect(items.nth(1)).toContainText("1 session later: ▲ +2.50% to Mon, Dec 7, 2026");
-  await expect(items.nth(2)).toContainText("1 session later: ▲ +10.00% to Mon, Dec 7, 2026");
-  await expect(items.nth(2)).toContainText("5 sessions later: ▲ +50.00% to Fri, Dec 11, 2026");
-  await expect(items.nth(2)).toContainText("Latest stored price: ▲ +50.00% to Fri, Dec 11, 2026");
-  await expect(items.nth(3)).toContainText("1 session later: no stored price");
-  await expect(history).toContainText("not the price at that moment");
-  await expect(history.getByRole("alert")).toHaveCount(0);
-
-  expect(await seriousAccessibilityProblems(page)).toEqual([]);
-  await page.setViewportSize({ width: 320, height: 800 });
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
-});
-
-test("a stored split is not shown as a fall after an alert", async ({ page }) => {
-  const closes = historyCloses.map((day, index) => ({ ...day, closes: { AAPL: index ? 26 : 100 } }));
-  const splits = [{ fetched_at: "2026-12-10T22:00:00Z", rows: [{ symbol: "AAPL", ex_date: "2026-12-07", old_rate: 1, new_rate: 4 }] }];
-  await fakeSupabase(page, { data: { ...historyData, closes, splits, alertLog: [historyLog[2]] } });
-  const history = await openHistory(page);
-  await expect(history.getByRole("listitem")).toContainText("1 session later: ▲ +4.00% to Mon, Dec 7, 2026");
-});
-
-test("alert history says when it has nothing, is not set up, or cannot be read", async ({ page }) => {
-  const fake = await fakeSupabase(page, { data: { ...historyData, alertLog: [] } });
-  const history = await openHistory(page);
-  await expect(history).toContainText("No alert has gone off yet.");
-  await expect(history.getByRole("list")).toHaveCount(0);
-
-  const reopen = async () => {
-    await openView(page, "Backtest");
-    await openView(page, "Alerts");
-  };
-  fake.data.alertLog = undefined;
-  await reopen();
-  await expect(history).toContainText("Alert history starts once its database update is applied.");
-  await expect(history.getByRole("alert")).toHaveCount(0);
-
-  fake.data.alertLog = "broken";
-  await reopen();
-  await expect(history.getByRole("alert")).toHaveText("Alert history is unavailable right now.");
-
-  // The alerts still list when only the prices cannot be read.
-  fake.data.alertLog = historyLog;
-  fake.data.closes = undefined;
-  await reopen();
-  await expect(history.getByRole("listitem")).toHaveCount(4);
-  await expect(history.getByRole("alert")).toHaveText("Daily prices are unavailable right now, so no moves are shown.");
-  await expect(history).not.toContainText("session later");
-});
-
-test("says the alert history may be old when a reload fails", async ({ page }) => {
-  const fake = await fakeSupabase(page, { data: { ...historyData } });
-  const history = await openHistory(page);
-  await expect(history.getByRole("listitem")).toHaveCount(4);
-  await expect(history.getByRole("alert")).toHaveCount(0);
-
-  fake.data.alertLog = "broken";
-  fake.data.snapshot = { ...snapshot, cutoff: "2026-12-11T16:05:00Z", published_at: "2026-12-11T16:05:40Z" };
-  await page.clock.fastForward(61_000);
-  await expect(history.getByRole("alert")).toHaveText("Alert history couldn't be updated, so this list may be old.");
-  await expect(history.getByRole("listitem")).toHaveCount(4);
-});
-
-test("alert history warns when stock splits cannot be checked", async ({ page }) => {
-  await fakeSupabase(page, { data: { ...historyData, splits: undefined } });
-  const history = await openHistory(page);
-  await expect(history.getByRole("alert")).toHaveText("Stock splits couldn't be checked, so a split can look like a big move.");
-  await expect(history.getByRole("listitem")).toHaveCount(4);
-});
-
 const HOME_KEY = "stock-vision-home";
 const savedPicks = (page: Page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "[]"), HOME_KEY);
 
@@ -4649,160 +4288,6 @@ test("keeps picks it cannot show, warns when they cannot be saved, and follows a
   await page.getByRole("checkbox", { name: "Gaps", exact: true }).check();
   await expect(page.getByRole("alert").filter({ hasText: "wouldn't save your picks" })).toBeVisible();
   await expect(page.locator(".home-head h3")).toHaveText(["Close diary", "Gaps"]);
-});
-
-const FILTER_DEVICE = "stock-vision:filter-alerts:v1";
-const criteria = (changes: Record<string, unknown> = {}) => ({
-  q: "", sector: "", min_price: null, max_price: null, min_market_cap: null, max_market_cap: null,
-  min_pe_ratio: null, max_pe_ratio: null, min_dividend_yield: null, max_dividend_yield: null, ...changes,
-});
-const entry = (name: string, ranges: Record<string, string> = {}, q = "") =>
-  ({ name, q, sector: "", ranges, sortBy: "symbol", sortDir: "asc" });
-
-/** Signs in with these filters saved in the browser, and opens "Alerts". */
-async function openFilterAlerts(page: Page, saved: unknown[], setup: Partial<Fake> = {}, device?: string) {
-  await page.addInitScript(([filters, id, key]) => {
-    // Once only, so a reload keeps what the page changed.
-    if (localStorage.getItem("seeded")) return;
-    localStorage.setItem("seeded", "yes");
-    localStorage.setItem("stock-vision:filters:v1", filters!);
-    if (id) localStorage.setItem(key!, JSON.stringify(id));
-  }, [JSON.stringify(saved), device ?? "", FILTER_DEVICE]);
-  const fake = await fakeSupabase(page, { aal: "aal2", alerts: [], filterAlerts: [], ...setup });
-  await open(page);
-  await signIn(page);
-  await openView(page, "Alerts");
-  return fake;
-}
-
-const filterSection = (page: Page) => page.getByRole("region", { name: "Saved filter alerts" });
-const alertBox = (page: Page, name: string) => page.getByRole("checkbox", { name: `Alert me for “${name}”` });
-
-test("switches a saved filter alert on and off, storing only that filter", async ({ page }) => {
-  const fake = await openFilterAlerts(page, [
-    entry("Cheap", { max_price: "100", min_market_cap: "2B" }, " Co "), entry("Private"),
-  ]);
-  const box = alertBox(page, "Cheap");
-  await expect(box).not.toBeChecked();
-  expect(fake.filterAlerts).toEqual([]);
-
-  await box.click();
-  await expect(box).toBeChecked();
-  await expect(filterSection(page).getByRole("status")).toHaveText("Alert on for Cheap.");
-  expect(fake.filterAlerts).toEqual([
-    { name: "Cheap", device: expect.any(String), ...criteria({ q: "co", max_price: 100, min_market_cap: 2e9 }) },
-  ]);
-  await expect(alertBox(page, "Private")).not.toBeChecked();
-  expect(await seriousAccessibilityProblems(page)).toEqual([]);
-  await page.setViewportSize({ width: 320, height: 720 });
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
-
-  await box.click();
-  await expect(box).not.toBeChecked();
-  await expect(filterSection(page).getByRole("status")).toHaveText("Alert off for Cheap.");
-  expect(fake.filterAlerts).toEqual([]);
-});
-
-test("keeps the stored alert in step when its filter is saved again or deleted", async ({ page }) => {
-  const fake = await openFilterAlerts(page, [entry("Cheap", { max_price: "100" })], {
-    filterAlerts: [{ name: "Cheap", device: "mine", ...criteria({ max_price: 100 }) }],
-  }, "mine");
-  await expect(alertBox(page, "Cheap")).toBeChecked();
-
-  // The same change the "Saved filters" panel writes, then a reload.
-  await page.evaluate((saved) => localStorage.setItem("stock-vision:filters:v1", saved),
-    JSON.stringify([entry("Cheap", { max_price: "80" })]));
-  await page.reload();
-  await expect.poll(() => fake.filterAlerts?.[0]?.max_price).toBe(80);
-
-  await page.evaluate(() => localStorage.setItem("stock-vision:filters:v1", "[]"));
-  await page.reload();
-  await expect.poll(() => fake.filterAlerts).toEqual([]);
-});
-
-test("follows a filter re-saved from the stock table without opening Alerts again", async ({ page }) => {
-  const fake = await openFilterAlerts(page, [entry("Cheap", { max_price: "100" })]);
-  await alertBox(page, "Cheap").click();
-  await expect(alertBox(page, "Cheap")).toBeChecked();
-  await openSection(page, "Market");
-  await page.getByLabel("Symbol or company").fill("aapl");
-  await page.getByText("Saved filters", { exact: true }).click();
-  await page.getByLabel("Name", { exact: true }).fill("Cheap");
-  await page.getByRole("button", { name: "Save filter" }).click();
-  await expect.poll(() => fake.filterAlerts?.[0]?.q).toBe("aapl");
-  expect(fake.filterAlerts?.[0]?.max_price).toBeNull();
-  // A new name is offered under Alerts without a reload.
-  await page.getByLabel("Name", { exact: true }).fill("Second");
-  await page.getByRole("button", { name: "Save filter" }).click();
-  await openView(page, "Alerts");
-  await expect(alertBox(page, "Second")).not.toBeChecked();
-  await openSection(page, "Market");
-  await page.getByText("Saved filters", { exact: true }).click();
-  await page.getByRole("button", { name: "Delete: Cheap" }).click();
-  await expect.poll(() => fake.filterAlerts).toEqual([]);
-});
-
-test("leaves another browser's filter alerts alone until asked", async ({ page }) => {
-  const other = [
-    { name: "Cheap", device: "other", ...criteria({ max_price: 50 }) },
-    { name: "Theirs", device: "other", ...criteria() },
-  ];
-  const fake = await openFilterAlerts(page, [entry("Cheap", { max_price: "100" })], { filterAlerts: other });
-  await expect(alertBox(page, "Cheap")).toBeChecked();
-  await expect(filterSection(page)).toContainText("Another browser’s version is in use.");
-  await expect(filterSection(page)).toContainText("“Theirs”, on from another browser");
-  expect(fake.filterAlerts).toEqual(other);
-
-  await page.getByRole("button", { name: "Turn off alert for Theirs" }).click();
-  await expect(page.getByRole("heading", { name: "Saved filter alerts" })).toBeFocused();
-  await expect.poll(() => fake.filterAlerts?.map((row) => row.name)).toEqual(["Cheap"]);
-  await alertBox(page, "Cheap").click();
-  await expect(alertBox(page, "Cheap")).not.toBeChecked();
-  await alertBox(page, "Cheap").click();
-  await expect.poll(() => fake.filterAlerts?.[0]?.max_price).toBe(100);
-  await expect(filterSection(page)).not.toContainText("Another browser’s version");
-});
-
-test("refuses a filter alert for a range the page refuses", async ({ page }) => {
-  const fake = await openFilterAlerts(page, [entry("Broken", { min_price: "9", max_price: "1" })]);
-  await alertBox(page, "Broken").click({ force: true });
-  await expect(filterSection(page)).toContainText("cannot send alerts");
-  await expect(alertBox(page, "Broken")).not.toBeChecked();
-  expect(fake.filterAlerts).toEqual([]);
-});
-
-test("switches off its own alert once the filter is no longer valid", async ({ page }) => {
-  const fake = await openFilterAlerts(page, [entry("Broken", { min_price: "abc" })], {
-    filterAlerts: [{ name: "Broken", device: "mine", ...criteria({ min_price: 1 }) }],
-  }, "mine");
-  await expect.poll(() => fake.filterAlerts).toEqual([]);
-  await expect(alertBox(page, "Broken")).not.toBeChecked();
-});
-
-test("says so when a filter alert cannot be saved", async ({ page }) => {
-  const fake = await openFilterAlerts(page, [entry("Cheap")], { filterWritesFail: true });
-  await alertBox(page, "Cheap").click();
-  await expect(filterSection(page).getByRole("status")).toHaveText("The alert for Cheap wasn't switched on. Try again.");
-  await expect(alertBox(page, "Cheap")).not.toBeChecked();
-  expect(fake.filterAlerts).toEqual([]);
-});
-
-test("says so when a stored alert cannot follow its filter", async ({ page }) => {
-  await openFilterAlerts(page, [entry("Cheap", { max_price: "80" })], {
-    filterWritesFail: true, filterAlerts: [{ name: "Cheap", device: "mine", ...criteria({ max_price: 100 }) }],
-  }, "mine");
-  await expect(filterSection(page).getByRole("status")).toContainText("still has an older filter");
-
-  // It also shows outside Alerts, where a filter is edited.
-  await openView(page, "Backtest");
-  await expect(page.getByRole("alert").filter({ hasText: "Saved filter alerts" })).toContainText("older filter");
-});
-
-test("keeps the other alerts when filter alerts have no migration yet", async ({ page }) => {
-  await openFilterAlerts(page, [entry("Cheap")], { filterAlerts: undefined });
-  await expect(filterSection(page).getByRole("alert")).toHaveText("Saved filter alerts are unavailable right now.");
-  await expect(filterSection(page).getByRole("checkbox")).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Price alerts" })).toBeVisible();
 });
 
 const typicalRows = (symbol: string, days: number) =>
