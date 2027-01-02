@@ -46,3 +46,10 @@ The Playwright server (`@playwright/mcp`, pinned) drives a browser for UI work:
 use it to look at the running app, and keep `frontend/tests/` as the checks CI runs.
 It starts in an isolated profile, so never use it on a site that needs a login.
 See the [UI tooling plan](../../tasks/plans/ui-tooling/plan.md).
+The [Graphify](https://app.graphify.com) server answers questions about the indexed code
+graph of this repository: where a symbol is, who calls it, what a change touches, and which
+tests cover it. Each result names the commit it was built from, so search the checkout for
+anything changed since. Its free plan indexes only `README.md` from the documents and allows
+10 PR reviews a month, so start one only when the owner asks. What its `remember` and wiki
+tools save leaves this machine: keep the
+[private values](../../AGENTS.md#always) out of it.

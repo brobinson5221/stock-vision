@@ -7,6 +7,9 @@ url = "https://mcp.context7.com/mcp"
 [mcp_servers.vercel]
 url = "https://mcp.vercel.com"
 
+[mcp_servers.graphify]
+url = "https://api.graphify.com/mcp"
+
 [mcp_servers.playwright]
 command = "npx"
 args = ["-y", "@playwright/mcp@0.0.87", "--isolated", "--output-dir", "dist/playwright-mcp"]
