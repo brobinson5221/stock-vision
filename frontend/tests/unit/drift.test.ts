@@ -100,6 +100,32 @@ test("leaves out two stocks that never moved together", () => {
   assert.deepEqual(found(findDrifted(days(stocks), null, new Set(["AAA", "BBB"]), LATER)).pairs, []);
 });
 
+test("counts a likeness of 0.6 or more, and nothing weaker", () => {
+  const other: Move = (at) => Math.cos(at * 0.9) * 0.02;
+  // Mixing in an equal unrelated move leaves a likeness near 0.7; 1.73 times as much, near 0.5.
+  const pair = (share: number) => ({ AAA: wave, BBB: add(wave, (at) => share * other(at), after(0.025)), ...quiet(5) });
+  assert.equal(drift(pair(1)).pairs.length, 1);
+  assert.deepEqual(drift(pair(1.73)).pairs, []);
+});
+
+test("needs the gap to be five points beyond the usual one", () => {
+  // Usually 4 points ahead over ten days, now about 7.7: unusual, but not by enough.
+  const lead: Move = (at) => (at > 50 ? 0.0075 : 0.004);
+  assert.deepEqual(drift({ AAA: wave, BBB: add(wave, noise, lead), ...quiet(5) }).pairs, []);
+});
+
+test("puts the most unusual pair ahead of the widest one", () => {
+  const other: Move = (at) => Math.sin(at * 0.35) * 0.02;
+  const stocks = {
+    AAA: wave, BBB: add(wave, (at) => 4 * noise(at), after(0.012)),
+    CCC: other, DDD: add(other, noise, after(0.008)), ...quiet(8),
+  };
+  const { pairs } = drift(stocks);
+  assert.deepEqual(pairs.map(({ first }) => first), ["DDD", "BBB"]);
+  const gap = ({ firstChange, secondChange }: { firstChange: number; secondChange: number }) => firstChange - secondChange;
+  assert.ok(gap(pairs[1]) > gap(pairs[0]));
+});
+
 test("shows each stock once", () => {
   const stocks = { AAA: wave, BBB: add(wave, noise, after(0.01)), CCC: wave, DDD: wave, ...quiet(6) };
   const { pairs } = drift(stocks);
@@ -154,7 +180,7 @@ test("lists nothing when the latest closed session is missing, rather than calli
   assert.match(reason(findDrifted(all.slice(0, -1), null, listed(), LATER)), /latest closed session/);
   // Just after the close the day before is still the newest expected.
   assert.equal(found(findDrifted(all.slice(0, -1), null, listed(), Date.parse(all[60].cutoff))).to, all[59].session_date);
-  assert.match(reason(findDrifted(all, null, listed(), Date.parse("2028-12-01T00:00:00Z"))), /.+/);
+  assert.match(reason(findDrifted(all, null, listed(), Date.parse("2029-12-01T00:00:00Z"))), /calendar unavailable/);
 });
 
 test("does not call it drift when a pair keeps pulling apart as it always has", () => {

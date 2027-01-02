@@ -33,13 +33,13 @@ export default function DriftPanel({ rows, cutoff, splits, now }: {
   return (
     <>
       <p>
-        Pairs that usually moved together but differed over the {RECENT} sessions from {formatDay(found.from)} to{" "}
-        {formatDay(found.to)}. “Usually” is the daily moves before that, at least {MIN_MOVES} of them with a likeness
+        Pairs that usually moved together but differed over the last {RECENT} stored sessions, from the{" "}
+        {formatDay(found.from)} close to the {formatDay(found.to)} close. “Usually” is the daily moves before that, at least {MIN_MOVES} of them with a likeness
         of {ALIKE} or more out of 1, each measured against the middle stock that day. The usual gap is how far the first
         stock typically led (or, below zero, trailed) the second over {RECENT} sessions, and the usual swing is how much
         that varies. A pair is listed when the two changes are {MIN_GAP * 100} points or more apart, and that gap is
         beyond the usual one by {MIN_GAP * 100} points or more and at least {TIMES} times the usual swing. Each stock
-        appears once. With this few days and this many stocks, some match by chance, and a gap may never close. It is
+        appears once, and the ten most unusual pairs are shown. With this few days and this many stocks, some match by chance, and a gap may never close. It is
         not a forecast.
       </p>
       {found.pairs.length === 0

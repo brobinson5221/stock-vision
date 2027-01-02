@@ -952,13 +952,26 @@ test("lists pairs that drifted apart, and says when it cannot", async ({ page })
   await page.reload();
   await openView(page, "Drifted pairs");
   const row = page.getByRole("table", { name: "Drifted pairs" }).getByRole("row", { name: /^MSFT/ });
-  await expect(row).toContainText("AAPL");
+  const change = (symbol: "AAPL" | "MSFT") => closes[60].closes[symbol] / closes[50].closes[symbol] - 1;
+  const points = (value: number) => (value * 100).toFixed(2);
+  const signed = (value: number) => `${value > 0 ? "+" : ""}${points(value)}%`;
+  await expect(row.getByRole("cell")).toHaveText([
+    signed(change("MSFT")), /^AAPL/, signed(change("AAPL")), points(change("MSFT") - change("AAPL")),
+    /^-?0\.\d\d$/, /^0\.\d\d$/, /^(0\.9\d|1\.00)$/,
+  ]);
   await expect(page.getByText("It is not a forecast.", { exact: false })).toBeVisible();
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
 
   await page.setViewportSize({ width: 320, height: 720 });
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  // An old split list could hide a split, so nothing is listed.
+  fake.data.splits = [{ fetched_at: "2026-12-01T22:00:00Z", rows: [] }];
+  await page.reload();
+  await openView(page, "Drifted pairs");
+  await expect(page.getByText("The stock split list is out of date", { exact: false })).toBeVisible();
+  await expect(page.getByRole("table")).toHaveCount(0);
 
   // Without a split list nothing is listed.
   fake.data.splits = [];
