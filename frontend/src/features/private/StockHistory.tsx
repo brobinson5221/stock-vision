@@ -12,6 +12,7 @@ import { formatDay } from "./market.ts";
 import { Moved } from "./Moved";
 import type { Splits } from "./splits";
 import { useCloses } from "./useCloses";
+import WeekdayPatterns from "./WeekdayPatterns";
 
 const WIDTH = 600;
 const HEIGHT = 160;
@@ -81,6 +82,7 @@ export default function StockHistory({ symbol, cutoff, journal, rows, splits, no
       )}
     </section>
     {days && <AfterMovesSection symbol={symbol} days={days} splits={splits} now={now} />}
+    {days && <WeekdayPatterns symbol={symbol} days={days} splits={splits} now={now} />}
     {days && <AlikeStocks symbol={symbol} rows={rows} days={days} splits={splits} now={now} />}
   </>);
 }

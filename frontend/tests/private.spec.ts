@@ -4484,6 +4484,58 @@ test("shows what followed similar moves with the case count, and says why when i
   await expect(section).toContainText("The stock split list isn’t available");
 });
 
+/** The 50 weekdays up to the last finished one, December 10, with AAPL changing by `move` percent each. */
+function weekdayCloses(move: (weekday: number, index: number) => number) {
+  const dates: string[] = [];
+  for (let at = Date.parse("2026-12-10T12:00:00Z"); dates.length < 51; at -= 86_400_000) {
+    const date = new Date(at);
+    const day = date.toISOString().slice(0, 10);
+    if (date.getUTCDay() % 6 && day !== "2026-11-26") dates.unshift(day);
+  }
+  let close = 100;
+  return dates.map((session_date, index) => {
+    if (index) close *= 1 + move(new Date(`${session_date}T12:00:00Z`).getUTCDay(), index) / 100;
+    return { session_date, cutoff: `${session_date}T21:00:00Z`, closes: { AAPL: close } };
+  });
+}
+
+test("shows each weekday's record and warns when it is likely chance", async ({ page }) => {
+  const splits = [{ fetched_at: "2026-12-10T22:00:00Z", rows: [] }];
+  // Up and down in turn, the same on every weekday.
+  const closes = weekdayCloses((_, index) => (index % 2 ? 1 : -1));
+  const fake = await fakeSupabase(page, { data: { snapshot, reference, days: [], closes, splits } });
+  await openStock(page);
+  const section = page.getByRole("region", { name: "Weekday patterns" });
+  await expect(section).toContainText("Likely just chance.");
+  await expect(section.getByRole("columnheader")).toHaveText(["Day", "Days", "Rose", "Average"]);
+  await expect(section.getByRole("rowheader")).toHaveText(["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]);
+  await expect(section).toContainText("not a forecast");
+
+  // Every Monday up 2%: more than chance, said with the caution about many stocks.
+  fake.data.closes = weekdayCloses((weekday, index) => (weekday === 1 ? 2 : index % 2 ? 0.1 : -0.1));
+  await page.reload();
+  await page.getByRole("table").getByRole("button", { name: "AAPL", exact: true }).click();
+  await expect(section).toContainText("The weekdays differ more than chance usually makes them");
+  await expect(section).toContainText("less than 1 time in 100");
+  await expect(section).toContainText("it can still be chance");
+  await expect(section.getByRole("row", { name: /Monday/ })).toContainText("▲ +2.00%");
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  // Too few days, then no split list: no table either time.
+  fake.data.closes = fake.data.closes.slice(-20);
+  await page.reload();
+  await page.getByRole("table").getByRole("button", { name: "AAPL", exact: true }).click();
+  await expect(section).toContainText("Not enough days yet: each weekday needs 8 daily changes");
+  await expect(section.getByRole("table")).toHaveCount(0);
+  delete fake.data.splits;
+  await page.reload();
+  await page.getByRole("table").getByRole("button", { name: "AAPL", exact: true }).click();
+  await expect(section).toContainText("The stock split list isn’t available");
+  await expect(section.getByRole("table")).toHaveCount(0);
+});
+
 // Sessions before the shown one, oldest first, with AAPL rising a dollar a day up to 189.
 const rsiCloses = (count: number, splitOn?: string) => Array.from({ length: count }, (_, index) => {
   const day = new Date(Date.parse("2026-12-11T12:00:00Z") - (count - index) * 86_400_000).toISOString().slice(0, 10);

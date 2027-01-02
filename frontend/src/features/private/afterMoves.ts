@@ -49,8 +49,18 @@ function lastClosed(now: number) {
   return today && now >= today.close ? today : previousSession(easternDate(now));
 }
 
-/** `days` is oldest first, as readDailyCloses returns it. */
-export function afterMoves(symbol: string, days: readonly Day[], splits: Splits | null | undefined, now: number): AfterMoves {
+/**
+ * One stock's split-adjusted changes over the finished sessions in `days` (oldest first, as readDailyCloses
+ * returns it). A reason instead when the split list can't be trusted.
+ */
+export function finishedSessions(
+  symbol: string, days: readonly Day[], splits: Splits | null | undefined, now: number,
+): { reason: string } | {
+  stored: Day[];
+  nextSession: (index: number) => boolean;
+  between: (from: number, to: number) => number | undefined;
+  moveOn: (index: number) => number | undefined;
+} {
   if (!splits) return { reason: "The stock split list isn’t available, so past moves can’t be checked." };
   if (splitsAreOld(splits, now)) return { reason: "The stock split list is out of date, so past moves can’t be checked." };
   // An older split would be missing from the list and read as a huge drop.
@@ -62,13 +72,6 @@ export function afterMoves(symbol: string, days: readonly Day[], splits: Splits 
     return day.session_date >= first && typeof session === "object" && session !== null && now >= session.close &&
       Date.parse(day.cutoff) >= session.close - INTERVAL;
   });
-  const last = stored.length - 1;
-  // A failed reload or a missed sweep leaves an older day last, whose move is not the latest one.
-  const closed = lastClosed(now)?.date;
-  if (!closed) return { reason: "Market calendar unavailable, so sessions can’t be compared." };
-  if (last >= 0 && stored[last].session_date < closed) {
-    return { reason: `The closing prices for ${formatDay(closed)} aren’t stored, so the latest move can’t be judged.` };
-  }
   const nextSession = (index: number) =>
     previousSession(stored[index].session_date)?.date === stored[index - 1].session_date;
   /** The change between two stored sessions, restated for splits. */
@@ -80,6 +83,20 @@ export function afterMoves(symbol: string, days: readonly Day[], splits: Splits 
   };
   const moveOn = (index: number) => (nextSession(index) ? between(index - 1, index) : undefined);
 
+  return { stored, nextSession, between, moveOn };
+}
+
+export function afterMoves(symbol: string, days: readonly Day[], splits: Splits | null | undefined, now: number): AfterMoves {
+  const sessions = finishedSessions(symbol, days, splits, now);
+  if ("reason" in sessions) return sessions;
+  const { stored, nextSession, between, moveOn } = sessions;
+  const last = stored.length - 1;
+  // A failed reload or a missed sweep leaves an older day last, whose move is not the latest one.
+  const closed = lastClosed(now)?.date;
+  if (!closed) return { reason: "Market calendar unavailable, so sessions can’t be compared." };
+  if (last >= 0 && stored[last].session_date < closed) {
+    return { reason: `The closing prices for ${formatDay(closed)} aren’t stored, so the latest move can’t be judged.` };
+  }
   const latest = last > 0 ? moveOn(last) : undefined;
   if (latest === undefined) {
     return { reason: "Not enough days yet: the last two finished sessions are both needed for this stock." };

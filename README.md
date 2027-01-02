@@ -270,6 +270,11 @@ not the exchange's figures: a hollow candle rose and a filled one fell. It needs
 over the stored full days (early closes are left out), with how many days that is. It shows nothing
 until there are 20, and needs the `private_typical_day` view
 ([how to add it](tasks/provider-experiments.md#add-the-typical-day)).
+"Weekday patterns" shows, for Monday to Friday, how many daily changes are stored, how many rose and their
+average, from the saved daily prices (at most 63 sessions, about 13 of each weekday). It says how often chance
+alone would make the five days differ that much (a Kruskal-Wallis test), and calls it likely chance unless
+that is under 5 times in 100. Even then, about 5 in 100 stocks with no pattern pass by luck. It needs 8
+changes on every weekday and a current split list.
 "About" says what the company does, with its industry and website. The text is shortened from Wikipedia
 under CC BY-SA 4.0 and the rest comes from Finnhub
 ([setup](tasks/provider-experiments.md#add-company-details)).
