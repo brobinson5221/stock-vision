@@ -3,7 +3,7 @@
 import type { ScreenerRow } from "../screener/browse";
 import { median } from "../screener/compareMath.ts";
 import { baselineFor, type Baseline, type Baselines } from "./changes.ts";
-import { UNCLASSIFIED, type PrivateSnapshot } from "./data.ts";
+import { indexRows, UNCLASSIFIED, type PrivateSnapshot } from "./data.ts";
 import { lastCloseSession } from "./gaps.ts";
 import { OLDER_BAR } from "./market.ts";
 
@@ -46,7 +46,9 @@ export function sectorMoves(
     .filter(([sector, list]) => list.length * 2 >= sizes.get(sector)!)
     .map(([sector, list]) => ({ sector, change: median(list)! }))
     .sort((a, b) => b.change - a.change || a.sector.localeCompare(b.sector));
-  const market = changes.size * 2 >= rows.length ? median([...changes.values()]) ?? undefined : undefined;
+  const members = indexRows(rows);
+  const compared = members.flatMap(({ symbol }) => changes.get(symbol) ?? []);
+  const market = compared.length * 2 >= members.length ? median(compared) ?? undefined : undefined;
   return sectors.length ? { close, sectors, changes, market } : undefined;
 }
 

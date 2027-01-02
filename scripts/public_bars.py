@@ -99,20 +99,32 @@ async def fetch(client, symbol, cutoff):
     return completed_bar(response.regular_market.bars, cutoff)
 
 
-async def fetch_all(client, symbols, cutoff):
+async def fetch_extra(client, symbol, cutoff):
+    """Leave an extra ticker Public cannot answer without a price; rate limits still stop all."""
+    try:
+        return await fetch(client, symbol, cutoff)
+    except Exception as error:
+        if getattr(error, "status_code", None) == HTTPStatus.TOO_MANY_REQUESTS:
+            raise
+        return None
+
+
+async def fetch_all(client, symbols, cutoff, extras=()):
     """Fetch every symbol at once: the request pacing alone sets the speed.
 
     Waiting for groups to finish let a slow provider use up the five-minute sweep.
     The first failure cancels the requests that have not finished.
     """
     jobs = [asyncio.create_task(fetch(client, symbol, cutoff)) for symbol in symbols]
+    # Last in line, so the request pacing never makes a listed stock wait for an extra one.
+    jobs += [asyncio.create_task(fetch_extra(client, symbol, cutoff)) for symbol in extras]
     try:
         results = await asyncio.gather(*jobs)
     finally:
         for job in jobs:
             job.cancel()
         await asyncio.gather(*jobs, return_exceptions=True)
-    return dict(zip(symbols, results, strict=True))
+    return dict(zip([*symbols, *extras], results, strict=True))
 
 
 async def stop_on_throttle(response):
@@ -121,7 +133,7 @@ async def stop_on_throttle(response):
         raise APIError(message, response.status_code)
 
 
-async def collect(secret, symbols, cutoff):
+async def collect(secret, symbols, cutoff, extras=()):
     pace_lock = asyncio.Lock()
     next_request = 0.0
     interval = request_interval()
@@ -146,7 +158,7 @@ async def collect(secret, symbols, cutoff):
         ) as client,
     ):
         await client.auth_manager.refresh_token_if_needed()
-        return await fetch_all(client, symbols, cutoff)
+        return await fetch_all(client, symbols, cutoff, extras)
 
 
 def stored_secret():
@@ -157,6 +169,15 @@ def stored_secret():
     return WinVaultKeyring().get_password("stock-vision.public.com", "public-api")
 
 
+def split_extras(bars, extras):
+    """Take the extra tickers out of ``bars``, so the list is judged on its own."""
+    found = {symbol: bars.pop(symbol) for symbol in extras}
+    for bar in found.values():
+        if bar:
+            bar.pop("bad_close", None)  # The day's data-quality record covers the list only.
+    return {symbol: bar or None for symbol, bar in found.items()}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, fromfile_prefix_chars="@")
     parser.add_argument("symbols", nargs="+", help="Tickers or @file with one ticker per line")
@@ -165,9 +186,16 @@ def main():
         type=datetime.fromisoformat,
         help="Completed bar cutoff as an ISO 8601 minute with a UTC offset",
     )
+    parser.add_argument(
+        "--extra",
+        nargs="+",
+        default=[],
+        help="Tickers reported apart, whose failures never fail the run",
+    )
     args = parser.parse_args()
     symbols = list(dict.fromkeys(s.strip().upper() for s in args.symbols))
-    if any(not re.fullmatch(r"[A-Z0-9]+(?:[.-][A-Z0-9]+)?", s) for s in symbols):
+    extras = [s for s in dict.fromkeys(s.strip().upper() for s in args.extra) if s not in symbols]
+    if any(not re.fullmatch(r"[A-Z0-9]+(?:[.-][A-Z0-9]+)?", s) for s in symbols + extras):
         parser.error("Expected equity ticker symbols.")
     try:
         secret = os.getenv("PUBLIC_SECRET_KEY") or stored_secret()
@@ -189,10 +217,13 @@ def main():
         ):
             parser.error("The cutoff must be a completed minute with a UTC offset.")
         cutoff = cutoff.astimezone(UTC)
-        bars = asyncio.run(collect(secret, symbols, cutoff))
+        bars = asyncio.run(collect(secret, symbols, cutoff, extras))
+        extra_bars = split_extras(bars, extras)
         bad = [symbol for symbol, bar in bars.items() if bar and bar.pop("bad_close", False)]
         bars = {symbol: bar or None for symbol, bar in bars.items()}
         report = {"cutoff": cutoff.isoformat(), "bars": bars} | ({"bad_close": bad} if bad else {})
+        if extras:
+            report["extra"] = extra_bars
         print(json.dumps(report, allow_nan=False))
     except APIError as error:
         message = (

@@ -119,6 +119,10 @@ counts only. The same thread stores which tickers differed through
 `private_prices.publish_price_check`; follow the
 [price check runbook](../../tasks/provider-experiments.md#cross-check-prices-against-alpaca).
 
+The private `STOCK_VISION_EXTRA_SYMBOLS` adds up to ten tickers outside the S&P 500 to a publishing
+run ([setup](../../tasks/provider-experiments.md#add-stocks-outside-the-sp-500)). Keep them out of the
+pin, checksum, coverage rule, data-quality record, and logs.
+
 A sweep has five minutes. `public_bars.py` paces requests and never waits for one
 answer before sending the next; grouping them caused the December 16 timeouts.
 

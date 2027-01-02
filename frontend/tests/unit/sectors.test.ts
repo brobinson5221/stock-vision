@@ -40,9 +40,25 @@ test("measures each stock against the median stock and its sector's", () => {
   const moves = sectorMoves(rows, stored(CLOSE, ["A", "B", "C", "X"]), snapshot)!;
   const strength = relativeStrength(rows, moves);
   const rounded = (symbol: string) => Object.values(strength.get(symbol)!).map((v) => v === undefined ? v : Math.round(v * 100) / 100);
-  // Median of 1, 3, -1 and 10 is 2.
-  assert.deepEqual(rounded("A"), [-1, -1]);
-  assert.deepEqual(rounded("C"), [-3, 0]);
-  assert.deepEqual(rounded("X"), [8, undefined]);
+  // Median of 1, 3 and -1 is 1: X has no sector row, so it is not one of the S&P stocks.
+  assert.deepEqual(rounded("A"), [0, -1]);
+  assert.deepEqual(rounded("C"), [-2, 0]);
+  assert.deepEqual(rounded("X"), [9, undefined]);
   assert.equal(strength.get("NONE"), undefined);
+});
+
+test("leaves extra stocks, which have no sector row, out of the market median", () => {
+  const rows = [row("A", "Energy", 101), row("B", "Energy", 102), row("X", "Unclassified", 150), row("Y", "Unclassified", 160)];
+  const moves = sectorMoves(rows, stored(CLOSE, ["A", "B", "X", "Y"]), snapshot)!;
+  assert.equal(Math.round(moves.market! * 100) / 100, 1.5);
+  // Each extra is still measured against that median, and has no sector to compare with.
+  const extra = relativeStrength(rows, moves).get("X")!;
+  assert.equal(Math.round(extra.market! * 100) / 100, 48.5);
+  assert.equal(extra.sector, undefined);
+});
+
+test("does not let extra stocks stand in for missing S&P prices", () => {
+  const rows = [row("A", "Energy", 101), row("B", "Materials", null), row("C", "Materials", null), row("D", "Materials", null),
+    row("X", "Unclassified", 150), row("Y", "Unclassified", 160)];
+  assert.equal(sectorMoves(rows, stored(CLOSE, ["A", "X", "Y"]), snapshot)!.market, undefined);
 });
