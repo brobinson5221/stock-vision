@@ -2891,6 +2891,46 @@ test("tests a screen against stored sessions and says how few they are", async (
   expect(await seriousAccessibilityProblems(page)).toEqual([]);
   });
 
+test("compares two screens over the same sessions and drops the verdict without a split list", async ({ page }) => {
+  const day = (date: string, AAPL: number, MSFT: number) =>
+    ({ session_date: date, cutoff: `${date}T21:00:00Z`, closes: { AAPL, MSFT } });
+  // The split list is judged by the page's clock, so pin it as the tests around it do.
+  await page.clock.setFixedTime(new Date("2026-12-11T22:00:00Z"));
+  const closes = [day("2026-12-09", 180, 400), day("2026-12-10", 189, 396), day("2026-12-11", 190.25, 410.5)];
+  const splits = [{ fetched_at: "2026-12-11T21:30:00Z", rows: [] }];
+  const fake = await fakeSupabase(page, { data: { snapshot, reference, days: [], closes, splits } });
+  await open(page);
+  await signIn(page);
+  await page.getByLabel("6-digit code from your authenticator app").fill("123456");
+  await page.getByRole("button", { name: "Verify" }).click();
+
+  await openView(page, "Backtest");
+  await expect(page.getByLabel("Compare with")).toHaveValue("");
+  await expect(page.getByLabel("Compare with").getByRole("option", { name: "Day’s 20 biggest gainers" })).toHaveCount(0);
+  await page.getByLabel("Compare with").selectOption("losers");
+  await expect(page.getByText("“Day’s 20 biggest losers” did better: +3.66% against +0.66% on average, " +
+    "over the same 1 session. A few sessions prove little.")).toBeVisible();
+  await expect(page.getByRole("table", { name: "Backtest picks: Day’s 20 biggest gainers" })
+    .getByRole("row", { name: /AAPL \+0\.66%/ })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Backtest picks: Day’s 20 biggest losers" })
+    .getByRole("row", { name: /MSFT \+3\.66%/ })).toBeVisible();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  // Choosing the compared screen as the main one leaves nothing to compare with.
+  await page.getByLabel("Screen", { exact: true }).selectOption("losers");
+  await expect(page.getByLabel("Compare with")).toHaveValue("");
+  await expect(page.getByRole("table", { name: "Backtest picks", exact: true })).toBeVisible();
+
+  fake.data.splits = [];
+  await page.reload();
+  await openView(page, "Backtest");
+  await page.getByLabel("Compare with").selectOption("losers");
+  await expect(page.getByText("Stock splits couldn’t be checked for these days, so neither screen is called better."))
+    .toBeVisible();
+});
+
 test("measures movers from the last visit saved in this browser", async ({ page }) => {
   await openSample(page);
   await openView(page, "Since last visit");

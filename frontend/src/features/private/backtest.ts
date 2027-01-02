@@ -1,7 +1,9 @@
 // What a screen picked on an earlier session did afterwards, from each session's last price.
 import { browseRows, StockRangeError, type ScreenerRow } from "../screener/browse.ts";
 import type { SavedFilter } from "../screener/filters";
+import { percent } from "../screener/format.ts";
 import { previousSession } from "./market.ts";
+import { splitFactor, splitsAreOld, splitsCoverFrom, type Splits } from "./splits.ts";
 
 const MOVERS = 20;
 
@@ -53,8 +55,19 @@ export type Backtest =
 
 const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
 
+/** The split list, if it is current and reaches back to `since`, the earliest day a screen reads. */
+export function usableSplits(splits: Splits | null | undefined, since: string, now: number): Splits | undefined {
+  return splits && !splitsAreOld(splits, now) && splitsCoverFrom(splits) <= since ? splits : undefined;
+}
+
+/** An earlier day's price in the later day's shares. */
+const restated = (price: number, symbol: string, on: Day, at: Day, splits?: Splits) =>
+  (splits ? price * splitFactor(splits, symbol, on.session_date, at.session_date) : price);
+// Rounded so a split cannot leave a flat stock a hair above or below zero.
+const changed = (then: number, latest: number) => Math.round((latest / then - 1) * 1e10) / 1e10;
+
 function screened(
-  screen: Screen, rows: readonly ScreenerRow[], days: readonly Day[], start: number,
+  screen: Screen, rows: readonly ScreenerRow[], days: readonly Day[], start: number, splits?: Splits,
 ): string[] | { reason: string } {
   const from = days[start];
   if (typeof screen === "string") {
@@ -66,7 +79,8 @@ function screened(
     return rows.flatMap(({ symbol }) => {
       const was = before.closes.get(symbol);
       const is = from.closes.get(symbol);
-      const move = was === undefined || is === undefined ? 0 : sign * (is / was - 1);
+      const move = was === undefined || is === undefined ? 0
+        : sign * changed(restated(was, symbol, before, from, splits), is);
       return move > 0 ? [{ symbol, move }] : [];
     }).sort((a, b) => b.move - a.move || a.symbol.localeCompare(b.symbol)).slice(0, MOVERS).map(({ symbol }) => symbol);
   }
@@ -87,16 +101,21 @@ function screened(
   }
 }
 
-export function backtest(screen: Screen, rows: readonly ScreenerRow[], days: readonly Day[], start: number): Backtest {
+/** With `splits`, prices from before a split are restated so it doesn't count as a move. */
+export function backtest(
+  screen: Screen, rows: readonly ScreenerRow[], days: readonly Day[], start: number, splits?: Splits,
+): Backtest {
   const from = days[start];
   const to = days[days.length - 1];
   if (!from || from === to) return { reason: "At least one later session is needed." };
-  const symbols = screened(screen, rows, days, start);
+  const symbols = screened(screen, rows, days, start, splits);
   if ("reason" in symbols) return symbols;
   const after = (symbol: string): Pick | undefined => {
     const then = from.closes.get(symbol);
     const latest = to.closes.get(symbol);
-    return then === undefined || latest === undefined ? undefined : { symbol, then, latest, change: latest / then - 1 };
+    if (then === undefined || latest === undefined) return undefined;
+    const base = restated(then, symbol, from, to, splits);
+    return { symbol, then: base, latest, change: changed(base, latest) };
   };
   const picks = symbols.flatMap((symbol) => after(symbol) ?? []).sort((a, b) => b.change - a.change);
   if (picks.length === 0) {
@@ -110,4 +129,16 @@ export function backtest(screen: Screen, rows: readonly ScreenerRow[], days: rea
     rose: picks.filter((pick) => pick.change > 0).length,
     market: mean(all.map((pick) => pick.change)),
   };
+}
+
+/** Which of the two did better, or why that can't be said. */
+export function verdict(first: Backtest, second: Backtest, names: readonly [string, string], checked: boolean): string {
+  if ("reason" in first || "reason" in second) return "No comparison: one of the two screens has no result.";
+  // An unnoticed split could decide the winner.
+  if (!checked) return "Stock splits couldn’t be checked for these days, so neither screen is called better.";
+  const [a, b] = [percent.format(first.average), percent.format(second.average)];
+  const span = `over the same ${first.sessions} session${first.sessions === 1 ? "" : "s"}. A few sessions prove little.`;
+  if (a === b) return `Both averaged ${a} ${span}`;
+  const [winner, high, low] = first.average > second.average ? [names[0], a, b] : [names[1], b, a];
+  return `“${winner}” did better: ${high} against ${low} on average, ${span}`;
 }
