@@ -18,11 +18,12 @@ is the only copy. Update them here, in a PR, and nowhere else.
 | [two-row-menu/](two-row-menu/plan.md) | Two-row menu and tighter page (the B2 look) | Merged (PR #253) |
 | [percent-alerts/](percent-alerts/plan.md) | Percent move alerts (idea 56) | Live; first alert not yet seen |
 | [sector-alerts/](sector-alerts/plan.md) | Sector move alerts (idea 58) | Live; first alert not yet seen |
-| [rates-oil-gold/](rates-oil-gold/plan.md) | Rate, oil and gold funds under the index strip (idea 75) | Built; migration not applied |
+| [rates-oil-gold/](rates-oil-gold/plan.md) | Rate, oil and gold funds under the index strip (idea 75) | Migration applied; not yet seen live |
 | [chart-marks/](chart-marks/plan.md) | Note and alert marks on a stock's chart (idea 38) | Live |
-| [insider-trades/](insider-trades/plan.md) | Insider buying and selling (idea 71) | Built; migration not applied |
+| [insider-trades/](insider-trades/plan.md) | Insider buying and selling (idea 71) | Migration applied; not yet seen live |
 | [alert-history/](alert-history/plan.md) | Every alert that went off, and what came next (idea 60) | Built; chart marks migration applied |
-| [behaves-alike/](behaves-alike/plan.md) | Stocks that behave like one (idea 22) | Built; not merged |
+| [filter-alerts/](filter-alerts/plan.md) | Alert when a stock newly matches a saved filter (idea 54) | Migration applied; waits for the collector redeploy |
+| [behaves-alike/](behaves-alike/plan.md) | Stocks that behave like one (idea 22) | Merged (PR #265) |
 
 S&P 500 snapshot files stay out of Git (ticker lists are private) and remain in
 the shared files folder.

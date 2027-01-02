@@ -115,7 +115,7 @@ day its migration is applied.
 - [x] 21 Sectors gaining strength over several weeks (M; [plan](../sector-trend/plan.md))
 - [x] 22 Stocks that move together (M)
 - [ ] 23 Pairs that drifted apart (L; after 22)
-- [x] 28 A stock's typical day (M; [plan](../typical-day/plan.md), migration `20261229010000` not applied)
+- [x] 28 A stock's typical day (M; [plan](../typical-day/plan.md), migration `20261229010000` applied January 1, 2027)
 - [ ] 29 Weekday patterns, with a warning when likely chance (M)
 - [x] 25 What happened after a similar jump or drop (L)
 - [ ] 30 Compare two backtests (L; also PR 211)
@@ -148,7 +148,7 @@ when you start each one**.
 - [x] 55 Watchlist first in the morning email (M; [plan](../watchlist-email/plan.md); live after
   the owner approves storing the watchlist and applies its migration)
 - [x] 54 Alert when a stock enters your screen (L; [plan](../filter-alerts/plan.md); live after the owner
-  approves storing the switched-on filters and applies migration `20261228140000`)
+  redeploys the collector; storing approved and migration `20261228140000` applied December 30)
 - [x] 38 Mark notes and alerts on the chart (M; [plan](../chart-marks/plan.md); migration `20261228060000` applied December 30)
 
 ### 7. Upkeep
