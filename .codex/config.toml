@@ -8,7 +8,7 @@ url = "https://mcp.context7.com/mcp"
 url = "https://mcp.vercel.com"
 
 [mcp_servers.graphify]
-url = "https://api.graphify.com/mcp"
+url = "https://api.graphify.com/mcp?repo=brobinson5221/stock-vision"
 
 [mcp_servers.playwright]
 command = "npx"

@@ -10,7 +10,7 @@
     },
     "graphify": {
       "type": "http",
-      "url": "https://api.graphify.com/mcp"
+      "url": "https://api.graphify.com/mcp?repo=brobinson5221/stock-vision"
     },
     "playwright": {
       "type": "stdio",
