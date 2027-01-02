@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ScreenerRow } from "../screener/browse";
 import { percentBelow, rank, usablePe } from "../screener/compareMath";
 import { barNote, companyFigure, compactUsd } from "../screener/StockTable";
+import { usd } from "../screener/format";
 import Candles from "./Candles";
 import { JournalForm, type JournalStore } from "./Journal";
 import { Moved } from "./Moved";
@@ -19,7 +20,6 @@ import type { Splits } from "./splits";
 import StockHistory from "./StockHistory";
 import TypicalDay from "./TypicalDay";
 
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const ratio = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 const WIDTH = 600;
 const HEIGHT = 160;

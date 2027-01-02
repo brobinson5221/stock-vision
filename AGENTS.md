@@ -118,6 +118,8 @@ formatting, and commit style to CI.
   figure without a new version in `companyCache.ts`.
 - Finnhub jobs ask through `get_json` and run by hand through `command`, both in
   `publish_fundamentals.py`. Flag a new copy of either.
+- The collector starts each after-close job with `run_fetch`, and Alpaca jobs page with
+  `read_pages` in `publish_splits.py`. Flag a new copy of either.
 - Flag a data-quality record that carries a ticker or price instead of counts,
   a change that lets a zero or unusable close in any completed bar go uncounted, or a `close_checked`
   that can be true without the final minute's bars.
