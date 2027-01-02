@@ -1,0 +1,8 @@
+.premarket { margin: 0 0 0.5rem; }
+.premarket-lists { display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; }
+.premarket h3 { margin: 0.5rem 0 0.25rem; font-size: 0.9375rem; }
+.premarket ul { margin: 0; padding: 0; list-style: none; font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
+.premarket li { padding: 0.0625rem 0; }
+.premarket small { color: var(--muted); }
+.premarket p { margin: 0.125rem 0 0; font-size: 0.8125rem; color: var(--muted); }
+.premarket p.warning { color: var(--text); }

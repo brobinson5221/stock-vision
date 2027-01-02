@@ -690,6 +690,26 @@ task's last result, and that `stock-vision-fetch` is still on a clean `main`. To
 `Unregister-ScheduledTask StockVisionFundamentals` and, if the account ends,
 `delete from private_prices.fundamentals;` in the SQL editor.
 
+## Turn on prices before the open
+
+`scripts/publish_premarket.py` stores each stock's latest price from before 9:30 AM
+ET beside its previous close ([plan](plans/premarket/plan.md)). It uses the same
+Alpaca keys as the [price check](#cross-check-prices-against-alpaca), fetches every
+15 minutes from 8:00 to 9:30 ET on trading days, and is off until both steps are
+done, each with the owner's approval:
+
+1. Outside market hours, apply `20261229080000_private_premarket.sql` and record
+   it in the hosted ledger.
+2. Before 8:00 AM or after 4 PM ET, on the Hostless worker's private settings, set
+   `STOCK_VISION_PREMARKET` to `on`. It takes effect from the next session.
+
+The worker logs `{"premarket": "published"}`. `no_trades` means no stock had a
+price yet, `bad_answer` means Alpaca's answer could not be read in full,
+`key_refused` means it refused the keys, and `rejected` usually means the migration
+is missing; each leaves the stored prices as they were. Remove the setting to stop
+it. If the owner closes the Alpaca account, delete the stored row, as for the
+index strip.
+
 ## Cross-check prices against Alpaca
 
 The collector can compare 20 closes from each passing sweep with

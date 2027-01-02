@@ -55,6 +55,9 @@ PUBLISH_DSN_ENV = "STOCK_VISION_PUBLISH_DSN"
 ALPACA_ENVS = ("ALPACA_API_KEY_ID", "ALPACA_API_SECRET_KEY")
 # The free feed is 15 minutes behind, so the close is there a minute after that.
 INDEX_DELAY = timedelta(minutes=16)
+# Pre-market prices are fetched from 8:00 to the 9:30 open, this often.
+PREMARKET_STEP = timedelta(minutes=15)
+PREMARKET_STEPS = 6
 HEARTBEAT_ENV = "STOCK_VISION_HEARTBEAT_URL"
 HEARTBEAT_TIMEOUT_SECONDS = 5
 FINNHUB_ENV = "FINNHUB_API_KEY"
@@ -592,6 +595,38 @@ def start_closing_indexes(publisher, session):
         Thread(target=load_closing_indexes, args=(publisher, session[1]), daemon=True).start()
 
 
+def load_premarket(publisher, day, opened, manifest):
+    """Fetch pre-market prices every 15 minutes up to the open, from a thread of its own."""
+    if (keys := alpaca_keys(publisher, "STOCK_VISION_PREMARKET")) is None or now() > opened:
+        return
+    symbols = [line.strip().upper() for line in manifest.decode().splitlines()]
+    previous = previous_session(day)
+
+    def fetch():
+        run_fetch(
+            "premarket",
+            day,
+            lambda job: job.run(*keys, publisher, symbols, day.isoformat(), previous),
+        )
+
+    slots = [opened - PREMARKET_STEP * back for back in range(PREMARKET_STEPS, -1, -1)]
+    started = now()
+    passed = sum(slot < started for slot in slots)
+    if passed and started not in slots:
+        fetch()  # A late start does not wait for the next time.
+    for slot in slots[passed:]:
+        wait_until(slot)
+        fetch()
+
+
+def start_premarket(publisher, day, opened, manifest):
+    """Never let the fetches, or a wait for them, delay the brief or the first sweep."""
+    try:
+        Thread(target=load_premarket, args=(publisher, day, opened, manifest), daemon=True).start()
+    except RuntimeError:
+        emit({"premarket": "error", "date": day.isoformat()})
+
+
 def record_day(publisher, day, status):
     if publisher is not None:
         emit(
@@ -913,6 +948,7 @@ def run_market_days(path, manifest, selector="@pilot", publisher=None):
         else:
             path.write_bytes(manifest)
             record_day(publisher, day, "collecting")
+            start_premarket(publisher, day, session[0], manifest)
             send_morning_brief(publisher, day, session, eastern)
             # Only the pinned S&P 500 list reaches the private screener.
             extra = {"publisher": publisher} if publisher is not None else {}

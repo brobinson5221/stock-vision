@@ -49,7 +49,7 @@ const reference = [
 interface Fake {
   aal: "aal1" | "aal2";
   factors: object[];
-  data: { snapshot: object | null; reference: object[]; days: object[]; diary?: object[]; fundamentals?: object[]; history?: object[]; news?: { symbol: string }[]; moves?: object[]; closes?: object[]; volume?: object[]; earnings?: object[]; splits?: object[]; candles?: object[]; ranges?: object[]; typical?: { symbol: string }[] | "broken"; dividends?: object; indexes?: object; range?: object[]; sweepDays?: object[]; emails?: object[]; doubts?: object[]; filings?: { symbol: string }[]; surprises?: { symbol: string }[]; ratings?: { symbol: string }[]; insiders?: { symbol: string }[]; companies?: { symbol: string }[] };
+  data: { snapshot: object | null; reference: object[]; days: object[]; diary?: object[]; fundamentals?: object[]; history?: object[]; news?: { symbol: string }[]; moves?: object[]; closes?: object[]; volume?: object[]; earnings?: object[]; splits?: object[]; candles?: object[]; ranges?: object[]; typical?: { symbol: string }[] | "broken"; dividends?: object; indexes?: object; premarket?: object | null; range?: object[]; sweepDays?: object[]; emails?: object[]; doubts?: object[]; filings?: { symbol: string }[]; surprises?: { symbol: string }[]; ratings?: { symbol: string }[]; insiders?: { symbol: string }[]; companies?: { symbol: string }[] };
   storeDown: boolean;
   /** When set, snapshot requests wait for this before answering. */
   hold?: Promise<void>;
@@ -173,6 +173,11 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
         // Left unset, the view answers like a project without the migration.
         return fake.data.indexes ? json(route, fake.data.indexes)
           : json(route, { code: "PGRST205", message: "relation does not exist" }, 404);
+      }
+      if (view === "private_premarket") {
+        // Left unset, the view answers like a project without the migration.
+        return fake.data.premarket === undefined ? json(route, { code: "PGRST205", message: "relation does not exist" }, 404)
+          : json(route, fake.data.premarket);
       }
       if (view === "private_dividends") {
         // Left unset, the view answers like a project without the migration.
@@ -4515,3 +4520,94 @@ test("Reload reads the saved closes again even if the older read ends first", as
   releaseSnapshot();
   await expect.poll(() => reads).toBeGreaterThan(1);
 });
+
+// Friday December 11, 2026: 8:35 AM ET is 13:35 UTC, and the market opens at 14:30.
+function premarket(fetched = "2026-12-11T13:30:00+00:00") {
+  const at = { previous: 100, as_of: "2026-12-11T08:14:00-05:00" };
+  return {
+    day: "2026-12-11", fetched_at: fetched,
+    rows: [{ symbol: "AAPL", price: 103, ...at }, { symbol: "MSFT", price: 96, ...at }, { symbol: "ZZZZ", price: 100, ...at }],
+  };
+}
+
+async function openPremarket(page: Page, data: Partial<Fake["data"]>, time = "2026-12-11T13:35:00Z") {
+  const fake = await fakeSupabase(page, { data: { snapshot, reference, days: [], splits: todaysSplits([]), ...data } });
+  await open(page, time);
+  await signIn(page);
+  await enterCode(page);
+  return { fake, section: page.getByRole("region", { name: "Before the open" }) };
+}
+
+const todaysSplits = (rows: object[]) => splitList(rows, "2026-12-11T12:00:00+00:00");
+
+test("shows how stocks are trading before the open", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("stock-vision:watchlist:v1", JSON.stringify(["ZZZZ"])));
+  const { section } = await openPremarket(page, { premarket: premarket() });
+  await expect(section).toContainText("up to 8:14 AM ET. From Alpaca, 15 minutes delayed.");
+  await expect(section).toContainText("Trading before the open is thin");
+  await expect(section).not.toContainText("old");
+  // Closed until asked for, so it never pushes the table down.
+  await expect(section.getByRole("list")).toHaveCount(0);
+  await section.getByText("Before the open: how stocks are trading").click();
+  const list = (name: string) => section.getByRole("list", { name }).getByRole("listitem");
+  await expect(list("Biggest risers before the open")).toHaveText(["AAPL $103.00 ▲ +3.00% 8:14 AM ET"]);
+  await expect(list("Biggest fallers before the open")).toHaveText(["MSFT $96.00 ▼ -4.00% 8:14 AM ET"]);
+  await expect(list("Your watchlist before the open")).toHaveText(["ZZZZ $100.00 0.00% 8:14 AM ET"]);
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test("ages the prices before the open, keeps them through a failed reload, and drops them the next day", async ({ page }) => {
+  const { fake, section } = await openPremarket(page, { premarket: premarket() });
+  await expect(section).toBeVisible();
+  fake.data.premarket = { rows: "damaged" };
+  await page.clock.fastForward("01:01");
+  await expect(section).toContainText("They could not be refreshed just now.");
+  await expect(section).toContainText("up to 8:14 AM ET");
+  fake.storeDown = true;
+  await page.clock.fastForward("40:00");
+  await expect(section).toContainText("These are old; the updates before the open stopped early.");
+  await page.clock.fastForward("24:00:00");
+  await expect(section).toHaveCount(0);
+});
+
+test("says how stocks traded once the market has opened", async ({ page }) => {
+  const { section } = await openPremarket(page, { premarket: premarket("2026-12-11T14:30:00+00:00") }, "2026-12-11T16:03:00Z");
+  await expect(section.getByText("Before the open: how stocks traded")).toBeVisible();
+  await expect(section).not.toContainText("old");
+});
+
+test("names a stock that splits today instead of showing its move", async ({ page }) => {
+  const { section } = await openPremarket(page, {
+    premarket: premarket(), splits: todaysSplits([{ symbol: "AAPL", ex_date: "2026-12-11", old_rate: 1, new_rate: 4 }]),
+  });
+  await expect(section).toContainText("Not shown, because of a stock split today: AAPL.");
+  await section.getByText("Before the open: how stocks are trading").click();
+  await expect(section.getByRole("list", { name: "Biggest risers before the open" })).toHaveCount(0);
+});
+
+test("warns when splits cannot be checked", async ({ page }) => {
+  const { section } = await openPremarket(page, { premarket: premarket(), splits: undefined });
+  await expect(section).toContainText("Stock splits could not be checked");
+});
+
+test("shows nothing from an earlier day", async ({ page }) => {
+  const { fake, section } = await openPremarket(page, { premarket: premarket() }, "2026-12-14T13:35:00Z");
+  await expect.poll(() => fake.calls.includes("GET /rest/v1/private_premarket")).toBe(true);
+  await expect(section).toHaveCount(0);
+  await expect(page.getByText(/before the open/i)).toHaveCount(0);
+});
+
+for (const [name, value, shown] of [
+  ["before the migration", undefined, false],
+  ["with no stored row", null, false],
+  ["when the first read is damaged", { rows: [] }, true],
+] as const) {
+  test(`has no section before the open ${name}`, async ({ page }) => {
+    const { fake, section } = await openPremarket(page, { premarket: value });
+    await expect.poll(() => fake.calls.includes("GET /rest/v1/private_premarket")).toBe(true);
+    await expect(page.getByText("Prices before the open are unavailable right now.")).toHaveCount(shown ? 1 : 0);
+    await expect(section).toHaveCount(0);
+  });
+}

@@ -28,6 +28,7 @@ import HighsPanel from "./HighsPanel";
 import { cleanHome, HOME_KEY } from "./home";
 import HomePanel, { BLOCKS } from "./HomePanel";
 import IndexStrip from "./IndexStrip";
+import PremarketSection from "./PremarketSection";
 import { readMoves, type Moves } from "./moves";
 import RangeBar, { rangeText } from "./RangeBar";
 import LastMove, { moveText } from "./LastMove";
@@ -653,6 +654,7 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
         </div>
       </header>
       <IndexStrip now={now} reloaded={prices} />
+      <PremarketSection now={now} reloaded={prices} watched={watched} splits={splitRows} />
       {freshnessWarns && freshnessNote}
       {(fundamentalsMissing || oldFundamentals) && <p className={oldFundamentals ? "freshness warning" : undefined}>
         {fundamentalsNote}{oldFundamentals ? " These values are old; the daily fetch may have stopped." : ""}
