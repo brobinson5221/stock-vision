@@ -3,29 +3,10 @@ import "./stockNews.css";
 import { useEffect, useState } from "react";
 import { supabase } from "./client";
 import { easternDate, formatDay } from "./market";
+import { readNews, type News } from "./stockRecords";
 
 // Covers a long weekend; older than this means the daily fetch has stopped.
 const OLD_MS = 4 * 86_400_000;
-
-interface Story { headline: string; source: string; url: string; published: number }
-/** `fetched` is undefined when nothing has been stored for the stock. */
-interface News { stories: Story[]; fetched?: number }
-
-function readNews(row: unknown): News | null {
-  if (row === null) return { stories: [] };
-  const { items, fetched_at } = row as { items?: unknown; fetched_at?: unknown };
-  const fetched = Date.parse(String(fetched_at));
-  if (!Array.isArray(items) || Number.isNaN(fetched)) return null;
-  const stories = items.flatMap((item): Story[] => {
-    const { headline, source, url, published_at } = (item ?? {}) as Record<string, unknown>;
-    const published = Date.parse(String(published_at));
-    // Only https links, so a stored value can never run script.
-    return typeof headline === "string" && typeof source === "string" && typeof url === "string"
-      && url.startsWith("https://") && !Number.isNaN(published)
-      ? [{ headline, source, url, published }] : [];
-  });
-  return { stories, fetched };
-}
 
 export default function StockNews({ symbol, now }: { symbol: string; now: number }) {
   // Kept with its symbol, so one stock's answer never shows under another.

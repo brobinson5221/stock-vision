@@ -71,6 +71,9 @@ export function removeFromWatchlist(symbols: readonly string[], symbol: string):
   return symbols.filter((item) => item !== symbol);
 }
 
+// Stocks the owner never wants to see in a list, as cleanWatchlist keeps them. Browser only.
+export const HIDDEN_KEY = "stock-vision:hidden:v1";
+
 // Watchlist groups: at most one short name per watched ticker, saved apart from the watchlist.
 export const GROUPS_KEY = "stock-vision:watchlist-groups:v1";
 export const GROUP_NAME_LIMIT = 30;

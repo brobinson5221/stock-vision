@@ -20,6 +20,7 @@ import WeekPanel from "./WeekPanel";
 /** What "My page" needs beyond the lists of the "Today" view. */
 interface ExtraProps {
   watched: ReadonlySet<string>;
+  hidden: ReadonlySet<string>;
   now: number;
   /** A new object after every page reload. */
   reloaded: object | undefined;
@@ -75,7 +76,7 @@ export const BLOCKS: readonly Block[] = [
   { id: "crosses", label: "20-day average", kind: "Lists",
     render: (p) => <CrossesPanel rows={p.rows} snapshot={p.snapshot} /> },
   { id: "earnings", label: "Earnings", kind: "Lists",
-    render: (p) => <EarningsPanel rows={p.rows} now={p.now} reloaded={p.reloaded} /> },
+    render: (p) => <EarningsPanel rows={p.rows} hidden={p.hidden} now={p.now} reloaded={p.reloaded} /> },
   { id: "diary", label: "Close diary", kind: "Lists", render: () => <DiaryPanel /> },
   ...LISTS.map(({ id, label, List }): Block => ({
     id, label, kind: "Lists", render: (p) => <div className="gaps"><div><List {...p} /></div></div>,
@@ -83,7 +84,7 @@ export const BLOCKS: readonly Block[] = [
 ];
 
 /** Replaces the main table with the picked lists and charts. */
-export default function HomePanel({ picks, update, saveFailed, watched, now, reloaded, onOpen, ...today }: {
+export default function HomePanel({ picks, update, saveFailed, watched, hidden, now, reloaded, onOpen, ...today }: {
   picks: readonly string[];
   update: (change: (current: string[]) => string[]) => void;
   saveFailed: boolean;
@@ -96,7 +97,7 @@ export default function HomePanel({ picks, update, saveFailed, watched, now, rel
   const [choosing, setChoosing] = useState(shown.length === 0);
   // A pressed sector is dropped with the strip, so nothing stays filtered out of sight.
   if (sector && !shown.includes("sectors")) setSector("");
-  const props = { ...held, watched, now, reloaded, onOpen, sector, onSector: setSector };
+  const props = { ...held, watched, hidden, now, reloaded, onOpen, sector, onSector: setSector };
 
   return (
     <div className="home">

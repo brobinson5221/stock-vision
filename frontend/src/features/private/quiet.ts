@@ -73,7 +73,7 @@ function fullDay({ session_date, cutoff, ranges }: RangeDay, now: number): boole
     Object.values(ranges).some(([, , prices]) => prices >= FEWEST);
 }
 
-export function findQuiet(days: readonly RangeDay[], now: number): Quietness {
+export function findQuiet(days: readonly RangeDay[], now: number, hidden: ReadonlySet<string> = new Set()): Quietness {
   const full = days.filter((day) => fullDay(day, now)).sort((a, b) => b.session_date.localeCompare(a.session_date));
   if (full.length < NEEDED) return { stored: full.length };
   const used = full.slice(0, NEEDED);
@@ -87,7 +87,7 @@ export function findQuiet(days: readonly RangeDay[], now: number): Quietness {
     // The last sweep takes a few minutes to arrive.
     if (now >= session.close + GRACE && session.close - session.open === FULL_DAY && !dates.has(session.date)) missed += 1;
   }
-  const symbols = new Set(used.flatMap((day) => Object.keys(day.ranges)));
+  const symbols = new Set(used.flatMap((day) => Object.keys(day.ranges)).filter((symbol) => !hidden.has(symbol)));
   const compared: Quiet[] = [];
   for (const symbol of symbols) {
     // A percent of the same day's low, so a split between two days changes nothing.

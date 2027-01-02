@@ -3,30 +3,11 @@ import "./stockNews.css";
 import { useEffect, useState } from "react";
 import { supabase } from "./client";
 import { easternDate, formatDay } from "./market";
+import { readRatings, type RatingMonth as Month, type Ratings } from "./stockRecords";
 
 // The collector asks about each stock weekly, and Finnhub adds a month monthly.
 const UNCHECKED_MS = 21 * 86_400_000;
 const OUTDATED_MS = 75 * 86_400_000;
-
-interface Month { period: string; buy: number; hold: number; sell: number }
-/** `fetched` is undefined when nothing has been stored for the stock. */
-interface Ratings { months: Month[]; fetched?: number }
-
-function readRatings(row: unknown): Ratings | null {
-  if (row === null) return { months: [] };
-  const { months, fetched_at } = row as { months?: unknown; fetched_at?: unknown };
-  const fetched = Date.parse(String(fetched_at));
-  if (!Array.isArray(months) || Number.isNaN(fetched)) return null;
-  const read = months.flatMap((item): Month[] => {
-    const { period, buy, hold, sell } = (item ?? {}) as Record<string, unknown>;
-    const counts = [buy, hold, sell];
-    return typeof period === "string" && !Number.isNaN(Date.parse(`${period}T12:00:00Z`))
-      && counts.every((count) => Number.isInteger(count) && (count as number) >= 0)
-      && counts.some((count) => count !== 0)
-      ? [{ period, buy, hold, sell } as Month] : [];
-  });
-  return { months: read.sort((a, b) => b.period.localeCompare(a.period)), fetched };
-}
 
 const monthName = (period: string) => new Intl.DateTimeFormat("en-US", {
   month: "long", year: "numeric", timeZone: "UTC",

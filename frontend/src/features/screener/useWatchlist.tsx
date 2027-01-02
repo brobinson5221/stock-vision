@@ -35,9 +35,9 @@ export function groupLabel(name: string, names: readonly string[]) {
  * Tickers stay in this browser's local storage; nothing here reaches a server. EmailWatchlist sends
  * them to private storage if the owner switches that on.
  * `known` lists the tickers the page can show; the count counts only those. Without it, the count is
- * the saved list's length.
+ * the saved list's length. `hidden` tickers stay watched but are not counted.
  */
-export function useWatchlist(known?: readonly string[], extraViews: readonly ExtraView[] = [], firstView = "all") {
+export function useWatchlist(known?: readonly string[], extraViews: readonly ExtraView[] = [], firstView = "all", hidden: ReadonlySet<string> = new Set()) {
   const [watchlist, setWatchlist] = useState(() => readWatchlist(browserStorage()));
   const [view, setView] = useState(firstView);
   const [saveFailed, setSaveFailed] = useState(false);
@@ -65,7 +65,7 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
   }, []);
 
   const watched = new Set(watchlist);
-  const shown = known ? known.filter((symbol) => watched.has(symbol)).length : watchlist.length;
+  const shown = (known ? known.filter((symbol) => watched.has(symbol)) : watchlist).filter((symbol) => !hidden.has(symbol)).length;
 
   const names = groupNames(groups, watchlist);
   // A group that lost its last stock falls back to all of them.
@@ -78,7 +78,7 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
   [watchlist, groups, group]);
 
   const today = localDay();
-  const dueNow = watchlist.filter((symbol) => isDue(dates[symbol], today));
+  const dueNow = watchlist.filter((symbol) => !hidden.has(symbol) && isDue(dates[symbol], today));
   const dueCount = known ? known.filter((symbol) => dueNow.includes(symbol)).length : dueNow.length;
   // Taken when the view or the day changes, so editing a date never moves the row being edited.
   const [due, setDue] = useState(() => ({ view, today, symbols: dueNow }));
@@ -233,7 +233,7 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
   };
 
   return {
-    watchlist, watched, view, toolbar, groups,
+    watchlist, watched, view, toolbar, groups, showView: setView,
     /** The watched tickers to show, narrowed to the picked group. */
     grouped,
     /** Watched tickers to list first. */

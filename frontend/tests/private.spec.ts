@@ -143,30 +143,20 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
           ? json(route, fake.data.baselines)
           : json(route, { message: "relation does not exist" }, 404);
       }
-      if (view === "private_surprises" && fake.data.surprises) {
-        const wanted = new URL(route.request().url()).searchParams.get("symbol");
-        return json(route, fake.data.surprises.filter((row) => `eq.${row.symbol}` === wanted));
-      }
-      if (view === "private_filings" && fake.data.filings) {
-        const wanted = url.searchParams.get("symbol");
-        return json(route, fake.data.filings.filter((row) => `eq.${row.symbol}` === wanted));
-      }
-      if (view === "private_insiders" && fake.data.insiders) {
-        const wanted = url.searchParams.get("symbol");
-        return json(route, fake.data.insiders.filter((row) => `eq.${row.symbol}` === wanted));
-      }
-      if (view === "private_companies" && fake.data.companies) {
-        const wanted = url.searchParams.get("symbol");
-        return json(route, fake.data.companies.filter((row) => `eq.${row.symbol}` === wanted));
-      }
-      if (view === "private_analyst_ratings" && fake.data.ratings) {
-        const wanted = url.searchParams.get("symbol");
-        return json(route, fake.data.ratings.filter((row) => `eq.${row.symbol}` === wanted));
-      }
-      if (view === "private_news" && fake.data.news) {
-        const wanted = url.searchParams.get("symbol");
-        return json(route, fake.data.news.filter((row) => `eq.${row.symbol}` === wanted));
-      }
+      // One ticker (eq.) or a watchlist of them (in.).
+      const bySymbol = (rows: { symbol: string }[]) => {
+        const wanted = url.searchParams.get("symbol") ?? "";
+        const symbols = wanted.startsWith("in.(")
+          ? wanted.slice(4, -1).split(",").map((symbol) => symbol.replaceAll('"', ""))
+          : [wanted.slice(3)];
+        return rows.filter((row) => symbols.includes(row.symbol));
+      };
+      const perSymbol = {
+        private_surprises: fake.data.surprises, private_filings: fake.data.filings,
+        private_insiders: fake.data.insiders, private_companies: fake.data.companies,
+        private_analyst_ratings: fake.data.ratings, private_news: fake.data.news,
+      }[view];
+      if (perSymbol) return json(route, bySymbol(perSymbol));
       if (view === "private_earnings" && fake.data.earnings) return json(route, fake.data.earnings);
       if (view === "private_splits" && fake.data.splits) return json(route, fake.data.splits);
       if (view === "private_indexes") {
@@ -4514,4 +4504,298 @@ test("Reload reads the saved closes again even if the older read ends first", as
   await page.clock.runFor(1000);
   releaseSnapshot();
   await expect.poll(() => reads).toBeGreaterThan(1);
+});
+
+const watch = (page: Page, symbols: string[]) => page.addInitScript((list) => {
+  if (!sessionStorage.getItem("seeded")) localStorage.setItem("stock-vision:watchlist:v1", list);
+  sessionStorage.setItem("seeded", "1");
+}, JSON.stringify(symbols));
+
+async function narrowAndAccessible(page: Page) {
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+}
+
+const fetchedAt = "2026-12-11T12:00:00Z";
+const newsRow = (symbol: string, headline: string, published_at: string, fetched_at = fetchedAt) => ({
+  symbol, fetched_at,
+  items: [{ headline, source: "Example Wire", url: "https://news.example.test/a", published_at }],
+});
+
+test("lists what is new for the watchlist, without the sources that are missing", async ({ page }) => {
+  await watch(page, ["AAPL", "MSFT"]);
+  const long = "An-unbroken-headline-".repeat(8);
+  const fake = await fakeSupabase(page, { aal: "aal2", data: {
+    snapshot, reference, days: [],
+    news: [newsRow("AAPL", long, "2026-12-10T15:00:00Z"), newsRow("MSFT", "Too old", "2026-11-01T15:00:00Z", "2026-12-01T12:00:00Z")],
+    insiders: [{ symbol: "AAPL", fetched_at: fetchedAt, totals: { buys: 1, bought: 5, sales: 0, sold: 0 }, items: [
+      { name: "Pat Example", kind: "buy", date: "2026-12-08", filed: "2026-12-09", shares: 1200, price: 5 },
+    ] }],
+    ratings: [{ symbol: "MSFT", fetched_at: fetchedAt, months: [
+      { period: "2026-12-01", buy: 9, hold: 2, sell: 1 }, { period: "2026-11-01", buy: 7, hold: 2, sell: 1 },
+    ] }],
+  } });
+  await open(page);
+  await signIn(page);
+  await openView(page, "What’s new");
+
+  const panel = page.locator(".whats-new");
+  // Filings have no view here, as on a database without them.
+  await expect(panel.getByText("SEC filings are unavailable right now.")).toBeVisible();
+  await expect(panel.getByRole("heading", { level: 4 })).toHaveText(["AAPL", "MSFT"]);
+  await expect(panel.getByRole("link", { name: /^An-unbroken-headline-.*\(Example Wire\)$/ }))
+    .toHaveAttribute("rel", "noopener noreferrer");
+  await expect(panel.getByText("Insider Pat Example bought 1,200 shares on Tue, Dec 8, 2026")).toBeVisible();
+  await expect(panel.getByText(/Analyst ratings changed: 9 buy, 2 hold, 1 sell/)).toBeVisible();
+  await expect(panel).not.toContainText("Too old");
+  await expect(panel.getByText("Headlines are old for: MSFT. The fetch may have stopped.")).toBeVisible();
+  await expect(panel.getByText("Insider trades have not been loaded for: MSFT.")).toBeVisible();
+  await expect(panel.getByText("Analyst ratings have not been loaded for: AAPL.")).toBeVisible();
+  await narrowAndAccessible(page);
+
+  await panel.getByRole("button", { name: "MSFT", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 3, name: /^MSFT/ })).toBeFocused();
+  await page.getByRole("button", { name: "Back to the list" }).click();
+  await expect(panel.getByRole("button", { name: "MSFT", exact: true })).toBeFocused();
+  expect(fake.calls).not.toContain("POST /rest/v1/private_news");
+});
+
+test("says when nothing is recent, and when the watchlist is empty", async ({ page }) => {
+  await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], news: [], filings: [], insiders: [], ratings: [] } });
+  await open(page);
+  await signIn(page);
+  await openView(page, "What’s new");
+  await expect(page.getByText("Your watchlist is empty.")).toBeVisible();
+
+  await openView(page, "All stocks");
+  await page.getByRole("button", { name: "Watch AAPL" }).click();
+  await openView(page, "What’s new");
+  await expect(page.getByText("Nothing recent in what was loaded for 1 stock.")).toBeVisible();
+  await expect(page.getByText("Headlines have not been loaded for: AAPL.")).toBeVisible();
+});
+
+const earningsWeek = {
+  from_date: "2026-12-07", to_date: "2026-12-24", fetched_at: fetchedAt,
+  rows: [
+    { symbol: "MSFT", date: "2026-12-15", hour: "amc" },
+    { symbol: "AAPL", date: "2026-12-11", hour: "" },
+    { symbol: "AAPL", date: "2026-12-22", hour: "bmo" },
+  ],
+};
+const dividendWeek = { fetched_at: fetchedAt, rows: [
+  { symbol: "AAPL", ex_date: "2026-12-16", payable_date: "2026-12-17", rate: 0.25, special: false },
+] };
+
+test("lists the week ahead for the watchlist in date order", async ({ page }) => {
+  await watch(page, ["AAPL", "MSFT"]);
+  await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], earnings: [earningsWeek], dividends: dividendWeek } });
+  await open(page);
+  await signIn(page);
+  await openView(page, "Week ahead");
+
+  const panel = page.locator(".week-ahead");
+  await expect(panel.getByRole("heading")).toHaveText("Your week ahead, Fri, Dec 11, 2026 to Thu, Dec 17, 2026");
+  const mine = panel.getByRole("listitem").filter({ hasText: /AAPL|MSFT/ });
+  await expect(mine).toHaveText([
+    /\(today\) AAPL Apple Inc: Earnings report expected\. Time not given\./,
+    /Dec 15, 2026 AAPL Apple Inc: Last day to buy for the \$0\.25 dividend\./,
+    /Dec 15, 2026 MSFT Microsoft Corp: Earnings report expected\. After the close\./,
+    /Dec 16, 2026 AAPL Apple Inc: Ex-dividend day for the \$0\.25 dividend\./,
+    /Dec 17, 2026 AAPL Apple Inc: The \$0\.25 dividend is paid\./,
+  ]);
+  await expect(panel.getByText(/This is old|do not cover|unavailable/)).toHaveCount(0);
+  await narrowAndAccessible(page);
+
+  await panel.getByRole("button", { name: "MSFT", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 3, name: /^MSFT/ })).toBeFocused();
+  await page.getByRole("button", { name: "Back to the list" }).click();
+  await expect(panel.getByRole("button", { name: "MSFT", exact: true })).toBeFocused();
+});
+
+test("the week ahead says what is unavailable, old, short or not loaded", async ({ page }) => {
+  await watch(page, ["AAPL"]);
+  const fake = await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [] } });
+  await open(page);
+  await signIn(page);
+  await openView(page, "Week ahead");
+  const panel = page.locator(".week-ahead");
+  await expect(panel.getByText("Earnings dates are unavailable right now.")).toBeVisible();
+  await expect(panel.getByText("Dividend dates are unavailable right now.")).toBeVisible();
+
+  fake.data.earnings = [];
+  await openView(page, "All stocks");
+  await openView(page, "Week ahead");
+  await expect(panel.getByText("Earnings dates have not been loaded yet.")).toBeVisible();
+
+  fake.data.earnings = [{ ...earningsWeek, to_date: "2026-12-13", fetched_at: "2026-12-01T12:00:00Z" }];
+  await openView(page, "All stocks");
+  await openView(page, "Week ahead");
+  await expect(panel.getByText("The stored earnings dates do not cover this whole week.")).toBeVisible();
+  await expect(panel.getByText(/Earnings dates fetched .*This is old/)).toBeVisible();
+});
+
+const savedFilter = { name: "Cheap", ranges: { max_price: "200" } };
+
+test("marks stocks that joined a saved filter since the last visit", async ({ page }) => {
+  await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [] } });
+  await open(page);
+  await signIn(page);
+  await page.getByText("Saved filters", { exact: true }).click();
+  await page.getByRole("group", { name: "Price (USD)" }).getByLabel("Maximum").fill("200");
+  await page.getByLabel("Name", { exact: true }).fill("Cheap");
+  await page.getByLabel("Name", { exact: true }).press("Enter");
+  // The matches are remembered, and nothing is new on the visit that made the filter.
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("stock-vision:screen-matches:v1"))).toContain('"AAPL"');
+  await expect(page.getByText("New on your saved filters")).toHaveCount(0);
+
+  // As if the last visit, over half an hour ago, had no match.
+  await page.evaluate(() => {
+    const key = "stock-vision:screen-matches:v1";
+    const matches = JSON.parse(localStorage.getItem(key)!);
+    matches.Cheap.symbols = [];
+    localStorage.setItem(key, JSON.stringify(matches));
+    localStorage.setItem("stock-vision:screen-visit:v1", JSON.stringify({ seenAt: 0, base: {} }));
+  });
+  await page.reload();
+  const note = page.locator(".new-on-screens");
+  await expect(note).toHaveText("New on your saved filters since your last visit: AAPL (Cheap)");
+  await expect(page.getByRole("table").getByRole("columnheader", { name: "New on screen" })).toBeVisible();
+  await expect(page.getByRole("row", { name: /^AAPL/ })).toContainText("New: Cheap");
+  await expect(page.getByRole("row", { name: /^MSFT/ })).not.toContainText("New:");
+  // A quick reload keeps the mark.
+  await page.reload();
+  await expect(note).toContainText("AAPL (Cheap)");
+  await narrowAndAccessible(page);
+
+  await note.getByRole("button", { name: "AAPL" }).click();
+  await expect(page.getByRole("heading", { level: 3, name: /^AAPL/ })).toBeFocused();
+  await page.getByRole("button", { name: "Back to the list" }).click();
+  await expect(note.getByRole("button", { name: "AAPL" })).toBeFocused();
+
+  // The next visit has seen it.
+  await page.clock.fastForward("31:00");
+  await page.reload();
+  await expect(page.getByRole("row", { name: /^AAPL/ })).toBeVisible();
+  await expect(note).toHaveCount(0);
+  await expect(page.getByRole("columnheader", { name: "New on screen" })).toHaveCount(0);
+});
+
+test("damaged saved matches leave the page working and mark nothing", async ({ page }) => {
+  await page.addInitScript((filter) => {
+    localStorage.setItem("stock-vision:filters:v1", JSON.stringify([filter]));
+    localStorage.setItem("stock-vision:screen-matches:v1", "[null");
+    localStorage.setItem("stock-vision:screen-visit:v1", '{"seenAt":"x","base":7}');
+  }, savedFilter);
+  await fakeSupabase(page, { aal: "aal2" });
+  await open(page);
+  await signIn(page);
+  await expect(page.getByRole("row", { name: /^AAPL/ })).toBeVisible();
+  await expect(page.locator(".new-on-screens")).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("stock-vision:screen-matches:v1"))).toContain('"AAPL"');
+});
+
+test("hides a stock from every list, and shows it again", async ({ page }) => {
+  await watch(page, ["AAPL", "MSFT"]);
+  await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], earnings: [earningsWeek] } });
+  await open(page);
+  await signIn(page);
+  const table = page.getByRole("table");
+  await table.getByRole("button", { name: "AAPL", exact: true }).click();
+  const hide = page.getByRole("button", { name: "Hide this stock" });
+  await hide.press("Enter");
+  await expect(page.getByRole("button", { name: "Show this stock again" })).toBeFocused();
+  await expect(page.getByText(/Hidden: it is left out of every list/)).toBeVisible();
+
+  await page.getByRole("button", { name: "Back to the list" }).click();
+  await expect(table.getByRole("rowheader")).toHaveText(["MSFT", "ZZZZ"]);
+  await expect(page.getByText("1 stock is hidden from the lists.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "My watchlist (1)" })).toHaveCount(0);
+  await openSection(page, "My watchlist");
+  await expect(page.getByRole("button", { name: "My watchlist (1)" })).toBeVisible();
+  await openView(page, "Earnings");
+  await expect(page.getByRole("row", { name: /^MSFT/ })).toHaveCount(0); // Next week.
+  await expect(page.getByRole("row", { name: /^AAPL/ })).toHaveCount(0);
+  await openView(page, "Week ahead");
+  await expect(page.locator(".week-ahead")).toContainText("MSFT");
+  await expect(page.locator(".week-ahead")).not.toContainText("AAPL");
+
+  await page.reload();
+  await page.getByRole("button", { name: "See hidden stocks" }).click();
+  await expect(page.locator(".hidden-stocks").getByRole("listitem")).toHaveText(["AAPL Apple Inc Show again"]);
+  await narrowAndAccessible(page);
+  await page.getByRole("button", { name: "Show again AAPL" }).press("Enter");
+  await expect(page.getByRole("heading", { name: "Hidden stocks" })).toBeFocused();
+  await expect(page.getByText("No stocks are hidden.")).toBeVisible();
+  await openView(page, "All stocks");
+  await expect(table.getByRole("rowheader")).toHaveText(["AAPL", "MSFT", "ZZZZ"]);
+  // The watchlist kept it all along.
+  await openSection(page, "My watchlist");
+  await expect(page.getByRole("button", { name: "My watchlist (2)" })).toBeVisible();
+});
+
+test("warns when the browser won't keep a hidden stock", async ({ page }) => {
+  await page.addInitScript(() => {
+    const setItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key: string, value: string) {
+      if (key === "stock-vision:hidden:v1") throw new DOMException("full", "QuotaExceededError");
+      setItem.call(this, key, value);
+    };
+  });
+  await fakeSupabase(page, { aal: "aal2" });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("table").getByRole("button", { name: "AAPL", exact: true }).click();
+  await page.getByRole("button", { name: "Hide this stock" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "wouldn't save your hidden stocks" })).toBeVisible();
+  await page.getByRole("button", { name: "Back to the list" }).click();
+  await expect(page.getByRole("table").getByRole("rowheader")).toHaveText(["MSFT", "ZZZZ"]);
+});
+
+test("lists and searches every note, journal entry and research answer", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("stock-vision:watchlist-notes:v1", JSON.stringify({ AAPL: "Watch the debt <b>", GONE: "Sold it" }));
+    localStorage.setItem("stock-vision:journal:v1", JSON.stringify([
+      { symbol: "MSFT", day: "2026-12-09", liked: true, why: `${"long".repeat(60)}`, price: 400 },
+    ]));
+    localStorage.setItem("stock-vision:research:v1", JSON.stringify({ "AAPL|risk": "One big customer" }));
+    localStorage.setItem("stock-vision:hidden:v1", '["AAPL"]');
+  });
+  await fakeSupabase(page, { aal: "aal2" });
+  await open(page);
+  await signIn(page);
+  await openView(page, "My notes");
+
+  const panel = page.locator(".my-notes");
+  await expect(panel.getByRole("listitem")).toHaveCount(4);
+  await expect(panel.getByRole("status")).toHaveText("4 in all.");
+  await expect(panel).toContainText("Watch the debt <b>");
+  // A ticker no longer stored has no page to open.
+  await expect(panel.getByRole("button", { name: "GONE" })).toHaveCount(0);
+  const search = panel.getByRole("searchbox", { name: "Search notes" });
+  await search.fill("apple customer");
+  await expect(panel.getByRole("listitem")).toHaveText([/One big customer/]);
+  await expect(panel.getByRole("status")).toHaveText("1 of 4 match.");
+  await search.fill("zebra");
+  await expect(panel.getByRole("listitem")).toHaveCount(0);
+  await search.fill("");
+  await narrowAndAccessible(page);
+
+  // Hiding keeps the owner's own words, and their way to the stock.
+  await panel.getByRole("button", { name: "AAPL" }).first().click();
+  await expect(page.getByRole("heading", { level: 3, name: /^AAPL/ })).toBeFocused();
+});
+
+test("says nothing is written when the saved notes are damaged", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("stock-vision:watchlist-notes:v1", "{bad");
+    localStorage.setItem("stock-vision:journal:v1", '{"not":"a list"}');
+    localStorage.setItem("stock-vision:research:v1", "7");
+  });
+  await fakeSupabase(page, { aal: "aal2" });
+  await open(page);
+  await signIn(page);
+  await openView(page, "My notes");
+  await expect(page.getByText("Nothing written yet.")).toBeVisible();
 });

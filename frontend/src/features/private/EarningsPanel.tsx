@@ -7,8 +7,10 @@ import { easternDate, formatDay } from "./market";
 const OLD_MS = 4 * 86_400_000;
 
 /** Replaces the main table with this week's earnings reports. */
-export default function EarningsPanel({ rows, now, reloaded }: {
+export default function EarningsPanel({ rows, now, reloaded, hidden }: {
   rows: readonly ScreenerRow[];
+  /** The stored dates list every stock, so hidden ones are dropped here. */
+  hidden: ReadonlySet<string>;
   now: number;
   /** A new object after every page reload, which fetches the dates again. */
   reloaded: object | undefined;
@@ -41,7 +43,7 @@ export default function EarningsPanel({ rows, now, reloaded }: {
 
   const today = easternDate(now);
   const { first, last } = weekOf(today);
-  const reports = reportsFor(earnings, today, rows);
+  const reports = reportsFor(earnings, today, rows)?.filter((report) => !hidden.has(report.symbol)) ?? null;
   const old = now - Date.parse(earnings.fetched_at) > OLD_MS;
 
   return (

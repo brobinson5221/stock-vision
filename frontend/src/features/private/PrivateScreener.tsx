@@ -76,6 +76,15 @@ import type { RowAction } from "../screener/StockTable";
 import { useWatchlist } from "../screener/useWatchlist";
 import { localDay } from "../screener/watchlist";
 import { useStored } from "../screener/useStored";
+import { cleanFilters, FILTERS_KEY } from "../screener/filters";
+import {
+  cleanScreenVisit, cleanSeen, newOnScreens, nextScreenVisit, SCREENS_BASE_KEY, SCREENS_KEY,
+} from "../screener/screenVisit";
+import { cleanWatchlist, HIDDEN_KEY, WATCHLIST_LIMIT } from "../screener/watchlist";
+import HiddenPanel from "./HiddenPanel";
+import NotesPanel from "./NotesPanel";
+import WeekAheadPanel from "./WeekAheadPanel";
+import WhatsNewPanel from "./WhatsNewPanel";
 import { cleanVisit, nextVisit, VISIT_KEY, visitBaseline, visitNote } from "./visit";
 
 const RELOAD_MS = 60_000;
@@ -88,6 +97,10 @@ const TABLE_SCREENS = [...CHANGE_SCREENS, VISIT_SCREEN];
 const VIEWS = [
   ...TABLE_SCREENS.map((screen) => ({ ...screen, note: "" })),
   { id: "home", label: "My page", note: "" },
+  { id: "news", label: "What’s new", note: "" },
+  { id: "ahead", label: "Week ahead", note: "" },
+  { id: "notes", label: "My notes", note: "" },
+  { id: "hidden", label: "Hidden", note: "" },
   { id: "today", label: "Today", note: "" },
   { id: "dropped", label: "Removed", note: "" },
   { id: "time", label: "Time machine", note: "" },
@@ -252,11 +265,39 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
     setDraft: (id: string, text: string) => setDrafts((current) => ({ ...current, [id]: text })),
   };
   const asking = entries.filter((entry) => isAsking(entry, journalDay)).length;
+  // Held once here, so hiding on a stock's page empties every list at once.
+  const [hiddenList, updateHidden, hiddenSaveFailed] = useStored(HIDDEN_KEY, cleanWatchlist);
+  const hidden = useMemo(() => new Set(hiddenList), [hiddenList]);
+  // Every list, board and chart reads these; a stock's page, the notes and the status read all of data.rows.
+  const rows = useMemo(() => data?.rows.filter((row) => !hidden.has(row.symbol)) ?? [], [data, hidden]);
+
+  const [savedFilters] = useStored(FILTERS_KEY, cleanFilters);
+  const [screenBase, updateScreenBase] = useStored(SCREENS_BASE_KEY, cleanScreenVisit);
+  const [screenLatest, updateScreenLatest] = useStored(SCREENS_KEY, cleanSeen);
+  const figuresLoaded = fundamentals !== undefined && data?.fundamentals?.fetched_at != null;
+  useEffect(() => {
+    if (!data?.snapshot) return;
+    updateScreenLatest((latest) => {
+      let matches = latest;
+      updateScreenBase((visit) => {
+        const next = nextScreenVisit(visit, latest, data.rows, savedFilters, figuresLoaded, Date.now());
+        matches = next.latest;
+        return next.visit;
+      });
+      return matches;
+    });
+  }, [data, savedFilters, figuresLoaded, updateScreenBase, updateScreenLatest]);
+  const joined = useMemo(
+    () => newOnScreens(screenBase.base, screenLatest, savedFilters),
+    [screenBase, screenLatest, savedFilters],
+  );
+
   const views = asking === 0 ? VIEWS
     : VIEWS.map((item) => (item.id === "journal" ? { ...item, label: `Journal (${asking} due)`, due: asking } : item));
-  const { watchlist, watched, groups, grouped, due, view, toolbar, rowActions, resetKey } = useWatchlist(data?.rows.map((row) => row.symbol) ?? [], views,
+  const { watchlist, watched, groups, grouped, due, view, showView, toolbar, rowActions, resetKey } = useWatchlist(data?.rows.map((row) => row.symbol) ?? [], views,
     // The page opens on the picks, once there is one this version can show.
-    homePicks.some((id) => BLOCKS.some((block) => block.id === id)) ? "home" : "all");
+    homePicks.some((id) => BLOCKS.some((block) => block.id === id)) ? "home" : "all", hidden);
+  const mine = useMemo(() => watchlist.filter((symbol) => !hidden.has(symbol)), [watchlist, hidden]);
   const changeScreen = TABLE_SCREENS.find((screen) => screen.id === view);
   const baseline = !changeScreen ? undefined : changeScreen.id === "visit" ? visitBase
     : baselineFor(baselines, changeScreen.id, data?.snapshot ?? null);
@@ -286,6 +327,8 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
     // `prices` is new after every reload, which is what retries a failed fetch.
   }, [cutoff, prices]);
 
+  // What these views last read, so coming back from a stock's page shows them at once.
+  const [kept] = useState(() => new Map<string, unknown>());
   // The stock page replaces the table, and closes when the view is switched.
   const [opened, setOpened] = useState<{ symbol: string; view: string; within?: string }>();
   if (opened && opened.view !== view) setOpened(undefined);
@@ -298,10 +341,10 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
     returnTo.current = undefined;
   }, [stock]);
   const sinceClose = useMemo(
-    () => data && sectorMoves(data.rows, baselines, data.snapshot),
-    [data, baselines],
+    () => data && sectorMoves(rows, baselines, data.snapshot),
+    [data, rows, baselines],
   );
-  const strength = useMemo(() => sinceClose && relativeStrength(data!.rows, sinceClose), [data, sinceClose]);
+  const strength = useMemo(() => sinceClose && relativeStrength(rows, sinceClose), [rows, sinceClose]);
 
   // Optional too, and fetched like the price lines.
   const [moves, setMoves] = useState<Moves | null>();
@@ -322,8 +365,8 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
   }, [cutoff, prices]);
   // The change views have no P/E column to stand beside.
   const middles = useMemo(
-    () => (data?.fundamentals && !changeScreen ? sectorPes(data.rows) : undefined),
-    [data, changeScreen],
+    () => (data?.fundamentals && !changeScreen ? sectorPes(rows) : undefined),
+    [data, rows, changeScreen],
   );
 
   const session = prices?.snapshot?.session_date;
@@ -432,9 +475,16 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
         text: ({ pe_ratio, sector }) => peText(pe_ratio, middles.get(sector)),
         render: ({ pe_ratio, sector }) => peText(pe_ratio, middles.get(sector)),
       } satisfies RowAction] : []),
+      // No column until a saved filter has something new.
+      ...(joined.size > 0 ? [{
+        header: "New on screen",
+        about: "The saved filters this stock has joined since your last visit.",
+        text: ({ symbol }) => joined.get(symbol)?.join(", ") ?? "",
+        render: ({ symbol }) => (joined.has(symbol) ? <strong>New: {joined.get(symbol)!.join(", ")}</strong> : "—"),
+      } satisfies RowAction] : []),
       ...rowActions,
     ];
-  }, [history, session, moves, cutoff, strength, ranges, volumes, middles, rsiValues, rowActions]);
+  }, [history, session, moves, cutoff, strength, ranges, volumes, middles, rsiValues, joined, rowActions]);
 
   const reload = useCallback(() => {
     // Only the newest reload may update the page, so a slow older response can't
@@ -519,16 +569,16 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
   }, [reload]);
 
   const fetchPage = useCallback<FetchPage>(async (_signal, query) => {
-    const all = data?.rows ?? [];
-    const rows = view === "watchlist" ? all.filter((row) => new Set(grouped).has(row.symbol))
+    const all = rows;
+    const shown = view === "watchlist" ? all.filter((row) => new Set(grouped).has(row.symbol))
       : changeScreen ? withChange(all, baseline) : all;
     // Due stocks go first across every page, keeping the table's sort within each part.
-    const whole = view === "watchlist" ? browseRows(rows, { ...query, offset: 0, limit: rows.length }) : undefined;
+    const whole = view === "watchlist" ? browseRows(shown, { ...query, offset: 0, limit: shown.length }) : undefined;
     const page = whole ? {
       ...whole,
       items: whole.items.sort((a, b) => Number(due.includes(b.symbol)) - Number(due.includes(a.symbol)))
         .slice(query.offset, query.offset + query.limit),
-    } : browseRows(rows, query);
+    } : browseRows(shown, query);
     return {
       ...page,
       limit: query.limit,
@@ -539,7 +589,7 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
       stale: null,
       currency: "USD",
     };
-  }, [data, grouped, due, view, changeScreen, baseline]);
+  }, [data, rows, grouped, due, view, changeScreen, baseline]);
 
   const bigBoardButton = <button type="button" onClick={() => {
     setBigBoard(true);
@@ -660,13 +710,13 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
       {!snapshot && data.referenceCount === 0 && (
         <p>No private data is visible to this account yet. The owner account sees data once the stock list and the first snapshot are loaded.</p>
       )}
-      {data.rows.some((row) => row.doubted) && <p>
+      {rows.some((row) => row.doubted) && <p>
         “Second source differs”: at this stock’s latest check today, Public.com’s close was more than 1% away from
         Alpaca’s for the same minute. Only a few stocks are checked at a time, so an unmarked price is not verified.
       </p>}
       {/* Above every view, because any of them can compare prices across a split. */}
-      {splitText && splitText.size > 0 && data.rows.some((row) => row.split_note) && <p className="freshness warning">
-        Stock splits: {data.rows.filter((row) => row.split_note).map((row) => `${row.symbol} ${row.split_note}`).join("; ")}.
+      {splitText && splitText.size > 0 && rows.some((row) => row.split_note) && <p className="freshness warning">
+        Stock splits: {rows.filter((row) => row.split_note).map((row) => `${row.symbol} ${row.split_note}`).join("; ")}.
         Price changes across a split are not adjusted, so it can look like a huge drop or jump; only “From 90-day high” is
         restated. From Alpaca.
       </p>}
@@ -687,6 +737,11 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
       {volumes && volumes.size === 0 && <p>Volume has not been collected for this snapshot.</p>}
       {baselines !== undefined && snapshot && !sinceClose && <p>Relative strength is unavailable right now.</p>}
       {moves === null && <p>Unusual-move flags are unavailable right now.</p>}
+      {hiddenList.length > 0 && <p>
+        {hiddenList.length === 1 ? "1 stock is" : `${hiddenList.length} stocks are`} hidden from the lists.{" "}
+        <button type="button" onClick={() => showView("hidden")}>See hidden stocks</button>
+      </p>}
+      {hiddenSaveFailed && <p role="alert">This browser wouldn't save your hidden stocks. They will return when you reload.</p>}
       {unavailable}
     </div>
   );
@@ -702,9 +757,23 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
 
   const movers = view === "all" ? baselineFor(baselines, "movers", snapshot) : undefined;
 
-  const daily = view === "daily" ? dailySymbol(data.rows.map((row) => row.symbol), easternDate(now)) : undefined;
+  const daily = view === "daily" ? dailySymbol(rows.map((row) => row.symbol), easternDate(now)) : undefined;
+  // Saved-filter news, only for stocks still listed.
+  const newRows = rows.filter((row) => joined.has(row.symbol));
+  const newNote = (view === "all" || view === "watchlist") && !stock && newRows.length > 0 && <p className="new-on-screens">
+    New on your saved filters since your last visit:{" "}
+    {newRows.map((row, at) => <span key={row.symbol}>
+      {at > 0 && "; "}
+      <button type="button" className="symbol-link" data-symbol={row.symbol}
+        onClick={() => setOpened({ symbol: row.symbol, view, within: ".new-on-screens" })}>{row.symbol}</button>
+      {" "}({joined.get(row.symbol)!.join(", ")})
+    </span>)}
+  </p>;
   const shown = stock ?? daily;
   const stockPage = shown && <StockPage symbol={shown} rows={data.rows} snapshot={snapshot} baselines={baselines}
+    hidden={hidden} onHide={(hide) => updateHidden((current) => cleanWatchlist(
+      hide ? [...current, shown] : current.filter((symbol) => symbol !== shown),
+    ))} hideFull={hiddenList.length >= WATCHLIST_LIMIT}
     // Lines from another session than the shown prices would not be "today".
     history={history && {
       today: history.session_date === session ? history.bySymbol.get(shown)?.today ?? [] : [],
@@ -721,24 +790,24 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
     } : undefined} />;
 
   return <>
-    {bigBoard && <BigBoard rows={data.rows} baselines={baselines} snapshot={snapshot} freshness={freshness}
+    {bigBoard && <BigBoard rows={rows} baselines={baselines} snapshot={snapshot} freshness={freshness}
       unavailable={failedAt !== undefined} onClose={() => setBigBoard(false)} />}
     <Screener addedColumns={ADDED_COLUMNS} fetchPage={fetchPage} sourceNote={sourceNote} onReload={() => {
       // Pressing Reload also reads the saved closes again, as after loading past days.
       setClosesAsked((count) => count + 1);
       reload();
-    }} toolbar={<>{toolbar}{comparisonNote}
-      <EmailWatchlist watchlist={watchlist} shown={view === "watchlist"} /></>}
+    }} toolbar={<>{toolbar}{comparisonNote}{newNote}
+      <EmailWatchlist watchlist={mine} shown={view === "watchlist"} /></>}
     onSymbol={(symbol) => setOpened({ symbol, view })}
     board={view === "all" && !stock ? (sector, onSector) => <>
-      <MarketPulse rows={data.rows} baselines={baselines} snapshot={snapshot} history={history} />
-      <SectorStrip rows={data.rows} baselines={baselines} snapshot={snapshot} sector={sector} onSector={onSector} />
-      <StockBlocks rows={data.rows} baselines={baselines} history={history} snapshot={snapshot} sector={sector} />
-      {movers && <MoversBoard rows={withChange(data.rows, movers)} note={changeNote("movers", movers)} />}
+      <MarketPulse rows={rows} baselines={baselines} snapshot={snapshot} history={history} />
+      <SectorStrip rows={rows} baselines={baselines} snapshot={snapshot} sector={sector} onSector={onSector} />
+      <StockBlocks rows={rows} baselines={baselines} history={history} snapshot={snapshot} sector={sector} />
+      {movers && <MoversBoard rows={withChange(rows, movers)} note={changeNote("movers", movers)} />}
     </> : view === "watchlist" && !stock ? sinceClose && snapshot && <GroupMoves groups={groups} moves={sinceClose}
-      symbols={data.rows.flatMap(({ symbol }) => watchlist.includes(symbol) ? symbol : [])} cutoff={snapshot.cutoff} />
+      symbols={rows.flatMap(({ symbol }) => watchlist.includes(symbol) ? symbol : [])} cutoff={snapshot.cutoff} />
       : view === "visit" && visitBase && snapshot && visitBase.cutoff !== snapshot.cutoff
-      ? <MoversBoard rows={withChange(data.rows, visitBase)} note="Biggest moves since your last visit" />
+      ? <MoversBoard rows={withChange(rows, visitBase)} note="Biggest moves since your last visit" />
       : undefined}
     rowActions={actions} resetKey={resetKey}
     panel={(shown && <>
@@ -750,45 +819,53 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
       <StockSurprises symbol={shown} now={now} />
       <StockFilings symbol={shown} now={now} />
       <StockInsiders symbol={shown} now={now} />
-    </>) || (view === "compare" ? <Compare rows={data.rows} picks={picks} onPick={setPicks}
-      chart={(first) => <OverlayChart rows={data.rows} first={first} extras={extraPicks} onExtras={setExtraPicks}
+    </>) || (view === "compare" ? <Compare rows={rows} picks={picks} onPick={setPicks}
+      chart={(first) => <OverlayChart rows={rows} first={first} extras={extraPicks} onExtras={setExtraPicks}
         cutoff={snapshot?.cutoff} />} />
-      : view === "side" ? <SideBySide rows={data.rows} baseline={baselineFor(baselines, "movers", snapshot)}
+      : view === "side" ? <SideBySide rows={rows} baseline={baselineFor(baselines, "movers", snapshot)}
         loading={baselines === undefined} watched={watched} onOpen={(symbol, within) => setOpened({ symbol, view, within })} />
-      : view === "mystery" ? <MysteryPanel rows={data.rows} />
-      : view === "time" ? <TimeMachine rows={data.rows} baselines={baselines} snapshot={snapshot} history={history} />
-      : view === "guess" ? <GuessPanel rows={data.rows} now={now} cutoff={snapshot?.cutoff} />
-      : view === "home" ? <HomePanel rows={data.rows} history={history} snapshot={snapshot} baselines={baselines}
-        days={data.days} moves={moves} picks={homePicks} update={updateHome} saveFailed={homeSaveFailed}
+      : view === "mystery" ? <MysteryPanel rows={rows} />
+      : view === "time" ? <TimeMachine rows={rows} baselines={baselines} snapshot={snapshot} history={history} />
+      : view === "guess" ? <GuessPanel rows={rows} now={now} cutoff={snapshot?.cutoff} />
+      : view === "home" ? <HomePanel rows={rows} history={history} snapshot={snapshot} baselines={baselines}
+        days={data.days} moves={moves} hidden={hidden} picks={homePicks} update={updateHome} saveFailed={homeSaveFailed}
         watched={watched} now={now} reloaded={prices} onOpen={(symbol, within) => setOpened({ symbol, view, within })} />
-      : view === "today" ? <TodayPanel rows={data.rows} history={history} snapshot={snapshot} baselines={baselines} days={data.days}
+      : view === "news" ? <WhatsNewPanel symbols={mine} kept={kept} now={now} reloaded={prices}
+        onOpen={(symbol, within) => setOpened({ symbol, view, within })} />
+      : view === "ahead" ? <WeekAheadPanel symbols={mine} rows={rows} kept={kept} now={now} reloaded={prices}
+        onOpen={(symbol, within) => setOpened({ symbol, view, within })} />
+      : view === "notes" ? <NotesPanel rows={data.rows} journal={journal.entries}
+        onOpen={(symbol, within) => setOpened({ symbol, view, within })} />
+      : view === "hidden" ? <HiddenPanel hidden={hiddenList} rows={data.rows}
+        onShow={(symbol) => updateHidden((current) => current.filter((other) => other !== symbol))} />
+      : view === "today" ? <TodayPanel rows={rows} history={history} snapshot={snapshot} baselines={baselines} days={data.days}
         moves={moves} />
-      : view === "gaps" ? <GapsPanel rows={data.rows} baselines={baselines} snapshot={snapshot} />
-      : view === "surge" ? <SurgePanel rows={data.rows} snapshot={snapshot} reloaded={prices} />
-      : view === "sector" ? <SectorPage rows={data.rows} baselines={baselines} snapshot={snapshot} />
-      : view === "trend" ? <SectorTrendPanel rows={data.rows} session={snapshot?.session_date} cutoff={snapshot?.cutoff} splits={splits} now={now} />
-      : view === "crosses" ? <CrossesPanel rows={data.rows} snapshot={snapshot} />
+      : view === "gaps" ? <GapsPanel rows={rows} baselines={baselines} snapshot={snapshot} />
+      : view === "surge" ? <SurgePanel rows={rows} snapshot={snapshot} reloaded={prices} />
+      : view === "sector" ? <SectorPage rows={rows} baselines={baselines} snapshot={snapshot} />
+      : view === "trend" ? <SectorTrendPanel rows={rows} session={snapshot?.session_date} cutoff={snapshot?.cutoff} splits={splits} now={now} />
+      : view === "crosses" ? <CrossesPanel rows={rows} snapshot={snapshot} />
       : view === "diary" ? <DiaryPanel />
-      : view === "dropped" ? <DroppedPanel rows={data.rows} watched={watched} />
+      : view === "dropped" ? <DroppedPanel rows={rows} watched={new Set([...watched, ...hidden])} />
       : view === "journal" ? <JournalPanel rows={data.rows} journal={journal}
         onOpen={(symbol, within) => setOpened({ symbol, view, within })} />
       : view === "status" ? <StatusPanel data={data} now={now} reloaded={prices} volumes={volumes}
         lines={history === undefined ? undefined : history !== null} />
-      : view === "highs" ? <HighsPanel rows={data.rows} history={history} snapshot={snapshot} />
-      : view === "backtest" ? <BacktestPanel rows={data.rows} cutoff={snapshot?.cutoff} />
+      : view === "highs" ? <HighsPanel rows={rows} history={history} snapshot={snapshot} />
+      : view === "backtest" ? <BacktestPanel rows={rows} cutoff={snapshot?.cutoff} />
       : view === "economy" ? <EconomyPanel now={now} />
-      : view === "earnings" ? <EarningsPanel rows={data.rows} now={now} reloaded={prices} />
-      : view === "streaks" ? <StreaksPanel rows={data.rows} history={history} snapshot={snapshot} days={data.days} />
-      : view === "week" ? <WeekPanel rows={data.rows} history={history} sessionDate={session} />
-      : view === "month" || view === "quarter" ? <MonthPanel rows={data.rows} splits={splits} sessionDate={session}
+      : view === "earnings" ? <EarningsPanel rows={rows} hidden={hidden} now={now} reloaded={prices} />
+      : view === "streaks" ? <StreaksPanel rows={rows} history={history} snapshot={snapshot} days={data.days} />
+      : view === "week" ? <WeekPanel rows={rows} history={history} sessionDate={session} />
+      : view === "month" || view === "quarter" ? <MonthPanel rows={rows} splits={splits} sessionDate={session}
         cutoff={snapshot?.cutoff} span={view === "month" ? 30 : 90} now={now} />
-      : view === "screens" ? <StarterScreens rows={data.rows} baselines={baselines} snapshot={snapshot}
+      : view === "screens" ? <StarterScreens rows={rows} baselines={baselines} snapshot={snapshot}
         hasFundamentals={fetched != null} />
-      : view === "calm" ? <CalmPanel rows={data.rows} history={history} snapshot={snapshot} />
-      : view === "quiet" ? <QuietPanel rows={data.rows} cutoff={snapshot?.cutoff} now={now} />
-      : view === "score" ? <ScorePanel rows={data.rows} baselines={baselines} snapshot={snapshot}
+      : view === "calm" ? <CalmPanel rows={rows} history={history} snapshot={snapshot} />
+      : view === "quiet" ? <QuietPanel rows={rows} hidden={hidden} cutoff={snapshot?.cutoff} now={now} />
+      : view === "score" ? <ScorePanel rows={rows} baselines={baselines} snapshot={snapshot}
         fundamentalsLoaded={data.fundamentals !== null && fundamentals !== undefined} />
-      : view === "plot" ? <ScatterPanel rows={data.rows} baselines={baselines} snapshot={snapshot} volumes={volumes}
+      : view === "plot" ? <ScatterPanel rows={rows} baselines={baselines} snapshot={snapshot} volumes={volumes}
         fundamentals={fundamentals === undefined ? undefined : data.fundamentals !== null}
         choice={plotChoice} onChoice={setPlotChoice} onOpen={(symbol) => setOpened({ symbol, view })} />
       : undefined)}

@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 // Which section of the main menu holds a view, by its button's words. Anything else is in Market.
 const SECTIONS: [RegExp, string][] = [
-  [/^(My watchlist|Movers and watchlist|Since last visit|Compare|Alerts|Earnings|Journal|Removed)/, "My stocks"],
+  [/^(My watchlist|What’s new|Week ahead|My notes|Hidden|Movers and watchlist|Since last visit|Compare|Alerts|Earnings|Journal|Removed)/, "My stocks"],
   [/^(Today$|Close diary|Stock of the day|Economic calendar)/, "Daily"],
   [/^(Backtest|My score|Mystery chart|Starter screens|Up or down)/, "Practice"],
 ];

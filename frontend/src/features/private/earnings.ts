@@ -17,7 +17,7 @@ export interface Report {
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const WHEN: Record<string, string> = {
+export const WHEN: Record<string, string> = {
   bmo: "Before the open", amc: "After the close", dmh: "During market hours", "": "Time not given",
 };
 

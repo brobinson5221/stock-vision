@@ -68,7 +68,7 @@ function useDividends(reloaded: object | undefined): Dividends | false | null | 
   return dividends;
 }
 
-export default function StockPage({ symbol, rows, snapshot, baselines, history, journal, splits, now, reloaded, onBack }: {
+export default function StockPage({ symbol, rows, snapshot, baselines, history, journal, splits, now, reloaded, onBack, hidden, onHide, hideFull }: {
   symbol: string;
   rows: readonly ScreenerRow[];
   snapshot: PrivateSnapshot | null;
@@ -82,6 +82,11 @@ export default function StockPage({ symbol, rows, snapshot, baselines, history, 
   reloaded: object | undefined;
   /** Absent when the page is a view of its own, with no list to go back to. */
   onBack?: () => void;
+  /** Tickers left out of every list. */
+  hidden: ReadonlySet<string>;
+  onHide: (hide: boolean) => void;
+  /** No room to hide another. */
+  hideFull: boolean;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const dividends = useDividends(reloaded);
@@ -156,11 +161,18 @@ export default function StockPage({ symbol, rows, snapshot, baselines, history, 
     <div className="stock-page">
       {back}
       <h3 ref={heading} tabIndex={-1}>{symbol} <span>{stock.name} · {stock.sector}</span></h3>
+      {/* One button, so keyboard focus stays on it. */}
+      <button type="button" disabled={hideFull && !hidden.has(symbol)} onClick={() => onHide(!hidden.has(symbol))}>
+        {hidden.has(symbol) ? "Show this stock again" : "Hide this stock"}
+      </button>
+      <p role="status" className="stock-note">
+        {hidden.has(symbol) && "Hidden: it is left out of every list. “Hidden” under My stocks lists them all."}
+      </p>
       {charts}
       <Candles symbol={symbol} session={snapshot?.session_date} cutoff={snapshot?.cutoff} />
       <TypicalDay symbol={symbol} cutoff={snapshot?.cutoff} />
       <StockHistory symbol={symbol} cutoff={snapshot?.cutoff} journal={journal.entries}
-        rows={rows} splits={splits} now={now} />
+        rows={rows.filter((row) => !hidden.has(row.symbol) || row.symbol === symbol)} splits={splits} now={now} />
       <dl>
         {numbers.map(([label, value]) => (
           <div key={label}><dt>{label}</dt><dd>{value}</dd></div>

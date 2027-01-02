@@ -2,10 +2,11 @@
 import { cleanHome, HOME_KEY, HOME_LIMIT } from "../private/home.ts";
 import { cleanGuesses, GUESS_LIMIT, GUESSES_KEY } from "../private/guesses.ts";
 import { cleanFilters, FILTER_LIMIT, FILTERS_KEY } from "./filters.ts";
+import { cleanSeen, SCREENS_KEY } from "./screenVisit.ts";
 import { cleanJournal, entryId, JOURNAL_KEY, JOURNAL_LIMIT, withAnswer, type JournalEntry } from "./journal.ts";
 import {
   cleanDates, cleanDropped, DROPPED_KEY, cleanGroups, cleanNoteDays, NOTE_DAYS_KEY, cleanNotes, cleanResearch, cleanTargets, cleanWatchlist, DATES_KEY, GROUPS_KEY, NOTES_KEY,
-  RESEARCH_KEY, RESEARCH_LIMIT, TARGETS_KEY, WATCHLIST_KEY, WATCHLIST_LIMIT,
+  HIDDEN_KEY, RESEARCH_KEY, RESEARCH_LIMIT, TARGETS_KEY, WATCHLIST_KEY, WATCHLIST_LIMIT,
 } from "./watchlist.ts";
 
 interface Section {
@@ -63,6 +64,16 @@ const SECTIONS: readonly Section[] = [
   {
     name: "dropped", noun: ["removed stock", "removed stocks"], key: DROPPED_KEY, limit: WATCHLIST_LIMIT, list: false,
     entries: (value) => Object.entries(cleanDropped(value)), stored: Object.fromEntries,
+  },
+  {
+    name: "hidden", noun: ["hidden stock", "hidden stocks"], key: HIDDEN_KEY, limit: WATCHLIST_LIMIT, list: true,
+    entries: (value) => cleanWatchlist(value).map((symbol) => [symbol, symbol]), stored: values,
+  },
+  {
+    // What each saved filter matched at the last visit; the visit itself starts again here.
+    name: "screens", noun: ["saved filter's last matches", "saved filters' last matches"], key: SCREENS_KEY,
+    limit: FILTER_LIMIT, list: false,
+    entries: (value) => Object.entries(cleanSeen(value)), stored: Object.fromEntries,
   },
   {
     name: "guesses", noun: ["up or down pick", "up or down picks"], key: GUESSES_KEY, limit: GUESS_LIMIT, list: false,

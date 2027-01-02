@@ -154,3 +154,29 @@ test("note dates are saved and restored with their notes", () => {
   restoreBackup(here, file({ noteDays: { ...dated, QQQ: dated.BBB } }));
   assert.deepEqual(here.read(key), { BBB: { day: "2026-12-01", note: "Mine" } });
 });
+
+test("hidden stocks and saved filters' matches are backed up, and a restore only adds", () => {
+  const HIDDEN = "stock-vision:hidden:v1";
+  const MATCHES = "stock-vision:screen-matches:v1";
+  const mine = { [HIDDEN]: ["AAA"], [MATCHES]: { Cheap: { rule: "r", symbols: ["AAA"] } } };
+  const copy = makeBackup(memory(mine));
+  assert.match(copy.summary, /1 hidden stock, /);
+  assert.match(copy.summary, /1 saved filter's last matches/);
+  const fresh = memory();
+  assert.equal(restoreBackup(fresh, copy.text).ok, true);
+  assert.deepEqual(fresh.read(HIDDEN), ["AAA"]);
+  assert.deepEqual(fresh.read(MATCHES), mine[MATCHES]);
+
+  const other = memory({ [HIDDEN]: ["BBB"], [MATCHES]: { Cheap: { rule: "r", symbols: ["BBB"] } } });
+  const { message } = restoreBackup(other, copy.text);
+  assert.deepEqual(other.read(HIDDEN), ["BBB", "AAA"]);
+  assert.deepEqual(other.read(MATCHES), { Cheap: { rule: "r", symbols: ["BBB"] } });
+  assert.match(message, /Kept what you had for 1 entry that differs/);
+});
+
+test("damaged hidden stocks in a file are left out and said so", () => {
+  const next = memory();
+  const { message } = restoreBackup(next, file({ hidden: ["AAA", "not a ticker", 5], screens: { A: 1 } }));
+  assert.deepEqual(next.read("stock-vision:hidden:v1"), ["AAA"]);
+  assert.match(message, /Left out 3 entries/);
+});

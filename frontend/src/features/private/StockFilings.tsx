@@ -3,31 +3,10 @@ import "./stockNews.css";
 import { useEffect, useState } from "react";
 import { supabase } from "./client";
 import { easternDate, formatDay } from "./market";
+import { readFilings, type Filings } from "./stockRecords";
 
 // Covers a long weekend; older than this means the daily fetch has stopped.
 const OLD_MS = 4 * 86_400_000;
-const KINDS: Record<string, string> = { "10-K": "Annual report", "10-Q": "Quarterly report", "8-K": "Current report" };
-
-interface Filing { form: string; kind: string; filed: string; url: string }
-/** `fetched` is undefined when nothing has been stored for the stock. */
-interface Filings { filings: Filing[]; fetched?: number }
-
-function readFilings(row: unknown): Filings | null {
-  if (row === null) return { filings: [] };
-  const { items, fetched_at } = row as { items?: unknown; fetched_at?: unknown };
-  const fetched = Date.parse(String(fetched_at));
-  if (!Array.isArray(items) || Number.isNaN(fetched)) return null;
-  const filings = items.flatMap((item): Filing[] => {
-    const { form, filed, url } = (item ?? {}) as Record<string, unknown>;
-    // Only links to the SEC, so a stored value can never run script or lead elsewhere.
-    if (typeof form !== "string" || typeof filed !== "string" || typeof url !== "string"
-      || !url.startsWith("https://www.sec.gov/") || !/^\d{4}-\d{2}-\d{2}$/.test(filed)) return [];
-    const base = KINDS[form.replace("/A", "")];
-    return base ? [{ form, kind: form.endsWith("/A") ? `${base}, amended` : base, filed, url }] : [];
-  });
-  return { filings, fetched };
-}
-
 export default function StockFilings({ symbol, now }: { symbol: string; now: number }) {
   // Kept with its symbol, so one stock's answer never shows under another.
   const [loaded, setLoaded] = useState<{ symbol: string; data: Filings | null }>();
