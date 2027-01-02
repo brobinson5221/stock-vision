@@ -7,6 +7,7 @@ import { formatDay, formatTime } from "./market";
 import type { Splits } from "./splits";
 import { usd, percent, tone } from "../screener/format";
 import ClosesUnavailable from "./ClosesUnavailable";
+import ScreenScores from "./ScreenScores";
 import { useViewCloses } from "./useCloses";
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
@@ -98,6 +99,8 @@ export default function BacktestPanel({ rows, cutoff, splits, now }: {
 
   return (
     <div className="backtest">
+      <ScreenScores filters={filters} rows={rows} days={days} splits={splits} now={now} />
+      <h3>Try one screen on a picked day</h3>
       <div className="stock-filters">
         <div>
           <label htmlFor="backtest-screen">Screen</label>
