@@ -961,6 +961,12 @@ To roll back, run `drop view public.private_move_baselines;`.
 
 ## Turn on price alerts
 
+**Phone alerts were removed from the app in January 2027.** The page has no "Alerts" view and the collector
+neither checks nor sends them, so the turn-on steps below no longer apply. Nothing was dropped from the database:
+the tables, views and functions stay, unused, with the saved levels, settings, filters and alert log. The rollback
+steps below are kept for removing them, which needs Ben's approval. `STOCK_VISION_NTFY_TOPIC` on the Hostless
+collector worker is ignored and can be removed.
+
 The private page's "Alerts" view stores levels in `private_prices.price_alert`, and the collector sends each
 reached level to ntfy.sh. Until the migration is applied, the view says alerts are unavailable. Until the topic is
 set, nothing is sent.

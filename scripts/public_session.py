@@ -56,10 +56,6 @@ ALPACA_ENVS = ("ALPACA_API_KEY_ID", "ALPACA_API_SECRET_KEY")
 INDEX_DELAY = timedelta(minutes=16)
 HEARTBEAT_ENV = "STOCK_VISION_HEARTBEAT_URL"
 HEARTBEAT_TIMEOUT_SECONDS = 5
-NTFY_ENV = "STOCK_VISION_NTFY_TOPIC"
-# Anyone who knows an ntfy.sh topic can read it, so a short, guessable one is refused.
-NTFY_TOPIC = re.compile(r"[A-Za-z0-9_-]{24,64}")
-NTFY_TIMEOUT_SECONDS = 5
 FINNHUB_ENV = "FINNHUB_API_KEY"
 # A late restart or a throttled provider must never run into the next open.
 FUNDAMENTALS_SECONDS = 1800
@@ -488,116 +484,6 @@ def load_heartbeat():
         emit({"heartbeat": "disabled", "reason": "not_https"})
         return None
     return lambda: start_ping(url)
-
-
-def send_notification(topic, message):
-    """Post to the private ntfy.sh topic; the topic is a secret, so nothing may echo it."""
-    request = Request(
-        f"https://ntfy.sh/{topic}",
-        data=message.encode(),
-        headers={"Title": "Stock Vision price alert"},
-        method="POST",
-    )
-    with build_opener(NoRedirects).open(request, timeout=NTFY_TIMEOUT_SECONDS):
-        pass
-
-
-FILTER_NAMED = 10
-
-
-def alert_message(alert):
-    """Word one reached level, percent move, unusual move, sector move or saved filter match."""
-    if alert["side"] == "filter":
-        symbols = alert["symbols"]
-        listed = ", ".join(symbols[:FILTER_NAMED])
-        if len(symbols) > FILTER_NAMED:
-            listed += f" and {len(symbols) - FILTER_NAMED} more"
-        way = "matches" if len(symbols) == 1 else "match"
-        return f'{listed} now {way} your saved filter "{alert["filter"]}".'
-    if alert["side"] == "sector":
-        way = "down" if alert["change"] < 0 else "up"
-        return (
-            f"{alert['sector']} is {way} {abs(alert['change']):.2f}% from the previous close "
-            f"(its middle stock; your alert: {alert['level']:g}%)."
-        )
-    price = f"{alert['symbol']} is at ${alert['close']:,.2f}"
-    if alert["side"] == "move":
-        way = "down" if alert["change"] < 0 else "up"
-        return (
-            f"{price}, {way} {abs(alert['change']):.2f}% from the previous close "
-            f"(your alert: {alert['level']:g}%)."
-        )
-    if alert["side"] == "unusual":
-        way = "down" if alert["change"] < 0 else "up"
-        times = abs(alert["change"]) / alert["level"]
-        return (
-            f"{price}, {way} {abs(alert['change']):.2f}% from the previous close, "
-            f"{times:.1f} times its usual daily move of {alert['level']:.2f}%."
-        )
-    return f"{price}, at or {alert['side']} your ${alert['level']:,.2f}."
-
-
-def send_alerts(due, mark, topic, sender):
-    """Send each due notification, and record only the ones that went out."""
-    delivered = []
-    for alert in due:
-        try:
-            sender(topic, alert_message(alert))
-        except Exception:  # noqa: BLE001 -- Never logged: it may carry the topic. Retried next sweep.
-            break
-        delivered.append(alert)
-    if delivered:
-        mark(delivered)
-    return len(delivered), len(due) - len(delivered)
-
-
-def send_price_alerts(publisher, topic, sender=send_notification):
-    """Send price and sector alerts, then saved filter matches."""
-    today = datetime.now(ZoneInfo("America/New_York")).date()
-    due = publisher.due_price_alerts(previous_session(today))
-    if due is None:
-        return {"price_alerts": "unavailable"}
-    sent, failed = send_alerts(due, publisher.mark_price_alerts, topic, sender)
-    # Asked for after the marks, so the daily limit counts them. None until migrated.
-    matches = None if failed else publisher.due_filter_alerts()
-    if matches:
-        more, lost = send_alerts(matches, publisher.mark_filter_alerts, topic, sender)
-        sent, failed = sent + more, lost
-    if not due and not matches:
-        return {"price_alerts": "none"}
-    return {"price_alerts": "sent", "sent": sent, "failed": failed}
-
-
-def start_price_alerts(publisher, topic):
-    """Check alerts on a daemon thread that nobody waits for, so a sweep is never delayed."""
-
-    def run():
-        try:
-            result = send_price_alerts(publisher, topic)
-        except Exception:  # noqa: BLE001 -- An alert problem must never stop collection.
-            result = {"price_alerts": "failed"}
-        emit(result)
-
-    worker = Thread(target=run, daemon=True)
-    worker.start()
-    return worker
-
-
-def load_price_alerts(publisher):
-    """Alert only when the private setting holds a long random ntfy.sh topic."""
-    topic = (getenv(NTFY_ENV) or "").strip()
-    if not topic:
-        return None
-    if not NTFY_TOPIC.fullmatch(topic):
-        emit({"price_alerts": "disabled", "reason": "weak_topic"})
-        return None
-    return lambda: start_price_alerts(publisher, topic)
-
-
-def after_publish(alerts, result):
-    """Levels are checked against the stored prices, so only once they are stored."""
-    if alerts is not None and result["publish"] in ("published", "duplicate"):
-        alerts()
 
 
 def load_price_check():
@@ -1303,7 +1189,6 @@ def run_pilot(path, manifest, opened, closed, *, single_sweep, publisher=None): 
         extra["ping"] = heartbeat
     if publisher is not None:
         session = publisher.session(opened, closed, universe_sha256)
-        alerts = load_price_alerts(publisher)
 
         def publish(report, bars):
             result = storage_call(
@@ -1316,7 +1201,6 @@ def run_pilot(path, manifest, opened, closed, *, single_sweep, publisher=None): 
                 {"publish": "failed", "cutoff": report["cutoff"]},
             )
             emit(result)
-            after_publish(alerts, result)
 
         extra["after"] = publish
     add_price_check(extra, publisher)

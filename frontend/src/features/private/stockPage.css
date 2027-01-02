@@ -34,8 +34,7 @@
 .candle-price.now.fell { background: var(--loss); color: var(--surface); }
 .candle-times { position: relative; block-size: 1.25rem; margin-inline-end: 4.5rem; }
 .candle-times span { position: absolute; transform: translateX(-50%); }
-/* Notes are circles on the line and alerts triangles above it, so colour is never the only sign. */
+/* A note is a circle on the line, so colour is never the only sign. */
 .mark-plot { position: relative; margin-inline: 0.5rem; }
 .mark { position: absolute; transform: translate(-50%, -50%); font-size: 1.25rem; line-height: 1; pointer-events: none; }
-.mark.alert { transform: translate(-50%, -130%); }
 .mark-list { margin-block: 0.25rem; padding: 0; list-style: none; font-size: 0.8125rem; overflow-wrap: anywhere; }

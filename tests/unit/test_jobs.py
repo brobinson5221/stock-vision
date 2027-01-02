@@ -57,8 +57,6 @@ class Recorded:
         ("monthly_recap", (DAY, DAY)),
         ("snapshot_symbols", ()),
         ("stale_analyst_symbols", (3,)),
-        ("due_price_alerts", ()),
-        ("due_filter_alerts", ()),
     ],
 )
 def test_every_database_read_decodes_its_reply_or_says_nothing(method, args):
@@ -88,12 +86,10 @@ def test_every_database_write_reports_a_result_word(method):
     assert getattr(Recorded(None).publisher, method)([]) == "failed"
 
 
-def test_alert_and_email_records_reach_the_database():
+def test_email_records_reach_the_database():
     stored = Recorded(None)
-    stored.publisher.mark_price_alerts([{"symbol": "AAA"}])
     assert stored.publisher.record_email("weekly_report", DAY, sent=True) is None
-    assert "mark_price_alerts" in stored.sql[0]
-    assert "record_email" in stored.sql[1]
+    assert "record_email" in stored.sql[0]
 
 
 JOBS = (publish_fundamentals, publish_news, publish_filings, publish_surprises, publish_insiders)

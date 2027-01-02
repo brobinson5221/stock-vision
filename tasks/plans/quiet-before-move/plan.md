@@ -10,7 +10,7 @@ Branch `claude/feat/quiet-before-move`, combined into one PR with its group.
 3. `QuietPanel.tsx`: the 20 that shrank the most, the typical stock's change, and no forecast.
 
 - [x] Code, unit, browser and database tests, made-up replay data.
-- [ ] Apply `20261229000000_private_daily_ranges.sql` (owner's approval).
+- [x] Apply `20261229000000_private_daily_ranges.sql` (owner's approval), January 1, 2027.
 
 Review: Codex, two rounds, four fixed (a day counted before its close, an older price not marked, a test
 clock, newest missed days not said). The saved screen pictures still need refreshing from CI.
