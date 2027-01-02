@@ -17,9 +17,17 @@ export interface ReferenceRow {
   sector: string;
 }
 
+/** Figures shown as the view gives them; older databases lack some, which then read as unavailable. */
+const COMPANY_FIGURES = ["revenue_growth", "net_margin", "debt_to_equity", "price_to_sales", "price_to_book",
+  "return_on_equity", "quick_ratio", "payout_ratio", "dividend_growth"] as const;
+type CompanyFigures = Record<typeof COMPANY_FIGURES[number], number | null>;
+
+const companyFigures = (source: Partial<Record<string, unknown>> | undefined) =>
+  Object.fromEntries(COMPANY_FIGURES.map((key) => [key, source?.[key] ?? null])) as CompanyFigures;
+
 export interface Fundamentals {
-  rows: Map<string, Record<"market_cap" | "pe_ratio" | "eps" | "dividend_yield" | "week52_high" | "week52_low" |
-    "revenue_growth" | "net_margin" | "debt_to_equity", number | null>>;
+  rows: Map<string, CompanyFigures &
+    Record<"market_cap" | "pe_ratio" | "eps" | "dividend_yield" | "week52_high" | "week52_low", number | null>>;
   fetched_at: string | null;
 }
 
@@ -115,8 +123,7 @@ export function readFundamentals(values: unknown): Fundamentals | null {
     if (!isRecord(value) || typeof value.symbol !== "string" || !optional(value.market_cap) ||
       !optional(value.pe_ratio) || !optional(value.eps ?? null) || !optional(value.dividend_yield ?? null) ||
       !optional(value.week52_high ?? null) || !optional(value.week52_low ?? null) ||
-      !optional(value.revenue_growth ?? null) || !optional(value.net_margin ?? null) ||
-      !optional(value.debt_to_equity ?? null) || typeof value.fetched_at !== "string" ||
+      !Object.values(companyFigures(value)).every(optional) || typeof value.fetched_at !== "string" ||
       !Number.isFinite(Date.parse(value.fetched_at))) return null;
     rows.set(value.symbol, {
       market_cap: value.market_cap as number | null,
@@ -125,9 +132,7 @@ export function readFundamentals(values: unknown): Fundamentals | null {
       dividend_yield: (value.dividend_yield ?? null) as number | null,
       week52_high: (value.week52_high ?? null) as number | null,
       week52_low: (value.week52_low ?? null) as number | null,
-      revenue_growth: (value.revenue_growth ?? null) as number | null,
-      net_margin: (value.net_margin ?? null) as number | null,
-      debt_to_equity: (value.debt_to_equity ?? null) as number | null,
+      ...companyFigures(value),
     });
     if (oldest === null || Date.parse(value.fetched_at) < Date.parse(oldest)) oldest = value.fetched_at;
   }
@@ -148,9 +153,7 @@ export function withFundamentals(data: PrivateData, values: unknown): PrivateDat
     pe_ratio: fundamentals?.rows.get(row.symbol)?.pe_ratio ?? null,
     eps: fundamentals?.rows.get(row.symbol)?.eps ?? null,
     dividend_yield: fundamentals?.rows.get(row.symbol)?.dividend_yield ?? null,
-    revenue_growth: fundamentals?.rows.get(row.symbol)?.revenue_growth ?? null,
-    net_margin: fundamentals?.rows.get(row.symbol)?.net_margin ?? null,
-    debt_to_equity: fundamentals?.rows.get(row.symbol)?.debt_to_equity ?? null,
+    ...companyFigures(fundamentals?.rows.get(row.symbol)),
     from_high_pct: fromHigh(row.price, fundamentals?.rows.get(row.symbol)?.week52_high),
   }));
   return { ...data, rows, fundamentals };

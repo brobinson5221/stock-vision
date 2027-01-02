@@ -67,8 +67,8 @@ empties the new figures at the next load and changes nothing else.
 
 ## Collector cost
 
-No new requests or run time. Per stock about 250 more bytes sent and stored
-(about 130 KB for 503 stocks, one row each, replaced daily). The reply is already
+No new requests or run time. Per stock about 300 more bytes sent and stored
+(about 150 KB more for 503 stocks, about 550 bytes a row in all, replaced daily). The reply is already
 parsed in full.
 
 ## Acceptance

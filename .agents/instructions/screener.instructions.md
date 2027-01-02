@@ -23,8 +23,10 @@ with the publishable key after TOTP (`aal2`) and never through `/api`. Only
 the newest reload may update its data. Old
 prices warn with a message that starts "Data is stale." (`market.ts`), only when
 the NYSE calendar expects newer ones. Market cap,
-P/E, dividend yield, profit per share, sales growth, profit margin, debt to equity and the 52-week range bar come from the optional `private_fundamentals` view: a missing or invalid
-view hides those values, never the prices. A column only the private page has, such as "From 52-week high" (`data.ts` computes it), is passed to
+P/E, dividend yield, profit per share, sales growth, profit margin, debt to equity, price to sales and book, return on equity, quick ratio, payout ratio, dividend growth
+and the 52-week range bar come from the optional `private_fundamentals` view: a missing or invalid
+view hides those values, never the prices. The stock page's `YearlyFigures.tsx` reads one ticker from the optional
+`private_yearly_figures` view; `reportCard.ts` states places in the sector, never advice. A column only the private page has, such as "From 52-week high" (`data.ts` computes it), is passed to
 `Screener` as `addedColumns`; change screens leave it out. The
 change views read the optional `private_change_baselines` the same way, and use a
 baseline only when its session fits the shown snapshot (`changes.ts`). The

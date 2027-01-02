@@ -17,6 +17,16 @@
 .stock-page dl > div { padding: 0.5rem 0.75rem; background: var(--surface); }
 .stock-page dt { font-size: 0.8125rem; color: var(--muted); }
 .stock-page dd { margin: 0; }
+.stock-page h5 { margin-block: 0.5rem 0.25rem; font-size: 0.8125rem; }
+.yearly-figures svg { display: block; inline-size: 100%; block-size: 6rem; background: var(--surface); }
+.yearly-figures rect { fill: var(--gain); }
+.yearly-figures rect.loss { fill: var(--loss); }
+.yearly-figures line { stroke: var(--muted); vector-effect: non-scaling-stroke; }
+.yearly-figures ul { display: grid; margin: 0.25rem 0 0; padding: 0; list-style: none; text-align: center; font-size: 0.75rem; overflow-wrap: anywhere; }
+.yearly-figures li span { display: block; color: var(--muted); }
+.report-card { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0.5rem; padding: 0; list-style: none; }
+.report-card li { padding: 0.5rem 0.75rem; background: var(--surface); }
+.report-card span { display: block; font-size: 0.8125rem; color: var(--muted); }
 .research label { display: block; margin-block: 0.5rem; max-inline-size: 40rem; }
 .research textarea { display: block; inline-size: 100%; box-sizing: border-box; font: inherit; resize: vertical; }
 .research p { font-size: 0.8125rem; color: var(--muted); }

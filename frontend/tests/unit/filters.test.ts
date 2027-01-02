@@ -41,7 +41,8 @@ test("applies by the rules of the screen", () => {
 });
 
 test("a saved filter keeps a sort by a company figure", () => {
-  for (const sortBy of ["revenue_growth", "net_margin", "debt_to_equity"] as const) {
+  for (const sortBy of ["revenue_growth", "net_margin", "debt_to_equity",
+    "price_to_sales", "price_to_book", "return_on_equity", "quick_ratio", "payout_ratio", "dividend_growth"] as const) {
     assert.equal(cleanFilters([entry("a", { sortBy })])[0].sortBy, sortBy);
   }
 });

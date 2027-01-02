@@ -86,9 +86,12 @@ test("company figures sort both ways with losses below zero and empty values las
   const rows = [["AAA", 5], ["BBB", null], ["CCC", -20], ["DDD", 0], ["EEE", undefined]].map(([symbol, value]) => ({
     symbol, name: symbol, sector: "S", price: 1, market_cap: null, pe_ratio: null,
     revenue_growth: value, net_margin: value, debt_to_equity: value,
+    price_to_sales: value, price_to_book: value, return_on_equity: value, quick_ratio: value,
+    payout_ratio: value, dividend_growth: value,
   })) as ScreenerRow[];
   const query = { q: "", sector: "", ranges: {}, limit: 10, offset: 0 };
-  for (const sortBy of ["revenue_growth", "net_margin", "debt_to_equity"] as const) {
+  for (const sortBy of ["revenue_growth", "net_margin", "debt_to_equity",
+    "price_to_sales", "price_to_book", "return_on_equity", "quick_ratio", "payout_ratio", "dividend_growth"] as const) {
     const order = (sortDir: "asc" | "desc") =>
       browseRows(rows, { ...query, sortBy, sortDir }).items.map(({ symbol }) => symbol);
     assert.deepEqual(order("asc"), ["CCC", "DDD", "AAA", "BBB", "EEE"], sortBy);
