@@ -1,15 +1,10 @@
-import { useEffect, useState } from "react";
 import type { ScreenerRow } from "../screener/browse";
 import { barNote } from "../screener/StockTable";
-import { readDailyCloses, type Day } from "./backtest";
-import { supabase } from "./client";
 import { DAYS, findCrosses, type Cross } from "./crosses";
 import type { PrivateSnapshot } from "./data";
-
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
-const percent = new Intl.NumberFormat("en-US", {
-  style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero",
-});
+import { usd, percent } from "../screener/format";
+import ClosesUnavailable from "./ClosesUnavailable";
+import { useViewCloses } from "./useCloses";
 
 function CrossTable({ id, title, tone, empty, crosses }: {
   id: string; title: string; tone: "gain" | "loss"; empty: string; crosses: Cross[];
@@ -52,37 +47,10 @@ export default function CrossesPanel({ rows, snapshot }: {
   rows: readonly ScreenerRow[];
   snapshot: PrivateSnapshot | null;
 }) {
-  const [days, setDays] = useState<Day[] | null>();
-  const [attempt, setAttempt] = useState(0);
-  const cutoff = snapshot?.cutoff;
-
-  useEffect(() => {
-    let current = true;
-    supabase.from("private_daily_closes").select("session_date, cutoff, closes").then(
-      (result) => {
-        if (current) setDays(result.error ? null : readDailyCloses(result.data));
-      },
-      () => {
-        if (current) setDays(null);
-      },
-    );
-    return () => {
-      current = false;
-    };
-  }, [cutoff, attempt]);
+  const { days, retry } = useViewCloses(snapshot?.cutoff);
 
   if (days === undefined) return <p role="status">Loading stored prices…</p>;
-  if (days === null) {
-    return (
-      <>
-        <p role="status">Stored daily prices are unavailable right now.</p>
-        <button type="button" onClick={() => {
-          setDays(undefined);
-          setAttempt(attempt + 1);
-        }}>Try again</button>
-      </>
-    );
-  }
+  if (days === null) return <ClosesUnavailable retry={retry} />;
   const found = findCrosses(rows, days, snapshot);
   if ("reason" in found) return <p role="status">{found.reason}</p>;
   const { up, down, skipped } = found;

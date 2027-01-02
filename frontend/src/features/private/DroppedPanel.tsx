@@ -3,11 +3,7 @@ import { barNote } from "../screener/StockTable";
 import { useStored } from "../screener/useStored";
 import { cleanDropped, DROPPED_KEY } from "../screener/watchlist";
 import { formatDay } from "./market";
-
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
-const percent = new Intl.NumberFormat("en-US", {
-  style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero",
-});
+import { usd, percent } from "../screener/format";
 
 /** Replaces the main table with the stocks taken off the watchlist and what each did afterwards. */
 export default function DroppedPanel({ rows, watched }: { rows: readonly ScreenerRow[]; watched: ReadonlySet<string> }) {

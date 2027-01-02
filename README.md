@@ -480,6 +480,9 @@ skills for interactive browser debugging, Dependabot, refactor
 planning, and repairing references after file moves. It also has Supabase's two
 agent skills for Supabase and Postgres work.
 
+The hand-run Finnhub jobs in `scripts/` take their request retries and command
+line from `publish_fundamentals.py`, so change those there.
+
 Start a branch from updated `main` using `<agent>/<type>/<description>`, where
 `<agent>` is `codex` or `claude`, for example `codex/feat/sample-screener` or
 `claude/docs/share-agent-guidelines`. Descriptions use lowercase letters and digits
@@ -576,6 +579,9 @@ Pressing the same one again clears it.
 
 The line above the data source says whether the market is open, closed, or closing early, and how long
 until that changes, with the time in your own time zone. It follows the NYSE calendar, not trading halts.
+
+Views share their number formats (`features/screener/format.ts`) and their
+stored-price loader (`features/private/useCloses.ts`); change those there.
 
 ## Replay a market day
 

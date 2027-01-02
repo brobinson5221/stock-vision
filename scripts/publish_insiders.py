@@ -1,17 +1,13 @@
 # ruff: noqa: INP001 -- Standalone private job, run by the collector or by hand.
 """Fetch insiders' buys and sales from Finnhub into the owner-only table. Prints counts only."""
 
-import argparse
 import json
-import sys
 import time
 from collections import Counter
 from datetime import date, timedelta
-from http import HTTPStatus
 
 import httpx
-from publish_fundamentals import KEY_ENV, PAUSE, secret
-from publish_snapshot import DSN_ENV, Publisher, connector
+from publish_fundamentals import command, get_json
 from publish_surprises import due
 
 URL = "https://finnhub.io/api/v1/stock/insider-transactions"
@@ -118,22 +114,8 @@ def fetch(client, symbol, day, sleep):
         "symbol": symbol.replace(".", "-"),
         "from": (day - timedelta(days=DAYS)).isoformat(),
     }
-    for attempt in range(2):
-        sleep(PAUSE)
-        try:
-            response = client.get(URL, params=params)
-            if response.status_code in (HTTPStatus.UNAUTHORIZED, HTTPStatus.FORBIDDEN):
-                message = "Finnhub refused the API key."
-                raise PermissionError(message)
-            if response.status_code == HTTPStatus.TOO_MANY_REQUESTS and attempt == 0:
-                sleep(60)
-                continue
-            response.raise_for_status()
-            rows = response.json()["data"]
-        except httpx.HTTPError, ValueError, KeyError, TypeError:
-            continue
-        return rows if isinstance(rows, list) else None
-    return None
+    rows = get_json(client, URL, params, sleep, "data")
+    return rows if isinstance(rows, list) else None
 
 
 def collect(client, symbols, day, sleep=time.sleep, deadline=None):
@@ -178,24 +160,7 @@ def run(key, publisher, day, deadline=None, *, every=False):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--ca", help="Supabase root certificate file")
-    args = parser.parse_args()
-    key = secret(KEY_ENV, "stock-vision.finnhub.io", "finnhub-api")
-    dsn = secret(DSN_ENV, "stock-vision.supabase", "writer-dsn")
-    if not key or not dsn:
-        parser.error("Save the Finnhub key and writer connection string first (see the runbook).")
-    try:
-        result = run(key, Publisher(connector(dsn, args.ca)), date.today(), every=True)  # noqa: DTZ011
-    except OSError, ValueError:
-        # Never echo exception text: it can carry the connection string.
-        print("Check the certificate file and connection string.", file=sys.stderr)
-        return 1
-    if result in MESSAGES:
-        print(MESSAGES[result], file=sys.stderr)
-        return 1
-    print(json.dumps({"publish": result}))
-    return int(result != "published")
+    return command(__doc__, MESSAGES, run, date.today(), every=True)  # noqa: DTZ011
 
 
 if __name__ == "__main__":

@@ -4,6 +4,7 @@
 import math
 from datetime import date, timedelta
 from http import HTTPStatus
+from operator import methodcaller
 
 import httpx
 
@@ -15,6 +16,35 @@ BEFORE, AFTER = timedelta(days=90), timedelta(days=14)
 MARGIN = timedelta(days=30)
 KINDS = ("forward_splits", "reverse_splits")
 PAGES = 10
+
+
+def read_pages(client, params, read, next_token):
+    """Hand each page's actions to ``read``; False unless every page was readable."""
+    for _page in range(PAGES):
+        try:
+            response = client.get(URL, params=params)
+            if response.status_code in (HTTPStatus.UNAUTHORIZED, HTTPStatus.FORBIDDEN):
+                message = "Alpaca refused the API key."
+                raise PermissionError(message)
+            response.raise_for_status()
+            body = response.json()
+            read(body["corporate_actions"])
+            token = next_token(body)
+        except httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError:
+            return False
+        if not token:
+            return True
+        params["page_token"] = token
+    return False
+
+
+def alpaca_client(key_id, secret):
+    return httpx.Client(
+        headers={"APCA-API-KEY-ID": key_id, "APCA-API-SECRET-KEY": secret},
+        timeout=10,
+        follow_redirects=False,
+        trust_env=False,
+    )
 
 
 def to_row(item, names, first, last):
@@ -54,26 +84,16 @@ def collect(client, symbols, day: date):
         "limit": 1000,
     }
     found = {}
-    for _page in range(PAGES):
-        try:
-            response = client.get(URL, params=params)
-            if response.status_code in (HTTPStatus.UNAUTHORIZED, HTTPStatus.FORBIDDEN):
-                message = "Alpaca refused the API key."
-                raise PermissionError(message)
-            response.raise_for_status()
-            body = response.json()
-            actions = body["corporate_actions"]
-            for kind in KINDS:
-                for item in actions.get(kind) or []:
-                    if row := to_row(item, names, first, last):
-                        found[row["ex_date"], row["symbol"]] = row
-            token = body.get("next_page_token")
-        except httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError:
-            return None
-        if not token:
-            return [found[key] for key in sorted(found)]
-        params["page_token"] = token
-    return None
+
+    def read(actions):
+        for kind in KINDS:
+            for item in actions.get(kind) or []:
+                if row := to_row(item, names, first, last):
+                    found[row["ex_date"], row["symbol"]] = row
+
+    if not read_pages(client, params, read, methodcaller("get", "next_page_token")):
+        return None
+    return [found[key] for key in sorted(found)]
 
 
 def run(key_id, secret, publisher, day):
@@ -81,12 +101,7 @@ def run(key_id, secret, publisher, day):
     symbols = publisher.snapshot_symbols()
     if not symbols:
         return "no_tickers"
-    with httpx.Client(
-        headers={"APCA-API-KEY-ID": key_id, "APCA-API-SECRET-KEY": secret},
-        timeout=10,
-        follow_redirects=False,
-        trust_env=False,
-    ) as client:
+    with alpaca_client(key_id, secret) as client:
         try:
             rows = collect(client, symbols, day)
         except PermissionError:

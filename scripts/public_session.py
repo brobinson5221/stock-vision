@@ -12,6 +12,7 @@ from collections import Counter
 from datetime import UTC, date, datetime, time, timedelta
 from functools import partial
 from hashlib import sha256
+from importlib import import_module
 from os import getenv
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -654,8 +655,7 @@ def send_weekly_report(publisher, day, closed, deadline, eastern):
 
     if (settings := load_settings()) is None:
         return
-    while (delay := (closed - now()).total_seconds()) > 0:
-        sleep(min(delay, 60))
+    wait_until(closed)
     week = (day - timedelta(days=day.weekday())).isoformat()
     open_url = build_opener(NoRedirects).open
     deliver(
@@ -680,8 +680,7 @@ def send_morning_brief(publisher, day, session, eastern):
     if (settings := load_settings()) is None:
         return
     send_at = datetime.combine(day, BRIEF_TIME, eastern)
-    while (delay := (send_at - now()).total_seconds()) > 0:
-        sleep(min(delay, 60))
+    wait_until(send_at)
     open_url = build_opener(NoRedirects).open
     deliver(
         [(day, session)],
@@ -704,156 +703,97 @@ def send_morning_brief(publisher, day, session, eastern):
     )
 
 
-def load_fundamentals(publisher, day, closed):
-    """After the close, fetch market cap and P/E once if the private key is set."""
-    key = (getenv(FINNHUB_ENV) or "").strip()
-    if publisher is None or not key:
-        return
-    while (delay := (closed - now()).total_seconds()) > 0:
+def wait_until(moment):
+    while (delay := (moment - now()).total_seconds()) > 0:
         sleep(min(delay, 60))
-    try:
-        from publish_fundamentals import run  # noqa: PLC0415 -- Private only.
 
-        result = run(key, publisher, monotonic() + FUNDAMENTALS_SECONDS)
+
+def fetch_key(publisher, switch=None):
+    """Return the Finnhub key, or nothing when this fetch should not run."""
+    key = (getenv(FINNHUB_ENV) or "").strip()
+    return key if publisher is not None and (switch is None or getenv(switch) == "on") else ""
+
+
+def alpaca_keys(publisher, switch):
+    """Return both Alpaca keys, or nothing when this fetch should not run."""
+    keys = [(getenv(name) or "").strip() for name in ALPACA_ENVS]
+    return keys if publisher is not None and all(keys) and getenv(switch) == "on" else None
+
+
+def job_deadline():
+    return monotonic() + FUNDAMENTALS_SECONDS
+
+
+def run_fetch(name, day, call, report=None):
+    """Import ``publish_<name>`` and log its result word, never an exception's text."""
+    try:
+        result = call(import_module(f"publish_{name}"))
     except Exception:  # noqa: BLE001 -- A fetch problem must never stop collection.
-        result = "error"  # Never log the exception: it may carry the key or DSN.
-    emit({"fundamentals": result, "date": day.isoformat()})
+        result = "error"  # Never log the exception: it may carry a key or DSN.
+    emit({report or name: result, "date": day.isoformat()})
+
+
+def load_fundamentals(publisher, day, closed):
+    """After the close, fetch market cap and P/E once if the private key is set.
+
+    The fetches below run after this one, which has already waited for the close.
+    """
+    if key := fetch_key(publisher):
+        wait_until(closed)
+        run_fetch("fundamentals", day, lambda job: job.run(key, publisher, job_deadline()))
 
 
 def load_earnings(publisher, day):
-    """Once after the close, fetch this week's earnings dates if switched on.
-
-    Runs after load_fundamentals, which has already waited for the close.
-    """
-    key = (getenv(FINNHUB_ENV) or "").strip()
-    if publisher is None or not key or getenv("STOCK_VISION_EARNINGS") != "on":
-        return
-    try:
-        from publish_earnings import run  # noqa: PLC0415 -- Private only.
-
-        result = run(key, publisher, day)
-    except Exception:  # noqa: BLE001 -- A fetch problem must never stop collection.
-        result = "error"  # Never log the exception: it may carry the key or DSN.
-    emit({"earnings": result, "date": day.isoformat()})
+    """Once after the close, fetch this week's earnings dates if switched on."""
+    if key := fetch_key(publisher, "STOCK_VISION_EARNINGS"):
+        run_fetch("earnings", day, lambda job: job.run(key, publisher, day))
 
 
 def load_news(publisher, day):
-    """Once after the close, fetch each stock's recent headlines if switched on.
-
-    Runs after load_fundamentals, which has already waited for the close.
-    """
-    key = (getenv(FINNHUB_ENV) or "").strip()
-    if publisher is None or not key or getenv("STOCK_VISION_NEWS") != "on":
-        return
-    try:
-        from publish_news import run  # noqa: PLC0415 -- Private only.
-
-        result = run(key, publisher, day, monotonic() + FUNDAMENTALS_SECONDS)
-    except Exception:  # noqa: BLE001 -- A fetch problem must never stop collection.
-        result = "error"  # Never log the exception: it may carry the key or DSN.
-    emit({"news": result, "date": day.isoformat()})
+    """Once after the close, fetch each stock's recent headlines if switched on."""
+    if key := fetch_key(publisher, "STOCK_VISION_NEWS"):
+        run_fetch("news", day, lambda job: job.run(key, publisher, day, job_deadline()))
 
 
 def load_filings(publisher, day):
-    """Once after the close, fetch each stock's recent SEC filings if switched on.
-
-    Runs after load_fundamentals, which has already waited for the close.
-    """
-    key = (getenv(FINNHUB_ENV) or "").strip()
-    if publisher is None or not key or getenv("STOCK_VISION_FILINGS") != "on":
-        return
-    try:
-        from publish_filings import run  # noqa: PLC0415 -- Private only.
-
-        result = run(key, publisher, day, monotonic() + FUNDAMENTALS_SECONDS)
-    except Exception:  # noqa: BLE001 -- A fetch problem must never stop collection.
-        result = "error"  # Never log the exception: it may carry the key or DSN.
-    emit({"filings": result, "date": day.isoformat()})
+    """Once after the close, fetch each stock's recent SEC filings if switched on."""
+    if key := fetch_key(publisher, "STOCK_VISION_FILINGS"):
+        run_fetch("filings", day, lambda job: job.run(key, publisher, day, job_deadline()))
 
 
 def load_surprises(publisher, day):
-    """Once after the close, fetch a fifth of the stocks' past earnings if switched on.
-
-    Runs after load_fundamentals, which has already waited for the close.
-    """
-    key = (getenv(FINNHUB_ENV) or "").strip()
-    if publisher is None or not key or getenv("STOCK_VISION_SURPRISES") != "on":
-        return
-    try:
-        from publish_surprises import run  # noqa: PLC0415 -- Private only.
-
-        result = run(key, publisher, day, monotonic() + FUNDAMENTALS_SECONDS)
-    except Exception:  # noqa: BLE001 -- A fetch problem must never stop collection.
-        result = "error"  # Never log the exception: it may carry the key or DSN.
-    emit({"surprises": result, "date": day.isoformat()})
+    """Once after the close, fetch a fifth of the stocks' past earnings if switched on."""
+    if key := fetch_key(publisher, "STOCK_VISION_SURPRISES"):
+        run_fetch("surprises", day, lambda job: job.run(key, publisher, day, job_deadline()))
 
 
 def load_insiders(publisher, day):
-    """Once after the close, fetch insiders' buys and sales if switched on.
-
-    Runs after load_fundamentals, which has already waited for the close.
-    """
-    key = (getenv(FINNHUB_ENV) or "").strip()
-    if publisher is None or not key or getenv("STOCK_VISION_INSIDERS") != "on":
-        return
-    try:
-        from publish_insiders import run  # noqa: PLC0415 -- Private only.
-
-        result = run(key, publisher, day, monotonic() + FUNDAMENTALS_SECONDS)
-    except Exception:  # noqa: BLE001 -- A fetch problem must never stop collection.
-        result = "error"  # Never log the exception: it may carry the key or DSN.
-    emit({"insiders": result, "date": day.isoformat()})
+    """Once after the close, fetch insiders' buys and sales if switched on."""
+    if key := fetch_key(publisher, "STOCK_VISION_INSIDERS"):
+        run_fetch("insiders", day, lambda job: job.run(key, publisher, day, job_deadline()))
 
 
 def load_splits(publisher, day):
-    """Once after the close, fetch recent and announced stock splits if switched on.
-
-    Runs after load_fundamentals, which has already waited for the close.
-    """
-    key_id, secret = ((getenv(name) or "").strip() for name in ALPACA_ENVS)
-    if publisher is None or not key_id or not secret or getenv("STOCK_VISION_SPLITS") != "on":
-        return
-    try:
-        from publish_splits import run  # noqa: PLC0415 -- Private only.
-
-        result = run(key_id, secret, publisher, day)
-    except Exception:  # noqa: BLE001 -- A fetch problem must never stop collection.
-        result = "error"  # Never log the exception: it may carry a key or DSN.
-    emit({"splits": result, "date": day.isoformat()})
+    """Once after the close, fetch recent and announced stock splits if switched on."""
+    if keys := alpaca_keys(publisher, "STOCK_VISION_SPLITS"):
+        run_fetch("splits", day, lambda job: job.run(*keys, publisher, day))
 
 
 def load_dividends(publisher, day):
-    """Once after the close, fetch announced cash dividends if switched on.
-
-    Runs after load_fundamentals, which has already waited for the close.
-    """
-    key_id, secret = ((getenv(name) or "").strip() for name in ALPACA_ENVS)
-    if publisher is None or not key_id or not secret or getenv("STOCK_VISION_DIVIDENDS") != "on":
-        return
-    try:
-        from publish_dividends import run  # noqa: PLC0415 -- Private only.
-
-        result = run(key_id, secret, publisher, day)
-    except Exception:  # noqa: BLE001 -- A fetch problem must never stop collection.
-        result = "error"  # Never log the exception: it may carry a key or DSN.
-    emit({"dividends": result, "date": day.isoformat()})
+    """Once after the close, fetch announced cash dividends if switched on."""
+    if keys := alpaca_keys(publisher, "STOCK_VISION_DIVIDENDS"):
+        run_fetch("dividends", day, lambda job: job.run(*keys, publisher, day))
 
 
 def load_analyst_ratings(publisher, day):
-    """Once after the close, refresh some stocks' analyst counts if switched on.
-
-    Runs after load_fundamentals, which has already waited for the close.
-    """
-    key = (getenv(FINNHUB_ENV) or "").strip()
-    if publisher is None or not key or getenv("STOCK_VISION_ANALYSTS") != "on":
-        return
-    try:
-        from publish_analyst_ratings import PER_DAY, run  # noqa: PLC0415 -- Private only.
-
-        result = run(key, publisher, PER_DAY, monotonic() + FUNDAMENTALS_SECONDS)
-    except Exception:  # noqa: BLE001 -- A fetch problem must never stop collection.
-        result = "error"  # Never log the exception: it may carry the key or DSN.
-    emit({"analysts": result, "date": day.isoformat()})
+    """Once after the close, refresh some stocks' analyst counts if switched on."""
+    if key := fetch_key(publisher, "STOCK_VISION_ANALYSTS"):
+        run_fetch(
+            "analyst_ratings",
+            day,
+            report="analysts",
+            call=lambda job: job.run(key, publisher, job.PER_DAY, job_deadline()),
+        )
 
 
 def send_weekend_recap(publisher, day, closed, deadline, eastern):
@@ -865,8 +805,7 @@ def send_weekend_recap(publisher, day, closed, deadline, eastern):
 
     if (settings := load_settings()) is None:
         return
-    while (delay := (closed - now()).total_seconds()) > 0:
-        sleep(min(delay, 60))
+    wait_until(closed)
     week = (day - timedelta(days=day.weekday())).isoformat()
     open_url = build_opener(NoRedirects).open
     deliver(
@@ -910,8 +849,7 @@ def send_monthly_recap(publisher, day, closed, deadline, eastern):
 
     if (settings := load_settings()) is None:
         return
-    while (delay := (closed - now()).total_seconds()) > 0:
-        sleep(min(delay, 60))
+    wait_until(closed)
     previous = day.replace(day=1) - timedelta(days=1)
     while market_session(previous, eastern) is None:
         previous -= timedelta(days=1)
@@ -946,8 +884,7 @@ def cover_closed_hours(start, eastern):
     slot, end = (datetime.combine(day, time(hour), eastern) for hour in (10, 16))
     while slot < end:
         if slot >= start:
-            while (delay := (slot - now()).total_seconds()) > 0:
-                sleep(min(delay, 60))
+            wait_until(slot)
             ping()
         slot += INTERVAL
 
@@ -998,8 +935,7 @@ def run_market_days(path, manifest, selector="@pilot", publisher=None):
             load_analyst_ratings(publisher, day)
             send_weekend_recap(publisher, day, session[1], next_day, eastern)
             send_monthly_recap(publisher, day, session[1], next_day, eastern)
-        while (delay := (next_day - now()).total_seconds()) > 0:
-            sleep(min(delay, 60))
+        wait_until(next_day)
 
 
 def load_publisher(selector):

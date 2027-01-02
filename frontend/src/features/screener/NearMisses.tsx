@@ -1,9 +1,9 @@
 import type { RangeMetric } from "./api";
 import type { NearMiss } from "./browse";
 import { compactUsd } from "./StockTable";
+import { usd } from "./format";
 
 const SHOWN = 10;
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 const metrics: Record<RangeMetric, [string, (value: number) => string]> = {
   price: ["price", (value) => usd.format(value)],

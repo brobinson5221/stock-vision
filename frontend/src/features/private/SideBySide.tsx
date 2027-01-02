@@ -1,16 +1,15 @@
 import type { ScreenerRow } from "../screener/browse";
 import { barNote } from "../screener/StockTable";
 import { changeNote, withChange, type Baseline } from "./changes";
+import { usd, tone } from "../screener/format";
 
 const MOVERS = 10;
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const percent = new Intl.NumberFormat("en-US", {
   minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero",
 });
 
 const size = (row: ScreenerRow) => (row.change_pct == null ? -1 : Math.abs(row.change_pct));
 const biggestFirst = (a: ScreenerRow, b: ScreenerRow) => size(b) - size(a) || a.symbol.localeCompare(b.symbol);
-const tone = (value: number) => (value > 0 ? "gain" : value < 0 ? "loss" : "");
 
 function List({ id, title, empty, rows, onOpen }: {
   id: string; title: string; empty: string; rows: ScreenerRow[]; onOpen: (symbol: string, within: string) => void;

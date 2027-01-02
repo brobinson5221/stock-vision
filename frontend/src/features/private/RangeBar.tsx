@@ -1,6 +1,5 @@
 import { rangePosition } from "./range.ts";
-
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+import { usd } from "../screener/format";
 
 /** The position as text, for the cell and the CSV export; empty with no range. */
 export function rangeText(price: number | null, low: number | null, high: number | null) {

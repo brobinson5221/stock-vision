@@ -2,11 +2,7 @@ import { barNote } from "../screener/StockTable";
 import { formatDay, formatTime } from "./market";
 import { findReversals, type Side } from "./reversals";
 import type { TodayProps } from "./TodayPanel";
-
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
-const percent = new Intl.NumberFormat("en-US", {
-  style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero",
-});
+import { usd, percent } from "../screener/format";
 
 const tone = (value: number) => (value > 0 ? "gain" : "loss");
 

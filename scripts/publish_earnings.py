@@ -3,9 +3,9 @@
 
 import time
 from datetime import date, timedelta
-from http import HTTPStatus
 
 import httpx
+from publish_fundamentals import get_json
 
 URL = "https://finnhub.io/api/v1/calendar/earnings"
 SWITCH_ENV = "STOCK_VISION_EARNINGS"
@@ -18,22 +18,8 @@ HOURS = {"bmo", "amc", "dmh", ""}
 def fetch(client, day, sleep):
     """Return Finnhub's entries for one day, or None if it did not answer."""
     params = {"from": day.isoformat(), "to": day.isoformat()}
-    for attempt in range(2):
-        sleep(PAUSE)
-        try:
-            response = client.get(URL, params=params)
-            if response.status_code in (HTTPStatus.UNAUTHORIZED, HTTPStatus.FORBIDDEN):
-                message = "Finnhub refused the API key."
-                raise PermissionError(message)
-            if response.status_code == HTTPStatus.TOO_MANY_REQUESTS and attempt == 0:
-                sleep(60)
-                continue
-            response.raise_for_status()
-            entries = response.json()["earningsCalendar"]
-        except httpx.HTTPError, ValueError, KeyError, TypeError:
-            continue
-        return entries if isinstance(entries, list) else None
-    return None
+    entries = get_json(client, URL, params, sleep, "earningsCalendar")
+    return entries if isinstance(entries, list) else None
 
 
 def collect(client, symbols, day: date, sleep=time.sleep):

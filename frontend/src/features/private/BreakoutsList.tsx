@@ -3,11 +3,7 @@ import { supabase } from "./client";
 import { formatDay, formatTime } from "./market";
 import { findBreakouts, readOpeningRange, type Side } from "./openingRange";
 import type { TodayProps } from "./TodayPanel";
-
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
-const percent = new Intl.NumberFormat("en-US", {
-  style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero",
-});
+import { usd, percent } from "../screener/format";
 
 function BreakoutTable({ id, title, empty, level, side }: {
   id: string; title: string; empty: string; level: string; side: Side;

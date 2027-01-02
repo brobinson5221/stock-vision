@@ -2,11 +2,7 @@ import { barNote } from "../screener/StockTable";
 import { findClosedGaps } from "./closedGaps";
 import { formatDay, formatTime } from "./market";
 import type { TodayProps } from "./TodayPanel";
-
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
-const percent = new Intl.NumberFormat("en-US", {
-  style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero",
-});
+import { usd, percent } from "../screener/format";
 
 export default function ClosedGapsList({ rows, history, baselines, snapshot }: TodayProps) {
   const found = findClosedGaps(rows, history, baselines, snapshot);

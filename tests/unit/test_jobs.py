@@ -98,9 +98,7 @@ JOBS = (publish_fundamentals, publish_news, publish_filings, publish_surprises, 
 def prepare(monkeypatch, module, result):
     """Give a job's command made-up secrets and a fixed result from its run."""
     monkeypatch.setattr(publish_fundamentals, "getenv", lambda _name: SECRET)
-    if module in (publish_news, publish_filings, publish_surprises, publish_insiders):
-        monkeypatch.setattr(module, "secret", lambda *_: SECRET)
-    monkeypatch.setattr(module, "connector", lambda *_: None)
+    monkeypatch.setattr(publish_fundamentals, "connector", lambda *_: None)
 
     def run(*_args, **_kwargs: object):
         if isinstance(result, Exception):
@@ -134,7 +132,7 @@ def test_a_job_exits_nonzero_unless_it_published(monkeypatch, capsys, module, re
 @pytest.mark.parametrize("module", [*JOBS])
 def test_a_job_without_its_secrets_stops_before_connecting(monkeypatch, module):
     prepare(monkeypatch, module, AssertionError("ran"))
-    monkeypatch.setattr(module, "secret", lambda *_: None)
+    monkeypatch.setattr(publish_fundamentals, "secret", lambda *_: None)
     with pytest.raises(SystemExit, match="2"):
         module.main()
 

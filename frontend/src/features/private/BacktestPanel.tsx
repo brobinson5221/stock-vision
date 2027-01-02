@@ -1,17 +1,13 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { ScreenerRow } from "../screener/browse";
 import { cleanFilters, FILTERS_KEY } from "../screener/filters";
 import { useStored } from "../screener/useStored";
-import { backtest, readDailyCloses, type Day, type Screen } from "./backtest";
-import { supabase } from "./client";
+import { backtest, type Day, type Screen } from "./backtest";
 import { formatDay, formatTime } from "./market";
+import { usd, percent, tone } from "../screener/format";
+import ClosesUnavailable from "./ClosesUnavailable";
+import { useViewCloses } from "./useCloses";
 
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
-const percent = new Intl.NumberFormat("en-US", {
-  style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero",
-});
-
-const tone = (value: number) => (value > 0 ? "gain" : value < 0 ? "loss" : "");
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 const when = (day: Day) => `${formatDay(day.session_date)} ${formatTime(day.cutoff)}`;
 
@@ -21,39 +17,13 @@ export default function BacktestPanel({ rows, cutoff }: {
   /** A new sweep fetches the closes again. */
   cutoff: string | undefined;
 }) {
-  const [days, setDays] = useState<Day[] | null>();
-  const [attempt, setAttempt] = useState(0);
+  const { days, retry } = useViewCloses(cutoff);
   const [filters] = useStored(FILTERS_KEY, cleanFilters);
   const [choice, setChoice] = useState("gainers");
   const [picked, setPicked] = useState("");
 
-  useEffect(() => {
-    let current = true;
-    supabase.from("private_daily_closes").select("session_date, cutoff, closes").then(
-      (result) => {
-        if (current) setDays(result.error ? null : readDailyCloses(result.data));
-      },
-      () => {
-        if (current) setDays(null);
-      },
-    );
-    return () => {
-      current = false;
-    };
-  }, [cutoff, attempt]);
-
   if (days === undefined) return <p role="status">Loading stored prices…</p>;
-  if (days === null) {
-    return (
-      <>
-        <p role="status">Stored daily prices are unavailable right now.</p>
-        <button type="button" onClick={() => {
-          setDays(undefined);
-          setAttempt(attempt + 1);
-        }}>Try again</button>
-      </>
-    );
-  }
+  if (days === null) return <ClosesUnavailable retry={retry} />;
 
   const saved = filters.find(({ name }) => `saved:${name}` === choice);
   const screen: Screen = saved ?? (choice === "losers" ? "losers" : "gainers");

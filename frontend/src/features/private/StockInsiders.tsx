@@ -5,11 +5,11 @@ import { compactUsd } from "../screener/StockTable";
 import { supabase } from "./client";
 import { readInsiders, type Insiders } from "./insiders";
 import { easternDate, formatDay } from "./market";
+import { usd } from "../screener/format";
 
 // Each stock is asked about once a week, two after a holiday on its weekday; older means the fetch stopped.
 const OLD_MS = 15 * 86_400_000;
 const count = new Intl.NumberFormat("en-US");
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const many = (amount: number, word: string, value: number) =>
   `${count.format(amount)} ${word}${amount === 1 ? "" : "s"}${amount ? ` worth ${compactUsd.format(value)}` : ""}`;
 

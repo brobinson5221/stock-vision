@@ -88,6 +88,9 @@ formatting, and commit style to CI.
 - Flag a figure compared across stored days that a stock split can distort without restating it or
   showing nothing (`features/private/peak.ts` does both).
 
+- Dollar, signed-percent and gain/loss formats live in `features/screener/format.ts`,
+  and a view loads stored closes with `useViewCloses`. Flag a new copy.
+
 ### Shell-command hooks
 
 - In `scripts/agent_hooks.py`, check launcher forms such as
@@ -113,6 +116,10 @@ formatting, and commit style to CI.
 - Flag a new fundamentals field that the publish function does not check, or
   that stops an older collector's payload from being stored, and a new saved
   figure without a new version in `companyCache.ts`.
+- Finnhub jobs ask through `get_json` and run by hand through `command`, both in
+  `publish_fundamentals.py`. Flag a new copy of either.
+- The collector starts each after-close job with `run_fetch`, and Alpaca jobs page with
+  `read_pages` in `publish_splits.py`. Flag a new copy of either.
 - Flag a data-quality record that carries a ticker or price instead of counts,
   a change that lets a zero or unusable close in any completed bar go uncounted, or a `close_checked`
   that can be true without the final minute's bars.

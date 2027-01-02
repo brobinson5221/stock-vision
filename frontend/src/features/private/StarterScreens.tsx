@@ -4,8 +4,8 @@ import { barNote, compactUsd } from "../screener/StockTable";
 import type { Baselines } from "./changes";
 import type { PrivateSnapshot } from "./data";
 import { HIGH_YIELD, runScreen, STARTER_SCREENS } from "./screens";
+import { usd } from "../screener/format";
 
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const percent = new Intl.NumberFormat("en-US", {
   minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero",
 });

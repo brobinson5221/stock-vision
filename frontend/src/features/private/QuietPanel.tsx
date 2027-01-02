@@ -5,8 +5,8 @@ import { barNote } from "../screener/StockTable";
 import { supabase } from "./client";
 import { formatDay } from "./market.ts";
 import { EARLIER, findQuiet, type RangeDay, readRanges, RECENT, SHRUNK } from "./quiet";
+import { usd } from "../screener/format";
 
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const percent = new Intl.NumberFormat("en-US", {
   style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2,
 });

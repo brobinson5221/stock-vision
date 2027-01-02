@@ -3,6 +3,7 @@ import type { ScreenerRow } from "../screener/browse";
 import type { JournalEntry } from "../screener/journal";
 import { useStored } from "../screener/useStored";
 import { cleanNoteDays, cleanNotes, NOTE_DAYS_KEY, NOTES_KEY } from "../screener/watchlist";
+import { usd } from "../screener/format";
 import AfterMovesSection from "./AfterMovesSection";
 import AlikeStocks from "./AlikeStocks";
 import { marksFor, sessionAt } from "./chartMarks.ts";
@@ -12,7 +13,6 @@ import { Moved } from "./Moved";
 import type { Splits } from "./splits";
 import { useCloses } from "./useCloses";
 
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const WIDTH = 600;
 const HEIGHT = 160;
 const SIGN = "●";

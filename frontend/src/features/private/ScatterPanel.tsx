@@ -7,8 +7,8 @@ import type { PrivateSnapshot } from "./data";
 import { scatter, type Axis } from "./scatter";
 import { sectorMoves } from "./sectors";
 import { formatVolume } from "./volume";
+import { usd } from "../screener/format";
 
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const ratio = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 const signed = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2, signDisplay: "exceptZero" });
 

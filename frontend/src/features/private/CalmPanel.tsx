@@ -2,9 +2,9 @@ import type { ScreenerRow } from "../screener/browse";
 import { findSwings, type Swing } from "./calm";
 import type { PrivateSnapshot } from "./data";
 import type { Histories } from "./history";
+import { usd } from "../screener/format";
 
 const SHOWN = 10;
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const percent = new Intl.NumberFormat("en-US", {
   style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2,
 });

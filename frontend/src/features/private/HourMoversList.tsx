@@ -3,11 +3,7 @@ import { supabase } from "./client";
 import { findHourMoves, readHourBaseline, type HourMoves } from "./hour";
 import { formatDay, formatTime } from "./market";
 import type { TodayProps } from "./TodayPanel";
-
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
-const percent = new Intl.NumberFormat("en-US", {
-  style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero",
-});
+import { usd, percent } from "../screener/format";
 
 export default function HourMoversList({ rows, snapshot }: TodayProps) {
   // Kept with the session it was worked out for, so a refresh never removes a focused table.

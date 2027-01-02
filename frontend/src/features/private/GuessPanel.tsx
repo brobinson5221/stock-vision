@@ -6,11 +6,9 @@ import { readDailyCloses } from "./backtest";
 import { supabase } from "./client";
 import { addGuess, cleanGuesses, GUESSES_KEY, guessId, nextSession, score, SETTLE, settle } from "./guesses";
 import { formatDay, previousSession, sessionOn } from "./market";
+import { percent } from "../screener/format";
 
 const SHOWN = 50;
-const percent = new Intl.NumberFormat("en-US", {
-  style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero",
-});
 const way = (up: boolean) => (up ? "Up" : "Down");
 
 /** Replaces the main table with picks of which way a stock will close, and how often they were right. */

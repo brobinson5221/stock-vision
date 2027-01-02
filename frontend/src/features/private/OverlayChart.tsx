@@ -1,12 +1,11 @@
-import { useEffect, useState } from "react";
 import type { ScreenerRow } from "../screener/browse";
-import { readDailyCloses, type Day } from "./backtest";
-import { supabase } from "./client";
 import { formatDay } from "./market";
 import { overlay, type Overlay } from "./overlay";
 import "./overlay.css";
+import { usd } from "../screener/format";
+import ClosesUnavailable from "./ClosesUnavailable";
+import { useViewCloses } from "./useCloses";
 
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const percent = new Intl.NumberFormat("en-US", {
   minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: "exceptZero",
 });
@@ -74,23 +73,7 @@ export default function OverlayChart({ rows, first, extras, onExtras, cutoff }: 
   onExtras: (extras: string[]) => void;
   cutoff: string | undefined;
 }) {
-  const [days, setDays] = useState<Day[] | null>();
-  const [attempt, setAttempt] = useState(0);
-
-  useEffect(() => {
-    let current = true;
-    supabase.from("private_daily_closes").select("session_date, cutoff, closes").then(
-      (result) => {
-        if (current) setDays(result.error ? null : readDailyCloses(result.data));
-      },
-      () => {
-        if (current) setDays(null);
-      },
-    );
-    return () => {
-      current = false;
-    };
-  }, [cutoff, attempt]);
+  const { days, retry } = useViewCloses(cutoff);
 
   const sorted = [...rows].map((row) => row.symbol).sort();
   const more = [0, 1, 2].map((index) => (sorted.includes(extras[index]) ? extras[index] : ""));
@@ -111,13 +94,7 @@ export default function OverlayChart({ rows, first, extras, onExtras, cutoff }: 
         ))}
       </div>
       {days === undefined && <p role="status">Loading stored prices…</p>}
-      {days === null && <>
-        <p role="status">Stored daily prices are unavailable right now.</p>
-        <button type="button" onClick={() => {
-          setDays(undefined);
-          setAttempt(attempt + 1);
-        }}>Try again</button>
-      </>}
+      {days === null && <ClosesUnavailable retry={retry} />}
       {found && ("reason" in found ? <p role="status">{found.reason}</p> : <>
         <p className="chart-note">
           One price a session, the last one collected, not the official close. Every line starts at 0% on{" "}

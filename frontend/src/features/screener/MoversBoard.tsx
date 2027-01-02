@@ -1,8 +1,8 @@
 import { useId } from "react";
 import type { ScreenerRow } from "./browse";
+import { usd } from "./format";
 
 const TILES = 7;
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const percent = new Intl.NumberFormat("en-US", {
   minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero",
 });

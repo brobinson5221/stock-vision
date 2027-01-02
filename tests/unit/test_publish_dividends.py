@@ -119,7 +119,7 @@ def test_run_publishes_only_a_believable_list(monkeypatch, response, word):
     client = httpx.Client
     transport = httpx.MockTransport(lambda _request: response)
     monkeypatch.setattr(
-        publish_dividends.httpx,
+        httpx,
         "Client",
         lambda **kw: client(transport=transport, **kw),
     )

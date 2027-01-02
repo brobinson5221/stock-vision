@@ -4,11 +4,7 @@ import type { PrivateSnapshot } from "./data";
 import type { Histories } from "./history";
 import type { CollectorDay } from "./market";
 import { findStreaks, MIN_STREAK, type Streak } from "./streaks";
-
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
-const percent = new Intl.NumberFormat("en-US", {
-  style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero",
-});
+import { usd, percent } from "../screener/format";
 
 function StreakTable({ id, title, tone, empty, streaks }: {
   id: string; title: string; tone: "gain" | "loss"; empty: string; streaks: Streak[];
