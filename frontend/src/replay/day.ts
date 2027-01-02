@@ -204,6 +204,8 @@ export function replayViews(now: number) {
   const hourAgo = snapshot(sweep > 12 ? SESSION : PREVIOUS, sweep > 12 ? sweep - 12 : SWEEPS);
   return {
     ...extras(),
+    // No prices before the open in replay: an empty answer, so the page shows no section.
+    private_premarket: [],
     private_indexes: [{
       rows: [["SPY", 500.5, 498], ["QQQ", 420.25, 422.5], ["DIA", 390, 390], ["TLT", 80.1, 79.9], ["USO", 130, 132], ["GLD", 300.5, 298]].map(([symbol, price, previous]) => ({
         symbol, price, previous, day: latest.session_date, as_of: latest.cutoff,

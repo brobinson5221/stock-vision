@@ -157,6 +157,9 @@ Approved on December 24, to build when the owner has time; the boxes are in the
 
 Phone alerts were removed in January 2027, so their two follow-ups were dropped.
 
+- [ ] Ben decides whether to apply `20261229110000_drop_alerts.sql`, which deletes the saved alert data
+  ([runbook](provider-experiments.md#turn-on-price-alerts)).
+
 - [ ] A failed reload of the daily closes keeps the older prices without saying so.
 - [ ] Two tabs editing one switched-on filter: a delayed older write can replace the
   newer criteria.

@@ -55,6 +55,9 @@ PUBLISH_DSN_ENV = "STOCK_VISION_PUBLISH_DSN"
 ALPACA_ENVS = ("ALPACA_API_KEY_ID", "ALPACA_API_SECRET_KEY")
 # The free feed is 15 minutes behind, so the close is there a minute after that.
 INDEX_DELAY = timedelta(minutes=16)
+# Pre-market prices are fetched from 8:00 to the 9:30 open, this often.
+PREMARKET_STEP = timedelta(minutes=15)
+PREMARKET_STEPS = 6
 HEARTBEAT_ENV = "STOCK_VISION_HEARTBEAT_URL"
 HEARTBEAT_TIMEOUT_SECONDS = 5
 FINNHUB_ENV = "FINNHUB_API_KEY"
@@ -65,6 +68,11 @@ FUNDAMENTALS_SECONDS = 1800
 SP500_CHANGE_PINS = {
     "2026-12-21": "adcf3eea961f7b2644b7d836d2add9fbe6f4a573c8ddc65adfb55c21e0a1f06e",
 }
+EXTRA_ENV = "STOCK_VISION_EXTRA_SYMBOLS"
+# Small on purpose: each adds one paced request (0.275 s) to a sweep that has five minutes.
+EXTRA_LIMIT = 10
+# The database refuses a whole snapshot over one symbol that does not start with a letter.
+EXTRA_TICKER = re.compile(r"[A-Z][A-Z0-9]{0,9}(?:-[A-Z0-9]{1,3})?")
 HOSTED_UNIVERSES = ("@pilot", "@sp500")
 IJR_TICKER = re.compile(r"[A-Z0-9]+(?:[ .-][A-Z0-9]+)?")
 INDEX_TICKER = re.compile(r"[A-Z0-9]+(?:-[A-Z0-9]+)?")
@@ -215,6 +223,24 @@ def load_sp500_manifest(day):
     return pilot_manifest(symbols) if passed else None
 
 
+def load_extra_symbols(members):
+    """Return the owner's extra tickers, none if the setting is unusable; log counts only."""
+    value = getenv(EXTRA_ENV) or ""
+    symbols = list(
+        dict.fromkeys(
+            re.sub(r"[ .]", "-", item.strip().upper()) for item in value.split(",") if item.strip()
+        ),
+    )
+    if not symbols:
+        return []
+    extras = [symbol for symbol in symbols if symbol not in members]
+    if len(extras) > EXTRA_LIMIT or not all(EXTRA_TICKER.fullmatch(symbol) for symbol in symbols):
+        emit({"extra_symbols": "invalid"})
+        return []
+    emit({"extra_symbols": len(extras), "already_listed": len(symbols) - len(extras)})
+    return extras
+
+
 def wait_for_shutdown(status):
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(status))
     Event().wait()
@@ -251,7 +277,7 @@ def measure(payload, started, finished, opened, expected_symbols):
     }
 
 
-def sweep(manifest_path, started, deadline, opened, expected_symbols):
+def sweep(manifest_path, started, deadline, opened, expected_symbols, *, extras=()):  # noqa: PLR0913 -- The extras are optional.
     cutoff = started.replace(second=0, microsecond=0)
     command = [
         sys.executable,
@@ -259,6 +285,7 @@ def sweep(manifest_path, started, deadline, opened, expected_symbols):
         f"@{manifest_path}",
         "--cutoff",
         cutoff.isoformat(),
+        *(["--extra", *extras] if extras else []),
     ]
     try:
         result = subprocess.run(  # noqa: S603 -- Fixed local script and validated manifest path.
@@ -280,6 +307,9 @@ def sweep(manifest_path, started, deadline, opened, expected_symbols):
         if report["status"] == "passed":
             # Kept in memory for the private publisher; never written to the log.
             report["_bars"] = payload["bars"]
+            # Apart from _bars, so coverage and data quality judge the pinned list only.
+            if "extra" in payload:
+                report["_extra"] = payload["extra"]
         if report["status"] != "invalid_response":
             # A bad close counts even when the sweep misses the coverage threshold.
             report["_bad_close"] = payload.get("bad_close", [])
@@ -386,13 +416,14 @@ def run_session(  # noqa: PLR0913 -- Inject time for offline scheduling tests.
             )
             sustained_throttling = consecutive_throttles >= THROTTLE_LIMIT
         bars = report.pop("_bars", None)
+        extra_bars = report.pop("_extra", {})
         bad_closes = report.pop("_bad_close", [])
         counts[report["status"]] += 1
         emit(report)
         if ping is not None and report["status"] == "passed":
             ping()
         if after is not None and bars is not None and report["status"] == "passed":
-            after(report, bars)
+            after(report, bars | extra_bars)  # ty: ignore[unsupported-operator] -- Both are dicts.
         if bars is not None and report["status"] == "passed":
             checked += 1
             check_prices(bars, last_close, flagged)
@@ -590,6 +621,38 @@ def start_closing_indexes(publisher, session):
     """Fetch a session's final figures from a thread of their own, which may wait."""
     if session is not None:
         Thread(target=load_closing_indexes, args=(publisher, session[1]), daemon=True).start()
+
+
+def load_premarket(publisher, day, opened, manifest):
+    """Fetch pre-market prices every 15 minutes up to the open, from a thread of its own."""
+    if (keys := alpaca_keys(publisher, "STOCK_VISION_PREMARKET")) is None or now() > opened:
+        return
+    symbols = [line.strip().upper() for line in manifest.decode().splitlines()]
+    previous = previous_session(day)
+
+    def fetch():
+        run_fetch(
+            "premarket",
+            day,
+            lambda job: job.run(*keys, publisher, symbols, day.isoformat(), previous),
+        )
+
+    slots = [opened - PREMARKET_STEP * back for back in range(PREMARKET_STEPS, -1, -1)]
+    started = now()
+    passed = sum(slot < started for slot in slots)
+    if passed and started not in slots:
+        fetch()  # A late start does not wait for the next time.
+    for slot in slots[passed:]:
+        wait_until(slot)
+        fetch()
+
+
+def start_premarket(publisher, day, opened, manifest):
+    """Never let the fetches, or a wait for them, delay the brief or the first sweep."""
+    try:
+        Thread(target=load_premarket, args=(publisher, day, opened, manifest), daemon=True).start()
+    except RuntimeError:
+        emit({"premarket": "error", "date": day.isoformat()})
 
 
 def record_day(publisher, day, status):
@@ -913,6 +976,7 @@ def run_market_days(path, manifest, selector="@pilot", publisher=None):
         else:
             path.write_bytes(manifest)
             record_day(publisher, day, "collecting")
+            start_premarket(publisher, day, session[0], manifest)
             send_morning_brief(publisher, day, session, eastern)
             # Only the pinned S&P 500 list reaches the private screener.
             extra = {"publisher": publisher} if publisher is not None else {}
@@ -1141,11 +1205,20 @@ def run_pilot(path, manifest, opened, closed, *, single_sweep, publisher=None): 
         extra["after"] = publish
     add_price_check(extra, publisher)
     add_index_fetch(extra, publisher)
+    # Only a publishing run has anywhere to show them.
+    extras = load_extra_symbols(expected_symbols) if publisher is not None else []
     return int(
         not run_session(
             opened,
             closed,
-            lambda started, deadline: sweep(path, started, deadline, opened, expected_symbols),
+            lambda started, deadline: sweep(
+                path,
+                started,
+                deadline,
+                opened,
+                expected_symbols,
+                extras=extras,
+            ),
             emit,
             **extra,
         ),

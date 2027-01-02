@@ -231,3 +231,143 @@ def test_request_interval_only_takes_a_safe_setting(monkeypatch, setting, second
     else:
         monkeypatch.setenv("STOCK_VISION_REQUEST_INTERVAL", setting)
     assert module["request_interval"]() == seconds
+
+
+PRICE = 12
+VOLUME = 7
+
+
+def bar_response(symbol, close="12"):
+    bar = dict.fromkeys(("open", "high", "low", "value"), "12") | {
+        "close": close,
+        "timestamp": "2026-12-01T14:53:00Z",
+        "volume": VOLUME,
+    }
+    empty = {"expectedBars": 0, "bars": []}
+    return httpx.Response(
+        200,
+        json={
+            "symbol": symbol,
+            "period": "DAY",
+            "totalExpectedBars": 1,
+            "regularMarket": {"expectedBars": 1, "bars": [bar]},
+            "preMarket": empty,
+            "afterMarket": empty,
+        },
+    )
+
+
+def run_main(monkeypatch, capsys, answers, argv):
+    """Run the command offline; ``answers`` maps a symbol to a response or a raiser."""
+    requested = []
+    client_type = httpx.AsyncClient
+
+    def respond(request):
+        if request.method == "POST":
+            return httpx.Response(200, json={"accessToken": "fixture-token"})
+        symbol = request.url.path.split("/")[-3]
+        requested.append(symbol)
+        answer = answers.get(symbol, lambda: bar_response(symbol))
+        return answer()
+
+    mock_client = partial(client_type, transport=httpx.MockTransport(respond))
+    monkeypatch.setattr(httpx, "AsyncClient", mock_client)
+    cutoff = datetime(2026, 12, 1, 14, 54, tzinfo=UTC)
+    monkeypatch.setitem(
+        module["main"].__globals__,
+        "datetime",
+        Mock(wraps=datetime, now=lambda _: cutoff),
+    )
+    monkeypatch.setenv("PUBLIC_SECRET_KEY", "fixture-only")
+    monkeypatch.setenv("STOCK_VISION_REQUEST_INTERVAL", "0.125")
+    monkeypatch.setattr("sys.argv", ["public_bars.py", *argv])
+    status = module["main"]()
+    captured = capsys.readouterr()
+    return status, json.loads(captured.out) if captured.out else None, requested, captured.err
+
+
+def timeout():
+    message = "slow"
+    raise httpx.ReadTimeout(message)
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [
+        lambda: httpx.Response(400, json={"message": "no"}),
+        lambda: httpx.Response(404, json={"message": "no"}),
+        lambda: httpx.Response(500, json={"message": "no"}),
+        lambda: httpx.Response(200, json={"unexpected": True}),
+        lambda: httpx.Response(200, content=b"not json"),
+        lambda: bar_response("GONE", close="0"),
+        timeout,
+    ],
+    ids=["400", "404", "500", "wrong-shape", "not-json", "zero-close", "timeout"],
+)
+def test_an_extra_ticker_that_fails_never_fails_the_listed_ones(monkeypatch, capsys, failure):
+    status, report, _requested, _err = run_main(
+        monkeypatch,
+        capsys,
+        {"GONE": failure},
+        ["AAA", "BBB", "--extra", "GONE", "OKX"],
+    )
+
+    assert status == 0
+    assert list(report["bars"]) == ["AAA", "BBB"]
+    assert all(bar["close"] == PRICE for bar in report["bars"].values())
+    assert report["extra"]["GONE"] is None
+    assert report["extra"]["OKX"]["close"] == PRICE
+    assert "bad_close" not in report
+
+
+def test_a_rate_limit_on_an_extra_ticker_still_stops_the_sweep(monkeypatch, capsys):
+    limited = {"LIMIT": lambda: httpx.Response(429, json={"message": "slow down"})}
+    status, report, _requested, err = run_main(
+        monkeypatch,
+        capsys,
+        limited,
+        ["AAA", "--extra", "LIMIT"],
+    )
+
+    assert (status, report) == (1, None)
+    assert err.strip() == "Public returned HTTP 429."
+
+
+def test_extra_tickers_are_asked_last_once_and_with_a_period(monkeypatch, capsys):
+    status, report, requested, _err = run_main(
+        monkeypatch,
+        capsys,
+        {},
+        ["AAA", "BBB", "--extra", "xyz-b", "AAA", "XYZ-B"],
+    )
+
+    assert status == 0
+    assert requested == ["AAA", "BBB", "XYZ.B"]
+    assert list(report["extra"]) == ["XYZ-B"]
+    assert report["extra"]["XYZ-B"]["volume"] == VOLUME
+
+
+def test_without_extra_tickers_the_report_keeps_its_old_shape(monkeypatch, capsys):
+    status, report, _requested, _err = run_main(monkeypatch, capsys, {}, ["AAA"])
+
+    assert status == 0
+    assert set(report) == {"cutoff", "bars"}
+
+
+def test_extra_prices_alone_do_not_count_as_a_sweep(monkeypatch, capsys):
+    empty = {"AAA": lambda: bar_response("AAA", close="0")}
+    status, report, _requested, _err = run_main(
+        monkeypatch,
+        capsys,
+        empty,
+        ["AAA", "--extra", "OK"],
+    )
+
+    assert status == 1
+    assert report["bars"] == {"AAA": None}
+    assert report["extra"]["OK"]["close"] == PRICE
+
+
+def test_an_unusable_extra_ticker_is_refused_before_any_request(monkeypatch, capsys):
+    with pytest.raises(SystemExit):
+        run_main(monkeypatch, capsys, {}, ["AAA", "--extra", "B;D"])

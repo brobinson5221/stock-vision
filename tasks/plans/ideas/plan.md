@@ -177,7 +177,8 @@ pre-market prices add to its work.
 - [x] 64 Index strip: S&P 500, Nasdaq and Dow funds across the top (S;
   [plan](../index-strip/plan.md); live after the
   [two setup steps](../../provider-experiments.md#turn-on-the-index-strip))
-- [ ] 65 A short list of extra stocks outside the S&P 500 (M; keep the list out of Git)
+- [x] 65 A short list of extra stocks outside the S&P 500 (M; [plan](../extra-stocks/plan.md); live
+  after the [setup step](../../provider-experiments.md#add-stocks-outside-the-sp-500))
 - [x] 63 Sales growth, profit margin and debt (M;
   [plan](../company-figures/plan.md); live after the
   [setup step](../../provider-experiments.md#add-sales-growth-profit-margin-and-debt))
@@ -198,7 +199,8 @@ pre-market prices add to its work.
   [two setup steps](../../provider-experiments.md#turn-on-analyst-ratings))
 - [x] 71 Insider buying and selling (M)
 - [x] 75 Rates, oil and gold (M)
-- [ ] 74 Prices before the open (L)
+- [x] 74 Prices before the open (L; [plan](../premarket/plan.md); live after the
+  [two setup steps](../../provider-experiments.md#turn-on-prices-before-the-open))
 
 ## Declined
 

@@ -67,6 +67,9 @@ Use its `--stay-alive` option to keep a Hostless smoke worker running after it p
 The [hosted smoke result](tasks/intraday-pilot-todo.md#task-5--run-the-collector-image-on-hostless)
 records the standalone worker verification.
 
+The collector can also take [up to ten stocks outside the S&P 500](tasks/plans/extra-stocks/plan.md),
+off until the [setup step](tasks/provider-experiments.md#add-stocks-outside-the-sp-500) is done.
+
 The private page's Earnings view lists which stocks report this week, from
 Finnhub, with every date marked as an estimate. It is off until the
 [two setup steps](tasks/provider-experiments.md#turn-on-earnings-dates) are done.
@@ -138,6 +141,10 @@ and Dow have done since the previous close, 15 minutes late. A second row shows
 funds standing in for long interest rates (TLT), oil (USO) and gold (GLD). It uses the same
 Alpaca keys, once the
 [two setup steps](tasks/provider-experiments.md#turn-on-the-index-strip) are done.
+Below it, "Before the open" lists the biggest risers and fallers and your watchlist
+as they traded before 9:30 AM ET, against the previous close, 15 minutes late. It
+uses the same Alpaca keys, once the
+[two setup steps](tasks/provider-experiments.md#turn-on-prices-before-the-open) are done.
 The
 [private screener page](tasks/provider-experiments.md#deploy-the-private-screener-page)
 does, after the owner signs in with a password and a TOTP code. Closing the tab
