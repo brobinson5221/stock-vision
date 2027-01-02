@@ -146,7 +146,11 @@ def restore(read, write, path, only=None):
     """Put back missing rows and return how many each table gained."""
     with gzip.open(path, "rt", encoding="utf-8") as saved:
         records = [json.loads(line) for line in saved]
-    records = [r for r in records if r["count"] and only in (None, r["table"])]
+    # A table dropped since the file was saved has nowhere to go, so its rows are left in the file.
+    tables = {row["name"] for row in read(TABLES)}
+    records = [
+        r for r in records if r["count"] and r["table"] in tables and only in (None, r["table"])
+    ]
     if not records:
         message = "The file holds no rows for that."
         raise ValueError(message)

@@ -962,106 +962,19 @@ To roll back, run `drop view public.private_move_baselines;`.
 ## Turn on price alerts
 
 **Phone alerts were removed from the app in January 2027.** The page has no "Alerts" view and the collector
-neither checks nor sends them, so the turn-on steps below no longer apply. Nothing was dropped from the database:
-the tables, views and functions stay, unused, with the saved levels, settings, filters and alert log. The rollback
-steps below are kept for removing them, which needs Ben's approval. `STOCK_VISION_NTFY_TOPIC` on the Hostless
-collector worker is ignored and can be removed.
+neither checks nor sends them. `20261229110000_drop_alerts.sql` removes what they left in private storage. It
+is **not applied**, and applying it needs Ben's approval. `STOCK_VISION_NTFY_TOPIC` on the Hostless collector
+worker is ignored and can be removed.
 
-The private page's "Alerts" view stores levels in `private_prices.price_alert`, and the collector sends each
-reached level to ntfy.sh. Until the migration is applied, the view says alerts are unavailable. Until the topic is
-set, nothing is sent.
+It deletes these for good, with their rows: the tables `price_alert` (saved levels, percents and unusual-move
+switches), `alert_settings` (quiet hours, daily limit, sector percent), `filter_alert` and `filter_match` (switched-on
+filters and their matches), and `alert_log`, `sector_alert_sent` and `filter_alert_log` (alert history); their four
+views in `public`; and the functions and triggers only they used. Saved filters, watchlists, the watchlist email and
+the chart notes are not touched.
 
-Anyone who knows an ntfy.sh topic can read it, and ntfy.sh sees each message (ticker, price, and level). Keep the
-topic out of Git and chat.
-
-1. With the owner's approval, outside market hours, apply `20261224221500_price_alerts.sql` and record it in the
-   hosted ledger. Apply it before the collector runs this code with a topic set.
-2. Deploy the private page, sign in, and save one level in "Alerts".
-3. Make a topic on your own computer and keep it private:
-   `python -c "import secrets; print('sv-' + secrets.token_urlsafe(24))"`.
-4. In the ntfy phone app, subscribe to that topic on `ntfy.sh`.
-5. Before 9:20 AM or after 4 PM ET, set `STOCK_VISION_NTFY_TOPIC` to the topic on the Hostless collector worker.
-   A topic shorter than 24 characters is refused.
-6. To test, save a level the latest price has already passed. The notification arrives after the next published
-   sweep, and the worker logs a `price_alerts` record with counts only.
-
-A level fires once, waits until the price is back on the other side, and fires at most once a day. A failed send is
-tried again after the next sweep. Changing a level starts it over. To switch alerts off, remove the setting. To
-roll back the database, run `drop view public.private_price_alerts; drop function private_prices.due_price_alerts();
-drop function private_prices.mark_price_alerts(jsonb); drop table private_prices.price_alert;
-drop function private_prices.rearm_price_alert();`.
-
-### Percent moves
-
-`20261228010000_percent_alerts.sql` adds "moves N% in a day". Apply it, with the owner's approval and outside market
-hours, **after** the collector runs the code that words a move; an older collector would word one as a price level.
-Until then the "Alerts" view has no percent box. A move is measured from the last stored sweep of the previous
-trading day, using only bars at most five minutes old, then and now. A day that was not stored means no moves the
-next day. It alerts once a session for each ticker.
-
-A stock split shows as a large move until the split warnings migration is applied; this file works with it in
-either order. To roll back, first roll back sector alerts if they are applied, then run in one transaction:
-
-1. `delete from private_prices.price_alert where above is null and below is null;`
-2. Run `due_price_alerts` and `mark_price_alerts` from `20261225090000_alert_limits.sql` again as
-   `create or replace`, between the same role lines that file uses, and `rearm_price_alert` from
-   `20261224221500_price_alerts.sql` as `create or replace`.
-3. `drop view public.private_price_alerts;` then run that view's `create view`, `revoke` and `grant`
-   statements from `20261224221500_price_alerts.sql`.
-4. `alter table private_prices.price_alert drop constraint price_alert_check, drop column move,
-   drop column move_sent, add constraint price_alert_check check (above is not null or below is not null);`
-5. `drop function private_prices.day_moves(timestamptz);
-   drop function private_prices.alert_split_factor(text, date, date);
-   drop function private_prices.alert_room(timestamptz, date);` so the file can be applied again.
-
-Quiet hours and the daily limit need `20261225090000_alert_limits.sql`, applied after the file above with the
-owner's approval, outside market hours, and recorded in the hosted ledger. Before that, alerts send as before and
-the view says the limits are unavailable. Quiet hours are Eastern time, so only the part inside the session has
-any effect. To switch both off, clear the three boxes and save. To remove them, run
-`20261224221500_price_alerts.sql`'s two `due_price_alerts` and `mark_price_alerts` functions again as `create or
-replace`, then `drop view public.private_alert_settings; drop table private_prices.alert_settings;`.
-
-Sector alerts need `20261228020000_sector_alerts.sql`, applied after the files above and after the collector runs
-the code that words a sector, with the owner's approval, outside market hours, and recorded in the hosted ledger.
-Then set a percent in "Alerts". Sectors are counted in the `price_alerts` record. To switch them off, empty the
-percent box. To roll back the database, run in one transaction: `due_price_alerts` and `mark_price_alerts` from
-`20261228010000_percent_alerts.sql` again, between the same role lines that file uses;
-`drop table private_prices.sector_alert_sent;`; `drop view public.private_alert_settings;`;
-`alter table private_prices.alert_settings drop column sector_move;` and then that view's `create view`, `revoke`
-and `grant` statements from `20261225090000_alert_limits.sql`. The page then stops offering the box, and the file
-can be applied again.
-
-Alert marks on a stock's chart need `20261228060000_alert_log.sql`, applied after the sector alerts file, with the
-owner's approval, outside market hours, and recorded in the hosted ledger. A trigger then logs each delivered price
-or percent alert; sector alerts were already kept. The collector needs no change. To roll back (do this before
-rolling back percent or sector alerts), run in one transaction: `drop view public.private_alert_log;
-drop trigger log_price_alert on private_prices.price_alert; drop function private_prices.log_price_alert();
-drop table private_prices.alert_log; drop policy owner_reads_sector_alert_sent on private_prices.sector_alert_sent;
-revoke select on private_prices.sector_alert_sent from authenticated;`.
-
-Unusual-move alerts need `20261228100000_unusual_alerts.sql`, applied after the files above and after the collector
-runs the code that words this alert, with the owner's approval, outside market hours, and recorded in the hosted
-ledger. Then tick the box in "Alerts". A ticker says nothing until 11 sessions with a fresh closing price are stored.
-To switch one off, untick it and save, or remove the alert if nothing else is set. To roll back the database, run in one transaction: `due_price_alerts`
-and `mark_price_alerts` from `20261228020000_sector_alerts.sql` again, between the same role lines that file uses;
-`drop function private_prices.usual_moves(date);`; `delete from private_prices.alert_log where side = 'unusual';` and the
-`log_price_alert` function from `20261228060000_alert_log.sql` again with `create or replace`; `delete from private_prices.price_alert where above is null and
-below is null and move is null;`; `drop view public.private_price_alerts;`; `alter table private_prices.price_alert
-drop constraint price_alert_check, drop column unusual, drop column unusual_sent, add constraint price_alert_check
-check (above is not null or below is not null or move is not null);` and then that view's `create view` statement
-from `20261228010000_percent_alerts.sql` with `create view` for `create or replace view`, and the `revoke` and
-`grant` statements for it from `20261224221500_price_alerts.sql`.
-
-Saved filter alerts need `20261228140000_filter_alerts.sql`, applied after the alert log and unusual-move files, with the owner's
-approval (it stores each switched-on filter and the stocks it matches), outside market hours, and recorded in the
-hosted ledger. It adds its own tables and functions, and adds its sends to the past alerts list, so it and the collector can go in
-either order: a collector without the new code never calls it, and new code without the file sends the other alerts as
-before. Then tick a filter under "Alerts". Matches are counted in the `price_alerts` record. To switch them off, untick
-each filter. To remove them: create `public.private_alert_log` again as `20261228060000_alert_log.sql` does (drop it first,
-then grant it again), `drop table private_prices.filter_alert_log; drop view public.private_filter_alerts; drop function private_prices.due_filter_alerts();
-drop function private_prices.mark_filter_alerts(jsonb); drop function private_prices.judge_filters();
-drop table private_prices.filter_match, private_prices.filter_alert;
-drop function private_prices.reseed_filter_alert();`.
+To apply it, outside market hours: take a [backup](#back-up-and-restore-the-history), run this file by itself, and
+record it in the hosted ledger. Do not use `db push`, which would also apply the skipped monthly recap file. Getting
+the rows back afterwards means creating the tables again from their old migrations before restoring.
 
 ## Back up and restore the history
 
@@ -1100,7 +1013,7 @@ result, which shows success even when the script failed.
 
 Restoring is a hosted write: do it outside market hours. It only adds rows that
 are missing (sweeps older than 90 days are dropped again by the next publish). It never changes or deletes a row, so it does not undo a value that
-was overwritten with a wrong one.
+was overwritten with a wrong one. Rows of a table that has since been dropped stay in the file.
 
 ```powershell
 uv run --locked python scripts/backup_history.py restore <file> --remote <project-ref> --table <table>
