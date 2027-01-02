@@ -116,7 +116,7 @@ day its migration is applied.
 - [x] 22 Stocks that move together (M)
 - [ ] 23 Pairs that drifted apart (L; after 22)
 - [x] 28 A stock's typical day (M; [plan](../typical-day/plan.md), migration `20261229010000` applied January 1, 2027)
-- [ ] 29 Weekday patterns, with a warning when likely chance (M)
+- [x] 29 Weekday patterns, with a warning when likely chance (M)
 - [x] 25 What happened after a similar jump or drop (L)
 - [ ] 30 Compare two backtests (L; also PR 211)
 - [ ] 87 Your year in review (M; 90 days of prices cannot cover a year, so save what it needs as you go or keep longer history)
