@@ -4,6 +4,7 @@ import BackupPanel from "../screener/BackupPanel";
 import BacktestPanel from "./BacktestPanel";
 import BigBoard from "./BigBoard";
 import CrossesPanel from "./CrossesPanel";
+import DriftPanel from "./DriftPanel";
 import MoversBoard from "../screener/MoversBoard";
 import Compare, { type Picks } from "../screener/Compare";
 import Screener, { type FetchPage } from "../screener/Screener";
@@ -106,6 +107,7 @@ const VIEWS = [
   { id: "screens", label: "Starter screens", note: "" },
   { id: "calm", label: "Calm or jumpy", note: "" },
   { id: "quiet", label: "Gone quiet", note: "" },
+  { id: "pairs", label: "Drifted pairs", note: "" },
   { id: "score", label: "My score", note: "" },
   { id: "sector", label: "Sector", note: "" },
   { id: "trend", label: "Sector trends", note: "" },
@@ -775,7 +777,7 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
       : view === "status" ? <StatusPanel data={data} now={now} reloaded={prices} volumes={volumes}
         lines={history === undefined ? undefined : history !== null} />
       : view === "highs" ? <HighsPanel rows={data.rows} history={history} snapshot={snapshot} />
-      : view === "backtest" ? <BacktestPanel rows={data.rows} cutoff={snapshot?.cutoff} />
+      : view === "backtest" ? <BacktestPanel rows={data.rows} cutoff={snapshot?.cutoff} splits={splits} now={now} />
       : view === "economy" ? <EconomyPanel now={now} />
       : view === "earnings" ? <EarningsPanel rows={data.rows} now={now} reloaded={prices} />
       : view === "streaks" ? <StreaksPanel rows={data.rows} history={history} snapshot={snapshot} days={data.days} />
@@ -786,6 +788,7 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
         hasFundamentals={fetched != null} />
       : view === "calm" ? <CalmPanel rows={data.rows} history={history} snapshot={snapshot} />
       : view === "quiet" ? <QuietPanel rows={data.rows} cutoff={snapshot?.cutoff} now={now} />
+      : view === "pairs" ? <DriftPanel rows={data.rows} cutoff={snapshot?.cutoff} splits={splits} now={now} />
       : view === "score" ? <ScorePanel rows={data.rows} baselines={baselines} snapshot={snapshot}
         fundamentalsLoaded={data.fundamentals !== null && fundamentals !== undefined} />
       : view === "plot" ? <ScatterPanel rows={data.rows} baselines={baselines} snapshot={snapshot} volumes={volumes}
