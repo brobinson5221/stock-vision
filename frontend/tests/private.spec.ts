@@ -4557,3 +4557,133 @@ test("Reload reads the saved closes again even if the older read ends first", as
   releaseSnapshot();
   await expect.poll(() => reads).toBeGreaterThan(1);
 });
+
+// scripts/publish_company_info.py keeps no more than this.
+const DESCRIPTION_LIMIT = 1500;
+const scoreDays = [["2026-11-11", 210, 400], ["2026-12-10", 189, 412], ["2026-12-11", 252, 408]]
+  .map(([date, AAPL, MSFT]) => ({ session_date: date, cutoff: `${date}T21:00:00Z`, closes: { AAPL, MSFT } }));
+const currentSplits = [{ fetched_at: "2026-12-11T12:00:00Z", rows: [] }];
+const savedFilter = (name: string, ranges: object) => ({ name, q: "", sector: "", ranges, sortBy: "symbol", sortDir: "asc" });
+const keepFilters = (page: Page, filters: object[]) => page.addInitScript(
+  (value) => localStorage.setItem("stock-vision:filters:v1", value), JSON.stringify(filters));
+
+test("scores every saved filter over the past month, and says which it cannot", async ({ page }) => {
+  // Apple cost 210 on November 11 and 252 on December 11; its price now would not matter to the pick.
+  await keepFilters(page, [
+    savedFilter("Under 300", { max_price: "300" }),
+    savedFilter("Giants", { min_market_cap: "1T" }),
+    savedFilter("Nothing", { min_price: "9000" }),
+  ]);
+  await fakeSupabase(page, { aal: "aal2",
+    data: { snapshot, reference, days: [], closes: scoreDays, splits: currentSplits } });
+  await open(page, "2026-12-11T21:03:00Z");
+  await signIn(page);
+  await openView(page, "Backtest");
+
+  const scores = page.getByRole("region", { name: /Your saved filters/ }).first();
+  await expect(scores.getByRole("heading")).toHaveText("Your saved filters, past month");
+  await expect(scores).toContainText("matched on Wed, Nov 11");
+  await expect(scores).toContainText("2 sessions.");
+  await expect(scores).toContainText("All stocks changed +11.00%.");
+  const row = (name: string) => scores.getByRole("row", { name: new RegExp(`^${name}`) }).getByRole("cell");
+  await expect(row("Under 300")).toHaveText(["1", "+20.00%", "1"]);
+  await expect(row("Giants")).toContainText("can’t be tested");
+  await expect(row("Nothing")).toHaveText("No stocks matched that day.");
+  // The one-screen backtest is still under it.
+  await expect(page.getByRole("combobox", { name: "Screen" })).toBeVisible();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test("scores no saved filter when splits cannot be checked, and says how to get one", async ({ page }) => {
+  await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], closes: scoreDays } });
+  await open(page, "2026-12-11T21:03:00Z");
+  await signIn(page);
+  await openView(page, "Backtest");
+  await expect(page.getByText("No saved filters yet.")).toBeVisible();
+
+  await keepFilters(page, [savedFilter("Under 300", { max_price: "300" })]);
+  await page.reload();
+  await openView(page, "Backtest");
+  await expect(page.getByText("Stock splits couldn’t be checked for these days, so no filter is scored.")).toBeVisible();
+  await expect(page.getByRole("table", { name: "Saved filter scores" })).toHaveCount(0);
+});
+
+test("links a stock's page to other sites in a new tab", async ({ page }) => {
+  await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [] } });
+  await open(page);
+  await signIn(page);
+  await page.getByRole("table").getByRole("button", { name: "AAPL", exact: true }).click();
+
+  const links = page.getByRole("navigation", { name: "Other sites" }).getByRole("link");
+  await expect(links).toHaveText(["Investor pages (search)", "Yahoo Finance", "StockAnalysis", "Finviz"]);
+  await expect(links.nth(0)).toHaveAttribute("href", "https://duckduckgo.com/?q=Apple+Inc+AAPL+investor+relations");
+  await expect(links.nth(1)).toHaveAttribute("href", "https://finance.yahoo.com/quote/AAPL/");
+  for (const link of await links.all()) {
+    await expect(link).toHaveAttribute("target", "_blank");
+    await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  }
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+const pageCount = (pdf: Buffer) => pdf.toString("latin1").match(/\/Type\s*\/Page\b/g)?.length;
+
+test("prints a one-page summary of a stock, without the owner's notes", async ({ page }) => {
+  const history = [{ symbol: "AAPL", session_date: "2026-12-11", today: [188, 186, 190.25], week: [180, 190.25], week_days: [2, 1] }];
+  const fundamentals = [{ symbol: "AAPL", market_cap: 2_900_000_000_000, pe_ratio: 31.5, fetched_at: "2026-12-11T12:00:00Z" }];
+  const companies = [{ symbol: "AAPL", website: "https://example.test/", industry: "Made-up devices",
+    // As long as a stored description can be.
+    description: "Makes made-up devices. ".repeat(80).slice(0, DESCRIPTION_LIMIT),
+    article: "https://en.wikipedia.org/wiki/Example", fetched_at: "2026-12-10T21:30:00Z" }];
+  await fakeSupabase(page, { aal: "aal2",
+    data: { snapshot, reference, days: [], history, fundamentals, companies, closes: scoreDays, splits: currentSplits } });
+  await page.addInitScript(() => {
+    window.print = () => { document.body.dataset.printed = "yes"; };
+  });
+  await open(page);
+  await signIn(page);
+  const table = page.getByRole("table");
+  await table.getByRole("button", { name: "AAPL", exact: true }).click();
+  await page.getByRole("button", { name: "Print or save as PDF" }).click();
+  await expect(page.locator("body")).toHaveAttribute("data-printed", "yes");
+
+  const note = page.locator(".print-only");
+  await expect(note).toBeHidden();
+  await page.emulateMedia({ media: "print" });
+  await expect(page.getByRole("heading", { name: /AAPL Apple Inc/ })).toBeVisible();
+  await expect(note).toContainText("Prices as of Fri, Dec 11, 2026");
+  await expect(note).toContainText("Market cap, P/E and dividend yield from Finnhub");
+  await expect(page.getByRole("img", { name: "AAPL price today" })).toBeVisible();
+  await expect(page.getByRole("img", { name: /AAPL price over 3 stored sessions/ })).toBeVisible();
+  await expect(page.locator(".stock-page dl")).toBeVisible();
+  await expect(page.getByRole("region", { name: "About" })).toBeVisible();
+  for (const hidden of [
+    page.locator(".research"), page.locator(".journal"), page.locator(".stock-links"), page.locator(".mark-list"),
+    page.getByRole("button", { name: "Print or save as PDF" }), page.getByRole("button", { name: "Back to the list" }),
+    page.getByRole("heading", { level: 1 }), page.getByRole("region", { name: "SEC filings" }),
+    page.getByRole("region", { name: "After similar moves" }),
+  ]) await expect(hidden.first()).toBeHidden();
+  // Black on white, also from the dark theme.
+  await expect(page.getByRole("heading", { name: /AAPL Apple Inc/ })).toHaveCSS("color", "rgb(0, 0, 0)");
+  expect(pageCount(await page.pdf({ format: "Letter", preferCSSPageSize: false }))).toBe(1);
+  expect(pageCount(await page.pdf({ format: "A4" }))).toBe(1);
+
+  // Other views print as before.
+  await page.emulateMedia({ media: "screen" });
+  await page.getByRole("button", { name: "Back to the list" }).click();
+  await page.emulateMedia({ media: "print" });
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(table).toBeVisible();
+});
+
+test("prints the warning about old prices on the summary", async ({ page }) => {
+  await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [] } });
+  await open(page, "2026-12-11T17:30:00Z");
+  await signIn(page);
+  await page.getByRole("table").getByRole("button", { name: "AAPL", exact: true }).click();
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator(".print-only")).toContainText("Data is stale.");
+});

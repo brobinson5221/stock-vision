@@ -8,13 +8,14 @@ import { usd } from "../screener/format";
 import Candles from "./Candles";
 import { JournalForm, type JournalStore } from "./Journal";
 import { Moved } from "./Moved";
+import { stockLinks } from "./links";
 import { baselineFor, changeNote, withChange, type Baselines, type ChangeScreen } from "./changes";
 import { supabase } from "./client";
 import type { PrivateSnapshot } from "./data";
 import { dividendText, readDividends, type Dividends } from "./dividends.ts";
 import { peText, sectorPes } from "./peSector";
 import { change, line, type History } from "./history.ts";
-import { easternDate, formatDay } from "./market.ts";
+import { easternDate, formatDay, formatTime } from "./market.ts";
 import ResearchQuestions from "./ResearchQuestions";
 import type { Splits } from "./splits";
 import StockHistory from "./StockHistory";
@@ -30,7 +31,7 @@ function Chart({ title, label, values, days = [] }: {
   const drawn = values.length > 1 ? line(values, days, WIDTH, HEIGHT) : undefined;
   const moved = change(values) ?? 0;
   return (
-    <section className="stock-chart" aria-label={title}>
+    <section className="stock-chart printed" aria-label={title}>
       <h4>{title}{drawn && <> <Moved percent={moved} /></>}</h4>
       {drawn ? <>
         <svg className={moved > 0 ? "gain" : moved < 0 ? "loss" : ""} viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
@@ -68,7 +69,9 @@ function useDividends(reloaded: object | undefined): Dividends | false | null | 
   return dividends;
 }
 
-export default function StockPage({ symbol, rows, snapshot, baselines, history, journal, splits, now, reloaded, onBack }: {
+export default function StockPage({
+  symbol, rows, snapshot, baselines, history, journal, splits, now, reloaded, warnings, onBack,
+}: {
   symbol: string;
   rows: readonly ScreenerRow[];
   snapshot: PrivateSnapshot | null;
@@ -80,6 +83,8 @@ export default function StockPage({ symbol, rows, snapshot, baselines, history, 
   now: number;
   /** A new object after every page reload, which fetches the dividends again. */
   reloaded: object | undefined;
+  /** The page’s warnings about old or doubtful numbers, which a printed summary must carry. */
+  warnings: readonly string[];
   /** Absent when the page is a view of its own, with no list to go back to. */
   onBack?: () => void;
 }) {
@@ -152,10 +157,21 @@ export default function StockPage({ symbol, rows, snapshot, baselines, history, 
       <Chart title="5 days" label={`${symbol} price over five sessions`}
         values={history.week?.week ?? []} days={history.week?.weekDays} />
     </>;
+  const printed = [
+    snapshot ? `Prices as of ${formatDay(snapshot.session_date)} ${formatTime(snapshot.cutoff)}, from Public.com.` : "",
+    `Printed ${formatDay(easternDate(now))}.`,
+    ...warnings,
+    stock.split_note ? `Stock split: ${stock.split_note}. Price changes across it are not adjusted.` : "",
+    stock.doubted ? "Second source differs: Alpaca’s price was more than 1% away at the latest check." : "",
+  ].filter(Boolean);
   return (
     <div className="stock-page">
-      {back}
+      <div className="stock-actions">
+        {back}
+        <button type="button" onClick={() => window.print()}>Print or save as PDF</button>
+      </div>
       <h3 ref={heading} tabIndex={-1}>{symbol} <span>{stock.name} · {stock.sector}</span></h3>
+      <p className="print-only">{printed.join(" ")}</p>
       {charts}
       <Candles symbol={symbol} session={snapshot?.session_date} cutoff={snapshot?.cutoff} />
       <TypicalDay symbol={symbol} cutoff={snapshot?.cutoff} />
@@ -171,6 +187,14 @@ export default function StockPage({ symbol, rows, snapshot, baselines, history, 
         Dividends from Alpaca, fetched {formatDay(easternDate(Date.parse(dividends.fetched_at)))}. Companies can change
         these dates, and a newly announced one can take time to appear.
       </p>}
+      <nav className="stock-links" aria-label="Other sites">
+        <ul>
+          {stockLinks(symbol, stock.name).map(({ label, url }) => (
+            <li key={label}><a href={url} target="_blank" rel="noopener noreferrer">{label}</a></li>
+          ))}
+        </ul>
+        <p className="stock-note">Other companies’ sites, opened in a new tab. Stock Vision does not check what they show.</p>
+      </nav>
       <ResearchQuestions symbol={symbol} />
       <JournalForm key={symbol} symbol={symbol} price={stock.price} journal={journal} />
     </div>

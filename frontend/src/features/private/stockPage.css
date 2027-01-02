@@ -38,3 +38,31 @@
 .mark-plot { position: relative; margin-inline: 0.5rem; }
 .mark { position: absolute; transform: translate(-50%, -50%); font-size: 1.25rem; line-height: 1; pointer-events: none; }
 .mark-list { margin-block: 0.25rem; padding: 0; list-style: none; font-size: 0.8125rem; overflow-wrap: anywhere; }
+.stock-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.stock-links ul { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-block: 0.75rem 0.25rem; padding: 0; list-style: none; }
+.stock-links a {
+  display: inline-flex; align-items: center; min-block-size: 2rem; padding-inline: 0.75rem;
+  color: inherit; border: 1px solid var(--border); border-radius: 0.375rem;
+}
+.print-only { display: none; }
+
+/* A printed stock page is one page: the summary and "About", black on white from either theme. */
+@media print {
+  @page { margin: 12mm; }
+  :root:root {
+    font-size: 80%; color-scheme: light; --text: #000; --symbol: #000; --muted: #333; --accent: #333; --surface: #fff;
+    --raised: #fff; --border: #777; --divider: #bbb; --gain: #0a6b2d; --loss: #b00020;
+  }
+  body:has(.stock-page) { padding: 0; }
+  body:has(.stock-page) :not(:has(.stock-page), .stock-page, .stock-page *, .company-info, .company-info *),
+  .stock-page > :not(h3, dl, .print-only, .stock-note, .printed),
+  .stock-page .mark, .stock-page .mark-list { display: none !important; }
+  .print-only { display: block; }
+  .stock-page h3 { margin-block: 0; font-size: 14pt; }
+  .stock-chart h4, .company-info h4 { margin-block: 0.35rem 0.1rem; }
+  .stock-page .stock-chart svg { block-size: 1.8cm; }
+  .company-info p { max-width: none; }
+  .stock-page dl { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.15rem 0.5rem; margin-block: 0.4rem; }
+  .stock-page dl > div { padding: 0; }
+  .stock-page .stock-links { display: none; }
+}

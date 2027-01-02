@@ -714,6 +714,10 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
     splits={splits}
     now={now}
     reloaded={prices}
+    warnings={[
+      freshnessWarns ? freshness.message : "",
+      oldFundamentals ? `${fundamentalsNote} These values are old.` : fundamentalsNote,
+    ].filter(Boolean)}
     onBack={stock ? () => {
       // Within the list it was opened from, when a view shows the stock twice.
       returnTo.current = `${opened?.within ?? ""} [data-symbol="${stock}"]`;

@@ -37,8 +37,8 @@ def economy_page():
             text,
         )
     }
-    last = date.fromisoformat(re.search(r'LAST_DAY = "(.+?)"', text).group(1))
-    year = re.search(r"date: `(\d{4})-\$\{day\}`", text).group(1)
+    last = date.fromisoformat(re.findall(r'LAST_DAY = "(.+?)"', text)[0])
+    year = re.findall(r"date: `(\d{4})-\$\{day\}`", text)[0]
     return dates, kinds, last, int(year)
 
 

@@ -134,7 +134,11 @@ against that day's middle move. Fewer than 30 shared moves, or a missing or old 
 The private "Backtest" view (`BacktestPanel.tsx`, rules in `backtest.ts`) reads `private_daily_closes`
 only while open. A screen may use nothing that was unknown on the picked day, and the result always
 says how many sessions it covers. A comparison picks both screens on the same day and names a winner only
-when `usableSplits` trusts the split list.
+when `usableSplits` trusts the split list. Above it,
+`ScreenScores.tsx` (rules in `scoreScreens.ts`) scores every saved filter over the past month the same way: a
+filter with a setting it does not know is not scored, and nothing is scored without a current split list.
+The stock page prints as one page (print styles in `stockPage.css`): only blocks marked `printed`, never the
+owner's notes. Its outside links (`links.ts`) carry only the symbol and company name.
 The private "Gone quiet" view (`QuietPanel.tsx`, rules in `quiet.ts`) reads `private_daily_ranges`: half-hour
 prices, never the exchange's high and low. Compare only full days collected to the close, never fill a
 missing day, and never say a move will follow.
@@ -151,7 +155,7 @@ the one `useWatchlist` saved when Remove was pressed. It never shows a change si
 owner declined that.
 The "Economic calendar" view (`features/private/EconomyPanel.tsx`, dates and rules in `economy.ts`) holds
 hand-typed official dates. Type only dates read on the Federal Reserve's or BLS's own pages, and never move
-`LAST_DAY` past them.
+`LAST_DAY` past them. `scripts/weekly_report.py` holds the same dates for the morning email.
 The decision journal (`features/screener/journal.ts`, form and "Journal" view in `features/private/Journal.tsx`)
 keeps what the owner wrote in this browser and never drops an entry to make room.
 The "second source differs" mark (`withDoubts` in `data.ts`) reads `private_price_doubts` and shows only a
