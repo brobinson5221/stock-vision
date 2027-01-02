@@ -238,3 +238,6 @@ Use Context7 MCP for library, framework, SDK, API, CLI, and cloud-service
 documentation, including setup, syntax, configuration, and library-specific bugs.
 Prefer Context7 over web search even for familiar APIs. Follow its
 [workflow](.agents/instructions/context7.instructions.md).
+
+Use Graphify MCP for questions about this repository's own code, under the
+[agent setup rules](.agents/instructions/agent-setup.instructions.md#project-mcp-servers).

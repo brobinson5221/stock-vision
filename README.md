@@ -854,7 +854,8 @@ compare against a named source snapshot, preserve local edits and required suppo
 files, review license/dependency changes, validate references and skill metadata,
 then submit focused commits through the normal PR workflow. No automatic sync.
 
-The repository lists three shared MCP servers: Context7 for library documentation,
+The repository lists four shared MCP servers: Context7 for library documentation,
+Graphify for questions about the code graph (callers, impact, tests),
 Vercel for deployments, runtime logs, and errors, and Playwright for opening the app
 in a browser, clicking through it, and taking screenshots while working on the UI.
 Playwright runs locally through `npx` at a pinned version with an isolated browser
@@ -865,8 +866,9 @@ fails to start there, register a personal override that wraps it in `cmd /c`; se
 [UI tooling plan](tasks/plans/ui-tooling/plan.md#1-playwright-mcp). Claude Code reads them from
 `.mcp.json` and asks you to approve them the first time. Codex reads
 `.codex/config.toml` once you trust the project. Vercel needs a one-time sign-in:
-run `/mcp` in Claude Code or `codex mcp login vercel`. Context7 works without a
-key at lower rate limits. The tooling tests fail if the two lists differ in name, address, command, or arguments,
+run `/mcp` in Claude Code or `codex mcp login vercel`. Graphify also needs one, with
+the account that indexed the repository: `/mcp` in Claude Code or
+`codex mcp login graphify`. Context7 works without a key at lower rate limits. The tooling tests fail if the two lists differ in name, address, command, or arguments,
 or if a local server stops pinning its package version.
 
 Guidance does not install or authenticate external tools. If Context7 is
