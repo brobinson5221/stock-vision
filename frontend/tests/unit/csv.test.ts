@@ -8,8 +8,8 @@ const row = (symbol: string, extra: Partial<ScreenerRow> = {}): ScreenerRow =>
 
 test("writes raw numbers, blanks, quotes, and defuses formulas", () => {
   const csv = toCsv([row("TESTA", { name: 'Comma, "quote" Co', sector: "=1+1" })], tableColumns());
-  assert.equal(csv, "Symbol,Company,Sector,Price (USD),Market cap (USD),P/E ratio,Dividend yield (%),Past-year profit per share (USD),Sales growth (%),Profit margin (%),Debt to equity\r\n" +
-    'TESTA,"Comma, ""quote"" Co",\'=1+1,12.5,,-3,,,,,\r\n');
+  assert.equal(csv, "Symbol,Company,Sector,Price (USD),Market cap (USD),P/E ratio,Dividend yield (%),Past-year profit per share (USD),Sales growth (%),Profit margin (%),Debt to equity,Price to sales,Price to book,Return on equity (%),Quick ratio,Payout ratio (%),\"Dividend growth, 5 years (%)\"\r\n" +
+    'TESTA,"Comma, ""quote"" Co",\'=1+1,12.5,,-3,,,,,,,,,,,\r\n');
 });
 
 test("a change screen has its own columns, and bar times are added when present", () => {
@@ -46,10 +46,12 @@ test("reads every page and stops at the limit", async () => {
 test("orders and pins columns, ignoring unknown names and keeping new ones", () => {
   const keys = (layout?: unknown) => arrange(tableColumns(), cleanLayouts({ s: layout }).s).columns.map(({ key }) => key);
   assert.deepEqual(keys(), ["symbol", "name", "sector", "price", "market_cap", "pe_ratio", "dividend_yield", "eps",
-    "revenue_growth", "net_margin", "debt_to_equity"]);
+    "revenue_growth", "net_margin", "debt_to_equity",
+    "price_to_sales", "price_to_book", "return_on_equity", "quick_ratio", "payout_ratio", "dividend_growth"]);
   assert.deepEqual(keys({ order: ["pe_ratio", "gone", "name"], pinned: ["price", "symbol", "gone"] }),
     ["symbol", "price", "pe_ratio", "name", "sector", "market_cap", "dividend_yield", "eps",
-      "revenue_growth", "net_margin", "debt_to_equity"]);
+      "revenue_growth", "net_margin", "debt_to_equity",
+      "price_to_sales", "price_to_book", "return_on_equity", "quick_ratio", "payout_ratio", "dividend_growth"]);
   assert.equal(arrange(tableColumns(), { order: [], pinned: ["name", "sector", "price"] }).pinned, 2);
   assert.deepEqual(keys({ order: 3, pinned: null }), keys());
   assert.deepEqual(cleanLayouts("junk"), {});
@@ -64,4 +66,14 @@ test("exports company figures as plain numbers, with a loss kept and a missing v
 test("change screens leave the company figures out", () => {
   const keys = tableColumns("Last close (USD)").map(({ key }) => key);
   for (const key of ["revenue_growth", "net_margin", "debt_to_equity"]) assert.ok(!keys.includes(key as never), key);
+});
+
+test("exports the value, quality and dividend figures as plain numbers, and leaves them off change screens", () => {
+  const added = ["price_to_sales", "price_to_book", "return_on_equity", "quick_ratio", "payout_ratio", "dividend_growth"] as const;
+  const columns = tableColumns().filter(({ key }) => key === "symbol" || (added as readonly string[]).includes(key));
+  const row = { symbol: "AAA", price_to_sales: 1.5, price_to_book: null, return_on_equity: -12,
+    quick_ratio: 0, payout_ratio: 250.5, dividend_growth: -3 } as ScreenerRow;
+  assert.equal(toCsv([row], columns).split("\r\n")[1], "AAA,1.5,,-12,0,250.5,-3");
+  const changed = tableColumns("Last close (USD)").map(({ key }) => key);
+  for (const key of added) assert.ok(!changed.includes(key as never), key);
 });

@@ -19,6 +19,13 @@ export interface Stock {
   net_margin?: number | null;
   /** Debt divided by shareholders' equity. Only the private page loads it. */
   debt_to_equity?: number | null;
+  /** Value, quality and dividend figures, like the three above: only the private page loads them. */
+  price_to_sales?: number | null;
+  price_to_book?: number | null;
+  return_on_equity?: number | null;
+  quick_ratio?: number | null;
+  payout_ratio?: number | null;
+  dividend_growth?: number | null;
 }
 
 export interface StockPage {

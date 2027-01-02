@@ -49,7 +49,7 @@ const reference = [
 interface Fake {
   aal: "aal1" | "aal2";
   factors: object[];
-  data: { snapshot: object | null; reference: object[]; days: object[]; diary?: object[]; fundamentals?: object[]; history?: object[]; news?: { symbol: string }[]; moves?: object[]; closes?: object[]; volume?: object[]; earnings?: object[]; splits?: object[]; candles?: object[]; ranges?: object[]; typical?: { symbol: string }[] | "broken"; dividends?: object; indexes?: object; range?: object[]; sweepDays?: object[]; emails?: object[]; doubts?: object[]; filings?: { symbol: string }[]; surprises?: { symbol: string }[]; ratings?: { symbol: string }[]; insiders?: { symbol: string }[]; companies?: { symbol: string }[] };
+  data: { snapshot: object | null; reference: object[]; days: object[]; diary?: object[]; fundamentals?: object[]; history?: object[]; news?: { symbol: string }[]; moves?: object[]; closes?: object[]; volume?: object[]; earnings?: object[]; splits?: object[]; candles?: object[]; ranges?: object[]; typical?: { symbol: string }[] | "broken"; dividends?: object; indexes?: object; range?: object[]; sweepDays?: object[]; emails?: object[]; doubts?: object[]; filings?: { symbol: string }[]; surprises?: { symbol: string }[]; ratings?: { symbol: string }[]; insiders?: { symbol: string }[]; companies?: { symbol: string }[]; yearly?: { symbol: string }[] };
   storeDown: boolean;
   /** When set, snapshot requests wait for this before answering. */
   hold?: Promise<void>;
@@ -154,6 +154,12 @@ async function fakeSupabase(page: Page, setup: Partial<Fake> = {}): Promise<Fake
       if (view === "private_insiders" && fake.data.insiders) {
         const wanted = url.searchParams.get("symbol");
         return json(route, fake.data.insiders.filter((row) => `eq.${row.symbol}` === wanted));
+      }
+      if (view === "private_yearly_figures") {
+        const wanted = url.searchParams.get("symbol");
+        // Left unset, the view answers like a project without the migration.
+        return fake.data.yearly ? json(route, fake.data.yearly.filter((row) => `eq.${row.symbol}` === wanted))
+          : json(route, { message: "relation does not exist" }, 404);
       }
       if (view === "private_companies" && fake.data.companies) {
         const wanted = url.searchParams.get("symbol");
@@ -4514,4 +4520,86 @@ test("Reload reads the saved closes again even if the older read ends first", as
   await page.clock.runFor(1000);
   releaseSnapshot();
   await expect.poll(() => reads).toBeGreaterThan(1);
+});
+
+const valued = (symbol: string, values: object = {}) => ({
+  symbol, market_cap: 1e12, pe_ratio: 20, revenue_growth: 10, net_margin: 20, debt_to_equity: 1,
+  price_to_sales: 7.25, price_to_book: 12.5, return_on_equity: -4.5, quick_ratio: 0.85,
+  payout_ratio: 130.5, dividend_growth: -2.25, fetched_at: "2026-12-10T22:00:00Z", ...values,
+});
+const FIGURE_LABELS = ["Price to sales", "Price to book", "Return on equity (%)", "Quick ratio", "Payout ratio (%)",
+  "Dividend growth, 5 years (%)"];
+
+test("shows value, quality and dividend figures, and says when one is missing", async ({ page }) => {
+  const empty = { price_to_sales: null, price_to_book: null, return_on_equity: null, quick_ratio: null,
+    payout_ratio: null, dividend_growth: null };
+  await fakeSupabase(page, { data: { snapshot, reference, days: [],
+    fundamentals: [valued("AAPL"), valued("MSFT", empty)] } });
+  await open(page);
+  await signIn(page);
+  await enterCode(page);
+  const table = page.getByRole("table");
+  const apple = table.getByRole("row", { name: /AAPL/ });
+  for (const figure of ["7.25", "12.5", "-4.5%", "0.85", "130.5%", "-2.25%"]) await expect(apple).toContainText(figure);
+  for (const label of FIGURE_LABELS) await expect(table.getByRole("columnheader", { name: label })).toBeVisible();
+  await expect(table.getByRole("row", { name: /MSFT/ }).getByRole("cell", { name: "Unavailable" }).first()).toBeVisible();
+  await table.getByRole("button", { name: "AAPL", exact: true }).click();
+  const numbers = page.locator(".stock-page dl");
+  await expect(numbers).toContainText("Price to sales7.25");
+  await expect(numbers).toContainText("Price to book12.5");
+  await expect(numbers).toContainText("Return on equity-4.5%");
+  await expect(numbers).toContainText("Quick ratio0.85");
+  await expect(numbers).toContainText("Payout ratio130.5%");
+  await expect(numbers).toContainText("Dividend growth a year, 5 years-2.25%");
+});
+
+test("ranks the stock in its sector on the report card", async ({ page }) => {
+  const names = [...reference, { symbol: "ZZZZ", name: "Zed Co", sector: "Information Technology" }];
+  await fakeSupabase(page, { data: { snapshot, reference: names, days: [], fundamentals: [
+    valued("AAPL", { pe_ratio: 30, revenue_growth: 12, net_margin: 25, debt_to_equity: null }),
+    valued("MSFT", { pe_ratio: 20, revenue_growth: 8, net_margin: 35 }),
+    valued("ZZZZ", { pe_ratio: 40, revenue_growth: 4, net_margin: 5 }),
+  ] } });
+  await openStock(page);
+  const card = page.getByRole("region", { name: "Report card, against Information Technology" });
+  await expect(card.getByRole("listitem")).toHaveText([
+    "Price 2nd lowest of 3: P/E ratio 30",
+    "Growth 1st highest of 3: sales growth 12%",
+    "Profit 2nd highest of 3: profit margin 25%",
+    "Debt No debt to equity to compare",
+  ]);
+});
+
+test("charts sales and profit per share, with every value written out", async ({ page }) => {
+  const yearly = [{ symbol: "AAPL", fetched_at: "2026-12-10T22:00:00Z",
+    yearly: [["2024-09-28", 25.4, -1.25], ["2025-09-27", 27.7, null]] }];
+  await fakeSupabase(page, { data: { snapshot, reference, days: [], yearly } });
+  await openStock(page);
+  const years = page.getByRole("region", { name: "Past years, per share" });
+  await expect(years.getByRole("heading", { name: "Sales per share" })).toBeVisible();
+  await expect(years.getByRole("listitem")).toHaveText(
+    ["Sep 2024 $25.40", "Sep 2025 $27.70", "Sep 2024 -$1.25", "Sep 2025 No figure"]);
+  await expect(years).toContainText("fetched Thu, Dec 10, 2026");
+  await expect(years.locator("rect.loss")).toHaveCount(1);
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  // Another stock never shows the first one's years.
+  await page.getByRole("button", { name: "Back to the list" }).click();
+  await page.getByRole("table").getByRole("button", { name: "MSFT", exact: true }).click();
+  await expect(years).toContainText("No past years are stored for this stock.");
+  await expect(years).not.toContainText("$25.40");
+});
+
+test("says past years are unavailable without the view or with a damaged row", async ({ page }) => {
+  const fake = await fakeSupabase(page, { data: { snapshot, reference, days: [] } });
+  await openStock(page);
+  const years = page.getByRole("region", { name: "Past years, per share" });
+  await expect(years).toContainText("Past years are unavailable right now.");
+  fake.data.yearly = [{ symbol: "AAPL", fetched_at: "2026-12-10T22:00:00Z", yearly: "oops" } as never];
+  await page.getByRole("button", { name: "Back to the list" }).click();
+  await page.getByRole("table").getByRole("button", { name: "AAPL", exact: true }).click();
+  await expect(years).toContainText("Past years are unavailable right now.");
 });

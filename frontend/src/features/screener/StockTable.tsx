@@ -13,10 +13,13 @@ const barTime = new Intl.DateTimeFormat("en-US", {
   month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York",
 });
 
-/** Sales growth and profit margin are percents; debt to equity is a plain multiple. */
-export function companyFigure(key: "revenue_growth" | "net_margin" | "debt_to_equity", value: number | null | undefined) {
+// The company figures that are percents; the rest are plain multiples.
+const PERCENTS = ["revenue_growth", "net_margin", "return_on_equity", "payout_ratio", "dividend_growth"] as const;
+type CompanyFigure = typeof PERCENTS[number] | "debt_to_equity" | "price_to_sales" | "price_to_book" | "quick_ratio";
+
+export function companyFigure(key: CompanyFigure, value: number | null | undefined) {
   if (value == null) return "Unavailable";
-  return `${ratio.format(value)}${key === "debt_to_equity" ? "" : "%"}`;
+  return `${ratio.format(value)}${(PERCENTS as readonly string[]).includes(key) ? "%" : ""}`;
 }
 
 /** When a private price's bar ended, for places outside the table. */
@@ -70,6 +73,12 @@ function Cell({ column, stock, pinned }: {
     case "revenue_growth":
     case "net_margin":
     case "debt_to_equity":
+    case "price_to_sales":
+    case "price_to_book":
+    case "return_on_equity":
+    case "quick_ratio":
+    case "payout_ratio":
+    case "dividend_growth":
       return <td className={number}>{companyFigure(column, stock[column])}</td>;
     case "market_cap": return usdOr(stock.market_cap, "Unavailable", compactUsd);
     case "from_high_pct":

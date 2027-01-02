@@ -256,7 +256,16 @@ export function replayViews(now: number) {
       revenue_growth: index % 11 === 5 ? null : (index % 17) - 4,
       net_margin: index % 9 === 4 ? -6.5 : 4 + (index % 26),
       debt_to_equity: index % 13 === 6 ? null : (index % 16) / 5,
+      price_to_sales: 0.5 + (index % 14) / 2, price_to_book: index % 13 === 6 ? null : 1 + (index % 19) / 2,
+      return_on_equity: index % 9 === 4 ? -8 : 6 + (index % 31), quick_ratio: index % 10 === 7 ? null : 0.4 + (index % 12) / 5,
+      payout_ratio: index % 7 === 3 || index % 9 === 4 ? null : 15 + (index % 60),
+      dividend_growth: index % 7 === 3 ? null : (index % 13) - 3,
       fetched_at: new Date(easternInstant(PREVIOUS, 17, 0)).toISOString(),
+    })),
+    private_yearly_figures: stocks.map(({ symbol }, index) => ({
+      symbol, fetched_at: new Date(easternInstant(PREVIOUS, 17, 0)).toISOString(),
+      yearly: [2021, 2022, 2023, 2024, 2025].map((year, at) =>
+        [`${year}-12-31`, 20 + (index % 30) + at * 2, index % 9 === 4 ? at - 3 : 1 + (index % 12) + at / 2]),
     })),
     private_collector_days: [PREVIOUS, ...(now >= open ? [SESSION] : [])]
       .map((session_date) => ({ session_date, status: "collecting" })),

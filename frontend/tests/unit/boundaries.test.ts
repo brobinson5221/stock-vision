@@ -44,7 +44,10 @@ test("company figures keep their values, date from the oldest, and refuse non-nu
   const read = readFundamentals([figure, { ...figure, symbol: "BBB", fetched_at: at("09:00") }])!;
   assert.equal(read.fetched_at, at("09:00"));
   const { symbol, fetched_at, ...values } = figure;
-  assert.deepEqual(read.rows.get(symbol), values, fetched_at);
+  // Columns an older view does not have read as empty.
+  const empty = { price_to_sales: null, price_to_book: null, return_on_equity: null, quick_ratio: null,
+    payout_ratio: null, dividend_growth: null };
+  assert.deepEqual(read.rows.get(symbol), { ...values, ...empty }, fetched_at);
   const row = buildPrivateData(good, [], [], [figure]).rows[0];
   assert.deepEqual(
     [row.market_cap, row.pe_ratio, row.eps, row.dividend_yield, row.from_high_pct], [1, 2, 3, 4, -50]);

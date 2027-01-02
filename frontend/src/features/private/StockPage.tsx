@@ -16,9 +16,11 @@ import { peText, sectorPes } from "./peSector";
 import { change, line, type History } from "./history.ts";
 import { easternDate, formatDay } from "./market.ts";
 import ResearchQuestions from "./ResearchQuestions";
+import { reportCard } from "./reportCard";
 import type { Splits } from "./splits";
 import StockHistory from "./StockHistory";
 import TypicalDay from "./TypicalDay";
+import YearlyFigures from "./YearlyFigures";
 
 const ratio = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 const WIDTH = 600;
@@ -138,6 +140,12 @@ export default function StockPage({ symbol, rows, snapshot, baselines, history, 
     ["Sales growth", companyFigure("revenue_growth", stock.revenue_growth)],
     ["Profit margin", companyFigure("net_margin", stock.net_margin)],
     ["Debt to equity", companyFigure("debt_to_equity", stock.debt_to_equity)],
+    ["Price to sales", companyFigure("price_to_sales", stock.price_to_sales)],
+    ["Price to book", companyFigure("price_to_book", stock.price_to_book)],
+    ["Return on equity", companyFigure("return_on_equity", stock.return_on_equity)],
+    ["Quick ratio", companyFigure("quick_ratio", stock.quick_ratio)],
+    ["Payout ratio", companyFigure("payout_ratio", stock.payout_ratio)],
+    ["Dividend growth a year, 5 years", companyFigure("dividend_growth", stock.dividend_growth)],
     ["Next dividend", dividends === undefined ? "Loading…" : dividends === false ? "Unavailable"
       : dividends === null ? "Not loaded yet" : dividendText(dividends, symbol, now)],
   ] as const;
@@ -161,6 +169,14 @@ export default function StockPage({ symbol, rows, snapshot, baselines, history, 
       <TypicalDay symbol={symbol} cutoff={snapshot?.cutoff} />
       <StockHistory symbol={symbol} cutoff={snapshot?.cutoff} journal={journal.entries}
         rows={rows} splits={splits} now={now} />
+      <section aria-labelledby="report-card-heading">
+        <h4 id="report-card-heading">Report card, against {stock.sector}</h4>
+        <ul className="report-card">
+          {reportCard(stock, rows).map(({ label, text }) => <li key={label}><span>{label}</span> {text}</li>)}
+        </ul>
+        <p className="stock-note">Places among the sector&apos;s stocks on the shown figures. They are not advice.</p>
+      </section>
+      <YearlyFigures symbol={symbol} />
       <dl>
         {numbers.map(([label, value]) => (
           <div key={label}><dt>{label}</dt><dd>{value}</dd></div>

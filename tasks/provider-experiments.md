@@ -645,6 +645,17 @@ the new script sends fields the old database function refuses, which would stop
 the whole daily load. Nothing else changes; the next run after a close fills the
 three columns.
 
+### Add value, quality and dividend figures
+
+Apply `20261229120000_private_company_ratios.sql`, then
+`20261229130000_private_yearly_figures.sql`, outside market hours, with the
+owner's approval, and record both in the hosted ledger. Any order with the merge
+and the redeploy is safe: the old collector's ten fields are still accepted, and
+a new collector that finds the old database logs
+`{"fundamentals_fallback": "old_columns"}` and stores the older figures. The next
+run after a close fills the new ones. Until then the page says they are
+unavailable.
+
 ### Run it on the owner's PC instead
 
 If you use the PC task, update its clone only after the migration.
