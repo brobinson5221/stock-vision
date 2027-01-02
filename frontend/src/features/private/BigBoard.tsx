@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import MoversBoard from "../screener/MoversBoard";
 import type { ScreenerRow } from "../screener/browse";
 import { baselineFor, changeNote, withChange, type Baselines } from "./changes";
-import type { PrivateSnapshot } from "./data";
+import { indexRows, type PrivateSnapshot } from "./data";
 import { formatDay, formatTime, type Freshness } from "./market";
 import { marketPulse } from "./pulse";
 import "./bigBoard.css";
@@ -54,7 +54,7 @@ export default function BigBoard({ rows, baselines, snapshot, freshness, unavail
       </p>}
       {close
         // A stock whose last bar is old would show an old price beside the others.
-        ? <MoversBoard rows={withChange(rows.filter((row) => !row.older_bar), close)} note={changeNote("close", close)} />
+        ? <MoversBoard rows={withChange(indexRows(rows).filter((row) => !row.older_bar), close)} note={changeNote("close", close)} />
         : <p>{baselines === undefined ? "Loading comparison prices…" : "Comparison prices are unavailable right now."}</p>}
     </dialog>
   );

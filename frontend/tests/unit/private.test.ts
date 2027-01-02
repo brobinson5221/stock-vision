@@ -3,7 +3,7 @@ process.env.TZ = "Asia/Tokyo";
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildPrivateData, InvalidPrivateData, UNCLASSIFIED, withDoubts } from "../../src/features/private/data.ts";
+import { buildPrivateData, indexRows, InvalidPrivateData, UNCLASSIFIED, withDoubts } from "../../src/features/private/data.ts";
 import { rangePosition } from "../../src/features/private/range.ts";
 import { describeFreshness, easternInstant, sessionOn, type CollectorDay } from "../../src/features/private/market.ts";
 
@@ -163,4 +163,12 @@ test("the distance from the 52-week high is a percent below it, and never above 
   assert.equal(off(10), 0); // A new high since the daily fetch.
   assert.equal(off(null), null);
   assert.equal(off(0), null);
+});
+
+test("the index rows are the ones with a sector, or all of them when none has one", () => {
+  const listed = { symbol: "AAA", sector: "Energy" } as Parameters<typeof indexRows>[0][number];
+  const extra = { symbol: "XTRA", sector: UNCLASSIFIED } as typeof listed;
+  assert.deepEqual(indexRows([listed, extra]), [listed]);
+  assert.deepEqual(indexRows([extra]), [extra]);
+  assert.deepEqual(indexRows([]), []);
 });

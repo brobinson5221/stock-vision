@@ -52,3 +52,16 @@ test("draws no line from another session or from under half the stocks", () => {
 test("shows nothing without the previous session's close", () => {
   assert.equal(marketPulse(rows, null, snapshot, undefined), undefined);
 });
+
+test("counts the S&P 500 only: a stock with no sector row is an extra one", () => {
+  const extra = (symbol: string, price: number | null) => ({ ...row(symbol, price), sector: "Unclassified" });
+  const alone = marketPulse(rows, baselines, snapshot, undefined)!;
+  const withExtras = marketPulse([...rows, extra("UP", 500), extra("NONE", null)], baselines, snapshot, undefined)!;
+  assert.deepEqual(withExtras, alone);
+});
+
+test("counts every stock while no sectors are loaded", () => {
+  const unclassified = rows.map((one) => ({ ...one, sector: "Unclassified" }));
+  const pulse = marketPulse(unclassified, baselines, snapshot, undefined)!;
+  assert.deepEqual([pulse.up, pulse.down, pulse.flat, pulse.missing], [1, 1, 1, 3]);
+});

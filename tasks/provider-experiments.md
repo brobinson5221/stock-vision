@@ -789,6 +789,27 @@ where s.cutoff = (
 A `checked` of `0` means that date has no snapshot of that list yet, so the check
 is still pending.
 
+## Add stocks outside the S&P 500
+
+Up to ten extra tickers can be collected beside the list
+([how it works](plans/extra-stocks/plan.md)). Merge first, then deploy the page, then, with the
+owner's approval and before 9:20 AM or after 4 PM ET, add this Hostless worker variable:
+
+```text
+STOCK_VISION_EXTRA_SYMBOLS=<TICKER>,<TICKER>
+```
+
+Write class shares as `BRK-B` or `BRK.B`, and keep the list out of Git. Each session's start logs
+`extra_symbols` with how many are being collected (`already_listed` counts ones that are in the
+S&P 500 already). `"extra_symbols": "invalid"` means there are more than ten or one is not a
+ticker; no extra is collected then, and the S&P 500 is unaffected. A ticker Public does not know
+shows without a price. Remove the variable to stop; stored sweeps keep the extras until they age
+out after 90 days.
+
+Do not load a name and sector row for an extra: the page counts a stock with one as an S&P 500
+stock. In the [names check](#load-company-names-and-sectors), `checked` then includes the extras
+and `missing` equals their number.
+
 ## Deploy the private screener page
 
 The private page is a second static build of `frontend/` that reads the three

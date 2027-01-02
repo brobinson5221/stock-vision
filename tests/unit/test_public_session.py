@@ -17,6 +17,7 @@ sys.path.insert(0, str(SCRIPTS))  # The collector imports its helpers from here.
 module = run_path(str(SCRIPTS / "public_session.py"))
 OPEN = datetime(2026, 12, 2, 14, 30, tzinfo=UTC)
 INTERVAL = timedelta(minutes=5)
+MINUTE = timedelta(minutes=1)
 PILOT_ENV = "STOCK_VISION_PILOT_SYMBOLS"
 SP500_ENV = "STOCK_VISION_SP500_SYMBOLS"
 
@@ -647,7 +648,7 @@ def test_sweep_uses_its_original_cutoff_when_collector_starts_next_minute(
     collector = run_path(str(Path(__file__).resolve().parents[2] / "scripts/public_bars.py"))
     collector_globals = collector["main"].__globals__
 
-    async def collect(_secret, requested, bar_end):
+    async def collect(_secret, requested, bar_end, _extras):
         bar_start = bar_end - timedelta(minutes=1)
         return {symbol: {"bar_start": bar_start.isoformat(), "close": 12} for symbol in requested}
 
@@ -1391,3 +1392,158 @@ def test_analyst_ratings_run_only_when_switched_on_and_never_raise(
     expected = [] if logged is None else [{"analysts": logged, "date": str(OPEN.date())}]
     assert records == expected
     assert shares == ([] if logged is None else [7])
+
+
+@pytest.mark.parametrize(
+    ("value", "expected", "record"),
+    [
+        (None, [], None),
+        ("", [], None),
+        (" , ,", [], None),
+        ("xtra", ["XTRA"], {"extra_symbols": 1, "already_listed": 0}),
+        (
+            " xtra, OTHR.B ,othr b,XTRA,",
+            ["XTRA", "OTHR-B"],
+            {"extra_symbols": 2, "already_listed": 0},
+        ),
+        ("AAPL,XTRA", ["XTRA"], {"extra_symbols": 1, "already_listed": 1}),
+        ("AAPL", [], {"extra_symbols": 0, "already_listed": 1}),
+        (
+            ",".join(f"X{i}" for i in range(10)),
+            [f"X{i}" for i in range(10)],
+            {"extra_symbols": 10, "already_listed": 0},
+        ),
+        (
+            "AAPL," + ",".join(f"X{i}" for i in range(10)),
+            [f"X{i}" for i in range(10)],
+            {"extra_symbols": 10, "already_listed": 1},
+        ),
+        (",".join(f"X{i}" for i in range(11)), [], {"extra_symbols": "invalid"}),
+        ("XTRA,1ABC", [], {"extra_symbols": "invalid"}),
+        ("XTRA,--extra", [], {"extra_symbols": "invalid"}),
+        ("XTRA,AB;CD", [], {"extra_symbols": "invalid"}),
+        ("XTRA,ABCDEFGHIJK", [], {"extra_symbols": "invalid"}),
+        ('["XTRA"]', [], {"extra_symbols": "invalid"}),
+    ],
+)
+def test_extra_symbols_setting(monkeypatch, capsys, value, expected, record):
+    if value is None:
+        monkeypatch.delenv("STOCK_VISION_EXTRA_SYMBOLS", raising=False)
+    else:
+        monkeypatch.setenv("STOCK_VISION_EXTRA_SYMBOLS", value)
+
+    assert module["load_extra_symbols"]({"AAPL", "MSFT"}) == expected
+
+    out = capsys.readouterr().out
+    assert (json.loads(out) if out else None) == record
+    assert not any(ticker in out for ticker in ("XTRA", "OTHR", "AAPL"))
+
+
+@pytest.mark.parametrize("extras", [(), ["XTRA", "GONE"]])
+def test_sweep_asks_for_extras_apart_and_judges_the_list_alone(monkeypatch, tmp_path, extras):
+    namespace = module["main"].__globals__
+    good = {"bar_start": OPEN.isoformat(), "close": 2.0}
+    commands = []
+
+    def run(command, **_options: object):
+        commands.append(command)
+        payload = {"cutoff": (OPEN + MINUTE).isoformat(), "bars": {"AAPL": good}}
+        if "--extra" in command:
+            payload["extra"] = {"XTRA": good, "GONE": None}
+        return SimpleNamespace(stdout=json.dumps(payload), stderr="")
+
+    monkeypatch.setattr(namespace["subprocess"], "run", run)
+    monkeypatch.setitem(namespace, "now", lambda: OPEN + MINUTE)
+
+    report = module["sweep"](
+        tmp_path / "symbols.txt",
+        OPEN + MINUTE,
+        OPEN + INTERVAL,
+        OPEN,
+        {"AAPL"},
+        extras=extras,
+    )
+
+    # Two missing extras would fail a one-stock list if they were counted.
+    assert (report["status"], report["fresh"], report["missing"]) == ("passed", 1, 0)
+    assert report["_bars"] == {"AAPL": good}
+    assert commands[0][5:] == (["--extra", "XTRA", "GONE"] if extras else [])
+    assert report.get("_extra") == ({"XTRA": good, "GONE": None} if extras else None)
+
+
+def test_session_publishes_extras_without_logging_or_judging_them():
+    current = OPEN
+    reports = []
+    published = []
+    sweeps = iter([("passed", 1.0), ("low_coverage", 5.0), ("passed", 9.0)])
+
+    def advance(seconds):
+        nonlocal current
+        current += timedelta(seconds=seconds)
+
+    def collect(started, _deadline):
+        status, close = next(sweeps, ("collector_error", None))
+        report = {"status": status}
+        if status == "passed":
+            report["_bars"] = {"AAPL": {"bar_start": started.isoformat(), "close": 1.0}}
+            # A move far past the jump limit, which only a listed stock may flag.
+            report["_extra"] = {"XTRA": {"bar_start": started.isoformat(), "close": close}}
+        return report
+
+    module["run_session"](
+        OPEN,
+        OPEN + 4 * INTERVAL,
+        collect,
+        reports.append,
+        clock=lambda: current,
+        wait=advance,
+        after=lambda _report, bars: published.append(sorted(bars)),
+    )
+
+    assert published == [["AAPL", "XTRA"], ["AAPL", "XTRA"]]
+    assert "XTRA" not in json.dumps(reports, default=str)
+    quality = next(report for report in reports if "data_quality" in report)
+    assert (quality["data_quality"], quality["price_jump"]) == ("ok", 0)
+
+
+@pytest.mark.parametrize("publishing", [False, True])
+def test_only_a_publishing_run_loads_and_asks_for_extras(monkeypatch, capsys, tmp_path, publishing):
+    namespace = module["main"].__globals__
+    manifest = b"AAPL\r\nMSFT\r\n"
+    path = tmp_path / "symbols.txt"
+    path.write_bytes(manifest)
+    monkeypatch.setenv("STOCK_VISION_EXTRA_SYMBOLS", "XTRA,AAPL")
+    asked = []
+    monkeypatch.setitem(namespace, "sweep", lambda *args, extras: asked.append((args[-1], extras)))
+
+    def run_session(_opened, _closed, collect, _emit, **_options: object):
+        collect(OPEN, OPEN + INTERVAL)
+        return True
+
+    monkeypatch.setitem(namespace, "run_session", run_session)
+
+    module["run_pilot"](
+        path,
+        manifest,
+        OPEN,
+        OPEN + timedelta(hours=6, minutes=30),
+        single_sweep=False,
+        publisher=RecordingPublisher() if publishing else None,
+    )
+
+    assert asked == [({"AAPL", "MSFT"}, ["XTRA"] if publishing else [])]
+    records = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    # The list's checksum stays the pinned one.
+    assert records[0]["universe_sha256"] == sha256(manifest).hexdigest()
+
+
+def test_published_extras_are_sorted_into_the_snapshot_with_their_volume():
+    publisher = run_path(str(SCRIPTS / "publish_snapshot.py"))
+    session = publisher["Session"](OPEN, OPEN + timedelta(hours=6), "0" * 64)
+    bar = {"bar_start": OPEN.isoformat(), "close": 3.0, "volume": 5}
+    bars = {"MSFT": bar, "AAPL": bar} | {"GONE": None, "BBB": bar}
+
+    payload = publisher["build_payload"](bars, OPEN + INTERVAL, 2, session)
+
+    assert [row["symbol"] for row in payload["rows"]] == ["AAPL", "BBB", "GONE", "MSFT"]
+    assert publisher["build_volumes"](payload, bars) == {"AAPL": 5, "BBB": 5, "MSFT": 5}

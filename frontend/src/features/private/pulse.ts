@@ -1,7 +1,7 @@
 // How many S&P 500 stocks are up or down since the previous session's last collected price.
 import type { ScreenerRow } from "../screener/browse";
 import { baselineFor, type Baseline, type Baselines } from "./changes.ts";
-import type { PrivateSnapshot } from "./data.ts";
+import { indexRows, type PrivateSnapshot } from "./data.ts";
 import { lastCloseSession } from "./gaps.ts";
 import type { Histories } from "./history.ts";
 import { OLDER_BAR } from "./market.ts";
@@ -36,7 +36,8 @@ export function marketPulse(
   const rises = [0, 0, 0, 0], falls = [0, 0, 0, 0];
   // The tiny addition keeps a move of exactly 1%, 2% or 3% from rounding into the band below.
   const size = (price: number, last: number) => Math.min(3, Math.floor((100 * Math.abs(price - last)) / last + 1e-9));
-  for (const { symbol, price, older_bar } of rows) {
+  const members = indexRows(rows);
+  for (const { symbol, price, older_bar } of members) {
     const last = lastClose(symbol);
     if (price === null || older_bar || last === undefined) continue;
     if (price > last) { up++; rises[size(price, last)]++; }
@@ -48,7 +49,7 @@ export function marketPulse(
   // The stored lines carry no times and skip missing prices, so only a stock with every
   // collection lines up with the others.
   const today = history?.session_date === snapshot.session_date
-    ? rows.flatMap(({ symbol }) => {
+    ? members.flatMap(({ symbol }) => {
       const last = lastClose(symbol);
       const values = history.bySymbol.get(symbol)?.today;
       return last === undefined || !values ? [] : [{ last, values }];
@@ -58,7 +59,7 @@ export function marketPulse(
   const complete = today.filter(({ values }) => values.length === points);
   const counts = (matches: (value: number, last: number) => boolean) =>
     Array.from({ length: points }, (_, at) => complete.filter(({ values, last }) => matches(values[at], last)).length);
-  const day = points >= 2 && complete.length * 2 >= rows.length
+  const day = points >= 2 && complete.length * 2 >= members.length
     ? { stocks: complete.length, up: counts((value, last) => value > last), down: counts((value, last) => value < last) }
     : null;
 
@@ -69,5 +70,5 @@ export function marketPulse(
     ...falls.map((count, at) => ({ label: `Down ${bands[at]}`, side: "loss" as const, count })),
   ];
 
-  return { close, up, down, flat, sizes, missing: rows.length - up - down - flat, day };
+  return { close, up, down, flat, sizes, missing: members.length - up - down - flat, day };
 }

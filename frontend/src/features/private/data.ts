@@ -39,6 +39,15 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const DAY_STATUSES = new Set(["collecting", "start_window_missed", "universe_invalid"]);
 export const UNCLASSIFIED = "Unclassified";
 
+/**
+ * The S&P 500 rows. Extra stocks the collector adds have no name and sector row, so they stay out of
+ * index-wide figures. With no sectors loaded at all, every row counts.
+ */
+export function indexRows(rows: readonly ScreenerRow[]): readonly ScreenerRow[] {
+  const listed = rows.filter((row) => row.sector !== UNCLASSIFIED);
+  return listed.length ? listed : rows;
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
