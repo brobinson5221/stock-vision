@@ -99,7 +99,7 @@ test("names the screen that did better over the same sessions, or says why it ca
   const up = backtest("gainers", rows, days, 1);
   const down = backtest("losers", rows, days, 1);
   const names = ["Up", "Down"] as const;
-  const more = "over the same 1 session. A few sessions prove little.";
+  const more = "over the same 1 session.";
   assert.equal(verdict(up, down, names, true), `“Down” did better: +12.50% against +10.00% on average, ${more}`);
   assert.equal(verdict(down, up, ["Down", "Up"], true), `“Down” did better: +12.50% against +10.00% on average, ${more}`);
   assert.equal(verdict(up, up, names, true), `Both averaged +10.00% ${more}`);

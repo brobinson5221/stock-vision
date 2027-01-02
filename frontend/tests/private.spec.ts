@@ -2909,7 +2909,8 @@ test("compares two screens over the same sessions and drops the verdict without 
   await expect(page.getByLabel("Compare with").getByRole("option", { name: "Day’s 20 biggest gainers" })).toHaveCount(0);
   await page.getByLabel("Compare with").selectOption("losers");
   await expect(page.getByText("“Day’s 20 biggest losers” did better: +3.66% against +0.66% on average, " +
-    "over the same 1 session. A few sessions prove little.")).toBeVisible();
+    "over the same 1 session.")).toBeVisible();
+  await expect(page.getByText("This covers 1 session.", { exact: false })).toHaveCount(2);
   await expect(page.getByRole("table", { name: "Backtest picks: Day’s 20 biggest gainers" })
     .getByRole("row", { name: /AAPL \+0\.66%/ })).toBeVisible();
   await expect(page.getByRole("table", { name: "Backtest picks: Day’s 20 biggest losers" })
@@ -2929,6 +2930,7 @@ test("compares two screens over the same sessions and drops the verdict without 
   await page.getByLabel("Compare with").selectOption("losers");
   await expect(page.getByText("Stock splits couldn’t be checked for these days, so neither screen is called better."))
     .toBeVisible();
+  await expect(page.getByText("This covers 1 session.", { exact: false })).toHaveCount(2);
 });
 
 test("measures movers from the last visit saved in this browser", async ({ page }) => {

@@ -137,7 +137,7 @@ export function verdict(first: Backtest, second: Backtest, names: readonly [stri
   // An unnoticed split could decide the winner.
   if (!checked) return "Stock splits couldn’t be checked for these days, so neither screen is called better.";
   const [a, b] = [percent.format(first.average), percent.format(second.average)];
-  const span = `over the same ${first.sessions} session${first.sessions === 1 ? "" : "s"}. A few sessions prove little.`;
+  const span = `over the same ${first.sessions} session${first.sessions === 1 ? "" : "s"}.`;
   if (a === b) return `Both averaged ${a} ${span}`;
   const [winner, high, low] = first.average > second.average ? [names[0], a, b] : [names[1], b, a];
   return `“${winner}” did better: ${high} against ${low} on average, ${span}`;

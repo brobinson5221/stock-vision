@@ -25,9 +25,9 @@ function Outcome({ result, name, restated }: { result: Backtest; name?: string; 
           <strong className={tone(result.average)}>{percent.format(result.average)}</strong> on average; {result.rose} rose.
           All stocks changed <span className={tone(result.market)}>{percent.format(result.market)}</span>.
         </p>
-        {!name && <p className="freshness warning">
+        <p className="freshness warning">
           This covers {plural(result.sessions, "session")}. A few sessions prove little.
-        </p>}
+        </p>
         <p>
           From {when(result.from)} to {when(result.to)}, using each session’s last collected price, not the official close.
           {result.missing > 0 && ` ${plural(result.missing, "pick")} had no latest price and ${result.missing === 1 ? "is" : "are"} left out.`}
