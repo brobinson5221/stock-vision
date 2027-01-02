@@ -313,6 +313,8 @@ losers, or a saved filter) and shows how they did up to the latest price, beside
 each session's last collected price and only prices known that day, so filters on market cap or P/E
 can't be tested. It reads `private_daily_closes`, covers only the stored sessions, and uses today's
 stock list; a few sessions prove little.
+"Compare with" runs a second screen from the same day and says which averaged more. While a current stock
+split list covers those days, earlier prices are restated for splits; without one, neither screen is called better.
 The "Streaks" view lists the stocks whose last collected price rose, or fell, 3 or more sessions
 in a row. It reads `private_price_history`, which holds five sessions, so it can show at most 4 days
 and marks a streak with "+" when it may be longer. A skipped session ends the count.
