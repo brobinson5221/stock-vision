@@ -119,7 +119,7 @@ day its migration is applied.
 - [ ] 29 Weekday patterns, with a warning when likely chance (M)
 - [x] 25 What happened after a similar jump or drop (L)
 - [ ] 30 Compare two backtests (L; also PR 211)
-- [ ] 87 Your year in review (M; 90 days of prices cannot cover a year, so save what it needs as you go or keep longer history)
+- [x] 87 Your year in review (M; [plan](../year-in-review/plan.md))
 
 28, 29 and 25 rest on few examples in 90 days. Show how many.
 

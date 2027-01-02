@@ -12,6 +12,8 @@ const day = (session_date: string, time: string, price: number) => ({
 // Friday 11 and Monday 14 December 2026; the market closes at 21:00 UTC.
 const days = [day("2026-12-11", "21:00:00", 100), day("2026-12-14", "21:00:00", 102)];
 const after = Date.parse("2026-12-14T22:00:00Z");
+const noSplits = { fetched_at: "2026-12-14T21:30:00Z", rows: [] };
+const listed = new Set(["AAA"]);
 
 test("takes picks only for a session that has not opened", () => {
   assert.equal(nextSession(Date.parse("2026-12-11T14:29:00Z"))?.date, "2026-12-11");
@@ -21,7 +23,7 @@ test("takes picks only for a session that has not opened", () => {
 
 test("scores a pick from the two closing prices", () => {
   const picks = { "AAA 2026-12-14": { up: true } };
-  const settled = settle(picks, days, after);
+  const settled = settle(picks, days, after, noSplits, listed);
   assert.ok(Math.abs(settled["AAA 2026-12-14"].change! - 0.02) < 1e-9);
   assert.deepEqual(score(settled), { right: 1, counted: 1, flat: 0 });
   assert.deepEqual(score({ a: { up: false, change: 0.1 }, b: { up: true, change: 0 } }), { right: 0, counted: 1, flat: 1 });
@@ -30,11 +32,11 @@ test("scores a pick from the two closing prices", () => {
 test("waits for a finished session with both closing prices", () => {
   const picks = { "AAA 2026-12-14": { up: true } };
   // Still open when the prices were read, even with a sweep from the last five minutes.
-  assert.equal(settle(picks, days, Date.parse("2026-12-14T21:05:00Z")), picks);
+  assert.equal(settle(picks, days, Date.parse("2026-12-14T21:05:00Z"), noSplits, listed), picks);
   // Collection stopped early on either day.
-  assert.equal(settle(picks, [days[0], day("2026-12-14", "18:00:00", 102)], after), picks);
-  assert.equal(settle(picks, [day("2026-12-11", "18:00:00", 100), days[1]], after), picks);
-  assert.equal(settle(picks, [days[1]], after), picks);
+  assert.equal(settle(picks, [days[0], day("2026-12-14", "18:00:00", 102)], after, noSplits, listed), picks);
+  assert.equal(settle(picks, [day("2026-12-11", "18:00:00", 100), days[1]], after, noSplits, listed), picks);
+  assert.equal(settle(picks, [days[1]], after, noSplits, listed), picks);
 });
 
 test("drops damaged picks and the oldest over the limit", () => {
@@ -62,16 +64,16 @@ test("settles an early close and across the new year", () => {
   // Nov 27, 2026 closes at 1:00 PM ET; Nov 26 is a holiday.
   const early = [day("2026-11-25", "21:00:00", 100), day("2026-11-27", "18:00:00", 90)];
   const pick = { "AAA 2026-11-27": { up: false } };
-  assert.equal(settle(pick, early, Date.parse("2026-11-27T18:05:00Z")), pick);
-  assert.deepEqual(score(settle(pick, early, Date.parse("2026-11-27T18:13:00Z"))), { right: 1, counted: 1, flat: 0 });
+  assert.equal(settle(pick, early, Date.parse("2026-11-27T18:05:00Z"), noSplits, listed), pick);
+  assert.deepEqual(score(settle(pick, early, Date.parse("2026-11-27T18:13:00Z"), noSplits, listed)), { right: 1, counted: 1, flat: 0 });
   const turn = [day("2026-12-31", "21:00:00", 100), day("2027-01-04", "21:00:00", 100)];
-  assert.equal(settle({ "AAA 2027-01-04": { up: true } }, turn, Date.parse("2027-01-05T00:00:00Z"))["AAA 2027-01-04"].change, 0);
+  assert.equal(settle({ "AAA 2027-01-04": { up: true } }, turn, Date.parse("2027-01-05T00:00:00Z"), noSplits, listed)["AAA 2027-01-04"].change, 0);
 });
 
 test("never rewrites a scored pick", () => {
   const scored = { "AAA 2026-12-14": { up: true, change: -0.5 } };
   assert.equal(addGuess(scored, "AAA", "2026-12-14", false), scored);
-  assert.equal(settle(scored, days, after), scored);
+  assert.equal(settle(scored, days, after, noSplits, listed), scored);
 });
 
 test("random junk never throws and only usable picks survive", () => {
@@ -86,9 +88,9 @@ test("random junk never throws and only usable picks survive", () => {
       [`${any(symbols)} ${any(dates)}`, any([{ up: any(values), change: any(values) }, { up: true }, ...values])]));
     const clean = cleanGuesses(any([junk, junk, ...values]));
     for (const id of Object.keys(clean)) assert.match(id.split(" ")[1], /^(2026-12-1[34]|9999-12-31|2019-05-05)$/);
-    const settled = settle(clean, days, after);
+    const settled = settle(clean, days, after, noSplits, listed);
     assert.deepEqual(cleanGuesses(JSON.parse(JSON.stringify(settled))), settled);
-    assert.equal(settle(settled, days, after), settled);
+    assert.equal(settle(settled, days, after, noSplits, listed), settled);
     const { right, counted, flat } = score(settled);
     assert.ok(right <= counted && counted + flat <= Object.keys(settled).length);
   }
@@ -110,4 +112,18 @@ test("a full set of scored picks fits in a backup file and comes back", () => {
   const kept = store([[GUESSES_KEY, JSON.stringify({ "ABCDE0000 2026-12-14": { up: false, change: 1 } })]]);
   restoreBackup(kept, text);
   assert.deepEqual(JSON.parse(kept.getItem(GUESSES_KEY)!)["ABCDE0000 2026-12-14"], { up: false, change: 1 });
+});
+
+test("restates the earlier close for a split on the guessed session", () => {
+  const picks = { "AAA 2026-12-14": { up: true } };
+  const splits = { ...noSplits, rows: [{ symbol: "AAA", ex_date: "2026-12-14", old_rate: 1, new_rate: 2 }] };
+  const split = [days[0], day("2026-12-14", "21:00:00", 51)];
+  assert.ok(Math.abs(settle(picks, split, after, splits, listed)["AAA 2026-12-14"].change! - 0.02) < 1e-9);
+});
+
+test("leaves a pick waiting when the split list cannot vouch for it", () => {
+  const picks = { "AAA 2026-12-14": { up: true } };
+  // A stock no longer listed has no splits kept, and an old session is past the list's reach.
+  assert.equal(settle(picks, days, after, noSplits, new Set()), picks);
+  assert.equal(settle(picks, days, after, { fetched_at: "2027-03-20T00:00:00Z", rows: [] }, listed), picks);
 });

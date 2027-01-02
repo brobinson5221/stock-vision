@@ -72,6 +72,8 @@ import { formatVolume, readVolume } from "./volume";
 import MonthPanel from "./MonthPanel";
 import WeekPanel from "./WeekPanel";
 import StockPage from "./StockPage";
+import YearPanel from "./YearPanel";
+import { addOpened, cleanMarks, cleanOpened, markCalls, MARKS_KEY, OPENED_KEY } from "./year";
 import type { RowAction } from "../screener/StockTable";
 import { useWatchlist } from "../screener/useWatchlist";
 import { localDay } from "../screener/watchlist";
@@ -96,6 +98,7 @@ const VIEWS = [
   { id: "surge", label: "Unusual volume", note: "" },
   { id: "diary", label: "Close diary", note: "" },
   { id: "journal", label: "Journal", note: "" },
+  { id: "year", label: "Year in review", note: "" },
   { id: "highs", label: "Highs & lows", note: "" },
   { id: "backtest", label: "Backtest", note: "" },
   { id: "earnings", label: "Earnings", note: "" },
@@ -247,6 +250,9 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
   const [entries, updateJournal, journalSaveFailed] = useStored(JOURNAL_KEY, cleanJournal);
   const journalDay = localDay(new Date(now));
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  // For "Year in review": the 90 days of stored prices cannot answer a year later, so each result is kept as it goes.
+  const [, updateOpened, openedSaveFailed] = useStored(OPENED_KEY, cleanOpened);
+  const [marks, updateMarks, marksSaveFailed] = useStored(MARKS_KEY, cleanMarks);
   const journal = {
     entries, update: updateJournal, saveFailed: journalSaveFailed, today: journalDay, drafts,
     setDraft: (id: string, text: string) => setDrafts((current) => ({ ...current, [id]: text })),
@@ -297,6 +303,16 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
     document.querySelector<HTMLElement>(returnTo.current)?.focus();
     returnTo.current = undefined;
   }, [stock]);
+  const open = (target: { symbol: string; view: string; within?: string }) => {
+    updateOpened((saved) => addOpened(saved, target.symbol, journalDay));
+    setOpened(target);
+  };
+  const pricedRows = data?.rows;
+  const pricedSession = prices?.snapshot?.session_date;
+  useEffect(() => {
+    if (!pricedRows || markCalls(marks, entries, pricedRows, splits, pricedSession, now) === marks) return;
+    updateMarks((saved) => markCalls(saved, entries, pricedRows, splits, pricedSession, now));
+  }, [marks, entries, pricedRows, splits, pricedSession, now, updateMarks]);
   const sinceClose = useMemo(
     () => data && sectorMoves(data.rows, baselines, data.snapshot),
     [data, baselines],
@@ -729,7 +745,7 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
       reload();
     }} toolbar={<>{toolbar}{comparisonNote}
       <EmailWatchlist watchlist={watchlist} shown={view === "watchlist"} /></>}
-    onSymbol={(symbol) => setOpened({ symbol, view })}
+    onSymbol={(symbol) => open({ symbol, view })}
     board={view === "all" && !stock ? (sector, onSector) => <>
       <MarketPulse rows={data.rows} baselines={baselines} snapshot={snapshot} history={history} />
       <SectorStrip rows={data.rows} baselines={baselines} snapshot={snapshot} sector={sector} onSector={onSector} />
@@ -754,13 +770,13 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
       chart={(first) => <OverlayChart rows={data.rows} first={first} extras={extraPicks} onExtras={setExtraPicks}
         cutoff={snapshot?.cutoff} />} />
       : view === "side" ? <SideBySide rows={data.rows} baseline={baselineFor(baselines, "movers", snapshot)}
-        loading={baselines === undefined} watched={watched} onOpen={(symbol, within) => setOpened({ symbol, view, within })} />
+        loading={baselines === undefined} watched={watched} onOpen={(symbol, within) => open({ symbol, view, within })} />
       : view === "mystery" ? <MysteryPanel rows={data.rows} />
       : view === "time" ? <TimeMachine rows={data.rows} baselines={baselines} snapshot={snapshot} history={history} />
-      : view === "guess" ? <GuessPanel rows={data.rows} now={now} cutoff={snapshot?.cutoff} />
+      : view === "guess" ? <GuessPanel rows={data.rows} splits={splits} now={now} cutoff={snapshot?.cutoff} />
       : view === "home" ? <HomePanel rows={data.rows} history={history} snapshot={snapshot} baselines={baselines}
         days={data.days} moves={moves} picks={homePicks} update={updateHome} saveFailed={homeSaveFailed}
-        watched={watched} now={now} reloaded={prices} onOpen={(symbol, within) => setOpened({ symbol, view, within })} />
+        watched={watched} now={now} reloaded={prices} onOpen={(symbol, within) => open({ symbol, view, within })} />
       : view === "today" ? <TodayPanel rows={data.rows} history={history} snapshot={snapshot} baselines={baselines} days={data.days}
         moves={moves} />
       : view === "gaps" ? <GapsPanel rows={data.rows} baselines={baselines} snapshot={snapshot} />
@@ -771,7 +787,10 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
       : view === "diary" ? <DiaryPanel />
       : view === "dropped" ? <DroppedPanel rows={data.rows} watched={watched} />
       : view === "journal" ? <JournalPanel rows={data.rows} journal={journal}
-        onOpen={(symbol, within) => setOpened({ symbol, view, within })} />
+        onOpen={(symbol, within) => open({ symbol, view, within })} />
+      : view === "year" ? <YearPanel rows={data.rows} entries={entries} marks={marks} splits={splits} today={journalDay}
+        now={now} cutoff={snapshot?.cutoff} saveFailed={openedSaveFailed || marksSaveFailed}
+        onOpen={(symbol, within) => open({ symbol, view, within })} />
       : view === "status" ? <StatusPanel data={data} now={now} reloaded={prices} volumes={volumes}
         lines={history === undefined ? undefined : history !== null} />
       : view === "highs" ? <HighsPanel rows={data.rows} history={history} snapshot={snapshot} />
@@ -790,7 +809,7 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
         fundamentalsLoaded={data.fundamentals !== null && fundamentals !== undefined} />
       : view === "plot" ? <ScatterPanel rows={data.rows} baselines={baselines} snapshot={snapshot} volumes={volumes}
         fundamentals={fundamentals === undefined ? undefined : data.fundamentals !== null}
-        choice={plotChoice} onChoice={setPlotChoice} onOpen={(symbol) => setOpened({ symbol, view })} />
+        choice={plotChoice} onChoice={setPlotChoice} onOpen={(symbol) => open({ symbol, view })} />
       : undefined)}
     baselineLabel={changeScreen?.baselineLabel} defaultSort={changeScreen && BIGGEST_FIRST} />
   </>;

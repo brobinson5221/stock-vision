@@ -1,55 +1,27 @@
 import "./guesses.css";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { ScreenerRow } from "../screener/browse";
-import { useStored } from "../screener/useStored";
-import { readDailyCloses } from "./backtest";
-import { supabase } from "./client";
-import { addGuess, cleanGuesses, GUESSES_KEY, guessId, nextSession, score, SETTLE, settle } from "./guesses";
+import { addGuess, guessId, nextSession, score, SETTLE } from "./guesses";
 import { formatDay, previousSession, sessionOn } from "./market";
 import { percent } from "../screener/format";
+import type { Splits } from "./splits";
+import { useSettledGuesses } from "./useSettledGuesses";
 
 const SHOWN = 50;
 const way = (up: boolean) => (up ? "Up" : "Down");
 
 /** Replaces the main table with picks of which way a stock will close, and how often they were right. */
-export default function GuessPanel({ rows, now, cutoff }: {
+export default function GuessPanel({ rows, splits, now, cutoff }: {
   rows: readonly ScreenerRow[];
+  splits: Splits | null | undefined;
   now: number;
   /** A new sweep looks for new closing prices again. */
   cutoff: string | undefined;
 }) {
-  const [guesses, update, saveFailed] = useStored(GUESSES_KEY, cleanGuesses);
-  const [failed, setFailed] = useState(false);
-  // When the closing prices on hand were read; 0 before any arrive.
-  const [checked, setChecked] = useState(0);
+  const { guesses, update, saveFailed, failed, checked, waiting, needsSplits } = useSettledGuesses(rows, splits, now, cutoff);
   const [symbol, setSymbol] = useState("");
   const [message, setMessage] = useState("");
   const input = useRef<HTMLInputElement>(null);
-  // Closing prices are only fetched while a pick's session has ended without them.
-  const waiting = Object.entries(guesses).some(([id, { change }]) => {
-    const session = sessionOn(id.split(" ")[1]);
-    return change === undefined && session !== null && session !== "unavailable" && session.close + SETTLE < now;
-  });
-
-  useEffect(() => {
-    if (!waiting) return;
-    let current = true;
-    const fetched = Date.now();
-    supabase.from("private_daily_closes").select("session_date, cutoff, closes").then((result) => {
-      if (!current) return;
-      const days = result.error ? null : readDailyCloses(result.data);
-      setFailed(!days);
-      if (!days) return;
-      update((saved) => settle(saved, days, fetched));
-      setChecked(fetched);
-    }, () => {
-      if (current) setFailed(true);
-    });
-    return () => {
-      current = false;
-    };
-  }, [waiting, cutoff, update]);
-
   const target = nextSession(now);
   const before = target && previousSession(target.date);
 
@@ -105,6 +77,7 @@ export default function GuessPanel({ rows, now, cutoff }: {
         {" "}Scored from each day’s last collected price when you open this view. Kept in this browser.
       </p>
       {saveFailed && <p role="alert">This browser wouldn't save your picks.</p>}
+      {needsSplits && <p role="status">Picks are scored once a current stock split list is available.</p>}
       {failed && waiting && <p role="status">Closing prices are unavailable right now.</p>}
 
       {open.length > 0 && <>

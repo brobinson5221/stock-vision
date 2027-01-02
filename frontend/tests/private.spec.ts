@@ -3719,7 +3719,7 @@ test("takes an up or down pick and scores it from the stored closes", async ({ p
   }));
   await page.addInitScript(() => localStorage.setItem("stock-vision:guesses:v1",
     JSON.stringify({ "AAPL 2026-12-07": { up: true } })));
-  await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], closes } });
+  await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], closes, splits: yearSplits } });
   await open(page);
   await signIn(page);
   await openView(page, "Up or down");
@@ -3745,7 +3745,8 @@ test("takes an up or down pick and scores it from the stored closes", async ({ p
 const GUESS_STORE = "stock-vision:guesses:v1";
 const storedGuesses = (page: Page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "{}"), GUESS_STORE);
 
-async function openGuesses(page: Page, data = { snapshot, reference, days: [], closes: [] as unknown[] }, time?: string) {
+// Picks are scored only with a current split list.
+async function openGuesses(page: Page, data = { snapshot, reference, days: [], closes: [] as unknown[], splits: yearSplits }, time?: string) {
   const fake = await fakeSupabase(page, { aal: "aal2", data });
   await open(page, time);
   await signIn(page);
@@ -3804,7 +3805,7 @@ test("keeps picks through damaged storage, a blocked save and another tab", asyn
 
 test("offers to remove a finished pick only after the closes were read without it", async ({ page }) => {
   await page.addInitScript((key) => localStorage.setItem(key, JSON.stringify({ "AAPL 2026-12-10": { up: true } })), GUESS_STORE);
-  const fake = await fakeSupabase(page, { aal: "aal2" });
+  const fake = await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], splits: yearSplits } });
   let broken = true;
   await page.route("**/rest/v1/private_daily_closes*", (route) =>
     broken ? route.fulfill({ status: 500, json: {} }) : route.fulfill({ json: [] }));
@@ -4514,4 +4515,73 @@ test("Reload reads the saved closes again even if the older read ends first", as
   await page.clock.runFor(1000);
   releaseSnapshot();
   await expect.poll(() => reads).toBeGreaterThan(1);
+});
+
+// In Tokyo, where these run, it is already December 12; the shown prices are Friday the 11th.
+const yearSplits = [{ fetched_at: "2026-12-11T12:00:00Z", rows: [] }];
+
+async function openYear(page: Page, seed: Record<string, unknown> = {}, splits: unknown[] = yearSplits) {
+  await page.addInitScript((records) => {
+    if (sessionStorage.getItem("seeded")) return;
+    for (const [key, value] of Object.entries(records)) localStorage.setItem(key, JSON.stringify(value));
+    sessionStorage.setItem("seeded", "1");
+  }, seed);
+  await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], closes: [], splits } });
+  await open(page);
+  await signIn(page);
+  await openView(page, "Year in review");
+  await expect(page.getByRole("heading", { name: "Year in review" })).toBeVisible();
+}
+
+test("reviews the year from what the browser kept, and says how little it covers", async ({ page }) => {
+  await openYear(page, {
+    "stock-vision:journal:v1": [
+      { symbol: "AAPL", day: "2026-12-01", liked: true, why: "Cheap", price: 100 },
+      { symbol: "AAPL", day: "2026-12-02", liked: false, why: "Dear", price: 100 },
+    ],
+    "stock-vision:guesses:v1": {
+      "AAPL 2026-12-09": { up: true, change: 0.02 }, "MSFT 2026-12-10": { up: true, change: -0.03 },
+    },
+    "stock-vision:opened:v1": { MSFT: ["2026-12-01", "2026-12-02"], GONE: ["2026-12-03"] },
+  });
+  await expect(page.getByText("This is not a full year yet: it covers 12 days")).toBeVisible();
+  const most = page.getByRole("region", { name: "Opened most" });
+  await expect(most.getByRole("listitem")).toHaveText(["MSFT · 2 days", "GONE · 1 day"]);
+  await expect(most.getByRole("button", { name: "GONE" })).toHaveCount(0);
+  const journal = page.getByRole("region", { name: "Journal calls" });
+  await expect(journal).toContainText(/Best journal calls\s*AAPL · Liked on/);
+  await expect(journal).toContainText(/Worst journal calls\s*AAPL · Disliked on/);
+  const picks = page.getByRole("region", { name: "Up or down picks" });
+  await expect(picks).toContainText("right 1 of 2 (50%)");
+  await expect(picks).toContainText(/Best picks\s*AAPL · picked up.*\+2\.00%/);
+  await expect(picks).toContainText(/Worst picks\s*MSFT · picked up.*-3\.00%/);
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await page.getByRole("button", { name: /Light theme/ }).click();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  // Opening a stock counts the day, and Back returns to the same button.
+  const apple = journal.getByRole("button", { name: "AAPL" }).first();
+  await apple.press("Enter");
+  await page.getByRole("button", { name: "Back to the list" }).press("Enter");
+  await expect(apple).toBeFocused();
+  await expect(most.getByRole("listitem")).toHaveText(["MSFT · 2 days", "AAPL · 1 day", "GONE · 1 day"]);
+});
+
+test("says there is nothing to review yet", async ({ page }) => {
+  await openYear(page);
+  await expect(page.getByText("Nothing to review yet.")).toBeVisible();
+  await expect(page.getByText("No stock pages opened yet.")).toBeVisible();
+  await expect(page.getByText("No journal call has gone your way yet.")).toBeVisible();
+  await expect(page.getByText("No up-or-down pick has been scored yet.")).toBeVisible();
+});
+
+test("ranks no journal call and scores no pick without a stock split list", async ({ page }) => {
+  await openYear(page, {
+    "stock-vision:journal:v1": [{ symbol: "AAPL", day: "2026-12-01", liked: true, why: "Cheap", price: 100 }],
+    "stock-vision:guesses:v1": { "AAPL 2026-12-10": { up: true } },
+  }, []);
+  await expect(page.getByText("1 of 1 entry could not be checked yet or in time, and is not ranked.", { exact: false })).toBeVisible();
+  await expect(page.getByText("Waiting picks are scored once a current stock split list is available.")).toBeVisible();
 });

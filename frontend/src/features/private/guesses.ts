@@ -1,6 +1,7 @@
 // Up-or-down guesses on a session's close: what can be guessed, and settling it. No DOM, so node can test it.
 import type { Day } from "./backtest.ts";
 import { addDays, easternDate, INTERVAL, previousSession, sessionOn, type Session } from "./market.ts";
+import { splitFactor, splitsCoverFrom, type Splits } from "./splits.ts";
 
 export const GUESSES_KEY = "stock-vision:guesses:v1";
 // shortcut: the score covers the newest 2000 picks; keep running totals if more should count.
@@ -68,17 +69,24 @@ function closing(days: readonly Day[], date: string, fetched: number) {
   return day && Date.parse(day.cutoff) >= session.close - INTERVAL ? day.closes : undefined;
 }
 
-/** Fills in the moves the stored closes can answer. The same object when there are none. */
-export function settle(guesses: Guesses, days: readonly Day[], fetched: number): Guesses {
+/**
+ * Fills in the moves the stored closes can answer, restated for splits. The split list is kept for listed stocks only,
+ * so others, and sessions it does not reach, stay unscored. The same object when there is nothing to fill.
+ */
+export function settle(
+  guesses: Guesses, days: readonly Day[], fetched: number, splits: Splits, listed: ReadonlySet<string>,
+): Guesses {
+  const covered = splitsCoverFrom(splits);
   let next = guesses;
   for (const [id, guess] of Object.entries(guesses)) {
     if (guess.change !== undefined) continue;
     const [symbol, date] = id.split(" ");
     const before = previousSession(date);
-    const was = before && closing(days, before.date, fetched)?.get(symbol);
+    if (!before || before.date < covered || !listed.has(symbol)) continue;
+    const was = closing(days, before.date, fetched)?.get(symbol);
     const is = closing(days, date, fetched)?.get(symbol);
     if (was === undefined || is === undefined) continue;
-    next = { ...next, [id]: { ...guess, change: is / was - 1 } };
+    next = { ...next, [id]: { ...guess, change: is / (was * splitFactor(splits, symbol, before.date, date)) - 1 } };
   }
   return next;
 }

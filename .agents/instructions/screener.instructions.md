@@ -153,6 +153,9 @@ hand-typed official dates. Type only dates read on the Federal Reserve's or BLS'
 `LAST_DAY` past them.
 The decision journal (`features/screener/journal.ts`, form and "Journal" view in `features/private/Journal.tsx`)
 keeps what the owner wrote in this browser and never drops an entry to make room.
+The "Year in review" view (`features/private/YearPanel.tsx`, rules in `year.ts`) keeps, in this browser, the days
+each stock's page was opened and each journal call's last checked move, because stored prices last 90 days. It
+says how much it covers, and counts no move a split could have distorted.
 The "second source differs" mark (`withDoubts` in `data.ts`) reads `private_price_doubts` and shows only a
 mark whose minute is inside the shown session. No mark never means a price was verified.
 The private "Status" view (`features/private/StatusPanel.tsx`, rules in `status.ts`) reads `private_sweep_days` and

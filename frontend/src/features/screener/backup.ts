@@ -1,6 +1,9 @@
 // A backup file of what this browser saves. Restoring only adds: nothing saved here is changed or removed.
 import { cleanHome, HOME_KEY, HOME_LIMIT } from "../private/home.ts";
 import { cleanGuesses, GUESS_LIMIT, GUESSES_KEY } from "../private/guesses.ts";
+import {
+  cleanMarks, cleanOpened, MARKS_KEY, MARKS_LIMIT, OPENED_KEY, OPENED_LIMIT, type Mark,
+} from "../private/year.ts";
 import { cleanFilters, FILTER_LIMIT, FILTERS_KEY } from "./filters.ts";
 import { cleanJournal, entryId, JOURNAL_KEY, JOURNAL_LIMIT, withAnswer, type JournalEntry } from "./journal.ts";
 import {
@@ -67,6 +70,25 @@ const SECTIONS: readonly Section[] = [
   {
     name: "guesses", noun: ["up or down pick", "up or down picks"], key: GUESSES_KEY, limit: GUESS_LIMIT, list: false,
     entries: (value) => Object.entries(cleanGuesses(value)), stored: Object.fromEntries,
+  },
+  {
+    name: "opened", noun: ["opened stock", "opened stocks"], key: OPENED_KEY, limit: OPENED_LIMIT, list: false,
+    entries: (value) => Object.entries(cleanOpened(value)), stored: Object.fromEntries,
+    fill: {
+      noun: ["opened stock's days", "opened stocks' days"],
+      merge: (mine, theirs) => {
+        const days = [...new Set([...mine as string[], ...theirs as string[]])].sort();
+        return days.length > (mine as string[]).length ? days : undefined;
+      },
+    },
+  },
+  {
+    name: "journalResults", noun: ["journal result", "journal results"], key: MARKS_KEY, limit: MARKS_LIMIT, list: false,
+    entries: (value) => Object.entries(cleanMarks(value)), stored: Object.fromEntries,
+    fill: {
+      noun: ["newer journal result", "newer journal results"],
+      merge: (mine, theirs) => ((theirs as Mark).day > (mine as Mark).day ? theirs : undefined),
+    },
   },
   {
     name: "home", noun: ["opening page pick", "opening page picks"], key: HOME_KEY, limit: HOME_LIMIT, list: true,

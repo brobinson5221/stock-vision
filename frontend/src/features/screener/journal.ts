@@ -22,7 +22,7 @@ export interface JournalEntry {
 export const entryId = ({ symbol, day }: JournalEntry) => `${symbol}|${day}`;
 
 /** A day on the calendar: showing one that is not, such as month 13, would crash the page. */
-function isDay(value: unknown): value is string {
+export function isDay(value: unknown): value is string {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const date = new Date(`${value}T12:00:00Z`);
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
