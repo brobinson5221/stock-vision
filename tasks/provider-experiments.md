@@ -972,7 +972,7 @@ filters and their matches), and `alert_log`, `sector_alert_sent` and `filter_ale
 views in `public`; and the functions and triggers only they used. Saved filters, watchlists, the watchlist email and
 the chart notes are not touched.
 
-To apply it, outside market hours: take a [backup](#back-up-and-restore-the-history), run this file by itself, and
+To apply it, outside market hours and once the collector and the page run code without alerts: take a [backup](#back-up-and-restore-the-history), run this file by itself, and
 record it in the hosted ledger. Do not use `db push`, which would also apply the skipped monthly recap file. Getting
 the rows back afterwards means creating the tables again from their old migrations before restoring.
 
