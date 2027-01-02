@@ -122,6 +122,9 @@ counts only. The same thread stores which tickers differed through
 The private `STOCK_VISION_EXTRA_SYMBOLS` adds up to ten tickers outside the S&P 500 to a publishing
 run ([setup](../../tasks/provider-experiments.md#add-stocks-outside-the-sp-500)). Keep them out of the
 pin, checksum, coverage rule, data-quality record, and logs.
+While `STOCK_VISION_PREMARKET` is `on`, a thread of its own runs `publish_premarket.py` every 15 minutes
+from 8:00 to the 9:30 open; it must never delay the morning briefing or the first sweep
+([steps](../../tasks/provider-experiments.md#turn-on-prices-before-the-open)).
 
 A sweep has five minutes. `public_bars.py` paces requests and never waits for one
 answer before sending the next; grouping them caused the December 16 timeouts.

@@ -962,6 +962,76 @@ def test_the_index_funds_row_also_takes_the_rate_oil_and_gold_funds(admin):
     assert run_as(admin, OWNER, "aal2", "SELECT rows FROM public.private_indexes") == [[every]]
 
 
+def premarket_row(symbol="AAPL", **changes: object):
+    return {
+        "symbol": symbol,
+        "price": 101.5,
+        "previous": 100,
+        "as_of": "2027-01-04T08:14:00-05:00",
+    } | changes
+
+
+def test_the_writer_replaces_premarket_prices_only_through_the_function(admin):
+    admin.run("TRUNCATE private_prices.premarket")
+    connection = writer()
+    query = "SELECT private_prices.publish_premarket(CAST(:body AS jsonb))"
+
+    def publish(day="2027-01-04", rows=None):
+        body = {"day": day, "rows": [premarket_row()] if rows is None else rows}
+        return connection.run(query, body=json.dumps(body))[0][0]
+
+    assert publish() == "published"
+    good = [premarket_row(), premarket_row("BRK-B", price=0.5)]
+    assert publish(rows=good) == "published"
+    # An earlier day never replaces a newer one.
+    earlier = [premarket_row(as_of="2026-12-31T08:14:00-05:00")]
+    assert publish("2026-12-31", earlier) == "stale"
+    row = premarket_row()
+    for rows in (
+        [],
+        [row, row],
+        [premarket_row(f"S{n}") for n in range(701)],
+        [row | {"price": 0}],
+        [row | {"price": -1}],
+        [row | {"price": "101"}],
+        [row | {"previous": 0}],
+        [row | {"previous": None}],
+        [row | {"symbol": "lower"}],
+        [row | {"symbol": ""}],
+        [row | {"symbol": "TOOLONGTICKER"}],
+        [row | {"as_of": "2027-01-04T08:14:00"}],
+        [row | {"as_of": "soon"}],
+        # A price from another day than the payload's.
+        [row | {"as_of": "2026-12-31T08:14:00-05:00"}],
+        [row | {"extra": 1}],
+        [{"symbol": "AAPL"}],
+        ["AAPL"],
+        {"symbol": "AAPL"},
+    ):
+        with pytest.raises(pg8000.exceptions.DatabaseError, match="invalid") as error:
+            publish(rows=rows)
+        assert "AAPL" not in str(error.value)
+    for body in (
+        None,
+        [],
+        {},
+        {"rows": [row]},
+        {"day": "2027-01-04"},
+        {"day": "soon", "rows": [row]},
+        {"day": "2027-13-01", "rows": [row]},
+    ):
+        with pytest.raises(pg8000.exceptions.DatabaseError, match="invalid"):
+            connection.run(query, body=json.dumps(body))
+    with pytest.raises(pg8000.exceptions.DatabaseError, match="permission denied"):
+        connection.run("SELECT * FROM private_prices.premarket")
+    connection.close()
+    assert admin.run("SELECT CAST(day AS text), rows FROM private_prices.premarket") == [
+        ["2027-01-04", good],
+    ]
+    stored = run_as(admin, OWNER, "aal2", "SELECT rows FROM public.private_premarket")
+    assert stored == [[good]]
+
+
 def test_volume_keeps_each_sessions_newest_totals(admin):
     connection = writer()
     query = (
@@ -1558,7 +1628,7 @@ def test_only_the_owner_with_mfa_reads_private_rows(admin):  # noqa: PLR0915 -- 
     views += ("private_sweep_days", "private_emails")
     views += ("private_price_doubts",)
     views += ("private_companies",)
-    views += ("private_indexes",)
+    views += ("private_indexes", "private_premarket")
     views += ("private_analyst_ratings",)
 
     def visible(role, claims, names=views):

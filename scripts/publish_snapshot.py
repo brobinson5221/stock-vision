@@ -276,6 +276,14 @@ class Publisher:
         )
         return result.get("result") or result.get("reason", "failed")
 
+    def publish_premarket(self, payload):
+        """Replace the stored pre-market prices; return 'published' or a failure reason."""
+        result = self._call(
+            "SELECT private_prices.publish_premarket(CAST(:payload AS jsonb))",
+            payload=json.dumps(payload, allow_nan=False),
+        )
+        return result.get("result") or result.get("reason", "failed")
+
     def publish_earnings(self, payload):
         """Replace the stored earnings window; return 'published' or a failure reason."""
         result = self._call(

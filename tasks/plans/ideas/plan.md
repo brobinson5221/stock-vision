@@ -199,7 +199,8 @@ pre-market prices add to its work.
   [two setup steps](../../provider-experiments.md#turn-on-analyst-ratings))
 - [x] 71 Insider buying and selling (M)
 - [x] 75 Rates, oil and gold (M)
-- [ ] 74 Prices before the open (L)
+- [x] 74 Prices before the open (L; [plan](../premarket/plan.md); live after the
+  [two setup steps](../../provider-experiments.md#turn-on-prices-before-the-open))
 
 ## Declined
 
