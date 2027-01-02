@@ -20,6 +20,19 @@ REGULAR_CLOSE_HOUR = 16
 SEND_TIMEOUT_SECONDS = 10
 # Resend's 409 names that mean "not finished yet", unlike a reused key.
 BUSY = ("concurrent_idempotent_requests", "resource_locked")
+# A copy of the page's frontend/src/features/private/economy.ts (the image ships no frontend);
+# a test keeps the two equal.
+ECONOMIC_LAST_DAY = date(2027, 12, 31)
+ECONOMIC_KINDS = {
+    "fed": "Fed rate decision (2:00 PM ET)",
+    "cpi": "Inflation report (CPI) (8:30 AM ET)",
+    "jobs": "Jobs report (8:30 AM ET)",
+}
+ECONOMIC_DATES = {
+    "fed": "01-27 03-17 04-28 06-09 07-28 09-15 11-17",
+    "cpi": "01-13 02-11 03-10 04-13 05-12 06-10 07-14 08-11 09-14 10-14 11-10 12-10",
+    "jobs": "01-08 02-05 03-05 04-02 05-07 06-04 07-02 08-06 09-03 10-08 11-05 12-03",
+}
 
 
 def load_settings():
@@ -56,13 +69,27 @@ def move_line(move):
     return f"{move['symbol']} {move['change']:+.2f}% to ${move['close']:,.2f}"
 
 
+def economic_lines(day):
+    """Return the morning email's lines for the big reports due that day."""
+    if day > ECONOMIC_LAST_DAY:
+        end = ECONOMIC_LAST_DAY
+        saved = "The saved Fed, inflation and jobs dates"
+        return [f"{saved} ran out after {end:%b} {end.day}, {end.year}."]
+    return [
+        f"Due today: {ECONOMIC_KINDS[kind]}."
+        for kind, days in ECONOMIC_DATES.items()
+        if day.year == ECONOMIC_LAST_DAY.year and f"{day:%m-%d}" in days.split()
+    ]
+
+
 def build_brief(sessions, data):
     """Return the subject and text for ``[(day, (opened, closed))]`` and the stored moves."""
     day, (opened, closed) = sessions[0]
     eastern = ZoneInfo("America/New_York")
     early = " (early close)" if closed.hour < REGULAR_CLOSE_HOUR else ""
     subject = f"Stock Vision brief for {day:%a %b} {day.day}"
-    lines = [f"Today: {opened:%I:%M %p} to {closed:%I:%M %p} ET{early}.".replace(" 0", " "), ""]
+    lines = [f"Today: {opened:%I:%M %p} to {closed:%I:%M %p} ET{early}.".replace(" 0", " ")]
+    lines += [*economic_lines(day), ""]
     if data["prior_date"] is None:
         lines.append("Not enough stored sessions to compare yet.")
         return subject, "\n".join(lines)

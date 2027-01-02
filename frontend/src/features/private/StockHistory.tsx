@@ -43,7 +43,7 @@ export default function StockHistory({ symbol, cutoff, journal, rows, splits, no
   // One sign per charted session, however many notes share it.
   const signs = new Set((drawn ? marks : []).map(({ day }) => sessionAt(sessions, day)).filter((index) => index >= 0));
   return (<>
-    <section className="stock-chart" aria-label="Daily history">
+    <section className="stock-chart printed" aria-label="Daily history">
       <h4>Daily history{drawn && <> <Moved percent={moved} /></>}</h4>
       {days === undefined ? <p role="status">Loading daily prices…</p>
         : days === null ? <p>Daily prices are unavailable right now.</p>
@@ -68,7 +68,7 @@ export default function StockHistory({ symbol, cutoff, journal, rows, splits, no
             {usd.format(Math.max(...values))}
           </p>
         </> : <p>Not enough daily prices to draw a line yet.</p>}
-      {marks.length === 0 ? <p>No dated notes for this stock yet.</p> : (
+      {marks.length === 0 ? <p className="mark-list">No dated notes for this stock yet.</p> : (
         <ul className="mark-list" aria-label={`Notes for ${symbol}`}>
           {marks.map(({ day, text }, index) => (
             <li key={index}>

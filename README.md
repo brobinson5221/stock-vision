@@ -76,7 +76,9 @@ inflation (CPI) reports and jobs reports, and what comes next. The dates are typ
 [economy.ts](frontend/src/features/private/economy.ts) from the Federal Reserve's and the Bureau of
 Labor Statistics' public-domain schedules, so nothing is fetched and no setup is needed. They cover
 2027. Every view warns from mid-November 2027 that they are ending, and after December 31 the view
-says so instead of drawing an empty month. To add a year, add its dates there and move `LAST_DAY`.
+says so instead of drawing an empty month. The morning email names the report due that day, from a copy of the dates in
+[weekly_report.py](scripts/weekly_report.py); a test fails when the two differ. To add a year, add its dates in
+both places and move `LAST_DAY` and `ECONOMIC_LAST_DAY`.
 
 ## Hosting
 
@@ -313,6 +315,10 @@ losers, or a saved filter) and shows how they did up to the latest price, beside
 each session's last collected price and only prices known that day, so filters on market cap or P/E
 can't be tested. It reads `private_daily_closes`, covers only the stored sessions, and uses today's
 stock list; a few sessions prove little.
+"Compare with" runs a second screen from the same day and says which averaged more. While a current stock
+split list covers those days, earlier prices are restated for splits; without one, neither screen is called better.
+Above it, every saved filter is picked on the first stored session of the past month and scored the same way. A
+filter that cannot be tested on past days says so, and without a current split list no filter is scored.
 The "Streaks" view lists the stocks whose last collected price rose, or fell, 3 or more sessions
 in a row. It reads `private_price_history`, which holds five sessions, so it can show at most 4 days
 and marks a streak with "+" when it may be longer. A skipped session ends the count.
@@ -356,6 +362,10 @@ not opened. A pick can be changed or removed until that session opens. It is sco
 price of that session against the one before (`private_daily_closes`), the next time you open the view, and a
 stock that ended unchanged counts neither way. A pick whose closing price was never stored is not counted, and a
 stock split shows as a false move. The picks stay in this browser and are part of the backup file.
+The stock page's "Print or save as PDF" button prints a one-page summary: the prices' time and warnings, the price
+lines, the key numbers and "About", never your notes. Its "Other sites" links open a search for the company's
+investor pages, Yahoo Finance, StockAnalysis and Finviz in a new tab.
+
 The "Stock of the day" view shows one company's stock page, chosen by the Eastern date, so it is the same all day on
 every device and every company gets a turn before any repeats. Adding or removing a company reshuffles the order.
 The "20-day average" view lists the stocks whose latest price is on the other side of their 20-day average

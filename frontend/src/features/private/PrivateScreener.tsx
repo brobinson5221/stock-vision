@@ -714,6 +714,10 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
     splits={splits}
     now={now}
     reloaded={prices}
+    warnings={[
+      freshnessWarns ? freshness.message : "",
+      oldFundamentals ? `${fundamentalsNote} These values are old.` : fundamentalsNote,
+    ].filter(Boolean)}
     onBack={stock ? () => {
       // Within the list it was opened from, when a view shows the stock twice.
       returnTo.current = `${opened?.within ?? ""} [data-symbol="${stock}"]`;
@@ -775,7 +779,7 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
       : view === "status" ? <StatusPanel data={data} now={now} reloaded={prices} volumes={volumes}
         lines={history === undefined ? undefined : history !== null} />
       : view === "highs" ? <HighsPanel rows={data.rows} history={history} snapshot={snapshot} />
-      : view === "backtest" ? <BacktestPanel rows={data.rows} cutoff={snapshot?.cutoff} />
+      : view === "backtest" ? <BacktestPanel rows={data.rows} cutoff={snapshot?.cutoff} splits={splits} now={now} />
       : view === "economy" ? <EconomyPanel now={now} />
       : view === "earnings" ? <EarningsPanel rows={data.rows} now={now} reloaded={prices} />
       : view === "streaks" ? <StreaksPanel rows={data.rows} history={history} snapshot={snapshot} days={data.days} />

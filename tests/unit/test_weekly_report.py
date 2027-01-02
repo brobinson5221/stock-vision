@@ -424,3 +424,53 @@ def test_month_recap_goes_out_after_the_months_last_close(monkeypatch, capsys, d
     assert sent == ["stock-vision-brief-recap-month-2026-12"] * expected
     assert asked == [(date(2026, 12, 1), date(2026, 12, 31))] * expected
     assert ('{"monthly_recap": "sent"}' in capsys.readouterr().out) == bool(expected)
+
+
+def test_every_economic_date_has_a_morning_email():
+    # A date on a weekend or holiday would never be sent.
+    year = weekly_report.ECONOMIC_LAST_DAY.year
+    for kind, days in weekly_report.ECONOMIC_DATES.items():
+        for month_day in days.split():
+            day = date.fromisoformat(f"{year}-{month_day}")
+            assert session["market_session"](day, EASTERN) is not None, (kind, day)
+
+
+def brief_for(day, **extra: object):
+    hours = session["market_session"](day, EASTERN)
+    return weekly_report.build_brief([(day, hours)], MOVES | extra)[1]
+
+
+@pytest.mark.parametrize(
+    ("day", "line"),
+    [
+        (date(2027, 1, 8), "Due today: Jobs report (8:30 AM ET)."),
+        (date(2027, 1, 13), "Due today: Inflation report (CPI) (8:30 AM ET)."),
+        (date(2027, 1, 27), "Due today: Fed rate decision (2:00 PM ET)."),
+        (date(2027, 12, 10), "Due today: Inflation report (CPI) (8:30 AM ET)."),
+    ],
+)
+def test_brief_names_a_big_report_under_the_hours(day, line):
+    assert brief_for(day).splitlines()[:3] == ["Today: 9:30 AM to 4:00 PM ET.", line, ""]
+    assert line in brief_for(day, prior_date=None)
+
+
+def test_brief_has_no_report_line_on_other_days():
+    for day in (date(2027, 1, 12), date(2027, 1, 14), date(2027, 12, 31), date(2026, 1, 8)):
+        assert brief_for(day).splitlines()[1] == "", day
+
+
+def test_brief_lists_two_reports_on_the_same_day(monkeypatch):
+    dates = weekly_report.ECONOMIC_DATES | {"cpi": "01-27"}
+    monkeypatch.setattr(weekly_report, "ECONOMIC_DATES", dates)
+    assert brief_for(date(2027, 1, 27)).splitlines()[1:4] == [
+        "Due today: Fed rate decision (2:00 PM ET).",
+        "Due today: Inflation report (CPI) (8:30 AM ET).",
+        "",
+    ]
+
+
+def test_brief_says_when_the_saved_dates_have_run_out():
+    assert weekly_report.economic_lines(date(2028, 1, 3)) == [
+        "The saved Fed, inflation and jobs dates ran out after Dec 31, 2027.",
+    ]
+    assert weekly_report.economic_lines(weekly_report.ECONOMIC_LAST_DAY) == []
