@@ -62,8 +62,8 @@ export type AlikeList =
   | { reason: string }
   | { from: string; to: string; days: number; matches: Alike[] };
 
-/** Null when either side never varies. */
-function correlation(pairs: readonly (readonly [number, number])[]): number | null {
+/** Null when either side never varies. Also used by drift.ts. */
+export function correlation(pairs: readonly (readonly [number, number])[]): number | null {
   const meanA = pairs.reduce((sum, [a]) => sum + a, 0) / pairs.length;
   const meanB = pairs.reduce((sum, [, b]) => sum + b, 0) / pairs.length;
   let both = 0;

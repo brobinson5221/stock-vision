@@ -926,6 +926,61 @@ test("shows sectors speeding up or fading, and says when history is short", asyn
   await expect(page.getByRole("table")).toHaveCount(0);
 });
 
+test("lists pairs that drifted apart, and says when it cannot", async ({ page }) => {
+  const dates = ["2026-12-11"];
+  while (dates.length < 61) dates.unshift(previousSession(dates[0])!.date);
+  // MSFT follows AAPL until the last ten moves, then gains a percent a day on it. The Q stocks hold the middle still.
+  let [aapl, msft] = [100, 200];
+  const closes = dates.map((date, at) => {
+    const move = at ? Math.sin(at * 2.1) * 0.02 : 0;
+    aapl *= 1 + move;
+    msft *= 1 + move + (at ? Math.cos(at * 3.3) * 0.002 : 0) + (at > 50 ? 0.01 : 0);
+    return { session_date: date, cutoff: `${date}T21:00:00Z`, closes: { AAPL: aapl, MSFT: msft, Q1: 50, Q2: 50, Q3: 50 } };
+  });
+  const splits = [{ fetched_at: "2026-12-10T22:00:00Z", rows: [] }];
+  const fake = await fakeSupabase(page, { aal: "aal2", data: { snapshot, reference, days: [], splits } });
+  await open(page, "2026-12-11T21:03:00Z");
+  await signIn(page);
+  await openView(page, "Drifted pairs");
+  await expect(page.getByText("Stored daily prices are unavailable right now.")).toBeVisible();
+  fake.data.closes = closes.slice(-30);
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByText("this needs 40 daily moves, and 29 are stored", { exact: false })).toBeVisible();
+  await expect(page.getByRole("table")).toHaveCount(0);
+
+  fake.data.closes = closes;
+  await page.reload();
+  await openView(page, "Drifted pairs");
+  const row = page.getByRole("table", { name: "Drifted pairs" }).getByRole("row", { name: /^MSFT/ });
+  const change = (symbol: "AAPL" | "MSFT") => closes[60].closes[symbol] / closes[50].closes[symbol] - 1;
+  const points = (value: number) => (value * 100).toFixed(2);
+  const signed = (value: number) => `${value > 0 ? "+" : ""}${points(value)}%`;
+  await expect(row.getByRole("cell")).toHaveText([
+    signed(change("MSFT")), /^AAPL/, signed(change("AAPL")), points(change("MSFT") - change("AAPL")),
+    /^-?0\.\d\d$/, /^0\.\d\d$/, /^(0\.9\d|1\.00)$/,
+  ]);
+  await expect(page.getByText("It is not a forecast.", { exact: false })).toBeVisible();
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await seriousAccessibilityProblems(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  // An old split list could hide a split, so nothing is listed.
+  fake.data.splits = [{ fetched_at: "2026-12-01T22:00:00Z", rows: [] }];
+  await page.reload();
+  await openView(page, "Drifted pairs");
+  await expect(page.getByText("The stock split list is out of date", { exact: false })).toBeVisible();
+  await expect(page.getByRole("table")).toHaveCount(0);
+
+  // Without a split list nothing is listed.
+  fake.data.splits = [];
+  await page.reload();
+  await openView(page, "Drifted pairs");
+  await expect(page.getByText("The stock split list isn’t available", { exact: false })).toBeVisible();
+  await expect(page.getByRole("table")).toHaveCount(0);
+});
+
 test("lists stocks up several sessions in a row, and says when it cannot", async ({ page }) => {
   const days = ["11", "10", "09", "08", "07"].map((day) => ({ session_date: `2026-12-${day}`, status: "collecting" }));
   const history = [{ symbol: "AAPL", session_date: "2026-12-11", today: [],

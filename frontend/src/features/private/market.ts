@@ -104,7 +104,7 @@ export function previousSession(date: string, source: MarketCalendar = calendar)
 }
 
 /** The most recent session that ended (with the settle time) before now. */
-function lastCompletedSession(now: number, source: MarketCalendar): Session | "unavailable" {
+export function lastCompletedSession(now: number, source: MarketCalendar = calendar): Session | "unavailable" {
   let date = easternDate(now);
   for (let step = 0; step < 15; step += 1, date = addDays(date, -1)) {
     const session = sessionOn(date, source);
