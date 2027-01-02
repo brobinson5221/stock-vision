@@ -31,11 +31,9 @@ baseline only when its session fits the shown snapshot (`changes.ts`). The
 watchlist lives only in the browser's `localStorage`
 (`features/screener/useWatchlist.tsx`, `watchlist.ts`). Keep it out of Supabase, as with its
 groups, notes, target prices, look-again dates, research answers, and other browser settings (`useStored.ts`). Add new data the owner
-would not want to lose to `SECTIONS` in `backup.ts`; a restore only adds. The two exceptions are the watchlist's
+would not want to lose to `SECTIONS` in `backup.ts`; a restore only adds. The one exception is the watchlist's
 tickers, sent through `private_email_watchlist` only while one device has the morning-email box ticked
-(`features/private/EmailWatchlist.tsx`; never read back into a watchlist), and price alerts
-(`features/private/AlertsPanel.tsx`): the ticker, levels, percent move and unusual-move mark of each alert are stored through
-`private_price_alerts`, which only the owner can read or write; store nothing else there. Its watchlist button stores each watched ticker, on the owner's press only. Keep
+(`features/private/EmailWatchlist.tsx`; never read back into a watchlist). Keep
 focus on a control when an edit removes its row, and keep the
 page reset (`resetKey`) when the view switches. Keep
 `private-site/vercel.json` free of rewrites and its CSP in step with
@@ -65,12 +63,8 @@ so keep one rule for which stocks can be compared.
 The watchlist's group table (`GroupMoves.tsx`, arithmetic in `groupAverage.ts`) uses the same changes and median.
 The stock page (`features/private/StockPage.tsx`) also replaces the table through `panel`; it opens from the
 symbol button (`onSymbol`), reads only loaded data, and closes when the view is switched.
-`StockHistory.tsx` draws the stored daily closes with marks for the owner's dated notes (browser) and for delivered
-alerts from the optional `private_alert_log` view; its rules are in `chartMarks.ts`, and the list under the chart says
-every mark in words.
-"Alert history" (`AlertHistory.tsx`, rules in `alertOutcomes.ts`) sits under the price alerts, reads the same log and
-daily closes, and shows a move only between stored, finished sessions, restated across a stored split. A new kind of
-alert needs its words in `chartMarks.ts` and its rows in the log.
+`StockHistory.tsx` draws the stored daily closes with marks for the owner's dated notes (browser); its
+rules are in `chartMarks.ts`, and the list under the chart says every mark in words.
 "After similar moves" (`AfterMovesSection.tsx`, rules in `afterMoves.ts`) reads the same daily closes, restates
 them for splits, compares finished sessions only, uses no session older than the split list reaches, and counts no outcome that reaches the
 move being judged. It always says how many cases it rests on and never calls them a forecast.

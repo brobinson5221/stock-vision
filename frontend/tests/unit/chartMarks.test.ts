@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { marksFor, readAlertLog, sessionAt, type Alert } from "../../src/features/private/chartMarks.ts";
+import { marksFor, sessionAt } from "../../src/features/private/chartMarks.ts";
 import { cleanNoteDays, setNoteDay } from "../../src/features/screener/watchlist.ts";
 
 const entry = { symbol: "AAA", day: "2026-12-03", liked: true, why: "Cheap", price: 10 };
-const input = { symbol: "AAA", sector: "Energy", journal: [], notes: {}, noteDays: {}, alerts: [] };
+const input = { symbol: "AAA", journal: [], notes: {}, noteDays: {} };
 
 test("lists journal entries, answers and the dated watchlist note, newest first", () => {
   const marks = marksFor({
@@ -17,11 +17,11 @@ test("lists journal entries, answers and the dated watchlist note, newest first"
     notes: { AAA: "Check this" },
     noteDays: { AAA: { day: "2026-12-04", note: "Check this" } },
   });
-  assert.deepEqual(marks.map((mark) => [mark.day, mark.kind, mark.text]), [
-    ["2027-01-04", "note", "You looked back: Still cheap"],
-    ["2026-12-05", "note", "You disliked it: Too dear"],
-    ["2026-12-04", "note", "Watchlist note: Check this"],
-    ["2026-12-03", "note", "You liked it: Cheap"],
+  assert.deepEqual(marks.map((mark) => [mark.day, mark.text]), [
+    ["2027-01-04", "You looked back: Still cheap"],
+    ["2026-12-05", "You disliked it: Too dear"],
+    ["2026-12-04", "Watchlist note: Check this"],
+    ["2026-12-03", "You liked it: Cheap"],
   ]);
 });
 
@@ -30,54 +30,6 @@ test("a date never dates other words", () => {
   assert.deepEqual(marksFor({ ...input, noteDays, notes: { AAA: "New words" } }), []);
   assert.deepEqual(marksFor({ ...input, noteDays }), []); // The note was cleared.
   assert.deepEqual(marksFor({ ...input, notes: { AAA: "Written before dates were kept" } }), []);
-});
-
-test("takes this stock's alerts and its sector's, and nobody else's", () => {
-  const alert = (subject: string, side: Alert["side"], level: number | null): Alert =>
-    ({ subject, side, level, day: "2026-12-04" });
-  const marks = marksFor({
-    ...input,
-    alerts: [
-      alert("AAA", "above", 250), alert("AAA", "below", 90.5), alert("AAA", "move", 5), alert("AAA", "unusual", 3),
-      alert("Energy", "up", null), alert("Energy", "down", null),
-      alert("BBB", "above", 1), alert("Utilities", "up", null),
-    ],
-  });
-  assert.deepEqual(marks.map((mark) => mark.text), [
-    "Alert: the price was $250.00 or higher.",
-    "Alert: the price was $90.50 or lower.",
-    "Alert: the price moved 5% or more in a day.",
-    "Alert: the price moved at least 3 times its usual day.",
-    "Alert: the Energy sector rose past your sector percent.",
-    "Alert: the Energy sector fell past your sector percent.",
-  ]);
-  assert.ok(marks.every((mark) => mark.kind === "alert"));
-});
-
-test("reads the log, and refuses anything it does not understand", () => {
-  const good = { subject: "AAA", side: "above", level: 5, day: "2026-12-04" };
-  const sector = { subject: "Energy", side: "up", level: null, day: "2026-12-04" };
-  assert.deepEqual(readAlertLog([good, sector]), [good, sector]);
-  assert.deepEqual(readAlertLog([]), []);
-  for (const bad of [
-    null, {}, [null], [{ ...good, side: "sideways" }], [{ ...good, level: null }], [{ ...good, level: "5" }],
-    [{ ...sector, level: 5 }], [{ ...good, day: "soon" }], [{ ...good, day: "2026-13-04" }], [{ ...good, subject: 7 }],
-  ]) assert.equal(readAlertLog(bad), null, JSON.stringify(bad));
-});
-
-test("reads and words an unusual move and a saved filter match", () => {
-  const unusual = { subject: "AAA", side: "unusual", level: 3, day: "2026-12-04" };
-  const filter = { subject: "AAA", side: "filter", level: null, day: "2026-12-07", filter: "Cheap" };
-  // The view's other rows carry a null filter name, which is not kept.
-  const alerts = readAlertLog([{ ...unusual, filter: null }, filter]);
-  assert.deepEqual(alerts, [unusual, filter]);
-  assert.deepEqual(marksFor({ ...input, alerts: alerts! }).map((mark) => mark.text), [
-    'Alert: it newly matched your saved filter "Cheap".',
-    "Alert: the price moved at least 3 times its usual day.",
-  ]);
-  for (const bad of [{ ...filter, filter: null }, { ...filter, level: 1 }]) {
-    assert.equal(readAlertLog([bad]), null, JSON.stringify(bad));
-  }
 });
 
 test("a day sits on the last session on or before it", () => {

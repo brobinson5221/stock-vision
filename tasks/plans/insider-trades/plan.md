@@ -71,7 +71,7 @@ Seen on 2026-12-28:
   narrow screen, accessibility.
 - [x] Ruff, ty, zizmor, pytest, pre-commit and frontend checks pass.
 - [x] Owner: approve the migration (applied December 30, [history](../../deployment-history.md)).
-- [ ] Owner: set `STOCK_VISION_INSIDERS` to `on`.
+- [x] Owner: set `STOCK_VISION_INSIDERS` to `on` (December 30, [history](../../deployment-history.md)).
 
 ## Review
 

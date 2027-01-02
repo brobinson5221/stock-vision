@@ -7,10 +7,7 @@ import CrossesPanel from "./CrossesPanel";
 import MoversBoard from "../screener/MoversBoard";
 import Compare, { type Picks } from "../screener/Compare";
 import Screener, { type FetchPage } from "../screener/Screener";
-import AlertsPanel from "./AlertsPanel";
-import AlertHistory from "./AlertHistory";
 import EmailWatchlist from "./EmailWatchlist";
-import FilterAlerts from "./FilterAlerts";
 import CalmPanel from "./CalmPanel";
 import QuietPanel from "./QuietPanel";
 import { baselineFor, CHANGE_SCREENS, changeNote, readBaselines, withChange, type Baselines } from "./changes";
@@ -101,7 +98,6 @@ const VIEWS = [
   { id: "journal", label: "Journal", note: "" },
   { id: "highs", label: "Highs & lows", note: "" },
   { id: "backtest", label: "Backtest", note: "" },
-  { id: "alerts", label: "Alerts", note: "" },
   { id: "earnings", label: "Earnings", note: "" },
   { id: "streaks", label: "Streaks", note: "" },
   { id: "week", label: "Week movers", note: "" },
@@ -780,10 +776,6 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
         lines={history === undefined ? undefined : history !== null} />
       : view === "highs" ? <HighsPanel rows={data.rows} history={history} snapshot={snapshot} />
       : view === "backtest" ? <BacktestPanel rows={data.rows} cutoff={snapshot?.cutoff} />
-      : view === "alerts" ? <>
-        <AlertsPanel watched={watchlist} />
-        <AlertHistory rows={data.rows} splits={splits} now={now} cutoff={snapshot?.cutoff} />
-      </>
       : view === "economy" ? <EconomyPanel now={now} />
       : view === "earnings" ? <EarningsPanel rows={data.rows} now={now} reloaded={prices} />
       : view === "streaks" ? <StreaksPanel rows={data.rows} history={history} snapshot={snapshot} days={data.days} />
@@ -801,6 +793,5 @@ export default function PrivateScreener({ title, signOut }: { title: ReactNode; 
         choice={plotChoice} onChoice={setPlotChoice} onOpen={(symbol) => setOpened({ symbol, view })} />
       : undefined)}
     baselineLabel={changeScreen?.baselineLabel} defaultSort={changeScreen && BIGGEST_FIRST} />
-    <FilterAlerts shown={view === "alerts" && !shown} />
   </>;
 }

@@ -159,7 +159,7 @@ export default function StockPage({ symbol, rows, snapshot, baselines, history, 
       {charts}
       <Candles symbol={symbol} session={snapshot?.session_date} cutoff={snapshot?.cutoff} />
       <TypicalDay symbol={symbol} cutoff={snapshot?.cutoff} />
-      <StockHistory symbol={symbol} sector={stock.sector} cutoff={snapshot?.cutoff} journal={journal.entries}
+      <StockHistory symbol={symbol} cutoff={snapshot?.cutoff} journal={journal.entries}
         rows={rows} splits={splits} now={now} />
       <dl>
         {numbers.map(([label, value]) => (

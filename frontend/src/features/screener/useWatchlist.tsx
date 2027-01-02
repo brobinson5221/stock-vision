@@ -135,7 +135,7 @@ export function useWatchlist(known?: readonly string[], extraViews: readonly Ext
       )}
       {view === "watchlist" && shown > 0 && (
         <>
-          <p>Target prices stay in this browser and never notify you. For a phone notification, set a price alert.</p>
+          <p>Target prices stay in this browser and never notify you.</p>
           <p>A stock whose "Look again" date has arrived is listed first, marked Due.</p>
         </>
       )}

@@ -52,8 +52,7 @@ formatting, and commit style to CI.
 - Flag a private change that compares a price with a sweep from the wrong session.
 - Flag a storage estimate that projects growth past the kept 90 days, or a size anyone but the owner reads.
 - Flag a change that lets a reload within 30 minutes replace the "Since last visit" comparison.
-- Flag a watchlist target price that is sent anywhere: targets stay in the browser, unlike price
-  alert levels.
+- Flag a watchlist target price that is sent anywhere: targets stay in the browser.
 - Flag a saved browser setting written from a tab's own copy instead of through `useStored`,
   or one kept for a ticker another tab has removed (the decision journal and research answers outlive the watchlist), and an edit that drops keyboard focus with its row or table, whether Enter, Tab, or Shift+Tab saved it.
 - Flag a pasted ticker, including a BRK-B or BRK/B class spelling, that is dropped without being added or named.

@@ -125,6 +125,8 @@ day its migration is applied.
 
 ### 6. Alerts and emails
 
+Phone alerts (ideas 54 and 56 to 60, and the alert marks of 38) were removed from the app in January 2027.
+
 The owner said no to keeping the watchlist on the server for every device (47).
 PR 217 stores only the tickers you set an alert on, with their price levels.
 These ideas would store more, so **get the owner's OK for the extra storage
@@ -147,8 +149,8 @@ when you start each one**.
 - [x] 57 Unusual-move alert for watchlist stocks (M; [plan](../unusual-alert/plan.md), migration `20261228100000` applied December 30)
 - [x] 55 Watchlist first in the morning email (M; [plan](../watchlist-email/plan.md); live after
   the owner approves storing the watchlist and applies its migration)
-- [x] 54 Alert when a stock enters your screen (L; [plan](../filter-alerts/plan.md); live after the owner
-  redeploys the collector; storing approved and migration `20261228140000` applied December 30)
+- [x] 54 Alert when a stock enters your screen (L; [plan](../filter-alerts/plan.md); migration `20261228140000` applied and the
+  collector redeployed December 30; removed from the app January 2027)
 - [x] 38 Mark notes and alerts on the chart (M; [plan](../chart-marks/plan.md); migration `20261228060000` applied December 30)
 
 ### 7. Upkeep
