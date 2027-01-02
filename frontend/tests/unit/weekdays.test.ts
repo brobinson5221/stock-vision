@@ -145,10 +145,10 @@ test("a split is not read as a huge drop", () => {
 });
 
 test("days from before the split list reaches are not used", () => {
-  const late: Splits = { fetched_at: "2027-01-28T22:00:00Z", rows: [] };
-  const now = Date.parse("2027-01-29T22:00:00Z");
+  const late: Splits = { fetched_at: "2027-01-10T22:00:00Z", rows: [] };
+  const now = Date.parse("2027-01-11T22:00:00Z");
   const found = result(days(() => 1), late, now);
-  assert.equal(found.from, "2026-11-03"); // Kept from Oct 30, so Nov 2 is the first stored day and has no change.
+  assert.equal(found.from, "2026-10-13"); // Kept from Oct 12, so that first day has no change.
 });
 
 test("says why when the split list can't be trusted", () => {
