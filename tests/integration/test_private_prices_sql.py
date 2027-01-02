@@ -30,6 +30,7 @@ import backup_history  # noqa: E402 -- The script directory holds the publisher.
 import load_past_closes  # noqa: E402
 import load_reference  # noqa: E402
 import publish_analyst_ratings  # noqa: E402
+import publish_fundamentals  # noqa: E402
 import publish_snapshot  # noqa: E402
 import writer_password  # noqa: E402
 
@@ -793,6 +794,109 @@ def test_writer_stores_company_figures_and_still_takes_old_rows(admin):
     # A collector that has not redeployed sends the old seven fields.
     assert connection.run(query, body=json.dumps([fundamentals_row("AAPL")]))[0][0] == "published"
     assert admin.run(stored + " WHERE symbol = 'AAPL'") == [[None, None, None]]
+    connection.close()
+
+
+RATIOS = (
+    "price_to_sales",
+    "price_to_book",
+    "return_on_equity",
+    "quick_ratio",
+    "payout_ratio",
+    "dividend_growth",
+)
+YEARS = [["2024-12-31", None, -1.5], ["2025-12-31", 10, None]]
+
+
+def ratio_row(symbol="AAPL", **values: object):
+    figures = {"revenue_growth": 1, "net_margin": 2, "debt_to_equity": 3}
+    return fundamentals_row(symbol, **figures, **dict.fromkeys(RATIOS), yearly=None) | values
+
+
+def test_writer_stores_ratios_and_years_and_still_takes_old_rows(admin):
+    connection = writer()
+    publish(connection, payload(5))
+    query = "SELECT private_prices.publish_fundamentals(CAST(:body AS jsonb))"
+    ratios = dict(zip(RATIOS, (1.5, 2.5, -3, 0, 250, -4), strict=True))
+    body = [ratio_row(**ratios, yearly=YEARS), ratio_row("MSFT")]
+    assert connection.run(query, body=json.dumps(body))[0][0] == "published"
+    stored = f"SELECT {', '.join(RATIOS)}, yearly FROM private_prices.fundamentals ORDER BY symbol"  # noqa: S608
+    assert admin.run(stored) == [[1.5, 2.5, -3, 0, 250, -4, YEARS], [None] * 7]
+    # A JSON null is stored as no value, not as the JSON word.
+    nulls = "SELECT count(*) FROM private_prices.fundamentals WHERE yearly IS NULL"
+    assert admin.run(nulls) == [[1]]
+    view = "SELECT symbol, yearly FROM public.private_yearly_figures WHERE symbol = 'AAPL'"
+    assert admin.run(view) == [["AAPL", YEARS]]
+    # Sixteen fields (without the years) is also accepted.
+    without = {key: value for key, value in ratio_row(**ratios).items() if key != "yearly"}
+    assert connection.run(query, body=json.dumps([without]))[0][0] == "published"
+    # The older ten and seven fields empty the newer ones.
+    old = fundamentals_row("AAPL", revenue_growth=1, net_margin=2, debt_to_equity=3)
+    for row in (old, fundamentals_row("AAPL")):
+        connection.run(query, body=json.dumps([ratio_row(**ratios, yearly=YEARS)]))
+        assert connection.run(query, body=json.dumps([row]))[0][0] == "published"
+        assert admin.run(stored)[0] == [None] * 7
+    connection.close()
+
+
+def test_writer_refuses_bad_ratios_and_years_without_naming_a_ticker(admin):
+    connection = writer()
+    publish(connection, payload(5))
+    query = "SELECT private_prices.publish_fundamentals(CAST(:body AS jsonb))"
+    good = ratio_row()
+    bad = [{**good, name: "1"} for name in RATIOS]
+    bad += [{**good, name: True} for name in RATIOS]
+    bad += [
+        {**good, "price_to_sales": 0},
+        {**good, "price_to_book": -1},
+        {**good, "quick_ratio": -0.1},
+        {**good, "payout_ratio": -1},
+        {key: value for key, value in good.items() if key != "quick_ratio"} | {"extra": 1},
+        {key: value for key, value in good.items() if key != "yearly"} | {"extra": 1},
+    ]
+    shapes: list[object] = [
+        {},
+        "2025",
+        5,
+        [],
+        YEARS[:1],
+        YEARS * 3,
+        [1, 2],
+        [{}, {}],
+        [["2024-12-31", 1], ["2025-12-31", 1]],
+        [["2024-12-31", 1, 1, 1], ["2025-12-31", 1, 1]],
+        [[2024, 1, 1], ["2025-12-31", 1, 1]],
+        [["AAPL", 1, 1], ["2025-12-31", 1, 1]],
+        [["2024-12-31", "1", 1], ["2025-12-31", 1, 1]],
+        [["2024-12-31", 1, True], ["2025-12-31", 1, 1]],
+        [YEARS[1], YEARS[0]],
+        [YEARS[0], YEARS[0]],
+    ]
+    bad += [{**good, "yearly": shape} for shape in shapes]
+    for row in bad:
+        with pytest.raises(pg8000.exceptions.DatabaseError, match="invalid") as error:
+            connection.run(query, body=json.dumps([row]))
+        assert "AAPL" not in str(error.value)
+    assert admin.run("SELECT count(*) FROM private_prices.fundamentals") == [[0]]
+    connection.close()
+
+
+@pytest.mark.usefixtures("admin")
+def test_collector_rows_are_accepted_by_the_database():
+    connection = writer()
+    publish(connection, payload(5))
+    series = {
+        "annual": {
+            "salesPerShare": [
+                {"period": f"{OPEN.year - back}-01-01", "v": back} for back in (1, 2)
+            ],
+            "eps": [{"period": f"{OPEN.year - 1}-01-01", "v": -1}],
+        },
+    }
+    metric = {"marketCapitalization": 1, "psTTM": 2, "dividendYieldIndicatedAnnual": 1}
+    row = publish_fundamentals.to_row("AAPL", metric, series)
+    query = "SELECT private_prices.publish_fundamentals(CAST(:body AS jsonb))"
+    assert connection.run(query, body=json.dumps([row]))[0][0] == "published"
     connection.close()
 
 
@@ -1570,6 +1674,7 @@ def test_only_the_owner_with_mfa_reads_private_rows(admin):  # noqa: PLR0915 -- 
     admin.run("TRUNCATE private_prices.sector_alert_sent")
     views += ("private_alert_log", "private_indexes")
     views += ("private_analyst_ratings",)
+    views += ("private_yearly_figures",)
 
     def visible(role, claims, names=views):
         admin.run("BEGIN")

@@ -5,6 +5,7 @@ import argparse
 import json
 import sys
 import time
+from datetime import date, timedelta
 from http import HTTPStatus
 from os import getenv
 
@@ -25,10 +26,25 @@ FIELDS = {
     "revenue_growth": ("revenueGrowthTTMYoy", 1),  # Percent.
     "net_margin": ("netProfitMarginTTM", 1),  # Percent.
     "debt_to_equity": ("totalDebt/totalEquityQuarterly", 1),  # A multiple, not percent.
+    # Everything below is newer than the older database; see OLD_COLUMNS.
+    "price_to_sales": ("psTTM", 1),
+    "price_to_book": ("pbQuarterly", 1),
+    "return_on_equity": ("roeTTM", 1),  # Percent.
+    "quick_ratio": ("quickRatioQuarterly", 1),
+    "payout_ratio": ("payoutRatioTTM", 1),  # Percent.
+    "dividend_growth": ("dividendGrowthRate5Y", 1),  # Percent a year.
 }
-POSITIVE = ("market_cap", "week52_high", "week52_low")
+# What publish_fundamentals took before migration 20261229120000.
+OLD_COLUMNS = ("symbol", *list(FIELDS)[:9])
+# Finnhub keeps the last quarter a company had positive equity, sometimes for years.
+FROM_BOOK_VALUE = ("price_to_book", "return_on_equity", "debt_to_equity")
+OLD_BOOK_VALUE = timedelta(days=400)
+YEARS_KEPT = 5
+OLDEST_YEAR = timedelta(days=2374)  # Six and a half years.
+
+POSITIVE = ("market_cap", "week52_high", "week52_low", "price_to_sales", "price_to_book")
 # Below zero the company owes more than it owns, and would sort as if it had little debt.
-NOT_NEGATIVE = ("debt_to_equity",)
+NOT_NEGATIVE = ("debt_to_equity", "quick_ratio", "payout_ratio")
 LARGEST = 1e15  # Far past any real figure; a bigger one cannot be stored.
 MESSAGES = {
     "no_tickers": "No snapshot tickers are available.",
@@ -37,17 +53,56 @@ MESSAGES = {
 }
 
 
-def to_row(symbol, metric):
+def number(value):
+    """Return a finite number that can be stored, or None."""
+    # The range also refuses NaN and infinity.
+    return value if type(value) in (int, float) and -LARGEST < value < LARGEST else None
+
+
+def points(series, period, name):
+    """Return a series as {date: value}, leaving out anything unreadable."""
+    found = {}
+    try:
+        entries = list(series[period][name])
+    except KeyError, TypeError:
+        return found
+    for entry in entries:
+        try:
+            found[date.fromisoformat(entry["period"])] = number(entry["v"])
+        except KeyError, TypeError, ValueError:
+            continue
+    return found
+
+
+def yearly(series, today):
+    """Return up to five [fiscal year end, sales per share, profit per share], oldest first."""
+    sales = points(series, "annual", "salesPerShare")
+    profit = points(series, "annual", "eps")
+    ends = sorted(end for end in {*sales, *profit} if today - OLDEST_YEAR <= end <= today)
+    kept = [[end.isoformat(), sales.get(end), profit.get(end)] for end in ends[-YEARS_KEPT:]]
+    return kept if len(kept) > 1 else None
+
+
+def to_row(symbol, metric, series=None, today=None):
+    today = today or date.today()  # noqa: DTZ011 -- Only compared with gaps of a year or more.
     row = {"symbol": symbol}
     for column, (name, scale) in FIELDS.items():
-        value = metric.get(name)
+        value = number(metric.get(name))
         usable = (
-            type(value) in (int, float)
-            and -LARGEST < value < LARGEST  # Also refuses NaN and infinity.
+            value is not None
             and (value > 0 or column not in POSITIVE)
             and (value >= 0 or column not in NOT_NEGATIVE)
         )
         row[column] = value * scale if usable else None
+    book = points(series, "quarterly", "bookValue")
+    if book and today - max(book) > OLD_BOOK_VALUE:
+        row.update(dict.fromkeys(FROM_BOOK_VALUE))
+    # A payout or growth figure means nothing without a dividend, or against a loss.
+    if not (row["dividend_yield"] or 0) > 0:
+        row["payout_ratio"] = row["dividend_growth"] = None
+    if not (row["eps"] or 0) > 0:
+        row["payout_ratio"] = None
+    row["yearly"] = yearly(series, today)
     return row
 
 
@@ -71,9 +126,11 @@ def get_json(client, url, params, sleep, key=None):
 
 
 def fetch(client, symbol, sleep):
-    """Return the symbol's metrics, or None if Finnhub did not answer."""
-    metric = get_json(client, URL, {"symbol": symbol, "metric": "all"}, sleep, "metric")
-    return metric if isinstance(metric, dict) else None
+    """Return the symbol's metrics and series, or None if Finnhub did not answer."""
+    body = get_json(client, URL, {"symbol": symbol, "metric": "all"}, sleep)
+    if not isinstance(body, dict) or not isinstance(body.get("metric"), dict):
+        return None
+    return body["metric"], body.get("series")
 
 
 def collect(client, symbols, sleep=time.sleep, deadline=None, clock=time.monotonic):
@@ -82,9 +139,9 @@ def collect(client, symbols, sleep=time.sleep, deadline=None, clock=time.monoton
     for symbol in sorted(symbols):
         if deadline is not None and clock() >= deadline:
             break
-        metric = fetch(client, symbol, sleep)
-        if metric is not None:
-            rows.append(to_row(symbol, metric))
+        answer = fetch(client, symbol, sleep)
+        if answer is not None:
+            rows.append(to_row(symbol, *answer))
     counts = {column: sum(row[column] is not None for row in rows) for column in FIELDS}
     print(json.dumps({"symbols": len(symbols), "answered": len(rows), "with_value": counts}))
     enough = (
@@ -120,7 +177,15 @@ def run(key, publisher, deadline=None):
             rows = collect(client, symbols, deadline=deadline)
         except PermissionError:
             return "key_refused"
-    return "too_little_data" if rows is None else publisher.publish_fundamentals(rows)
+    if rows is None:
+        return "too_little_data"
+    result = publisher.publish_fundamentals(rows)
+    if result == "rejected":
+        # A database without the newer columns still gets the daily numbers.
+        print(json.dumps({"fundamentals_fallback": "old_columns"}))
+        old = [{column: row[column] for column in OLD_COLUMNS} for row in rows]
+        result = publisher.publish_fundamentals(old)
+    return result
 
 
 def command(doc, messages, run, *args, **options: object):
