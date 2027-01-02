@@ -114,7 +114,7 @@ day its migration is applied.
 - [x] 27 Quiet before a move: a shrinking daily range (M)
 - [x] 21 Sectors gaining strength over several weeks (M; [plan](../sector-trend/plan.md))
 - [x] 22 Stocks that move together (M)
-- [ ] 23 Pairs that drifted apart (L; after 22)
+- [x] 23 Pairs that drifted apart (L; after 22; [plan](../drifted-pairs/plan.md))
 - [x] 28 A stock's typical day (M; [plan](../typical-day/plan.md), migration `20261229010000` applied January 1, 2027)
 - [ ] 29 Weekday patterns, with a warning when likely chance (M)
 - [x] 25 What happened after a similar jump or drop (L)

@@ -54,7 +54,8 @@ test("lists a pair that drifted, the better one first, with each change over the
   assert.equal(pair.firstChange, change("BBB"));
   assert.equal(pair.secondChange, change("AAA"));
   assert.ok(pair.likeness > 0.9 && pair.likeness <= 1);
-  assert.ok(pair.firstChange - pair.secondChange >= TIMES * pair.usual);
+  assert.ok(pair.firstChange - pair.secondChange - pair.usualGap >= TIMES * pair.swing);
+  assert.ok(Math.abs(pair.usualGap) < 0.01);
 });
 
 test("finds the drift downwards too, and does not care which symbol sorts first", () => {
@@ -114,7 +115,8 @@ test("lists the ten most unusual pairs, most unusual first", () => {
   }
   const { pairs } = drift(stocks);
   assert.equal(pairs.length, 10);
-  const unusual = pairs.map(({ firstChange, secondChange, usual }) => (firstChange - secondChange) / usual);
+  const unusual = pairs.map(({ firstChange, secondChange, usualGap, swing }) =>
+    (firstChange - secondChange - usualGap) / swing);
   assert.deepEqual(unusual, [...unusual].sort((a, b) => b - a));
   assert.equal(new Set(pairs.flatMap(({ first, second }) => [first, second])).size, 20);
 });
@@ -144,7 +146,30 @@ test("leaves today out until it has closed and been collected to the close", () 
   assert.equal(found(findDrifted(all, null, listed(), close - 1)).to, all[59].session_date);
   assert.equal(found(findDrifted(all, null, listed(), close)).to, "2026-12-11");
   all[60] = { ...all[60], cutoff: new Date(close - 60 * 60_000).toISOString() };
-  assert.equal(found(findDrifted(all, null, listed(), LATER)).to, all[59].session_date);
+  assert.match(reason(findDrifted(all, null, listed(), LATER)), /latest closed session/);
+});
+
+test("lists nothing when the latest closed session is missing, rather than calling older days recent", () => {
+  const all = days();
+  assert.match(reason(findDrifted(all.slice(0, -1), null, listed(), LATER)), /latest closed session/);
+  // Just after the close the day before is still the newest expected.
+  assert.equal(found(findDrifted(all.slice(0, -1), null, listed(), Date.parse(all[60].cutoff))).to, all[59].session_date);
+  assert.match(reason(findDrifted(all, null, listed(), Date.parse("2028-12-01T00:00:00Z"))), /.+/);
+});
+
+test("does not call it drift when a pair keeps pulling apart as it always has", () => {
+  const steady: Move = () => 0.006;
+  assert.deepEqual(drift({ AAA: wave, BBB: add(wave, noise, steady), ...quiet(5) }).pairs, []);
+});
+
+test("lists a lead that flipped, and not a usual lead that only narrowed", () => {
+  // BBB usually gains on AAA, then falls behind it.
+  const flipped: Move = (at) => (at > 50 ? -0.008 : 0.004);
+  const [pair] = drift({ AAA: wave, BBB: add(wave, noise, flipped), ...quiet(5) }).pairs;
+  assert.deepEqual([pair.first, pair.second], ["AAA", "BBB"]);
+  assert.ok(pair.usualGap < -0.03);
+  const narrowed: Move = (at) => (at > 50 ? 0.007 : 0.02);
+  assert.deepEqual(drift({ AAA: wave, BBB: add(wave, noise, narrowed), ...quiet(5) }).pairs, []);
 });
 
 test("leaves out a stock with a recent split or a recent price missing", () => {

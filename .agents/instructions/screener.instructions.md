@@ -130,6 +130,9 @@ On the stock page, `AlikeStocks.tsx` (rules in `alike.ts`) lists up to five stoc
 the shown one's, from the same `private_daily_closes` answer. A move counts only between two consecutive sessions both
 collected to their close, never across a listed split, and only within the 88 days the split list reaches. Each is taken
 against that day's middle move. Fewer than 30 shared moves, or a missing or old split list, shows the reason instead of a list.
+The private "Drifted pairs" view (`DriftPanel.tsx`, rules in `drift.ts`) builds on the same moves: pairs alike
+before the last 10 sessions whose changes over them are far apart, beyond their usual gap. It lists nothing
+unless those sessions reach the latest closed one, and never says a gap will close.
 
 The private "Backtest" view (`BacktestPanel.tsx`, rules in `backtest.ts`) reads `private_daily_closes`
 only while open. A screen may use nothing that was unknown on the picked day, and the result always

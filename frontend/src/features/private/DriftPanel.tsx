@@ -35,8 +35,10 @@ export default function DriftPanel({ rows, cutoff, splits, now }: {
       <p>
         Pairs that usually moved together but differed over the {RECENT} sessions from {formatDay(found.from)} to{" "}
         {formatDay(found.to)}. “Usually” is the daily moves before that, at least {MIN_MOVES} of them with a likeness
-        of {ALIKE} or more out of 1, each measured against the middle stock that day. A pair is listed when the two
-        changes are {MIN_GAP * 100} points or more apart and at least {TIMES} times their usual difference. Each stock
+        of {ALIKE} or more out of 1, each measured against the middle stock that day. The usual gap is how far the first
+        stock typically led (or, below zero, trailed) the second over {RECENT} sessions, and the usual swing is how much
+        that varies. A pair is listed when the two changes are {MIN_GAP * 100} points or more apart, and that gap is
+        beyond the usual one by {MIN_GAP * 100} points or more and at least {TIMES} times the usual swing. Each stock
         appears once. With this few days and this many stocks, some match by chance, and a gap may never close. It is
         not a forecast.
       </p>
@@ -53,18 +55,20 @@ export default function DriftPanel({ rows, cutoff, splits, now }: {
                 <th scope="col" className="numeric">Change</th>
                 <th scope="col" className="numeric">Gap (points)</th>
                 <th scope="col" className="numeric">Usual gap (points)</th>
+                <th scope="col" className="numeric">Usual swing (points)</th>
                 <th scope="col" className="numeric">Likeness before</th>
               </tr>
             </thead>
             <tbody>
-              {found.pairs.map(({ first, second, firstChange, secondChange, usual, likeness }) => (
+              {found.pairs.map(({ first, second, firstChange, secondChange, usualGap, swing, likeness }) => (
                 <tr key={first}>
                   <th scope="row">{first} <span>{names.get(first)}</span></th>
                   <td className={`numeric ${tone(firstChange)}`}>{percent.format(firstChange)}</td>
                   <td>{second} <span>{names.get(second)}</span></td>
                   <td className={`numeric ${tone(secondChange)}`}>{percent.format(secondChange)}</td>
                   <td className="numeric">{((firstChange - secondChange) * 100).toFixed(2)}</td>
-                  <td className="numeric">{(usual * 100).toFixed(2)}</td>
+                  <td className="numeric">{(usualGap * 100).toFixed(2)}</td>
+                  <td className="numeric">{(swing * 100).toFixed(2)}</td>
                   <td className="numeric">{likeness.toFixed(2)}</td>
                 </tr>
               ))}

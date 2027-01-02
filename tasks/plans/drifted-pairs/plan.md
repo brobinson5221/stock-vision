@@ -11,15 +11,17 @@ collector work.
    sessions never bridged, only days collected to the close, 88-day limit, each
    taken against the day's middle move).
 2. "Recently" is the last 10 daily moves. They must be 10 consecutive NYSE
-   sessions; otherwise the view says why and lists nothing. The dates are shown.
+   sessions ending no earlier than the last completed one; otherwise the view
+   says why and lists nothing. The dates are shown.
 3. "Usually" is the moves before those 10. A pair needs 30 shared ones and a
    correlation of at least 0.6 (`correlation` from `alike.ts`).
 4. A stock is considered only if it has all 10 recent moves, so a split in the
    window leaves it out, and its change is last close / start close - 1.
-5. Drifted: the two changes differ by at least 5 points and at least twice the
-   usual difference (standard deviation of the earlier daily differences times
-   the square root of 10).
-6. Order by how many times the usual difference, each stock appears once, top 10.
+5. Drifted: the two changes differ by at least 5 points, and that gap is beyond
+   the pair's usual one (mean earlier daily difference times 10) by at least 5
+   points and twice the usual swing (standard deviation times the square root
+   of 10). A pair that always pulls apart the same way is not listed.
+6. Order by how many usual swings beyond the usual gap, each stock appears once, top 10.
 7. Only listed stocks. No or old split list: the reason, no table.
 8. The words state what happened, and never that the pair will close again.
 
